@@ -555,8 +555,21 @@ real. Lo que no puede hacer es separar a quien no lo tiene: eso es lo que mide l
     institución puede aceptar uno sin el otro.
   - Va a la forma del estándar, a las tres plantillas y al validador, con su prueba.
   - **Con la fracción en 0 la suma no cambia nada**: para que «sumarlo» tenga efecto, al menos la plantilla Base tiene que aceptarlo.
-- **Sin buró no se estima.** El modelo usa el bloque SRI de Equifax y las variables del buró, así que sin una consulta de Equifax queda en
-  «no medido». Es la misma regla de D6: sin buró, el peldaño 4 no sostiene.
+- **Dos diseños, sin buró y con buró** (negocio, 2026-11-29: es la definición inicial del predictor).
+  - **Sin buró:** el sueldo, la edad, el sexo, la fecha y el RUC del SRI.
+  - **Con buró:** lo anterior más el buró y las cuotas de Equifax. Se usa cuando la persona tiene una consulta de Equifax.
+  - Medido el 2026-11-28 sobre la misma prueba de 1.740 con RUC activo y con el mínimo calibrado (9.4): **hasta 75% los dos sobrestiman casi lo
+    mismo**. Al 100%, el sin buró sobrestima más. El clasificador sin buró da 0,637 de AUC con RUC activo, pero la suma no lo usa.
+- **El RUC no depende de Equifax.**
+  - El estado, la fecha de inicio, la suspensión y el obligado ya llegan de Proveedor_Info_1 (`comun.SRI_PROVEEDOR_INFO_1`).
+  - La clase y la actividad (CIIU), que hoy vienen del bloque de Equifax, están en el catastro público del RUC. Coinciden con Equifax en 95% a
+    98% (8.2).
+  - El catastro se baja una vez por mes de los datos abiertos del SRI.
+  - La página de consulta del RUC con un programa queda descartada: tiene barreras contra robots, y no se evaden.
+  - **Dónde vive el catastro en producción es parte de la sesión 2**:
+    - son 606 MB comprimidos, y la base está cerca del techo del plan;
+    - no entra entero a la base;
+    - si la sesión 1 mide que la clase y el CIIU no cambian el mínimo, no hace falta llevarlo.
 - **Cuando llegue la declaración del SRI, el estimado se reemplaza.** La sesión de las declaraciones (`docs/fuente-declaraciones-sri.md`, en
   diseño) le da un peldaño con documento, que manda sobre el 4.
 - **El modelo de lenguaje no lo ve todavía.** El perfil del modelo y el marco se tocan al final, cuando la capacidad esté pulida (regla del
@@ -566,9 +579,10 @@ real. Lo que no puede hacer es separar a quien no lo tiene: eso es lo que mide l
 
 ### 9.2 Las sesiones
 
-1. **El modelo de producción, `adicional-v1`.**
+1. **Los modelos de producción: `adicional-v1` con buró y `adicional-v1-sin-buro`.**
    - Entrenamiento final con todo lo que hay, hasta octubre de 2026, incluida la prueba: con el SRI de Equifax donde está y el RUC reconstruido
      del catastro en 2023 a 2025 (8.2).
+   - En el sin buró, medir también sin la clase y el CIIU. Si el mínimo no cambia, producción no necesita el catastro.
    - Calibración conforme al 90%.
    - Exportarlo en el formato `crediscope-arboles-1` (`scripts/predictor-ingresos/FORMATO.md`), con la prueba de oro entre Python y Deno.
    - **Paridad de cada variable con `variables-de-ingreso.ts`**:
@@ -593,13 +607,31 @@ real. Lo que no puede hacer es separar a quien no lo tiene: eso es lo que mide l
 5. **Seguimiento.** Cuando lleguen las declaraciones del SRI, comparar el adicional estimado con el declarado. Es la medida real de la
    sobrestimación, que hoy es un techo.
 
-### 9.3 Lo que tiene que decidir el negocio
+### 9.3 Lo que decidió el negocio y lo que falta
 
-1. **El nombre**: «Dependiente con Ingresos Adicionales» como nombre de pantalla del tipo de persona.
-2. **Calibrado o no**: el calibrado deja sobrestimado en más de 20% al 31% de todos; el sin calibrar, al 43%. Recomendación: el calibrado.
-3. **La fracción del adicional en cada plantilla.** Recomendación:
-   - Conservadora en 0;
-   - Base y Optimista con el valor que el negocio fije.
-   - Con el estimado como un mínimo, el 100% es coherente con cómo se calculó. Un valor menor descuenta la sobrestimación.
-4. **Sin buró**: no estimar, como se recomienda, o armar una variante sin el SRI de Equifax, que separa y estima peor.
-5. **Cómo se le dice al analista y a la institución por la API**: estimado y sin verificar, como el peldaño 4 del independiente.
+1. **El nombre**: falta. El negocio propuso «Dependiente con Ingresos Adicionales» como nombre de pantalla del tipo de persona.
+2. **Calibrado**: se usa el mínimo calibrado al 90%, que es el que se midió al elegir la fracción.
+3. **La fracción del adicional: 75%** (negocio, 2026-11-29). Se toma como la de la plantilla Base.
+   - La Conservadora queda en 0%, como se recomendó.
+   - La Optimista, en 100% como propuesta, hasta que el negocio la confirme.
+   - Al 75%, quien tiene el adicional queda en 0,76 de su total (hoy, 0,63). El 17,8% de todos queda sobrestimado en más de 20%, contra el 31,2%
+     al 100% (9.4).
+4. **Sin buró**: hay dos diseños, sin y con buró (9.1).
+5. **El rótulo**: estimado y sin verificar, como el peldaño 4 del independiente, para el analista y para la API.
+
+### 9.4 Cada fracción, medida (2026-11-28)
+
+Prueba de AWS desde julio de 2026, dependientes y públicos con RUC activo (1.740), contra el total validado. La mediana del sueldo es USD 1.335.
+El mínimo calibrado tiene una mediana de USD 273 con buró y USD 295 sin buró. El guion es `fracciones.py`, en las notas de la sesión (fuera del
+repositorio), y reusa `adicional_suma.py` tal cual.
+
+| Fracción | Con buró: A o B, ingreso sobre el real | Con buró: todos, sobrestimados > 20% | Sin buró: A o B | Sin buró: todos, sobrestimados > 20% |
+|---|---|---|---|---|
+| 0% | 0,63 | 0% | 0,63 | 0% |
+| 25% | 0,67 | 0,2% | 0,67 | 0% |
+| 50% | 0,72 | 5,6% | 0,71 | 4,9% |
+| **75%** | **0,76** | **17,8%** | **0,75** | **18,3%** |
+| 100% | 0,82 | 31,2% | 0,80 | 45,7% |
+
+Contra los negativos, la sobrestimación es un techo, porque «sin adicional documentado» no es «sin adicional». Al 75%, es el 29,0% con buró y el
+29,7% sin buró.
