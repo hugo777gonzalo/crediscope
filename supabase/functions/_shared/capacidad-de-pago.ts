@@ -53,10 +53,12 @@ import { type LimitesDelCredito, montoMaximoParaCuota, type PedidoDeSimulacion, 
 // pasó a v7: las versiones siguen el orden en que el cálculo llega a producción.
 // v7 (2026-11-29, #230): la cuota del quirografario del BIESS sin buró sale como la informa
 // Equifax (cuotaQuirografariaComoEquifax()): el saldo de la fuente de préstamos llevado al corte
-// de Equifax de hoy y la anualidad al 11,0% con meses de calendario; con el fin pasado, 0. En el
-// seco cambió el veredicto de 9 de 525 personas (todas hacia más holgura) y la cuota estimada
-// total del quirografario bajó a la mitad, porque el cálculo de antes contaba créditos ya
-// terminados. La escalera, sin conectar, pasó de v7 a v8.
+// de Equifax de hoy y la anualidad al 11,0% con meses de calendario; con el fin pasado, la cuota
+// del contrato sin pasar del saldo. El hipotecario pasa a los mismos meses de calendario y al
+// mismo corte (no cambia su cobertura). En el seco cambió el veredicto de 6 de 683 personas con
+// un hipotecario o un quirografario (4 sólo por el quirografario y 2 por los dos) y la cuota
+// estimada total del quirografario bajó a 0,62 de la de antes, porque el cálculo de antes la
+// llevaba sobre el saldo de febrero con el plazo de hoy. La escalera, sin conectar, pasó de v7 a v8.
 export const CAPACIDAD_VERSION = "capacidad-v7";
 
 export interface ParametrosCapacidad {
@@ -433,12 +435,15 @@ function mesesHasta(fechaFin: unknown, hoy: Date): number | null {
 }
 
 const MS_POR_DIA = 86_400_000;
-const DIAS_POR_MES = 30.4375;
 const dia = (iso: unknown): number | null => {
   const m = typeof iso === "string" ? iso.match(/^(\d{4})-(\d{2})-(\d{2})/) : null;
   return m ? Math.floor(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / MS_POR_DIA) : null;
 };
-const mesesEntreDias = (desde: number, hasta: number) => (hasta - desde) / DIAS_POR_MES;
+/** El mes de calendario de un día (desde 1970), como número: la resta de dos meses es la cuenta de meses de Equifax. */
+const mesDeCalendario = (d: number) => {
+  const f = new Date(d * MS_POR_DIA);
+  return f.getUTCFullYear() * 12 + f.getUTCMonth();
+};
 /** El último día del mes del día dado (los días son desde 1970). */
 const finDelMes = (d: number) => {
   const f = new Date(d * MS_POR_DIA);
@@ -456,7 +461,9 @@ export type CaminoDeLaCuotaHipotecaria = "saldo_llevado_a_hoy" | "cuota_de_la_ba
 
 /**
  * La cuota de un hipotecario del IESS/BIESS sin buró, como la informaría Equifax (2026-11-27): la anualidad al 9,0% del saldo de
- * hoy con los meses que quedan. Con lo que trae Proveedor_Info_1 (`operacionesIessBiess`, estructura-v33):
+ * hoy con los meses que quedan. Desde el 2026-11-29 los meses son de calendario y «hoy» es el corte que Equifax informaría hoy
+ * (REZAGO_DEL_CORTE_DE_EQUIFAX_EN_MESES, dos meses antes), como en el quirografario. Con lo que trae Proveedor_Info_1
+ * (`operacionesIessBiess`, estructura-v33):
  *  1. Saldo de la fuente de préstamos: es de UN corte (`fechaCorte`; su saldo es del cierre de ese mes, medido contra el saldo de
  *     Equifax) y los perfiles son meses posteriores. Se lleva a hoy con el plan del contrato: lo que queda a ese corte se amortiza
  *     hasta el fin a la tasa del contrato (la de la base interna o la de la tabla). Sin `fechaCorte` (un perfil anterior a la
@@ -469,10 +476,12 @@ export type CaminoDeLaCuotaHipotecaria = "saldo_llevado_a_hoy" | "cuota_de_la_ba
  *     las 2.402 cuotas de AWS tenía el vencimiento pasado, así que esta rama no se puede medir.
  * null sin fecha de fin o sin lo necesario: la cuota sale del factor hipotecario, como antes.
  *
- * Medido el 2026-11-27 contra la cuota de Equifax en 112 hipotecarios de la cartera que también están en AWS (la regla se evalúa
- * a la fecha de cada corte de Equifax con el saldo y los campos de Proveedor_Info_1): ±5% 86%, ±10% 97%, ±15% 98%, mediana
- * 0,999; sobreestima más de 15% en el 2% y no subestima ninguno. Y sobre 1.845 créditos del BIESS de AWS con el saldo de seis
- * meses antes como si fuera la foto de Proveedor_Info_1 y sin la tasa declarada: ±10% 98%.
+ * Medido contra la cuota de Equifax en 112 hipotecarios de la cartera que también están en AWS (la regla a la fecha de cada consulta de
+ * Equifax, con el saldo y los campos de Proveedor_Info_1): ±5% 86%, ±10% 97%, ±15% 98%, mediana 0,999; sobreestima más de 15% en el 2% y no
+ * subestima ninguno. Y sobre 1.845 créditos del BIESS de AWS con el saldo de seis meses antes como si fuera la foto de Proveedor_Info_1 y sin la
+ * tasa declarada: ±10% 98%. Con los meses en días redondeados y sin rezago (la versión del 2026-11-27) daba exactamente lo mismo (97% y 98%): con
+ * 200 meses o más por delante, un mes más o menos mueve la cuota menos de 1%. El cambio a meses de calendario no sube la cobertura: deja las dos
+ * reglas con la misma cuenta (en la cartera, 4 de 372 operaciones cambian más de 1% y ningún veredicto).
  */
 export function cuotaHipotecariaComoEquifax(operacion: unknown, hoy: Date): { cuota: number; camino: CaminoDeLaCuotaHipotecaria } | null {
   const o = comoObjeto(operacion);
@@ -486,10 +495,12 @@ export function cuotaHipotecariaComoEquifax(operacion: unknown, hoy: Date): { cu
   const tasaDeclarada = numero(o.tasaAnual);
   const anio = concesion === null ? null : new Date(concesion * MS_POR_DIA).getUTCFullYear();
   const tasa = tasaDeclarada !== null && tasaDeclarada > 0 ? tasaDeclarada : tasaDelContratoHipotecario(anio);
-  const plazoDelContrato = concesion === null ? null : Math.round(mesesEntreDias(concesion, fin));
-  const mesesQueQuedan = mesesHasta(o.fechaFin, hoy);
+  // Meses de calendario y el corte de Equifax de hoy (dos meses antes), como el quirografario (2026-11-29, ver el comentario de arriba).
+  const plazoDelContrato = concesion === null ? null : mesDeCalendario(fin) - mesDeCalendario(concesion);
+  const delCorte = mesDeCalendario(dHoy) - REZAGO_DEL_CORTE_DE_EQUIFAX_EN_MESES;
+  const mesesQueQuedan = mesDeCalendario(fin) - delCorte;
 
-  if (mesesQueQuedan === null) {
+  if (mesesQueQuedan < 1) {
     if (monto !== null && monto > 0 && plazoDelContrato !== null && plazoDelContrato > 0) {
       // Con un tope: nadie paga por mes más de lo que todavía debe. Es una salvaguarda para un saldo chico; en el seco de la
       // cartera no se activó en ninguna de las 6 operaciones (la cuota del contrato quedó entre 4% y 50% del saldo).
@@ -501,7 +512,7 @@ export function cuotaHipotecariaComoEquifax(operacion: unknown, hoy: Date): { cu
     const deLaBase = numero(o.cuotaEstimada);
     if (deLaBase !== null && deLaBase > 0) return { cuota: Math.round(deLaBase * 100) / 100, camino: "cuota_de_la_base_interna" };
     if (monto !== null && monto > 0 && concesion !== null && plazoDelContrato !== null && plazoDelContrato > 12) {
-      const pagados = Math.min(plazoDelContrato - 1, Math.max(0, Math.round(mesesEntreDias(concesion, dHoy))));
+      const pagados = Math.min(plazoDelContrato - 1, Math.max(0, delCorte - mesDeCalendario(concesion)));
       return { cuota: cuotaPorAnualidad(saldoDespuesDePagos(monto, tasa, plazoDelContrato, pagados), TASA_DE_LA_CUOTA_DE_EQUIFAX, mesesQueQuedan), camino: "plan_del_contrato" };
     }
     return null;
@@ -510,39 +521,35 @@ export function cuotaHipotecariaComoEquifax(operacion: unknown, hoy: Date): { cu
   const corte = dia(o.fechaCorte);
   if (corte !== null) {
     const delSaldo = finDelMes(corte);
-    const cuotasDelSaldo = Math.max(1, Math.round(mesesEntreDias(delSaldo, fin)));
-    const pagos = Math.min(cuotasDelSaldo - 1, Math.max(0, Math.round(mesesEntreDias(delSaldo, dHoy))));
+    const cuotasDelSaldo = Math.max(1, mesDeCalendario(fin) - mesDeCalendario(delSaldo));
+    const pagos = Math.min(cuotasDelSaldo - 1, Math.max(0, delCorte - mesDeCalendario(delSaldo)));
     saldoDeHoy = saldoDespuesDePagos(saldo, tasa, cuotasDelSaldo, pagos);
   }
   return { cuota: cuotaPorAnualidad(saldoDeHoy, TASA_DE_LA_CUOTA_DE_EQUIFAX, mesesQueQuedan), camino: "saldo_llevado_a_hoy" };
 }
 
-/** El mes de calendario de un día (desde 1970), como número: la resta de dos meses es la cuenta de meses de Equifax. */
-const mesDeCalendario = (d: number) => {
-  const f = new Date(d * MS_POR_DIA);
-  return f.getUTCFullYear() * 12 + f.getUTCMonth();
-};
-
-export type CaminoDeLaCuotaQuirografaria = "saldo_llevado_a_hoy" | "ya_se_pago";
+export type CaminoDeLaCuotaQuirografaria = "saldo_llevado_a_hoy" | "cuota_del_contrato_vencido";
 
 /**
  * La cuota de un quirografario del IESS/BIESS sin buró, como la informaría Equifax (2026-11-28): la anualidad al 11,0% del saldo con los meses de
  * calendario que quedan, a la fecha del corte que Equifax informaría hoy (dos meses antes). Con lo que trae Proveedor_Info_1:
  *  1. Saldo de la fuente de préstamos (1.621 de 1.641 en la cartera): es de UN corte (el cierre de febrero de 2026; la `fechaCorte` que trae dice
  *     un año menos, ver CORRIMIENTO_DEL_CORTE_DE_QUIROGRAFARIOS_EN_MESES) y se lleva a ese corte con el plan: lo que queda al corte se amortiza hasta
- *     el fin a la tasa de TASA_ANUAL_BIESS (6,5%: sólo lleva el saldo, y 6,5%, 8,76% u 11% dan el mismo 99%). Sin `fechaCorte` se toma el saldo como el
- *     del corte de Equifax.
- *  2. Fin ya pasado al corte: 0. Equifax no lista como actual un crédito pasado de su vencimiento (40 de 41 de la muestra), y un quirografario dura poco:
- *     de los 405 de la cartera con el fin pasado, 385 lo tienen en 2026. El atraso lo mide el riesgo, no la capacidad (la misma decisión del hipotecario,
- *     que allí cuenta la cuota del contrato: no se pudo medir contra Equifax).
+ *     el fin a la misma tasa de 11,0% (sólo lleva el saldo: 6,5%, 8,76% u 11% dan el mismo 99%; 11% deja la mediana en 0,998). Sin `fechaCorte` se
+ *     toma el saldo como el del corte de Equifax.
+ *  2. Fin ya pasado al corte: la cuota del contrato (monto y plazo pactado, a la misma tasa), sin pasar del saldo, igual que el hipotecario (negocio,
+ *     2026-11-29: «ok de acuerdo»; el atraso lo mide el riesgo, no la capacidad). No se puede medir contra Equifax, que no lista como actual un crédito pasado
+ *     de su vencimiento (40 de 41 de la muestra): para el 99% de lo que sí lista no cambia nada, y los 298 de la cartera (de 221 personas) que cuentan la cuota
+ *     del contrato son los que Equifax ya no muestra. Sin monto o sin concesión no hay plazo del contrato: la regla no contesta y queda el factor por tramo.
  * null sin fecha de fin y para el saldo de la base interna (20 de 1.641: una foto vieja y sin fecha, sin pares con Equifax para medirla): la cuota sale
  * como antes, del factor por tramo o de la anualidad al 6,5% con el plazo que queda.
  *
  * Medido el 2026-11-28 contra la cuota de Equifax en los quirografarios de la cartera que están también en AWS (597 emparejados de 610; la regla a la
  * fecha de cada consulta de Equifax posterior a la foto, con el rezago de dos meses): de los 379 que Equifax sigue listando (última observación de
- * cada crédito), ±5% 97%, ±10% 98%, ±15% 99%, mediana 0,99; de las 542 observaciones, ±10% 99%. Lo que no se ve desde la foto es el crédito que se pagó
- * antes de tiempo (52 de 431 con el fin posterior, el 12%): Equifax ya no lo lista y la regla lo cuenta; con ellos «exactos» (±10% o los dos en cero)
- * son 412 de 470, el 88%, y la cuota total estimada es 1,13 veces la de Equifax (el 11% de la estimada es de créditos ya pagados).
+ * cada crédito), ±5% 97%, ±10% 99%, ±15% 99%, mediana 0,998; de las 542 observaciones, ±10% 99%. Lo que no se ve desde la foto es el crédito que se pagó
+ * antes de tiempo (52 de 431 con el fin posterior, el 12%): Equifax ya no lo lista y la regla lo cuenta. Con los 91 que Equifax ya no lista (los 52 y los
+ * 39 con el fin pasado, que la cuota del contrato cuenta), «exactos» (±10% o los dos en cero) son 374 de 470, el 80%: el negocio decidió medir sobre los
+ * que Equifax sigue listando.
  */
 export function cuotaQuirografariaComoEquifax(operacion: unknown, hoy: Date): { cuota: number; camino: CaminoDeLaCuotaQuirografaria } | null {
   const o = comoObjeto(operacion);
@@ -553,7 +560,17 @@ export function cuotaQuirografariaComoEquifax(operacion: unknown, hoy: Date): { 
   const dHoy = Math.floor(hoy.getTime() / MS_POR_DIA);
   const delCorte = mesDeCalendario(dHoy) - REZAGO_DEL_CORTE_DE_EQUIFAX_EN_MESES;
   const mesesQueQuedan = mesDeCalendario(fin) - delCorte;
-  if (mesesQueQuedan < 1) return { cuota: 0, camino: "ya_se_pago" };
+  if (mesesQueQuedan < 1) {
+    // La cuota del contrato (monto, plazo pactado y la misma tasa), sin pasar del saldo, igual que el hipotecario (negocio, 2026-11-29). Sin monto o sin
+    // concesión no hay plazo del contrato: queda como antes (el factor por tramo de saldo). Hoy los 1.641 la traen.
+    const monto = numero(o.monto);
+    const concesion = dia(o.fechaConcesion);
+    const plazoDelContrato = concesion === null ? null : mesDeCalendario(fin) - mesDeCalendario(concesion);
+    if (monto !== null && monto > 0 && plazoDelContrato !== null && plazoDelContrato > 0) {
+      return { cuota: Math.min(cuotaPorAnualidad(monto, TASA_DE_LA_CUOTA_DE_EQUIFAX_QUIROGRAFARIO, plazoDelContrato), Math.round(saldo * 100) / 100), camino: "cuota_del_contrato_vencido" };
+    }
+    return null;
+  }
   let saldoAlCorte = saldo;
   const corte = dia(o.fechaCorte);
   if (corte !== null) {
@@ -562,7 +579,7 @@ export function cuotaQuirografariaComoEquifax(operacion: unknown, hoy: Date): { 
     const delSaldo = finDelMes(finDelMes(corregido) <= dHoy ? corregido : corte);
     const cuotasDelSaldo = Math.max(1, mesDeCalendario(fin) - mesDeCalendario(delSaldo));
     const pagos = Math.min(cuotasDelSaldo - 1, Math.max(0, delCorte - mesDeCalendario(delSaldo)));
-    saldoAlCorte = saldoDespuesDePagos(saldo, TASA_ANUAL_BIESS.quirografario, cuotasDelSaldo, pagos);
+    saldoAlCorte = saldoDespuesDePagos(saldo, TASA_DE_LA_CUOTA_DE_EQUIFAX_QUIROGRAFARIO, cuotasDelSaldo, pagos);
   }
   return { cuota: cuotaPorAnualidad(saldoAlCorte, TASA_DE_LA_CUOTA_DE_EQUIFAX_QUIROGRAFARIO, mesesQueQuedan), camino: "saldo_llevado_a_hoy" };
 }

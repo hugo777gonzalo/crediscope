@@ -832,9 +832,12 @@ Las de seguridad y de la auditoría externa del 2026-10-09 están acá; el detal
   2025-02-01 en las 1.621 operaciones y se leyó como «el saldo tiene 21 meses»; al interpolar el saldo en la serie de Equifax de 499 créditos salió el cierre de febrero de
   2026 (483), igual que el del hipotecario: la fecha está un año atrás. Con la fecha tal cual, la regla sub-estimaba un 30%. (2) El fin de Proveedor_Info_1 (la concesión
   más el plazo) cae en el día de la concesión y el vencimiento de Equifax, a fin de mes: en días redondeados 91% a ±10%, en meses de calendario 99%. (3) Equifax informa con
-  un corte de uno o dos meses antes de la consulta (dos en el 71% de 8.327 consultas de AWS; uno desde el día 22 en 65% a 75%): sin ese rezago, 90%; con él, 98% de los 379
-  créditos que Equifax sigue listando. Lo que la foto de febrero no ve: 52 de 431 con el fin posterior se pagaron antes de tiempo y Equifax ya no los lista (el 12%): con ellos,
-  «exactos» el 88%. En la cartera el código de hoy contaba los 298 quirografarios que ya terminaron y el factor por tramo de los demás (cuota 1,95 veces la de la regla nueva).
+  un corte de uno o dos meses antes de la consulta (dos en el 71% de 8.327 consultas de AWS; uno desde el día 22 en 65% a 75%): sin ese rezago, 90%; con él, 99% de los 379
+  créditos que Equifax sigue listando (la tasa del plan en 11%, igual que la de Equifax). Lo que la foto de febrero no ve: 52 de 431 con el fin posterior se pagaron antes de
+  tiempo y Equifax ya no los lista (el 12%): con ellos y con los 39 vencidos (que cuentan la cuota del contrato, decisión del negocio del 2026-11-29, igual que el hipotecario),
+  «exactos» el 80%; el negocio decidió medir sobre los que Equifax sigue listando. En la cartera el código de hoy contaba el saldo de febrero con el plazo de hoy (la cuota total de
+  los quirografarios queda en 0,62 de la de antes). **El mismo cambio a meses de calendario y al corte de dos meses atrás en el hipotecario no subió su cobertura** (97% y 98%, igual
+  que con días redondeados): con 200 meses o más por delante un mes de diferencia mueve la cuota menos de 1%; el cuidado de los meses sólo importa con pocos por delante.
 - **Una respuesta «completed» de Equifax puede no traer reporte de crédito** (2026-10-30). Al pasar
   por nuestro código 20.560 respuestas de AWS, 585 de otro tipo de consulta (`id_tipo_consulta` 2,
   con `personalInformation` y `VariablesOfertaTotal`) daban «alcanza», sin deudas y sin un aviso:

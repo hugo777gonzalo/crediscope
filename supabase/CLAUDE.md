@@ -68,11 +68,11 @@ su guía: `docs/equifax.md`.
   Una deuda sin cuota se lista aparte, nunca como cero: con saldo entra con una cuota
   estimada con un factor por tramo de saldo (`TRAMOS_FACTOR_CUOTA`, 2,5% a 6,5% del saldo por mes; hipotecario sin plazo, `FACTOR_CUOTA_HIPOTECARIO`; C1, 2026-11-18; capacidad-v5), rotulada
   como estimada igual que el BIESS por anualidad, y sin saldo queda sin contar. **El hipotecario del BIESS sin buró** se estima como lo informa Equifax
-  (`cuotaHipotecariaComoEquifax()`, estructura-v33 y capacidad-v6, 2026-11-27): el saldo de la fuente de préstamos llevado a hoy con el plan del contrato y la anualidad al 9,0%
+  (`cuotaHipotecariaComoEquifax()`, estructura-v33 y capacidad-v6, 2026-11-27; meses de calendario y corte de dos meses atrás desde capacidad-v7): el saldo de la fuente de préstamos llevado a hoy con el plan del contrato y la anualidad al 9,0%
   (`TASA_DE_LA_CUOTA_DE_EQUIFAX`); sólo en la base interna, su cuota estimada tal cual; vencido con saldo, la cuota del contrato sin pasar del saldo. **El quirografario del BIESS sin buró** igual
-  (`cuotaQuirografariaComoEquifax()`, capacidad-v7, 2026-11-28): su saldo
+  (`cuotaQuirografariaComoEquifax()`, capacidad-v7, 2026-11-29): su saldo
   de la fuente de préstamos llevado al corte que Equifax informaría hoy (`REZAGO_DEL_CORTE_DE_EQUIFAX_EN_MESES`, dos meses) y la anualidad al 11,0% con meses de calendario
-  (`TASA_DE_LA_CUOTA_DE_EQUIFAX_QUIROGRAFARIO`); con el fin pasado al corte, 0; la base interna y el que no trae fecha de fin siguen con la anualidad al 6,5% o el factor por tramo. Una respuesta de Equifax
+  (`TASA_DE_LA_CUOTA_DE_EQUIFAX_QUIROGRAFARIO`); con el fin pasado al corte, la cuota del contrato sin pasar del saldo (como el hipotecario; sin monto o concesión, el factor por tramo); la base interna y el que no trae fecha de fin siguen con la anualidad al 6,5% o el factor por tramo. Una respuesta de Equifax
   sin reporte no es «no debe» (`elBuroTraeDetalle()`): Plus corta al terminar el
   paso del buró, antes de pagar el modelo. La usan la pantalla
   `/capacidad/:cedula`, la función `capacidad-de-pago` y `evaluar-solicitud`.
