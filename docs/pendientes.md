@@ -605,8 +605,14 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
       **Decidido el 2026-11-29:**
       - en la plantilla Base cuenta el 75% del mínimo calibrado: el 17,8% de los dependientes con RUC activo queda sobrestimado en más de 20%;
       - hay dos diseños, sin buró y con buró, que sobrestiman casi lo mismo al 75%;
-      - el RUC sale de Proveedor_Info_1 y del catastro público del SRI, no de Equifax.
+      - el RUC sale de Proveedor_Info_1 y del catastro público del SRI, no de Equifax;
+      - las fracciones del adicional por plantilla: Conservadora 50%, Base 75%, Optimista 100% (propuesta, 9.3).
       Falta el nombre de pantalla.
+      **Construido sin conectar (2026-11-29, sesión 2 de 9.2):** el peldaño 4 compuesto (sueldo neto más el mínimo del adicional), la
+      fracción en el estándar, `decidirEstimacion(..., { conAdicional })` y `armarEstimacion()` con los dos modelos, y la migración **156**
+      (`modelos_de_ingreso.tipo`), **escrita y sin aplicar**. Falta: los modelos (`adicional-v1` y `adicional-v1-sin-buro`, la sesión 1 de 9.2),
+      aplicar la 156 con el corredor, que `estimar-ingreso` filtre por tipo y pida el adicional (con la escalera conectada, paso 7 del núcleo), y
+      la medición en seco (sesión 3 de 9.2).
 
     **Medido el 2026-11-24 (sesión 2): no pasa ninguna regla de las que deciden, en ninguna variante ni escenario.** Hacia adelante (71 A en la prueba):
     - AUC de A contra el negativo con RUC activo: 0,631 sin SRI y 0,619 con SRI, contra 0,75 (12.36 dio 0,624 con la etiqueta vieja). Sin los

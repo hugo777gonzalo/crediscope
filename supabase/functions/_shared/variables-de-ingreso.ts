@@ -84,6 +84,24 @@ export const VARIABLES_DEL_NIVEL_2 = [
   ...VARIABLES_DE_LA_PERSONA, ...VARIABLES_DEL_BURO, ...VARIABLES_DE_LA_CUOTA, ...VARIABLES_DEL_SRI, ...VARIABLES_DEL_SRI_DE_EQUIFAX,
 ] as const;
 
+// El adicional del dependiente con RUC activo (docs/propuesta-adicional-del-dependiente.md, 9): lo que gana además del sueldo. Los nombres
+// son los de adicional_modelo.py: `sueldo` es `ver_f` con otro nombre (el prefijo `ver_` no puede ser entrada del predictor de
+// independientes) y aquí es el NETO del peldaño 1, que coincide con `ver_f` a ±10% en el 79,4% (6.4); `carga_cuotas` es la cuota de
+// Equifax sobre ese sueldo. Sin buró (decisión del 2026-11-29): la edad, el sexo, la fecha, el sueldo y el SRI de Proveedor_Info_1. La clase
+// y el CIIU sólo los trae Equifax o el catastro del SRI (8.2): sin buró llegan vacías, y si el modelo no las tiene no se mandan.
+// adicional-v1-sin-buro se entrenó sin ellas (propuesta, 10.2: no cambian el mínimo), así que producción no necesita el catastro.
+// Con buró: eso más el buró y las cuotas, con el SRI de Equifax como en el nivel 2; son las 48 de adicional-v1 (10.4). La cifra de
+// ingreso de Equifax nunca entra.
+export const VARIABLES_DEL_ADICIONAL_SIN_BURO = [
+  ...VARIABLES_DE_LA_PERSONA_DEL_NIVEL_1, "sueldo", ...VARIABLES_DEL_SRI, ...VARIABLES_DEL_SRI_DE_EQUIFAX,
+] as const;
+export const VARIABLES_DEL_ADICIONAL_CON_BURO = [
+  ...VARIABLES_DE_LA_PERSONA_DEL_NIVEL_1, "sueldo", "carga_cuotas", ...VARIABLES_DEL_BURO, ...VARIABLES_DE_LA_CUOTA, ...VARIABLES_DEL_SRI,
+  ...VARIABLES_DEL_SRI_DE_EQUIFAX,
+] as const;
+/** Las del adicional sin buró que el modelo puede no tener (la clase y el CIIU, sección 9.2): si no las tiene, no se le mandan. */
+export const VARIABLES_DEL_ADICIONAL_QUE_EL_MODELO_PUEDE_NO_TENER: readonly string[] = VARIABLES_DEL_SRI_DE_EQUIFAX;
+
 // Entran al modelo como categorías (texto); el resto, como números.
 export const VARIABLES_CATEGORICAS = [
   "genero", "estado_civil", "prov_trab", "cant_trab", "prov_dom", "cant_dom",
@@ -518,6 +536,39 @@ export function vectorDeNivel2(perfilGuardado: PerfilParaIngreso, respuestaCruda
   cargarElSriDeEquifax(v, tablas, ahora);
   cargarElBuro(v, tablas, aFecha(o.consultadoEl));
   cargarLasOperaciones(v, operacionesParaIngreso(respuestaCruda));
+  return cerrar(v);
+}
+
+// El sueldo de entrada del adicional: el neto del peldaño 1, en USD por mes. Sin un sueldo mayor que cero no hay adicional que estimar.
+function cargarElSueldo(v: VectorDeIngreso, sueldoNeto: number): void {
+  if (!(Number.isFinite(sueldoNeto) && sueldoNeto > 0)) throw new RangeError(`El adicional necesita el sueldo neto del peldaño 1; llegó ${sueldoNeto}.`);
+  v.variables.sueldo = sueldoNeto;
+  v.pendientes.push("sueldo: el neto del peldaño 1; el modelo se entrenó con el que validó el analista (ver_f), que coincide a ±10% en el 79,4% (propuesta del adicional, 6.4).");
+}
+
+/** El adicional sin buró: la edad, el sexo, la fecha y el SRI de Proveedor_Info_1 (como el nivel 1) más el sueldo neto. La clase y el CIIU, vacías. */
+export function vectorDelAdicionalSinBuro(perfilGuardado: PerfilParaIngreso, sueldoNeto: number, o: OpcionesDelNivel1): VectorDeIngreso {
+  const perfil = conLosValoresDeAntes(perfilGuardado); // ver vectorDeNivel1
+  const ahora = aFecha(o.ahora);
+  const v = nuevoVector(1, VARIABLES_DEL_ADICIONAL_SIN_BURO);
+  cargarLaPersona(v, perfil, o, ahora);
+  cargarElSriDeProveedorInfo1(v, perfil, o, ahora);
+  cargarElSueldo(v, sueldoNeto);
+  v.pendientes.push("sri_clase, sri_ciiu_secc y sri_ciiu_div: sin buró salen del catastro del SRI, que todavía no está en producción (propuesta del adicional, 9.1); van sin dato.");
+  return cerrar(v);
+}
+
+/** El adicional con buró: el nivel 2 de la respuesta cruda de Equifax (sin el estado civil, la zona ni el IESS, que no entrenó) más el sueldo y su carga de cuotas. */
+export function vectorDelAdicionalConBuro(perfilGuardado: PerfilParaIngreso, sueldoNeto: number, respuestaCruda: unknown, o: OpcionesDelNivel2): VectorDeIngreso {
+  const n2 = vectorDeNivel2(perfilGuardado, respuestaCruda, o);
+  const v = nuevoVector(2, VARIABLES_DEL_ADICIONAL_CON_BURO);
+  for (const k of VARIABLES_DEL_ADICIONAL_CON_BURO) if (k in n2.variables) v.variables[k] = n2.variables[k];
+  // Lo pendiente y los avisos del nivel 2 que hablan de lo que el adicional no usa (estado civil, zona, IESS) no se arrastran.
+  v.pendientes.push(...n2.pendientes.filter((p) => !/^(categorias|ubicaciones|iess):/.test(p)));
+  v.avisos.push(...n2.avisos.filter((a) => !a.startsWith("Sin el historial del IESS")));
+  cargarElSueldo(v, sueldoNeto);
+  const cuota = v.variables.cuota_fin;
+  v.variables.carga_cuotas = typeof cuota === "number" ? cuota / sueldoNeto : null;
   return cerrar(v);
 }
 

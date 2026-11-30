@@ -21,13 +21,30 @@
 //     23 personas). Sin el freno se estimaban 624 consultas incompletas de 2.061.
 //
 // Lo verificado y lo estimado nunca se suman (especificación, 2.2): cada uno va en su bloque.
+//
+// El adicional del dependiente con RUC activo (docs/propuesta-adicional-del-dependiente.md, 9; negocio, 2026-11-28): a quien tiene el
+// sueldo verificado y además RUC activo se le estima lo que gana APARTE del sueldo, con otro modelo (adicional-v1 con buró,
+// adicional-v1-sin-buro sin él). Va en su propio bloque (`adicional`), no en `estimado`: el ingreso total no se estima y lo verificado
+// manda. La suma es una lectura del peldaño 4 de la escalera, no de esta respuesta. Se pide con `conAdicional`: sin él, todo queda como
+// estaba, y así siguen la función `estimar-ingreso` y los guiones hasta que la escalera se conecte (paso 7 del núcleo) y se publique el
+// modelo, que pide la migración 156 (el tipo de modelo).
 
 import { obligatoriasSinRespuesta } from "./calidad-de-la-consulta.ts";
 import { conLosValoresDeAntes } from "./campos-sin-dato.ts";
 import { datosDeCapacidad, PARAMETROS_CAPACIDAD } from "./capacidad-de-pago.ts";
 import { fechaEnEcuador } from "./equifax-estructura.ts";
+import { tipoDePersona } from "./escalera-del-ingreso.ts";
 import { type Calibracion, estimarIngreso, leerModeloComprimido, type MinimoDeIngreso, type ModeloDeIngreso, type Tramo } from "./predictor-ingresos.ts";
-import { type PerfilParaIngreso, type ValorDeVariable, VARIABLES_DE_INGRESO_VERSION, vectorDeNivel1 } from "./variables-de-ingreso.ts";
+import {
+  type PerfilParaIngreso,
+  type ValorDeVariable,
+  VARIABLES_DE_INGRESO_VERSION,
+  VARIABLES_DEL_ADICIONAL_QUE_EL_MODELO_PUEDE_NO_TENER,
+  vectorDeNivel1,
+  vectorDelAdicionalConBuro,
+  vectorDelAdicionalSinBuro,
+  type VectorDeIngreso,
+} from "./variables-de-ingreso.ts";
 
 // Pasado esto la respuesta avisa: es la ventana con que se mide el corte vigente del IESS.
 export const DIAS_DE_UNA_CONSULTA_RECIENTE = 90;
@@ -48,6 +65,8 @@ const AVISO_DE_PENSION = "La referencia de pensión por tipo de afiliación toda
 const AVISO_DE_CONSULTA_INCOMPLETA =
   "No se pudo obtener la identidad, los aportes al IESS o el RUC de la persona: reconsultala para estimar su ingreso.";
 const AVISO_DE_CONSULTA_ANTIGUA = `La consulta tiene más de ${DIAS_DE_UNA_CONSULTA_RECIENTE} días: el resultado es a esa fecha.`;
+const AVISO_DEL_ADICIONAL_INCOMPLETO =
+  "No se pudo obtener la identidad o el RUC de la persona: el ingreso adicional no se estima. Reconsultala para estimarlo.";
 
 // ---------------------------------------------------------------- lo que entra y lo que sale
 
@@ -72,10 +91,29 @@ export interface IngresoVerificado {
   mes: string | null;
 }
 
+/** Qué modelo del adicional: con buró si la persona tiene una consulta de Equifax (9.1). */
+export type ModeloDelAdicional = "con_buro" | "sin_buro";
+/** El nivel de cada uno en `modelos_de_ingreso` (156): el sin buró lee lo del nivel 1 y el con buró, lo del nivel 2. */
+export const NIVEL_DEL_ADICIONAL: Record<ModeloDelAdicional, 1 | 2> = { sin_buro: 1, con_buro: 2 };
+
+export type DecisionDelAdicional =
+  | { estima: true; modelo: ModeloDelAdicional }
+  // Sin la identidad o el RUC (el freno de 2026-11-05): son entradas del modelo. Lo verificado se entrega igual.
+  | { estima: false; motivo: "consulta_incompleta" };
+
 export interface DecisionDeLaEstimacion {
   nivel: 0 | 1 | null;
   motivo: MotivoSinEstimacion | null;
   verificado: IngresoVerificado | null;
+  /** Sólo con `conAdicional` y para el dependiente con sueldo verificado y RUC activo. */
+  adicional?: DecisionDelAdicional;
+}
+
+export interface OpcionesDeLaDecision {
+  /** Pedir el adicional del dependiente con RUC activo. Sin decirlo, como hasta el 2026-11-29: lo verificado y nada más. */
+  conAdicional?: boolean;
+  /** La persona tiene una consulta de Equifax: el adicional se estima con el modelo con buró. */
+  conConsultaDeEquifax?: boolean;
 }
 
 export type BloqueEstimado =
@@ -90,6 +128,22 @@ export type BloqueEstimado =
   }
   | { aplica: false; motivo: MotivoSinEstimacion };
 
+/** Lo que gana aparte del sueldo verificado: el mínimo al 90%, estimado y sin verificar. Nunca se suma acá al sueldo. */
+export type BloqueDelAdicional =
+  | {
+    aplica: true;
+    modelo: ModeloDelAdicional;
+    /** El mínimo calibrado del adicional, sin el límite de medio SBU (es una parte del ingreso). */
+    minimoCertificado: MinimoDeIngreso;
+    minimoAlternativo: MinimoDeIngreso;
+    /** La mediana del modelo, que se entrenó con quien SÍ tiene un adicional: no es la de la persona y no se usa para medir. */
+    valorCentral: number;
+    /** El sueldo neto del peldaño 1 con que se evaluó. */
+    sueldoDeEntrada: number;
+    avisos: ["estimado", "sin_verificar"];
+  }
+  | { aplica: false; motivo: "consulta_incompleta" };
+
 export interface RespuestaDeEstimacion {
   id: string | null; // null si no se evaluó el modelo: no quedó ninguna fila
   version: string | null;
@@ -100,6 +154,8 @@ export interface RespuestaDeEstimacion {
   referencia: null;
   calidad: { variablesUsadas: number; variablesSinDato: number; avisos: string[] };
   modelo: { poblacion: string; calibradoPara: string | null; entrenadoEl: string } | null;
+  /** Sólo si se pidió el adicional (`conAdicional`) y la persona es un dependiente con sueldo verificado y RUC activo. */
+  adicional?: BloqueDelAdicional;
 }
 
 // Una fila de `estimaciones_de_ingreso`, sin lo que pone quien la guarda: la persona, el
@@ -120,11 +176,16 @@ export interface FilaDeEstimacion {
   respuesta: RespuestaDeEstimacion;
 }
 
+/** `modelos_de_ingreso.tipo` (156): el ingreso total o el adicional del dependiente. Antes de la 156 todos eran del ingreso. */
+export type TipoDeModelo = "ingreso" | "adicional";
+
 export interface ModeloVigente {
   id: string;
   poblacion: string;
   calibracion: Calibracion | null;
   modelo: ModeloDeIngreso;
+  /** Sin decirlo, «ingreso». */
+  tipo?: TipoDeModelo;
 }
 
 // ---------------------------------------------------------------- lo verificado y el selector
@@ -146,7 +207,11 @@ export function ingresoVerificado(perfil: Record<string, unknown>): IngresoVerif
  * El selector de la especificación (3.2): toma el primer caso que aplica. `estado` es
  * `client_profiles.estado_por_fuente` de la misma consulta.
  */
-export function decidirEstimacion(perfilGuardado: Record<string, unknown>, estado?: Record<string, string> | null): DecisionDeLaEstimacion {
+export function decidirEstimacion(
+  perfilGuardado: Record<string, unknown>,
+  estado?: Record<string, string> | null,
+  opciones: OpcionesDeLaDecision = {},
+): DecisionDeLaEstimacion {
   // El selector lee los valores de antes: un campo sin dato (campos-sin-dato.ts) no cambia el nivel de nadie.
   const perfil = conLosValoresDeAntes(perfilGuardado);
   const caidas = fuentesDelPredictorSinRespuesta(estado);
@@ -156,7 +221,18 @@ export function decidirEstimacion(perfilGuardado: Record<string, unknown>, estad
   const segmento = typeof fuentes?.segmento === "string" ? fuentes.segmento : null;
   const verificado = ingresoVerificado(perfil);
   if (segmento !== null && SEGMENTOS_VERIFICADOS.has(segmento)) {
-    return verificado ? { nivel: 0, motivo: "ingreso_verificado", verificado } : { nivel: null, motivo: "dependiente_sin_monto", verificado };
+    if (!verificado) return { nivel: null, motivo: "dependiente_sin_monto", verificado };
+    const decision: DecisionDeLaEstimacion = { nivel: 0, motivo: "ingreso_verificado", verificado };
+    // El adicional: sólo al dependiente con el sueldo verificado (el peldaño 1 con monto) y RUC activo. El tipo de persona es el de la
+    // escalera; con buró o sin él da «con ingreso extra» igual, así que se pregunta sin buró. El aporte propio o la nómina también dan ese
+    // tipo, pero el modelo se entrenó y se midió sólo con RUC activo (9.4): sin RUC no se estima.
+    const rucActivo = (perfil.laboral as { tieneRucActivo?: unknown } | null | undefined)?.tieneRucActivo === true;
+    if (opciones.conAdicional && rucActivo && tipoDePersona(perfilGuardado, false) === "dependiente_con_ingreso_extra" && verificado.ingresoNeto > 0) {
+      decision.adicional = caidas.length > 0
+        ? { estima: false, motivo: "consulta_incompleta" }
+        : { estima: true, modelo: opciones.conConsultaDeEquifax ? "con_buro" : "sin_buro" };
+    }
+    return decision;
   }
   // Sin estimación, el nivel dice si al menos hay algo verificado: un jubilado puede tener además un sueldo.
   const nivelSinEstimar = verificado ? 0 : null;
@@ -177,7 +253,9 @@ export interface PedidoDeEstimacion {
   decision: DecisionDeLaEstimacion;
   consultadoEl: string; // client_profiles.created_at
   ahora: Date;
-  vigente: ModeloVigente | null; // hace falta sólo en el nivel 1
+  vigente: ModeloVigente | null; // hace falta en el nivel 1 y en el adicional (su modelo, del tipo «adicional»)
+  /** El adicional con buró: la respuesta cruda de la consulta de Equifax y cuándo se hizo (la fecha contra la que se compara la concesión). */
+  equifax?: { respuestaCruda: unknown; consultadoEl: string } | null;
 }
 
 function esConsultaAntigua(consultadoEl: string, ahora: Date): boolean {
@@ -189,21 +267,26 @@ export function armarEstimacion(pedido: PedidoDeEstimacion): { respuesta: Respue
   const { id, perfil, decision, consultadoEl, ahora, vigente } = pedido;
   const avisos = esConsultaAntigua(consultadoEl, ahora) ? [AVISO_DE_CONSULTA_ANTIGUA] : [];
 
+  if (decision.adicional?.estima === true) return armarElAdicional(pedido, decision.adicional.modelo, avisos);
+
   if (decision.nivel !== 1) {
     if (decision.nivel === 0) avisos.unshift(AVISO_DEL_VERIFICADO);
     if (decision.motivo === "jubilado") avisos.unshift(AVISO_DE_PENSION);
     if (decision.motivo === "consulta_incompleta") avisos.unshift(AVISO_DE_CONSULTA_INCOMPLETA);
+    if (decision.adicional?.estima === false) avisos.push(AVISO_DEL_ADICIONAL_INCOMPLETO);
     return {
       respuesta: {
         id: null, version: null, nivel: decision.nivel, consultadoEl, verificado: decision.verificado,
         estimado: { aplica: false, motivo: decision.motivo ?? "sin_datos" },
         referencia: null, calidad: { variablesUsadas: 0, variablesSinDato: 0, avisos }, modelo: null,
+        ...(decision.adicional?.estima === false ? { adicional: { aplica: false, motivo: decision.adicional.motivo } } : {}),
       },
       fila: null,
     };
   }
 
   if (!vigente) throw new Error("El nivel 1 necesita el modelo vigente.");
+  if ((vigente.tipo ?? "ingreso") !== "ingreso") throw new Error(`El nivel 1 se evalúa con un modelo del ingreso; llegó ${vigente.modelo.version}, del tipo ${vigente.tipo}.`);
   const vector = vectorDeNivel1(perfil as PerfilParaIngreso, { ahora: consultadoEl });
   // La de la institución (la fila) manda; sin ella, la que trae el modelo (ingreso-v2 viene calibrado con OK FACTURAR y condicionado,
   // 12.35). Pasar el null de la fila habría servido ingreso-v2 sin calibrar sin que nada lo dijera.
@@ -240,6 +323,68 @@ export function armarEstimacion(pedido: PedidoDeEstimacion): { respuesta: Respue
   };
 }
 
+/**
+ * Las entradas que van al modelo del adicional. La clase y el CIIU sin buró se mandan sólo si el modelo las tiene (9.2: si no cambian el
+ * mínimo, producción no necesita el catastro). Cualquier otra diferencia entre el vector y el modelo es un error de quien armó uno de los
+ * dos, y se dice: una variable que el modelo espera y no llega se evaluaría como faltante sin que nadie lo note.
+ */
+function entradasDelAdicional(vector: VectorDeIngreso, modelo: ModeloDeIngreso): Record<string, ValorDeVariable> {
+  const delModelo = new Set(modelo.variables.map((v) => v.nombre));
+  const entradas = Object.fromEntries(
+    Object.entries(vector.variables).filter(([k]) => delModelo.has(k) || !VARIABLES_DEL_ADICIONAL_QUE_EL_MODELO_PUEDE_NO_TENER.includes(k)),
+  );
+  const faltan = [...delModelo].filter((k) => !(k in entradas));
+  const sobran = Object.keys(entradas).filter((k) => !delModelo.has(k));
+  if (faltan.length > 0 || sobran.length > 0) {
+    throw new Error(`El modelo ${modelo.version} no calza con el vector del adicional: pide ${faltan.join(", ") || "nada más"}; no conoce ${sobran.join(", ") || "nada"}.`);
+  }
+  return entradas;
+}
+
+function armarElAdicional(pedido: PedidoDeEstimacion, modelo: ModeloDelAdicional, avisos: string[]): { respuesta: RespuestaDeEstimacion; fila: FilaDeEstimacion } {
+  const { id, perfil, decision, consultadoEl, vigente } = pedido;
+  const sueldo = decision.verificado?.ingresoNeto;
+  if (sueldo === undefined || !(sueldo > 0)) throw new Error("El adicional necesita el sueldo neto verificado del peldaño 1.");
+  if (!vigente) throw new Error("El adicional necesita su modelo vigente.");
+  // Evaluar el adicional con el modelo del ingreso total (o al revés) daría un monto con sentido aparente y sin ninguno.
+  if (vigente.tipo !== "adicional") throw new Error(`El adicional se evalúa con un modelo del tipo «adicional»; llegó ${vigente.modelo.version}, del tipo ${vigente.tipo ?? "ingreso"}.`);
+  if (vigente.modelo.nivel !== NIVEL_DEL_ADICIONAL[modelo]) {
+    throw new Error(`El adicional ${modelo === "con_buro" ? "con" : "sin"} buró es del nivel ${NIVEL_DEL_ADICIONAL[modelo]}; llegó ${vigente.modelo.version}, del nivel ${vigente.modelo.nivel}.`);
+  }
+  let vector: VectorDeIngreso;
+  if (modelo === "con_buro") {
+    if (!pedido.equifax) throw new Error("El adicional con buró necesita la respuesta cruda de la consulta de Equifax.");
+    vector = vectorDelAdicionalConBuro(perfil as PerfilParaIngreso, sueldo, pedido.equifax.respuestaCruda, { ahora: consultadoEl, consultadoEl: pedido.equifax.consultadoEl });
+  } else {
+    vector = vectorDelAdicionalSinBuro(perfil as PerfilParaIngreso, sueldo, { ahora: consultadoEl });
+  }
+  const entradas = entradasDelAdicional(vector, vigente.modelo);
+  const calibracion = vigente.calibracion ?? vigente.modelo.calibracion;
+  const e = estimarIngreso(vigente.modelo, entradas, { anio: Number(fechaEnEcuador(consultadoEl).slice(0, 4)), calibracion, limiteDeMedioSbu: false });
+  const sinDato = Object.entries(entradas).filter(([, v]) => v === null).map(([k]) => k);
+  const respuesta: RespuestaDeEstimacion = {
+    id, version: e.modelo.version, nivel: 0, consultadoEl, verificado: decision.verificado,
+    // El ingreso total no se estima: lo verificado manda. El adicional va aparte.
+    estimado: { aplica: false, motivo: "ingreso_verificado" },
+    referencia: null,
+    calidad: { variablesUsadas: Object.values(entradas).filter((v) => v !== null).length, variablesSinDato: sinDato.length, avisos: [...vector.avisos, ...avisos] },
+    modelo: { poblacion: vigente.poblacion, calibradoPara: e.calibradoPara, entrenadoEl: e.modelo.entrenadoEl },
+    adicional: {
+      aplica: true, modelo, minimoCertificado: e.minimoCertificado, minimoAlternativo: e.minimoAlternativo, valorCentral: e.valorCentral,
+      sueldoDeEntrada: sueldo, avisos: ["estimado", "sin_verificar"],
+    },
+  };
+  return {
+    respuesta,
+    fila: {
+      id, modelo_id: vigente.id, nivel: vigente.modelo.nivel, version_variables: VARIABLES_DE_INGRESO_VERSION, consultada_el: consultadoEl,
+      variables: entradas, sin_dato: sinDato, cuantiles_log: e.cuantilesLog,
+      minimo_90: e.minimoCertificado.monto, minimo_85: e.minimoAlternativo.monto, valor_central: e.valorCentral,
+      calibracion, respuesta,
+    },
+  };
+}
+
 // ---------------------------------------------------------------- el modelo vigente
 
 export interface FilaDeModelo {
@@ -250,6 +395,8 @@ export interface FilaDeModelo {
   ruta_archivo: string;
   poblacion: string;
   calibracion: Calibracion | null;
+  /** Desde la 156. Una fila leída sin la columna es del ingreso. */
+  tipo?: TipoDeModelo;
 }
 
 export async function huellaSha256(bytes: Uint8Array): Promise<string> {
@@ -274,6 +421,6 @@ export function crearCargadorDeModelo(bajar: (ruta: string) => Promise<Uint8Arra
       if (modelo.version !== fila.version || modelo.nivel !== fila.nivel) throw new Error(`El archivo ${fila.ruta_archivo} no es el modelo ${fila.version} del nivel ${fila.nivel}.`);
       enMemoria = { huella, modelo };
     }
-    return { id: fila.id, poblacion: fila.poblacion, calibracion: fila.calibracion, modelo: enMemoria.modelo };
+    return { id: fila.id, poblacion: fila.poblacion, calibracion: fila.calibracion, modelo: enMemoria.modelo, tipo: fila.tipo ?? "ingreso" };
   };
 }

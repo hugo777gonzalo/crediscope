@@ -70,6 +70,11 @@ if (!fs.existsSync(rutaMetricas)) morir(`Faltan las métricas: ${path.relative(R
 const { poblacion, ...metricas } = JSON.parse(fs.readFileSync(rutaMetricas, "utf8"));
 if (!poblacion) morir("Las métricas no dicen la población con que se entrenó (`poblacion`).");
 
+// El tipo (156) sale del nombre: adicional-v1 y adicional-v1-sin-buro son el adicional del dependiente con RUC activo; lo demás, el ingreso total.
+const TIPO = modelo.version.startsWith("adicional-") ? "adicional" : "ingreso";
+// Hoy `estimar-ingreso` lee el vigente de un nivel sin mirar el tipo (maybeSingle): un adicional vigente en el nivel 1 la dejaría
+// contestando 503 a los independientes. Se activa cuando la función filtre por tipo, con la escalera conectada (156, paso 7 del núcleo).
+if (TIPO === "adicional" && bandera("vigente")) morir("Un modelo del adicional todavía no se activa: estimar-ingreso no filtra por tipo (migración 156). Publicarlo sin --vigente.");
 const rutaArchivo = `${modelo.version}-nivel${modelo.nivel}.json.gz`;
 console.log(`${modelo.version}, nivel ${modelo.nivel}, entrenado el ${modelo.entrenadoEl}: ${bytes.length} bytes, huella ${huella.slice(0, 12)}, ${oro.casos.length} casos de oro iguales.`);
 // Desde ingreso-v2 el archivo trae su calibración (OK FACTURAR y condicionado): la fila la deja en null y la estimación aplica la del
@@ -137,6 +142,8 @@ if (!id) {
     body: JSON.stringify({
       version: modelo.version, nivel: modelo.nivel, huella_sha256: huella, entrenado_el: modelo.entrenadoEl,
       poblacion, metricas, origen: crudo.origen, ruta_archivo: rutaArchivo,
+      // Sólo el adicional lo escribe: una base sin la 156 rechaza la columna, y el del ingreso queda con el valor por omisión.
+      ...(TIPO === "adicional" ? { tipo: TIPO } : {}),
     }),
   });
   id = fila.id;

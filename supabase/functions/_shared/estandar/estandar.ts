@@ -234,6 +234,11 @@ export interface IngresoDelEstandar {
   declaradoCoherenteHastaVeces: number;
   /** c de la cota por cuotas (I5, provisional en 0,75). */
   cargaParaLaCotaPorCuotas: number;
+  /**
+   * Lo que se acepta del adicional estimado del dependiente con RUC activo, dentro del peldaño 4 compuesto (el sueldo cuenta entero).
+   * De 0 a 1, sin y con buró. Decidido el 2026-11-29: Conservadora 0,5, Base 0,75, Optimista 1 (propuesta del adicional, 9.3 y 9.4).
+   */
+  aceptadoDelAdicionalDelDependiente: number;
 }
 
 export interface TramoDeFactor {
