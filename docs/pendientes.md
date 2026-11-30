@@ -608,11 +608,17 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
       - el RUC sale de Proveedor_Info_1 y del catastro público del SRI, no de Equifax;
       - las fracciones del adicional por plantilla: Conservadora 50%, Base 75%, Optimista 100% (propuesta, 9.3).
       Falta el nombre de pantalla.
+      **Los dos modelos de producción están entrenados y exportados (2026-11-29, sesión 1 de 9.2; propuesta, sección 10), sin publicar:**
+      - `adicional-v1` (con buró, nivel 2, 48 variables) y `adicional-v1-sin-buro` (nivel 1, 9 variables), con 1.357 comprobables y la calibración conforme al 90%
+        (factores 0,812 y 0,834). Huellas: `1f89a0db796503f7…` y `127f28abb99412fc…`.
+      - La medición de 9.4 con el corte de julio da lo mismo; sin la clase ni el CIIU el sin buró da lo mismo (diferencias de 0,4 puntos y 0,0), así que
+        **producción no necesita el catastro del SRI**.
       **Construido sin conectar (2026-11-29, sesión 2 de 9.2):** el peldaño 4 compuesto (sueldo neto más el mínimo del adicional), la
-      fracción en el estándar, `decidirEstimacion(..., { conAdicional })` y `armarEstimacion()` con los dos modelos, y la migración **156**
-      (`modelos_de_ingreso.tipo`), **escrita y sin aplicar**. Falta: los modelos (`adicional-v1` y `adicional-v1-sin-buro`, la sesión 1 de 9.2),
-      aplicar la 156 con el corredor, que `estimar-ingreso` filtre por tipo y pida el adicional (con la escalera conectada, paso 7 del núcleo), y
-      la medición en seco (sesión 3 de 9.2).
+      fracción en el estándar, `decidirEstimacion(..., { conAdicional })` y `armarEstimacion()` con los dos modelos, sin el arrastre a medio
+      SBU para el adicional, y la migración **156** (`modelos_de_ingreso.tipo`), para que el adicional no retire al `ingreso-v2`. La cobertura
+      del mínimo en los A de la prueba es 89,8% con buró y 84,7% sin buró, no 90%. Falta: aplicar la 156 con el corredor, publicar los dos
+      modelos, que `estimar-ingreso` filtre por tipo y pida el adicional (con la escalera conectada, paso 7 del núcleo), y la medición en
+      seco (sesión 3 de 9.2).
 
     **Medido el 2026-11-24 (sesión 2): no pasa ninguna regla de las que deciden, en ninguna variante ni escenario.** Hacia adelante (71 A en la prueba):
     - AUC de A contra el negativo con RUC activo: 0,631 sin SRI y 0,619 con SRI, contra 0,75 (12.36 dio 0,624 con la etiqueta vieja). Sin los
