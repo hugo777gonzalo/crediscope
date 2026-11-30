@@ -664,14 +664,15 @@ export function conIngresoDeclarado(datos: DatosDeCapacidad, montoMensual: numbe
 // La capacidad por peldaño de la escalera del ingreso (F10, docs/escalera-del-ingreso.md, 3)
 // ---------------------------------------------------------------------------
 //
-// capacidad-v7 (era v6 hasta el 2026-11-27, cuando la capacidad de hoy tomó el v6): la capacidad se calcula
+// capacidad-v8 (2026-11-29): el peldaño 4 compuesto del dependiente con RUC activo, con la fracción del estándar sólo sobre el
+// adicional; para todos los demás da lo mismo que la v7. La v7 (era v6 hasta el 2026-11-27, cuando la capacidad de hoy tomó el v6) calcula
 // con cada peldaño por separado (evaluarCapacidad() una vez por peldaño), nunca sumados, y el veredicto sale
 // del más fuerte con el que alcanza. NADA LA USA TODAVÍA: la pantalla, la función `capacidad-de-pago`, la
 // solicitud y la API siguen con `CAPACIDAD_VERSION`; la escalera queda al lado hasta que el negocio decida
 // encenderla. Por eso la versión de la escalera es otra constante y no pisa a la de la capacidad de hoy.
 // Si la de hoy vuelve a subir antes de encenderla, la escalera sube también, por encima.
 
-export const CAPACIDAD_CON_ESCALERA_VERSION = "capacidad-v7";
+export const CAPACIDAD_CON_ESCALERA_VERSION = "capacidad-v8";
 
 /** 1234567 → "1.234.567": el locale `es` no agrupa los de cuatro cifras. */
 const conMiles = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -687,6 +688,12 @@ export interface FraccionesAceptadas {
   minimo_certificado: number;
   declarado_coherente: number;
   declarado_sin_respaldo: number;
+  /**
+   * En el 4 compuesto del dependiente con RUC activo, lo que se acepta del ADICIONAL (el sueldo cuenta entero). Aparte del
+   * `minimo_certificado` del independiente, para que una institución acepte uno sin el otro. Base 75% (negocio, 2026-11-29): quien tiene el
+   * adicional queda en 0,76 de su total y el 17,8% de todos, sobrestimado en más de 20% (propuesta del adicional, 9.4).
+   */
+  adicional_del_dependiente: number;
 }
 export const FRACCIONES_ACEPTADAS: FraccionesAceptadas = {
   verificado_por_un_tercero: 1,
@@ -695,6 +702,7 @@ export const FRACCIONES_ACEPTADAS: FraccionesAceptadas = {
   minimo_certificado: 0,
   declarado_coherente: 0.7,
   declarado_sin_respaldo: 0,
+  adicional_del_dependiente: 0.75,
 };
 
 export interface EntradaDeEscalera {
@@ -742,6 +750,9 @@ const DOCUMENTO_POR_TIPO: Record<TipoDePersona, { evidencia: string; texto: stri
   sin_clasificar: { evidencia: "certificado_de_ingresos", texto: "un certificado de ingresos" },
 };
 
+// El 4 compuesto del dependiente con RUC activo (`esPeldanoCompuesto()` de la escalera, que importa valores de este módulo: acá sólo tipos).
+const esPeldanoCompuesto = (p: PeldanoDelIngreso) => p.numero === 4 && p.componentes.some((c) => c.clave === "adicional_estimado");
+
 export function evaluarEscalera(e: EntradaDeEscalera): ResultadoDeEscalera {
   const lectura = e.estandar ? lecturaDeLaEscalera(e.estandar) : null;
   // Con estándar, `medir()` y `ingresoNecesario` usan sus parámetros; sin él, los que vengan o los de siempre.
@@ -779,9 +790,25 @@ export function evaluarEscalera(e: EntradaDeEscalera): ResultadoDeEscalera {
   const hayVerificado = peldano(1).estado === "con_monto" || peldano(2).estado === "con_monto";
 
   // Cada peldaño con monto, con su fracción y el ingreso con que se mide.
-  const filas: Array<{ p: PeldanoDelIngreso; fraccion: number; habilitado: boolean; ingresoAceptadoC: number | null; res: ReturnType<typeof medir> | null }> = [];
+  const filas: Array<{ p: PeldanoDelIngreso; fraccion: number; habilitado: boolean; ingresoAceptadoC: number | null; res: ReturnType<typeof medir> | null; componentes?: CapacidadDelPeldano["componentes"] }> = [];
   for (const p of ingreso.peldanos) {
     if (p.numero === 6 || p.estado !== "con_monto") continue;
+    if (esPeldanoCompuesto(p)) {
+      // El 4 compuesto: el sueldo neto entero y el adicional con su fracción, dentro del mismo peldaño. Con la fracción en 0 no sostiene:
+      // daría el mismo ingreso que el 1, que ya se midió.
+      const fraccion = fracciones.adicional_del_dependiente;
+      const componentes = p.componentes.map((c) => {
+        const f = c.clave === "adicional_estimado" ? fraccion : 1;
+        return { clave: c.clave, montoMensual: c.montoMensual, fraccionAceptada: f, aceptadoC: Math.round(centavos(c.montoMensual) * f) };
+      });
+      const adicionalC = componentes.filter((c) => c.clave === "adicional_estimado").reduce((a, c) => a + c.aceptadoC, 0);
+      const ingresoAceptadoC = componentes.reduce((a, c) => a + c.aceptadoC, 0);
+      filas.push({
+        p, fraccion, habilitado: adicionalC > 0, ingresoAceptadoC, res: medir(ingresoAceptadoC, p.peldano, false),
+        componentes: componentes.map(({ aceptadoC, ...c }) => ({ ...c, ingresoAceptado: dolares(aceptadoC) })),
+      });
+      continue;
+    }
     const fraccion = p.numero === 5
       ? (p.coherencia === "coherente" ? fracciones.declarado_coherente : fracciones.declarado_sin_respaldo)
       : fracciones[p.peldano as keyof FraccionesAceptadas];
@@ -805,6 +832,7 @@ export function evaluarEscalera(e: EntradaDeEscalera): ResultadoDeEscalera {
       cuotaMaximaAdmisible: sostiene ? f.res!.capacidad.cuotaMaximaAdmisible : null,
       montoMaximoAlPlazo: sostiene ? alPlazo(f.res!.capacidad.cuotaMaximaAdmisible) : null,
       hipotetico: false,
+      ...(f.componentes ? { componentes: f.componentes } : {}),
     };
   });
 
@@ -884,7 +912,9 @@ export function evaluarEscalera(e: EntradaDeEscalera): ResultadoDeEscalera {
       if (p.numero === 4 && ingreso.estimacionCentral !== null && ingreso.estimacionCentral > (monto ?? 0)) monto = ingreso.estimacionCentral;
       if (monto === null || monto <= 0) continue;
       const componente = p.componentes.reduce((a, x) => (x.montoMensual > a.montoMensual ? x : a), p.componentes[0]);
-      candidatos.push({ n: p.numero, p, clave: componente?.clave ?? "declarado", montoC: centavos(monto) });
+      // En el 4 compuesto el sueldo suele ser el componente mayor, pero lo que este peldaño suma sobre el 1 es el adicional.
+      const clave = esPeldanoCompuesto(p) ? "adicional_estimado" : (componente?.clave ?? "declarado");
+      candidatos.push({ n: p.numero, p, clave, montoC: centavos(monto) });
     }
     const mayor = candidatos.reduce<typeof candidatos[number] | null>((a, x) => (a === null || x.montoC > a.montoC ? x : a), null);
     if (mayor) {
@@ -919,7 +949,11 @@ export function evaluarEscalera(e: EntradaDeEscalera): ResultadoDeEscalera {
     if (n === 1) explicacion = `Alcanza con el sueldo reportado al IESS (${textoUsd(quienSostiene.p.ingresoNeto as number)} netos).${ext}`;
     else if (n === 2) explicacion = `Alcanza con el documento validado (${textoUsd(ing)}).${ext}`;
     else if (n === 3) explicacion = `Alcanza con el aporte propio al IESS (${textoUsd(ing)}).${ext}`;
-    else if (n === 4) explicacion = `Alcanza con el mínimo certificado (${textoUsd(ing)}, estimado).${ext}${conMejora}`;
+    else if (n === 4 && quienSostiene.componentes) {
+      const sueldo = quienSostiene.componentes.find((c) => c.clave === "sueldo_iess")?.ingresoAceptado ?? 0;
+      const adicional = quienSostiene.componentes.find((c) => c.clave === "adicional_estimado")?.ingresoAceptado ?? 0;
+      explicacion = `Alcanza con el sueldo reportado al IESS (${textoUsd(sueldo)} netos) y el ingreso adicional estimado (${textoUsd(adicional)}, sin verificar; se toma el ${Math.round(quienSostiene.fraccion * 100)}%).${ext}${conMejora}`;
+    } else if (n === 4) explicacion = `Alcanza con el mínimo certificado (${textoUsd(ing)}, estimado).${ext}${conMejora}`;
     else explicacion = `Alcanza con el ingreso declarado (${textoUsd(quienSostiene.p.montoMensual as number)}; se toma el ${Math.round(quienSostiene.fraccion * 100)}%).${ext}${conMejora}`;
   } else if (peldano(1).motivo === "pension_sin_monto" && !quienDecide) {
     explicacion = "Cobra una pensión del IESS; la fuente no da el monto. Con el comprobante de pensión se calcula.";

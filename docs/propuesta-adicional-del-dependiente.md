@@ -574,7 +574,7 @@ real. Lo que no puede hacer es separar a quien no lo tiene: eso es lo que mide l
   diseño) le da un peldaño con documento, que manda sobre el 4.
 - **El modelo de lenguaje no lo ve todavía.** El perfil del modelo y el marco se tocan al final, cuando la capacidad esté pulida (regla del
   repositorio). Hacerlo es una versión nueva del marco.
-- **La escalera todavía no está conectada a la capacidad de hoy.** El simulador, la solicitud y el perfil del modelo siguen con `capacidad-v5`, y
+- **La escalera todavía no está conectada a la capacidad de hoy.** El simulador, la solicitud y el perfil del modelo siguen con la capacidad de hoy (`CAPACIDAD_VERSION`), y
   conectarla es trabajo del núcleo (F10 y F11). Esta pieza entra a la escalera y llega a producción cuando la escalera se conecte.
 
 ### 9.2 Las sesiones
@@ -611,10 +611,18 @@ real. Lo que no puede hacer es separar a quien no lo tiene: eso es lo que mide l
 
 1. **El nombre**: falta. El negocio propuso «Dependiente con Ingresos Adicionales» como nombre de pantalla del tipo de persona.
 2. **Calibrado**: se usa el mínimo calibrado al 90%, que es el que se midió al elegir la fracción.
-3. **La fracción del adicional: 75%** (negocio, 2026-11-29). Se toma como la de la plantilla Base.
-   - La Conservadora cuenta el 50% y la Optimista el 100% (negocio, 2026-11-29; la propuesta era 0% y 100%).
-   - Al 75%, quien tiene el adicional queda en 0,76 de su total (hoy, 0,63). El 17,8% de todos queda sobrestimado en más de 20%, contra el 31,2%
-     al 100% (9.4).
+3. **La fracción del adicional, por plantilla** (negocio, 2026-11-29; la propuesta era 0% y 100%). Es `ingreso.aceptadoDelAdicionalDelDependiente` del estándar, de 0 a 1 y
+   aparte de la del mínimo del independiente. Se aplica sólo al adicional: el sueldo cuenta entero. Con buró (9.4):
+
+   | Plantilla | Fracción | Todos, sobrestimados en más de 20% | A o B, ingreso sobre el real |
+   |---|---|---|---|
+   | Conservadora | 50% | 5,6% | 0,72 |
+   | Base | 75% | 17,8% | 0,76 |
+   | Optimista | 100% | 31,2% | 0,82 |
+
+   - Hoy, sin el adicional, quien lo tiene queda en 0,63 de su total.
+   - Sin buró se usa la misma fracción: hasta 75% los dos sobrestiman casi lo mismo (4,9% y 18,3%). Al 100% el sin buró sobrestima más (45,7%).
+   - Lo construyó la sesión 2 de 9.2 (`_shared/estandar/plantillas.ts`); el validador acepta de 0 a 1, sin y con buró.
 4. **Sin buró**: hay dos diseños, sin y con buró (9.1).
 5. **El rótulo**: estimado y sin verificar, como el peldaño 4 del independiente, para el analista y para la API.
 
