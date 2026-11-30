@@ -155,9 +155,9 @@ Deno.test("armarEstimacion(): el adicional sin buró da su mínimo, qué modelo 
   assertEquals([fila.nivel, fila.modelo_id, fila.minimo_90], [1, "33333333-3333-4333-8333-333333333333", 300]);
   assertEquals(fila.variables.sueldo, NETO);
   assertEquals([fila.variables.edad, fila.variables.genero, fila.variables.sri_ruc, fila.variables.sri_estado], [38, "MASCULINO", 1, "ACTIVO"]);
-  // Sin buró la clase y el CIIU llegan vacías: salen del catastro del SRI, que todavía no está en producción.
-  for (const k of VARIABLES_DEL_SRI_DE_EQUIFAX) assertEquals(fila.variables[k], null);
-  assert(VARIABLES_DEL_SRI_DE_EQUIFAX.every((k) => fila.sin_dato.includes(k)));
+  // Las 9 de adicional-v1-sin-buro (propuesta, 10.4): sin la clase ni el CIIU, que sin buró pedirían el catastro del SRI.
+  assertEquals(Object.keys(fila.variables).sort(), ["anio_mes", "edad", "genero", "sri_antig", "sri_estado", "sri_obligado", "sri_ruc", "sri_susp", "sueldo"]);
+  for (const k of VARIABLES_DEL_SRI_DE_EQUIFAX) assertFalse(k in fila.variables);
   const texto = JSON.stringify(fila);
   assertFalse(texto.includes("0000000001") || texto.includes("PERSONA INVENTADA"), "la fila no lleva cédula ni nombre");
 });
@@ -168,10 +168,9 @@ Deno.test("armarEstimacion(): el mínimo del adicional no se sube a medio salari
   if (respuesta.adicional?.aplica) assertEquals(respuesta.adicional.minimoCertificado, { seguridad: 0.9, monto: 150, limiteDeMedioSbuAplicado: false });
 });
 
-Deno.test("armarEstimacion(): si el modelo sin buró no tiene la clase y el CIIU, no se le mandan", () => {
-  const sinClase = VARIABLES_DEL_ADICIONAL_SIN_BURO.filter((k) => !(VARIABLES_DEL_SRI_DE_EQUIFAX as readonly string[]).includes(k));
-  const { fila } = estimar(perfil(), { vigente: vigenteDelAdicional(300, { variables: sinClase }) });
-  assertEquals(Object.keys(fila!.variables).sort(), [...sinClase].sort());
+Deno.test("armarEstimacion(): un modelo sin buró que pida la clase y el CIIU no se evalúa (el vector no los arma)", () => {
+  const conClase = [...VARIABLES_DEL_ADICIONAL_SIN_BURO, ...VARIABLES_DEL_SRI_DE_EQUIFAX];
+  assertThrows(() => estimar(perfil(), { vigente: vigenteDelAdicional(300, { variables: conClase }) }), Error, "pide sri_clase, sri_ciiu_secc, sri_ciiu_div");
 });
 
 Deno.test("armarEstimacion(): el adicional con buró lee la respuesta cruda de Equifax y la carga de cuotas sobre el sueldo", () => {

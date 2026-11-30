@@ -87,20 +87,15 @@ export const VARIABLES_DEL_NIVEL_2 = [
 // El adicional del dependiente con RUC activo (docs/propuesta-adicional-del-dependiente.md, 9): lo que gana además del sueldo. Los nombres
 // son los de adicional_modelo.py: `sueldo` es `ver_f` con otro nombre (el prefijo `ver_` no puede ser entrada del predictor de
 // independientes) y aquí es el NETO del peldaño 1, que coincide con `ver_f` a ±10% en el 79,4% (6.4); `carga_cuotas` es la cuota de
-// Equifax sobre ese sueldo. Sin buró (decisión del 2026-11-29): la edad, el sexo, la fecha, el sueldo y el SRI de Proveedor_Info_1. La clase
-// y el CIIU sólo los trae Equifax o el catastro del SRI (8.2): sin buró llegan vacías, y si el modelo no las tiene no se mandan.
-// adicional-v1-sin-buro se entrenó sin ellas (propuesta, 10.2: no cambian el mínimo), así que producción no necesita el catastro.
-// Con buró: eso más el buró y las cuotas, con el SRI de Equifax como en el nivel 2; son las 48 de adicional-v1 (10.4). La cifra de
-// ingreso de Equifax nunca entra.
-export const VARIABLES_DEL_ADICIONAL_SIN_BURO = [
-  ...VARIABLES_DE_LA_PERSONA_DEL_NIVEL_1, "sueldo", ...VARIABLES_DEL_SRI, ...VARIABLES_DEL_SRI_DE_EQUIFAX,
-] as const;
+// Equifax sobre ese sueldo. Sin buró (decisión del 2026-11-29): la edad, el sexo, la fecha, el sueldo y el SRI de Proveedor_Info_1; son
+// las 9 de adicional-v1-sin-buro. La clase y el CIIU sin buró sólo saldrían del catastro del SRI (8.2), y el modelo se entrenó sin ellas
+// porque no cambian el mínimo (propuesta, 10.2): producción no necesita el catastro. Con buró: eso más el buró y las cuotas, con el SRI
+// de Equifax (clase y CIIU incluidos) como en el nivel 2; son las 48 de adicional-v1 (10.4). La cifra de ingreso de Equifax nunca entra.
+export const VARIABLES_DEL_ADICIONAL_SIN_BURO = [...VARIABLES_DE_LA_PERSONA_DEL_NIVEL_1, "sueldo", ...VARIABLES_DEL_SRI] as const;
 export const VARIABLES_DEL_ADICIONAL_CON_BURO = [
   ...VARIABLES_DE_LA_PERSONA_DEL_NIVEL_1, "sueldo", "carga_cuotas", ...VARIABLES_DEL_BURO, ...VARIABLES_DE_LA_CUOTA, ...VARIABLES_DEL_SRI,
   ...VARIABLES_DEL_SRI_DE_EQUIFAX,
 ] as const;
-/** Las del adicional sin buró que el modelo puede no tener (la clase y el CIIU, sección 9.2): si no las tiene, no se le mandan. */
-export const VARIABLES_DEL_ADICIONAL_QUE_EL_MODELO_PUEDE_NO_TENER: readonly string[] = VARIABLES_DEL_SRI_DE_EQUIFAX;
 
 // Entran al modelo como categorías (texto); el resto, como números.
 export const VARIABLES_CATEGORICAS = [
@@ -546,7 +541,7 @@ function cargarElSueldo(v: VectorDeIngreso, sueldoNeto: number): void {
   v.pendientes.push("sueldo: el neto del peldaño 1; el modelo se entrenó con el que validó el analista (ver_f), que coincide a ±10% en el 79,4% (propuesta del adicional, 6.4).");
 }
 
-/** El adicional sin buró: la edad, el sexo, la fecha y el SRI de Proveedor_Info_1 (como el nivel 1) más el sueldo neto. La clase y el CIIU, vacías. */
+/** El adicional sin buró: el nivel 1 (la edad, el sexo, la fecha y el SRI de Proveedor_Info_1) más el sueldo neto. */
 export function vectorDelAdicionalSinBuro(perfilGuardado: PerfilParaIngreso, sueldoNeto: number, o: OpcionesDelNivel1): VectorDeIngreso {
   const perfil = conLosValoresDeAntes(perfilGuardado); // ver vectorDeNivel1
   const ahora = aFecha(o.ahora);
@@ -554,7 +549,6 @@ export function vectorDelAdicionalSinBuro(perfilGuardado: PerfilParaIngreso, sue
   cargarLaPersona(v, perfil, o, ahora);
   cargarElSriDeProveedorInfo1(v, perfil, o, ahora);
   cargarElSueldo(v, sueldoNeto);
-  v.pendientes.push("sri_clase, sri_ciiu_secc y sri_ciiu_div: sin buró salen del catastro del SRI, que todavía no está en producción (propuesta del adicional, 9.1); van sin dato.");
   return cerrar(v);
 }
 

@@ -39,7 +39,6 @@ import {
   type PerfilParaIngreso,
   type ValorDeVariable,
   VARIABLES_DE_INGRESO_VERSION,
-  VARIABLES_DEL_ADICIONAL_QUE_EL_MODELO_PUEDE_NO_TENER,
   vectorDeNivel1,
   vectorDelAdicionalConBuro,
   vectorDelAdicionalSinBuro,
@@ -324,15 +323,13 @@ export function armarEstimacion(pedido: PedidoDeEstimacion): { respuesta: Respue
 }
 
 /**
- * Las entradas que van al modelo del adicional. La clase y el CIIU sin buró se mandan sólo si el modelo las tiene (9.2: si no cambian el
- * mínimo, producción no necesita el catastro). Cualquier otra diferencia entre el vector y el modelo es un error de quien armó uno de los
- * dos, y se dice: una variable que el modelo espera y no llega se evaluaría como faltante sin que nadie lo note.
+ * Las entradas que van al modelo del adicional: el vector entero, que tiene que ser exactamente las variables del modelo (las 9 sin buró y
+ * las 48 con buró, propuesta 10.4). Una diferencia es un error de quien armó uno de los dos, y se dice: una variable que el modelo espera y
+ * no llega se evaluaría como faltante sin que nadie lo note.
  */
 function entradasDelAdicional(vector: VectorDeIngreso, modelo: ModeloDeIngreso): Record<string, ValorDeVariable> {
   const delModelo = new Set(modelo.variables.map((v) => v.nombre));
-  const entradas = Object.fromEntries(
-    Object.entries(vector.variables).filter(([k]) => delModelo.has(k) || !VARIABLES_DEL_ADICIONAL_QUE_EL_MODELO_PUEDE_NO_TENER.includes(k)),
-  );
+  const entradas = { ...vector.variables };
   const faltan = [...delModelo].filter((k) => !(k in entradas));
   const sobran = Object.keys(entradas).filter((k) => !delModelo.has(k));
   if (faltan.length > 0 || sobran.length > 0) {
