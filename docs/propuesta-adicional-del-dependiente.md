@@ -609,7 +609,8 @@ real. Lo que no puede hacer es separar a quien no lo tiene: eso es lo que mide l
 
 ### 9.3 Lo que decidió el negocio y lo que falta
 
-1. **El nombre**: falta. El negocio propuso «Dependiente con Ingresos Adicionales» como nombre de pantalla del tipo de persona.
+1. **El nombre**: «Dependiente con Ingresos Adicionales», el nombre de pantalla del tipo de persona (negocio, 2026-12-01; está en la
+   terminología de `revision-ux`).
 2. **Calibrado**: se usa el mínimo calibrado al 90%, que es el que se midió al elegir la fracción.
 3. **La fracción del adicional, por plantilla** (negocio, 2026-11-29; la propuesta era 0% y 100%). Es `ingreso.aceptadoDelAdicionalDelDependiente` del estándar, de 0 a 1 y
    aparte de la del mínimo del independiente. Se aplica sólo al adicional: el sueldo cuenta entero. Con buró (9.4):
@@ -862,18 +863,120 @@ con Ingreso declarado.
 - **Lo que ya pagan es, en mediana, 1,70 veces el sueldo neto** (p25 0,94, p75 3,21).
 - **Sin buró, casi todo es una cuota que estimamos nosotros**: de USD 2,27 millones al mes que suman los 671, USD 1,63 millones son el
   factor sobre el saldo (C1, capacidad-v5) y USD 0,16 millones la anualidad del BIESS. La mediana de lo que informa la fuente es cero.
-- **Con buró no baja: sube.** En las 22 personas con consulta, lo que ya pagan es una mediana de USD 7.038 con las cuotas de Equifax,
-  contra USD 5.401 estimados sin buró. En 17 de 21 una sola operación de bancos es el 80% o más de lo que pagan, y la razón contra el
-  sueldo va de 0,6 a 66.
-- **Lectura**: el dependiente con RUC activo suele tener un crédito de su negocio (en el buró a su nombre) que paga el negocio, no el
-  sueldo. Ni el adicional al 100% lo cubre: su mínimo es una cuarta parte del sueldo y les falta casi cuatro veces el sueldo.
+- **Con buró no baja: sube.** En las 22 personas con consulta en la base, lo que ya pagan es una mediana de USD 7.038 con las cuotas de
+  Equifax, contra USD 5.401 estimados sin buró. (Acá se dijo que una sola operación de bancos dominaba: era la línea «Bancos» de la
+  capacidad, que suma todas las operaciones de bancos. Operación por operación no es así: 11.4.)
+- Ni el adicional al 100% lo cubre: su mínimo es una cuarta parte del sueldo y les falta casi cuatro veces el sueldo. Por qué deben tanto,
+  en 11.4.
 
 ### 11.3 Lo que esto deja
 
 1. **El adicional funciona como se diseñó**, pero hoy no cambia el veredicto de casi nadie (de 5 a 13 personas según la plantilla). Lo que
    decide en este grupo es cómo se cuentan las cuotas de lo que ya debe, no su ingreso.
-2. **Una pregunta para el negocio, fuera de este frente**: si la cuota de un crédito del negocio (sobre todo de bancos, con una sola
-   operación que domina) se cuenta entera contra el sueldo de quien tiene RUC activo. Es una regla de la capacidad (C1 y la cuota de Equifax
-   como verdad, 2026-11-27), no del predictor. Se puede medir con `revision-de-datos` antes de decidir.
+2. **Una pregunta para el negocio, fuera de este frente**: cómo se cuentan las cuotas de lo que ya debe. Se midió con `revision-de-datos`
+   (11.4): no es el crédito del negocio; son sobre todo tarjetas.
 3. **Lo que falta del adicional no cambia**: que `estimar-ingreso` filtre por tipo y pida el adicional (paso 7 del núcleo, con la escalera
    conectada) y el seguimiento contra las declaraciones del SRI.
+
+### 11.4 Revisión de datos: de qué son las cuotas (2026-11-30)
+
+Con la habilidad `revision-de-datos`, sólo lectura. Para los 715, la última consulta de Equifax que leería el análisis
+(`ultimaConsultaDeEquifax()`: las filas de la base y el índice de AWS) da **108 personas con buró**, 82 de AWS; la consulta está a una
+mediana de 11 días del perfil. Las operaciones salen de `derivarTablas()` sobre el crudo, sólo las del titular.
+
+**Dónde nace: en la regla, no en el dato.** Las cuotas de Equifax se leen bien (la estructura suma las de cada operación, y las tablas dan
+lo mismo), y sin buró el factor sobre el saldo (C1) se queda corto contra Equifax (1,54 contra 1,94 veces el sueldo en las mismas
+personas). No apareció un error de datos: no hay detector nuevo.
+
+- **No es el crédito del negocio.** En ninguno de los 715 el sueldo es de su propia empresa (por el nombre; 2 sin nombre para comparar), y
+  en 18 el empleador comparte un apellido. Son dependientes de un tercero que además tienen un RUC activo.
+- **Una operación domina en 5 de 107**, no en la mayoría. La de mayor cuota es una tarjeta en 45, un consumo de casa comercial en 22 y un
+  consumo de banco en 20. Le quedan una mediana de 39 meses: casi no hay créditos de vencimiento único (55 operaciones con la cuota en la
+  mitad del saldo o más, que suman el 4% de la cuota).
+- **De qué es la cuota** (USD 518.449 al mes entre los 108):
+
+  | Qué | Parte de la cuota | Operaciones |
+  |---|---|---|
+  | Tarjetas de bancos | 47% | 348 |
+  | Consumo de bancos | 27% | 287 |
+  | Consumo de casas comerciales | 11% | 158 |
+  | Vivienda de bancos | 6% | 34 |
+  | Cooperativas y microcrédito | 8% | 50 |
+
+  99 de 107 tienen tarjeta, con una mediana de tres con saldo. La cuota de una tarjeta es una mediana de 9% de su saldo (p25 5%, p75 20%):
+  es lo que Equifax informa del mes, no un pago mínimo.
+- **El sueldo del IESS no es su ingreso**: 118 de los 715 están en el Ingreso Mínimo SBU, y en los 18 de ellos con buró lo que ya pagan es
+  8,3 veces el sueldo (1,7 en el resto). 74 de los 108 están al día en todo y 16 tienen alguna operación con más de 30 días.
+- **El veredicto de la capacidad de hoy en los 108**, con el crédito de referencia (cuota de USD 177): 104 no alcanzan contando todo; sin las
+  tarjetas, 98; sin las tarjetas ni las casas comerciales, 83. Ninguna lectura de las cuotas lo resuelve sola.
+
+**Lo que le toca decidir al negocio**, con opciones (ninguna construida):
+1. **Dejarlo así.** Para este grupo manda lo que debe; el adicional casi no cambia nada (11.1), y la mejora que ya ofrece la escalera es la
+   declaración de renta o de IVA validada (peldaño 2), que es lo que propone el PR #228.
+2. **La tarjeta con una regla propia** (por ejemplo, un porcentaje del saldo en lugar de lo que informa Equifax del mes). Alcanza a 99 de
+   107 y, aun sin contar ninguna tarjeta, alcanzan 10 de 108 (hoy 4): no cambia el cuadro. Va contra la decisión del 2026-11-27 (la cuota de
+   Equifax es la verdad).
+3. **Leer lo que paga al día como prueba de ingreso** (la cota por cuotas del peldaño 3a, con un margen): quien paga USD 2.000 al mes sin
+   atraso gana al menos eso. Hoy la cota no deja espacio por construcción; darle margen es suponer que vive dentro de su capacidad, y es
+   una regla de crédito, no de datos.
+
+Recomendación de esta revisión: la 1, con la declaración del SRI (PR #228) como el camino para este grupo. La 2 y la 3 no se construyen sin
+una decisión del negocio.
+
+**Decidido el 2026-12-01:**
+- **La declaración del SRI no es el camino de este grupo.** El objetivo siempre fue que el ingreso estimado salga del predictor, sin esperar
+  a que la persona entregue sus declaraciones. La declaración sigue como mejora (peldaño 2), no como requisito.
+- **La tarjeta se cuenta como la informa Equifax** (no se construye la 2).
+- **La 3 se acepta: lo que paga al día, con un margen.** La premisa del negocio: quien paga todo al día y pide un crédito tiene, en la
+  mayoría de los casos, ingresos que van a cubrir la cuota nueva (su negocio va bien, sus ventas suben). Cómo se mide, en 11.5.
+
+### 11.5 Lo que paga al día, con un margen: cuánto alcanza (2026-12-01)
+
+**Cómo se lee el margen.** Hoy el 3a toma lo que se ve al día dividido por 0,75 y no crea espacio (`escalera-del-ingreso.ts`). Con un margen
+m, el ingreso que prueba es lo que paga al día por (1 + m) dividido por la carga máxima: supone que hoy está en su carga máxima y que puede
+pagar m más. La cuota nueva entra si cabe en ese m (y en lo que sobre de las demás obligaciones). Con m = 10% y USD 2.000 al día, entra una
+cuota nueva de hasta USD 200.
+
+**Medido** con los mismos datos de 11.4 (sólo lee; aproximado: carga de 40%, «al día» es sin días de mora en ninguna operación con buró y
+sin deuda en atraso sin buró, y el crédito de referencia, cuota de USD 177). Alcanzan:
+
+| Margen | Con buró (108): con el 3a | Con buró: con el sueldo o el 3a | Sin buró (715), con la cuota estimada de bancos como pagada |
+|---|---|---|---|
+| ninguno (hoy) | 0 | 6 | 51 (sólo el sueldo) |
+| 5% | 27 | 32 | 203 |
+| 10% | 45 | 50 | 437 |
+| 20% | 58 | 62 | 580 |
+| 30% | 64 | 67 | 621 |
+
+- **Con buró funciona con un margen chico**: de 6 a 50 de 108 con 10%. 73 de los 108 están al día en todo; los demás no entran con
+  ningún margen.
+- **Sin buró depende de una decisión más.** El 3a sólo toma como prueba lo que la fuente informa (cooperativas y el BIESS), porque una cuota
+  estimada sobre el saldo «no prueba que se pague», y 700 de los 715 tienen deuda de bancos con cuota estimada. Así, con 10% alcanzan 53 (hoy
+  51). Si la cuota estimada de bancos cuenta como pagada cuando Proveedor_Info_1 no muestra atraso, alcanzan 437. Pero esa cuota es una
+  estimación: contra la de Equifax en las mismas 103 personas da una mediana de 0,66 (p25 0,36, p75 1,08), y en 30 es mayor.
+- **La regla es para todos**, no sólo para este grupo: el 3a es de la escalera. Esto midió a los 715; la medición de la cartera entera va
+  con la construcción (`medir-escalera.mjs`).
+
+**Lo que falta decidir antes de construirla:**
+1. **El margen por plantilla.** Propuesta: Conservadora 10%, Base 20%, Optimista 30%.
+2. **Sin buró, ¿la cuota estimada de bancos cuenta como pagada si Proveedor_Info_1 no muestra atraso?** Recomendación: no en la Conservadora;
+   sí en la Base y la Optimista, con el aviso de que la cuota es estimada.
+3. **Qué es «al día».** Propuesta: con buró, sin días de mora en ninguna operación del titular hoy y en los últimos 6 meses (la historia
+   mensual de Equifax); sin buró, sin deuda en atraso ni calificación peor que A1 en el buró de Proveedor_Info_1.
+4. **Un tope**: que la cuota nueva no pase del margen aunque el sueldo y el adicional dejen más espacio. Propuesta: el peldaño que
+   sostiene sigue siendo el más fuerte con el que alcanza, como hoy; el 3a con margen es uno más.
+
+Se construye en la escalera (`escalera-del-ingreso.ts`, `capacidad-de-pago.ts`, el estándar con su parámetro en las tres plantillas y el
+validador), que la coordinación del núcleo lleva a producción con el adicional.
+
+**Decidido el 2026-12-01** (las cuatro, como se propusieron; en el plan de marco-v37 son V15 a V18):
+1. Margen: Conservadora 10%, Base 20%, Optimista 30%.
+2. Sin buró, la cuota estimada de bancos cuenta como pagada si Proveedor_Info_1 no muestra atraso: no en la Conservadora, sí en la Base y la
+   Optimista, con el aviso de que es estimada.
+3. «Al día»: con buró, sin días de mora en ninguna operación del titular hoy ni en los últimos 6 meses; sin buró, sin deuda en atraso ni
+   calificación peor que A1.
+4. Sostiene el peldaño más fuerte con el que alcanza, y además el analista ve siempre un tope final: el **Ingreso Estimado Máximo**
+   (nombre del negocio), el mayor ingreso que dan los peldaños, como máximo.
+
+Lo construye la sesión del paso de la escalera del plan de marco-v37 (coordinación del núcleo), no este frente: así nadie más escribe en
+los mismos archivos. Si no está antes de ese paso, la escalera sale el 2026-12-09 sin el margen y el margen entra después.

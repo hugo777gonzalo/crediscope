@@ -44,3 +44,5 @@ qué se cambió. Casos sólo como `c-xxxxxxxx`. La más nueva va arriba.
   - Afinado:
     - `salario-mas-alto` comparaba contra la suma de los empleos: daba 60, ahora 0, y pasó a regresión;
     - `consulta-incompleta` copiaba 5 fuentes del freno en vez de las 21 de hoy: daba 671, ahora 770, e importa la regla del código.
+
+- 2026-11-30 (modo 2, pedido del negocio tras la medición del adicional, propuesta 11.4): las cuotas de los 715 dependientes con RUC activo. Con la última consulta que leería el análisis (filas y el índice de AWS) hay buró para 108, no para 22: medir sólo `consultas_equifax` subestimaba la muestra cinco veces. Se corrigió una afirmación propia («una operación de bancos domina») que salía de mirar la línea «Bancos» de la capacidad y no las operaciones: se mide en `equifax_operaciones` (`derivarTablas()` sobre el crudo, sólo el titular). Hallado: no es un error de datos sino una regla (tarjetas, 47% de la cuota); sin detector nuevo.

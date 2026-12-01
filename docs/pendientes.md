@@ -620,7 +620,9 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
       **2026-11-30:** la 156 aplicada con el corredor y los dos modelos publicados como candidatos (no vigentes). La medición en seco
       (`scripts/medir-adicional-del-dependiente.mjs`, propuesta, sección 11): 715 dependientes con RUC activo; el adicional cambia el veredicto
       de 5, 10 y 13 (50, 75 y 100%) porque 94% no alcanza sin él: lo que ya pagan es 1,70 veces el sueldo en mediana (con buró, más), casi
-      siempre un crédito de bancos que domina. Pregunta abierta al negocio sobre cómo contar esa cuota (11.3, fuera de este frente). Falta:
+      sobre todo tarjetas (11.4). **Decidido el 2026-12-01** (11.4 y 11.5): el ingreso sale del predictor, no de esperar la declaración; la
+      tarjeta como la informa Equifax; lo que paga al día con un margen, aceptado (falta el margen por plantilla, la cuota estimada sin buró,
+      qué es «al día» y el tope); el nombre «Dependiente con Ingresos Adicionales». Falta:
       que `estimar-ingreso` filtre por tipo y pida el adicional (con la escalera conectada, paso 7 del núcleo) y el seguimiento con las
       declaraciones del SRI.
 
