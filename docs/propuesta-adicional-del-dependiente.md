@@ -609,7 +609,8 @@ real. Lo que no puede hacer es separar a quien no lo tiene: eso es lo que mide l
 
 ### 9.3 Lo que decidió el negocio y lo que falta
 
-1. **El nombre**: falta. El negocio propuso «Dependiente con Ingresos Adicionales» como nombre de pantalla del tipo de persona.
+1. **El nombre**: «Dependiente con Ingresos Adicionales», el nombre de pantalla del tipo de persona (negocio, 2026-12-01; está en la
+   terminología de `revision-ux`).
 2. **Calibrado**: se usa el mínimo calibrado al 90%, que es el que se midió al elegir la fracción.
 3. **La fracción del adicional, por plantilla** (negocio, 2026-11-29; la propuesta era 0% y 100%). Es `ingreso.aceptadoDelAdicionalDelDependiente` del estándar, de 0 a 1 y
    aparte de la del mínimo del independiente. Se aplica sólo al adicional: el sueldo cuenta entero. Con buró (9.4):
@@ -921,3 +922,49 @@ personas). No apareció un error de datos: no hay detector nuevo.
 
 Recomendación de esta revisión: la 1, con la declaración del SRI (PR #228) como el camino para este grupo. La 2 y la 3 no se construyen sin
 una decisión del negocio.
+
+**Decidido el 2026-12-01:**
+- **La declaración del SRI no es el camino de este grupo.** El objetivo siempre fue que el ingreso estimado salga del predictor, sin esperar
+  a que la persona entregue sus declaraciones. La declaración sigue como mejora (peldaño 2), no como requisito.
+- **La tarjeta se cuenta como la informa Equifax** (no se construye la 2).
+- **La 3 se acepta: lo que paga al día, con un margen.** La premisa del negocio: quien paga todo al día y pide un crédito tiene, en la
+  mayoría de los casos, ingresos que van a cubrir la cuota nueva (su negocio va bien, sus ventas suben). Cómo se mide, en 11.5.
+
+### 11.5 Lo que paga al día, con un margen: cuánto alcanza (2026-12-01)
+
+**Cómo se lee el margen.** Hoy el 3a toma lo que se ve al día dividido por 0,75 y no crea espacio (`escalera-del-ingreso.ts`). Con un margen
+m, el ingreso que prueba es lo que paga al día por (1 + m) dividido por la carga máxima: supone que hoy está en su carga máxima y que puede
+pagar m más. La cuota nueva entra si cabe en ese m (y en lo que sobre de las demás obligaciones). Con m = 10% y USD 2.000 al día, entra una
+cuota nueva de hasta USD 200.
+
+**Medido** con los mismos datos de 11.4 (sólo lee; aproximado: carga de 40%, «al día» es sin días de mora en ninguna operación con buró y
+sin deuda en atraso sin buró, y el crédito de referencia, cuota de USD 177). Alcanzan:
+
+| Margen | Con buró (108): con el 3a | Con buró: con el sueldo o el 3a | Sin buró (715), con la cuota estimada de bancos como pagada |
+|---|---|---|---|
+| ninguno (hoy) | 0 | 6 | 51 (sólo el sueldo) |
+| 5% | 27 | 32 | 203 |
+| 10% | 45 | 50 | 437 |
+| 20% | 58 | 62 | 580 |
+| 30% | 64 | 67 | 621 |
+
+- **Con buró funciona con un margen chico**: de 6 a 50 de 108 con 10%. 73 de los 108 están al día en todo; los demás no entran con
+  ningún margen.
+- **Sin buró depende de una decisión más.** El 3a sólo toma como prueba lo que la fuente informa (cooperativas y el BIESS), porque una cuota
+  estimada sobre el saldo «no prueba que se pague», y 700 de los 715 tienen deuda de bancos con cuota estimada. Así, con 10% alcanzan 53 (hoy
+  51). Si la cuota estimada de bancos cuenta como pagada cuando Proveedor_Info_1 no muestra atraso, alcanzan 437. Pero esa cuota es una
+  estimación: contra la de Equifax en las mismas 103 personas da una mediana de 0,66 (p25 0,36, p75 1,08), y en 30 es mayor.
+- **La regla es para todos**, no sólo para este grupo: el 3a es de la escalera. Esto midió a los 715; la medición de la cartera entera va
+  con la construcción (`medir-escalera.mjs`).
+
+**Lo que falta decidir antes de construirla:**
+1. **El margen por plantilla.** Propuesta: Conservadora 10%, Base 20%, Optimista 30%.
+2. **Sin buró, ¿la cuota estimada de bancos cuenta como pagada si Proveedor_Info_1 no muestra atraso?** Recomendación: no en la Conservadora;
+   sí en la Base y la Optimista, con el aviso de que la cuota es estimada.
+3. **Qué es «al día».** Propuesta: con buró, sin días de mora en ninguna operación del titular hoy y en los últimos 6 meses (la historia
+   mensual de Equifax); sin buró, sin deuda en atraso ni calificación peor que A1 en el buró de Proveedor_Info_1.
+4. **Un tope**: que la cuota nueva no pase del margen aunque el sueldo y el adicional dejen más espacio. Propuesta: el peldaño que
+   sostiene sigue siendo el más fuerte con el que alcanza, como hoy; el 3a con margen es uno más.
+
+Se construye en la escalera (`escalera-del-ingreso.ts`, `capacidad-de-pago.ts`, el estándar con su parámetro en las tres plantillas y el
+validador), que la coordinación del núcleo lleva a producción con el adicional.

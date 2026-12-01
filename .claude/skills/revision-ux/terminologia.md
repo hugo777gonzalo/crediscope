@@ -27,7 +27,8 @@ opciones a la persona dueña del producto, no eligiendo.
 Evaluación Crediticia · Perfil de la Persona · Análisis con IA · Fuentes de Ingreso ·
 Monitoreo · Información IESS · Documentos de Confirmación de Ingresos · Condiciones de
 la Segmentación · Ingreso Mínimo SBU · Establecimientos Activos (SRI) · Consultas por
-lote · Score.
+lote · Score · Dependiente con Ingresos Adicionales (el tipo de persona `dependiente_con_ingreso_extra` de la
+escalera del ingreso; negocio, 2026-12-01).
 
 El resto de pantallas, pestañas y botones, en oración: «Personas por segmento»,
 «Lotes consultados», «Costo por consulta», «Reglas de clasificación».
