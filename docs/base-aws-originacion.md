@@ -233,7 +233,7 @@ consulta_equifax ── analisis_credito_sector_financiero, detalle_deuda_actual
 | `equifax_deuda_por_tipo.csv` | 1,3 millones de filas: cuota, saldo y número de operaciones por consulta, tabla de origen, tipo de crédito y tipo de riesgo (incluye las filas de total, `SIN_DATO`) |
 | `datos_por_persona_requerimiento.csv` | 224.887 personas con ingreso: patrimonio, egresos, ingresos recuperados y declarados, conducta interna |
 | `LEEME-predictor-equifax.md` | Diccionario de columnas, cuidados y lo que no se pudo cerrar |
-| `crudo-equifax/` | El respaldo de las consultas crudas de Equifax (JSON): 48.170 consultas de 41.949 personas al 2026-11-30 (ver abajo) |
+| `crudo-equifax/` | El respaldo de las consultas crudas de Equifax (JSON): 50.620 consultas de 44.038 personas al 2026-11-30 (ver abajo) |
 | `scripts/` | Los guiones de lectura que las generaron |
 
 ### El respaldo crudo de Equifax (`crudo-equifax/`)
@@ -251,14 +251,15 @@ para retomar (`estado-json.json`). Sin consultas repetidas. Lo que hay al 2026-1
 | Por lotes, 2026-11-26 y 27 (pedidas 3.000 personas; 3.400 consultas) | 3.400 | 379.583 a 383.054 |
 | Por lotes, 2026-11-27 y 28 (pedidas 3.000 personas; dieron 2.854) | 3.550 | 375.880 a 379.582 |
 | Por lotes, 2026-11-29 (pedidas 1.000 personas; dieron 1.060) | 1.250 | 374.581 a 375.879 |
-| **Total** | **48.170** | |
+| Por lotes, 2026-11-30 (pedidas 2.000 personas; dieron 2.089) | 2.450 | 372.004 a 374.580 |
+| **Total** | **50.620** | |
 
-- **Personas:** 41.949 distintas por `id_persona` de AWS; 40.828 con `reporteCrediticio`. Las fechas
+- **Personas:** 44.038 distintas por `id_persona` de AWS; 42.877 con `reporteCrediticio`. Las fechas
   de consulta van del 2025-12-30 al 2026-10-26: lo de los lotes es casi todo de septiembre y octubre
-  de 2026, y las dirigidas van de diciembre de 2025 a agosto. Pesa 362 MB comprimido.
+  de 2026, y las dirigidas van de diciembre de 2025 a agosto. Pesa 380 MB comprimido.
 - **En nuestra base y en Storage:** 3.542 consultas (3.440 personas) migradas a `consultas_equifax`
   y 20.617 objetos en `crudo-equifax-migrado` (la subida del 2026-11-06 y uno del 2026-11-09). Las
-  27.610 bajadas desde el 2026-11-09 no entraron en esa subida ni en la migración (no se comprobó
+  30.060 bajadas desde el 2026-11-09 no entraron en esa subida ni en la migración (no se comprobó
   objeto por objeto): están en la carpeta local.
 - **Lo que falta en AWS:** hay 105.070 respuestas JSON (conteo del 2026-10-21), de la id 308.922 a la
   419.414; las 309.346 XML de 2021 a 2025 no se bajaron. Bajar es por pedido explícito del negocio.
