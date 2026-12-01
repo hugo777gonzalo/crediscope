@@ -1,0 +1,98 @@
+{
+  "que_es": "Paridad de las entradas del sin buró con lo que arma producción desde el crudo de Proveedor_Info_1. Sólo agregados.",
+  "cruce": {
+    "personas_pedidas": 12969,
+    "crudos_leidos": 756,
+    "sin_raw": 0,
+    "fallas": 0,
+    "filas": 756,
+    "con_bloque_de_equifax_en_2026": 12969,
+    "cruzan": 756,
+    "con_ruc_activo_segun_equifax": 254
+  },
+  "edad_igual_pct": 100.0,
+  "genero_igual_pct": 99.9,
+  "contra_el_bloque_de_equifax": {
+    "todos": {
+      "personas": 756,
+      "ruc_igual_pct": 97.4,
+      "con_ruc_en_los_dos": 569,
+      "estado_igual_pct": 93.3,
+      "obligado_igual_pct": 100.0,
+      "antiguedad_a_0_1_anios_pct": 100.0,
+      "suspension_igual_pct": 94.2,
+      "ruc_activo_igual_pct": 93.5
+    },
+    "con_ruc_activo_segun_equifax": {
+      "personas": 254,
+      "ruc_igual_pct": 100.0,
+      "con_ruc_en_los_dos": 254,
+      "estado_igual_pct": 93.3,
+      "obligado_igual_pct": 100.0,
+      "antiguedad_a_0_1_anios_pct": 100.0,
+      "suspension_igual_pct": 92.5,
+      "ruc_activo_igual_pct": 93.3
+    },
+    "con_ruc_activo_desde_agosto": {
+      "personas": 45,
+      "ruc_igual_pct": 100.0,
+      "con_ruc_en_los_dos": 45,
+      "estado_igual_pct": 100.0,
+      "obligado_igual_pct": 100.0,
+      "antiguedad_a_0_1_anios_pct": 100.0,
+      "suspension_igual_pct": 97.8,
+      "ruc_activo_igual_pct": 100.0
+    }
+  },
+  "catastro_contra_proveedor_info_1": {
+    "todos": {
+      "personas": 756,
+      "ruc_igual_pct": 99.7,
+      "con_ruc_en_los_dos": 587,
+      "estado_igual_pct": 94.7,
+      "obligado_igual_pct": 100.0,
+      "antiguedad_a_0_1_anios_pct": 100.0,
+      "suspension_igual_pct": 95.4,
+      "ruc_activo_igual_pct": 95.6
+    },
+    "con_ruc_activo_segun_equifax": {
+      "personas": 254,
+      "ruc_igual_pct": 100.0,
+      "con_ruc_en_los_dos": 254,
+      "estado_igual_pct": 95.3,
+      "obligado_igual_pct": 100.0,
+      "antiguedad_a_0_1_anios_pct": 100.0,
+      "suspension_igual_pct": 94.9,
+      "ruc_activo_igual_pct": 95.3
+    }
+  },
+  "efecto_en_el_minimo_del_sin_buro": {
+    "modelo": "adicional-v1-sin-buro",
+    "personas": 254,
+    "variables_que_cambian": [
+      "edad",
+      "genero",
+      "sri_ruc",
+      "sri_estado",
+      "sri_obligado",
+      "sri_antig",
+      "sri_susp"
+    ],
+    "minimo_con_proveedor_info_1_sobre_el_del_entrenamiento_mediana": 1.0,
+    "a_10pct_pct": 96.5,
+    "a_20pct_pct": 99.6,
+    "diferencia_absoluta_mediana_usd": 0.0,
+    "diferencia_absoluta_p90_usd": 0.0,
+    "sin_ruc_en_proveedor_info_1_pct": 0.0
+  },
+  "versiones": {
+    "lightgbm": "4.7.0",
+    "scikit-learn": "1.9.1",
+    "numpy": "2.5.4",
+    "pandas": "3.0.6",
+    "scipy": "1.18.1",
+    "pyarrow": "26.0.0",
+    "duckdb": "2.0.0.dev2610162032",
+    "python": "3.15.0"
+  }
+}

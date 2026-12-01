@@ -290,6 +290,12 @@ export interface OpcionesDeRespuesta {
   /** El año de los tramos y del límite de medio salario básico (los cortes se aplican al responder, no al entrenar). */
   anio: number;
   calibracion?: Calibracion | null;
+  /**
+   * false: el mínimo no se sube a medio salario básico. Es para el adicional del dependiente (adicional-v1), que es una PARTE del
+   * ingreso: su mínimo calibrado tiene una mediana de USD 273 (propuesta del adicional, 9.4) y subirlo a medio SBU sumaría lo que el
+   * modelo no dijo. Así se midió en adicional_suma.py: el cuantil 10 corrido, sin límite. Por omisión, true (el ingreso total).
+   */
+  limiteDeMedioSbu?: boolean;
 }
 
 function validarCalibracion(c: Calibracion): void {
@@ -309,7 +315,7 @@ export function respuestaDeCuantiles(cuantilesLog: number[], niveles: number[], 
   const sbu = sbuDelAnio(opciones.anio);
   const calibracion = opciones.calibracion ?? null;
   if (calibracion) validarCalibracion(calibracion);
-  const limite = sbu / 2;
+  const limite = opciones.limiteDeMedioSbu === false ? 0 : sbu / 2;
 
   const minimo = (nivel: number, seguridad: number, corrimiento: number): MinimoDeIngreso => {
     const bruto = Math.exp(cuantilesLog[indiceDeCuantil(niveles, nivel)] - corrimiento);
@@ -341,12 +347,12 @@ export interface EstimacionDeIngreso extends RespuestaDeIngreso {
 export function estimarIngreso(
   m: ModeloDeIngreso,
   entradas: EntradaDeIngreso,
-  opciones: { anio: number; calibracion?: Calibracion | null },
+  opciones: { anio: number; calibracion?: Calibracion | null; limiteDeMedioSbu?: boolean },
 ): EstimacionDeIngreso {
   const cuantilesLog = evaluarCuantilesLog(m, entradas);
   const calibracion = opciones.calibracion !== undefined ? opciones.calibracion : m.calibracion;
   return {
-    ...respuestaDeCuantiles(cuantilesLog, m.cuantiles, { anio: opciones.anio, calibracion }),
+    ...respuestaDeCuantiles(cuantilesLog, m.cuantiles, { anio: opciones.anio, calibracion, limiteDeMedioSbu: opciones.limiteDeMedioSbu }),
     cuantilesLog,
     modelo: { version: m.version, nivel: m.nivel, entrenadoEl: m.entrenadoEl },
   };

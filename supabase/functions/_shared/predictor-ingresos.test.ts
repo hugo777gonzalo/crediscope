@@ -16,6 +16,8 @@ import oroNivel1 from "../../../scripts/predictor-ingresos/casos-de-oro/nivel1.j
 import oroNivel2 from "../../../scripts/predictor-ingresos/casos-de-oro/nivel2.json" with { type: "json" };
 import oroV2Nivel1 from "../../../scripts/predictor-ingresos/casos-de-oro/ingreso-v2-nivel1.json" with { type: "json" };
 import oroV2Nivel2 from "../../../scripts/predictor-ingresos/casos-de-oro/ingreso-v2-nivel2.json" with { type: "json" };
+import oroAdicionalConBuro from "../../../scripts/predictor-ingresos/casos-de-oro/adicional-v1-nivel2.json" with { type: "json" };
+import oroAdicionalSinBuro from "../../../scripts/predictor-ingresos/casos-de-oro/adicional-v1-sin-buro-nivel1.json" with { type: "json" };
 import {
   type Calibracion,
   distribucionEn,
@@ -339,7 +341,12 @@ const centavosRedondeados = (v: number) => Math.round(v * 100) / 100;
 const TOLERANCIA = 0.001; // en logaritmo (especificación, 6.2); el evaluador de referencia en Python da 1e-13
 
 // Los casos de oro de cada versión: los de ingreso-v1 (el vigente) no se pisan al exportar otra (exportar.py --version=).
-const CASOS_DE_ORO = [["ingreso-v1", 1, oroNivel1], ["ingreso-v1", 2, oroNivel2], ["ingreso-v2", 1, oroV2Nivel1], ["ingreso-v2", 2, oroV2Nivel2]] as const;
+// `adicional-v1` y `adicional-v1-sin-buro` son los modelos del adicional del dependiente con RUC activo (docs/propuesta-adicional-del-dependiente.md,
+// 9.2): el mismo formato, otro objetivo; su nivel es el del predictor (1 sin buró, 2 con buró).
+const CASOS_DE_ORO = [
+  ["ingreso-v1", 1, oroNivel1], ["ingreso-v1", 2, oroNivel2], ["ingreso-v2", 1, oroV2Nivel1], ["ingreso-v2", 2, oroV2Nivel2],
+  ["adicional-v1-sin-buro", 1, oroAdicionalSinBuro], ["adicional-v1", 2, oroAdicionalConBuro],
+] as const;
 
 Deno.test("los casos de oro están completos y son coherentes (el repositorio los guarda sin el modelo)", () => {
   for (const [version, nivel, oro] of CASOS_DE_ORO) {
@@ -366,6 +373,17 @@ Deno.test("ingreso-v2 viaja calibrado con OK FACTURAR y condicionado; ingreso-v1
     assert(c.corrimientoLog90 < 0, "con OK FACTURAR y condicionado el mínimo sube (12.34)");
   }
   for (const oro of [oroNivel1, oroNivel2]) assertEquals((oro as { calibracion?: unknown }).calibracion, undefined);
+});
+
+Deno.test("los modelos del adicional viajan calibrados al 90% con los comprobables, y su mínimo baja", () => {
+  for (const oro of [oroAdicionalSinBuro, oroAdicionalConBuro]) {
+    const c = oro.calibracion as Calibracion;
+    assert(c.para.includes("comprobables A o B"), c.para);
+    assert(c.casos >= 500, `${c.casos} casos`);
+    // Al revés que ingreso-v2: sin calibrar el cuantil 10 cubre menos del 90% de los comprobables (82,9% con buró), así que el mínimo baja.
+    assert(c.corrimientoLog90 > 0, "con los comprobables del adicional el mínimo baja");
+    assert(Number.isFinite(c.corrimientoLog85));
+  }
 });
 
 for (const [version, nivel, oro] of CASOS_DE_ORO) {
