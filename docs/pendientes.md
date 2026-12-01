@@ -441,7 +441,9 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    (`comparar-razonamiento.mjs --configs=hoy,porCliente`, 14 casos, ~USD 2): tiene que quedar
    dentro del ruido (±40 de score, 1 de 13 recomendaciones). Después, una versión nueva con
    el número libre y su fila, y guardar qué secciones se omitieron.
-4. **El marco y el modelo, al final** (decisión del negocio). **La próxima versión del marco se
+4. **El marco y el modelo, al final** (decisión del negocio). **El plan de la tanda de marco-v37 (qué entra,
+   los pasos, las decisiones, el costo y las fechas) está en `docs/plan-marco-v37.md`** (2026-12-01, sin
+   construir). **La próxima versión del marco se
    hace con los resultados del predictor de ingresos** (negocio, 2026-10-29): el ingreso estimado y
    su rango (punto 2.18). Que el modelo lea la solicitud,
    la cuota y la capacidad (P3 del plan de la demo) es una versión nueva del marco. Se suman a
