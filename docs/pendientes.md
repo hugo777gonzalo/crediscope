@@ -848,6 +848,13 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
 
     Se cierra cuando cada propuesta aprobada tenga su PR y su medición posterior (habilidad, paso 7).
 
+21. **Modelos de decisión, score tradicional y probabilidad de acierto** (`docs/propuesta-modelos-de-decision.md`,
+    2026-11-30). No se enruta entre modelos. El score tradicional se arma ya con la cartera de Novacredit desde
+    2021, sin esperar a diciembre. La probabilidad de que la recomendación sea certera se calibra después, y ahí
+    se prueba un modelo de decisión como una de sus fuentes. Espera las ocho decisiones de su sección 9 (base
+    legal de la cartera, contrato con Equifax, atributos protegidos, Básico y Pro sin buró, meta de tiempo y
+    gastos) y el archivo del comportamiento mensual para la fase 0, que no cuesta.
+
 ## 3. Espera a terceros
 
 1. **Equifax: el diccionario de datos.** Lo consigue el negocio; lo que hay que pedir, con la
@@ -909,7 +916,8 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    `PLAZO_POR_FUENTE_MS` y construir el disyuntor por fuente que alimenta el vigía (E5).
 3. **Desde el 2026-12-25, con impagos reales:** la tarjeta de puntaje (E1,
    `docs/tarjeta-de-puntaje.md`), la validación independiente y las pruebas de equidad (ficha
-   del modelo, sección 7).
+   del modelo, sección 7). Puede adelantarse con la cartera de Novacredit desde 2021, si el
+   negocio decide la base legal (`docs/propuesta-modelos-de-decision.md`, sección 5 y punto 2.21).
 4. **Después del paso 4 de la guía del Laboratorio:** llevar al Informe de Desempeño del Modelo
    (`informeLaboratorio.js`) la evidencia sobre quienes el modelo dio por buenos (aprobar o
    revisar) y cayeron (decisión del negocio del 2026-10-06; análisis en
