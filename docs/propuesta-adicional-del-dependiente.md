@@ -862,18 +862,62 @@ con Ingreso declarado.
 - **Lo que ya pagan es, en mediana, 1,70 veces el sueldo neto** (p25 0,94, p75 3,21).
 - **Sin buró, casi todo es una cuota que estimamos nosotros**: de USD 2,27 millones al mes que suman los 671, USD 1,63 millones son el
   factor sobre el saldo (C1, capacidad-v5) y USD 0,16 millones la anualidad del BIESS. La mediana de lo que informa la fuente es cero.
-- **Con buró no baja: sube.** En las 22 personas con consulta, lo que ya pagan es una mediana de USD 7.038 con las cuotas de Equifax,
-  contra USD 5.401 estimados sin buró. En 17 de 21 una sola operación de bancos es el 80% o más de lo que pagan, y la razón contra el
-  sueldo va de 0,6 a 66.
-- **Lectura**: el dependiente con RUC activo suele tener un crédito de su negocio (en el buró a su nombre) que paga el negocio, no el
-  sueldo. Ni el adicional al 100% lo cubre: su mínimo es una cuarta parte del sueldo y les falta casi cuatro veces el sueldo.
+- **Con buró no baja: sube.** En las 22 personas con consulta en la base, lo que ya pagan es una mediana de USD 7.038 con las cuotas de
+  Equifax, contra USD 5.401 estimados sin buró. (Acá se dijo que una sola operación de bancos dominaba: era la línea «Bancos» de la
+  capacidad, que suma todas las operaciones de bancos. Operación por operación no es así: 11.4.)
+- Ni el adicional al 100% lo cubre: su mínimo es una cuarta parte del sueldo y les falta casi cuatro veces el sueldo. Por qué deben tanto,
+  en 11.4.
 
 ### 11.3 Lo que esto deja
 
 1. **El adicional funciona como se diseñó**, pero hoy no cambia el veredicto de casi nadie (de 5 a 13 personas según la plantilla). Lo que
    decide en este grupo es cómo se cuentan las cuotas de lo que ya debe, no su ingreso.
-2. **Una pregunta para el negocio, fuera de este frente**: si la cuota de un crédito del negocio (sobre todo de bancos, con una sola
-   operación que domina) se cuenta entera contra el sueldo de quien tiene RUC activo. Es una regla de la capacidad (C1 y la cuota de Equifax
-   como verdad, 2026-11-27), no del predictor. Se puede medir con `revision-de-datos` antes de decidir.
+2. **Una pregunta para el negocio, fuera de este frente**: cómo se cuentan las cuotas de lo que ya debe. Se midió con `revision-de-datos`
+   (11.4): no es el crédito del negocio; son sobre todo tarjetas.
 3. **Lo que falta del adicional no cambia**: que `estimar-ingreso` filtre por tipo y pida el adicional (paso 7 del núcleo, con la escalera
    conectada) y el seguimiento contra las declaraciones del SRI.
+
+### 11.4 Revisión de datos: de qué son las cuotas (2026-11-30)
+
+Con la habilidad `revision-de-datos`, sólo lectura. Para los 715, la última consulta de Equifax que leería el análisis
+(`ultimaConsultaDeEquifax()`: las filas de la base y el índice de AWS) da **108 personas con buró**, 82 de AWS; la consulta está a una
+mediana de 11 días del perfil. Las operaciones salen de `derivarTablas()` sobre el crudo, sólo las del titular.
+
+**Dónde nace: en la regla, no en el dato.** Las cuotas de Equifax se leen bien (la estructura suma las de cada operación, y las tablas dan
+lo mismo), y sin buró el factor sobre el saldo (C1) se queda corto contra Equifax (1,54 contra 1,94 veces el sueldo en las mismas
+personas). No apareció un error de datos: no hay detector nuevo.
+
+- **No es el crédito del negocio.** En ninguno de los 715 el sueldo es de su propia empresa (por el nombre; 2 sin nombre para comparar), y
+  en 18 el empleador comparte un apellido. Son dependientes de un tercero que además tienen un RUC activo.
+- **Una operación domina en 5 de 107**, no en la mayoría. La de mayor cuota es una tarjeta en 45, un consumo de casa comercial en 22 y un
+  consumo de banco en 20. Le quedan una mediana de 39 meses: casi no hay créditos de vencimiento único (55 operaciones con la cuota en la
+  mitad del saldo o más, que suman el 4% de la cuota).
+- **De qué es la cuota** (USD 518.449 al mes entre los 108):
+
+  | Qué | Parte de la cuota | Operaciones |
+  |---|---|---|
+  | Tarjetas de bancos | 47% | 348 |
+  | Consumo de bancos | 27% | 287 |
+  | Consumo de casas comerciales | 11% | 158 |
+  | Vivienda de bancos | 6% | 34 |
+  | Cooperativas y microcrédito | 8% | 50 |
+
+  99 de 107 tienen tarjeta, con una mediana de tres con saldo. La cuota de una tarjeta es una mediana de 9% de su saldo (p25 5%, p75 20%):
+  es lo que Equifax informa del mes, no un pago mínimo.
+- **El sueldo del IESS no es su ingreso**: 118 de los 715 están en el Ingreso Mínimo SBU, y en los 18 de ellos con buró lo que ya pagan es
+  8,3 veces el sueldo (1,7 en el resto). 74 de los 108 están al día en todo y 16 tienen alguna operación con más de 30 días.
+- **El veredicto de la capacidad de hoy en los 108**, con el crédito de referencia (cuota de USD 177): 104 no alcanzan contando todo; sin las
+  tarjetas, 98; sin las tarjetas ni las casas comerciales, 83. Ninguna lectura de las cuotas lo resuelve sola.
+
+**Lo que le toca decidir al negocio**, con opciones (ninguna construida):
+1. **Dejarlo así.** Para este grupo manda lo que debe; el adicional casi no cambia nada (11.1), y la mejora que ya ofrece la escalera es la
+   declaración de renta o de IVA validada (peldaño 2), que es lo que propone el PR #228.
+2. **La tarjeta con una regla propia** (por ejemplo, un porcentaje del saldo en lugar de lo que informa Equifax del mes). Alcanza a 99 de
+   107 y, aun sin contar ninguna tarjeta, alcanzan 10 de 108 (hoy 4): no cambia el cuadro. Va contra la decisión del 2026-11-27 (la cuota de
+   Equifax es la verdad).
+3. **Leer lo que paga al día como prueba de ingreso** (la cota por cuotas del peldaño 3a, con un margen): quien paga USD 2.000 al mes sin
+   atraso gana al menos eso. Hoy la cota no deja espacio por construcción; darle margen es suponer que vive dentro de su capacidad, y es
+   una regla de crédito, no de datos.
+
+Recomendación de esta revisión: la 1, con la declaración del SRI (PR #228) como el camino para este grupo. La 2 y la 3 no se construyen sin
+una decisión del negocio.
