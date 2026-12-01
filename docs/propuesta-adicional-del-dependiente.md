@@ -968,3 +968,15 @@ sin deuda en atraso sin buró, y el crédito de referencia, cuota de USD 177). A
 
 Se construye en la escalera (`escalera-del-ingreso.ts`, `capacidad-de-pago.ts`, el estándar con su parámetro en las tres plantillas y el
 validador), que la coordinación del núcleo lleva a producción con el adicional.
+
+**Decidido el 2026-12-01** (las cuatro, como se propusieron; en el plan de marco-v37 son V15 a V18):
+1. Margen: Conservadora 10%, Base 20%, Optimista 30%.
+2. Sin buró, la cuota estimada de bancos cuenta como pagada si Proveedor_Info_1 no muestra atraso: no en la Conservadora, sí en la Base y la
+   Optimista, con el aviso de que es estimada.
+3. «Al día»: con buró, sin días de mora en ninguna operación del titular hoy ni en los últimos 6 meses; sin buró, sin deuda en atraso ni
+   calificación peor que A1.
+4. Sostiene el peldaño más fuerte con el que alcanza, y además el analista ve siempre un tope final: el **Ingreso Estimado Máximo**
+   (nombre del negocio), el mayor ingreso que dan los peldaños, como máximo.
+
+Lo construye la sesión del paso de la escalera del plan de marco-v37 (coordinación del núcleo), no este frente: así nadie más escribe en
+los mismos archivos. Si no está antes de ese paso, la escalera sale el 2026-12-09 sin el margen y el margen entra después.
