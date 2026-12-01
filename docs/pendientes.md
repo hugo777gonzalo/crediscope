@@ -619,9 +619,13 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
       **Construido sin conectar (2026-11-29, sesión 2 de 9.2):** el peldaño 4 compuesto (sueldo neto más el mínimo del adicional), la
       fracción en el estándar, `decidirEstimacion(..., { conAdicional })` y `armarEstimacion()` con los dos modelos, sin el arrastre a medio
       SBU para el adicional, y la migración **156** (`modelos_de_ingreso.tipo`), para que el adicional no retire al `ingreso-v2`. La cobertura
-      del mínimo en los A de la prueba es 89,8% con buró y 84,7% sin buró, no 90%. Falta: aplicar la 156 con el corredor, publicar los dos
-      modelos, que `estimar-ingreso` filtre por tipo y pida el adicional (con la escalera conectada, paso 7 del núcleo), y la medición en
-      seco (sesión 3 de 9.2).
+      del mínimo en los A de la prueba es 89,8% con buró y 84,7% sin buró, no 90%.
+      **2026-11-30:** la 156 aplicada con el corredor y los dos modelos publicados como candidatos (no vigentes). La medición en seco
+      (`scripts/medir-adicional-del-dependiente.mjs`, propuesta, sección 11): 715 dependientes con RUC activo; el adicional cambia el veredicto
+      de 5, 10 y 13 (50, 75 y 100%) porque 94% no alcanza sin él: lo que ya pagan es 1,70 veces el sueldo en mediana (con buró, más), casi
+      siempre un crédito de bancos que domina. Pregunta abierta al negocio sobre cómo contar esa cuota (11.3, fuera de este frente). Falta:
+      que `estimar-ingreso` filtre por tipo y pida el adicional (con la escalera conectada, paso 7 del núcleo) y el seguimiento con las
+      declaraciones del SRI.
 
     **Medido el 2026-11-24 (sesión 2): no pasa ninguna regla de las que deciden, en ninguna variante ni escenario.** Hacia adelante (71 A en la prueba):
     - AUC de A contra el negativo con RUC activo: 0,631 sin SRI y 0,619 con SRI, contra 0,75 (12.36 dio 0,624 con la etiqueta vieja). Sin los

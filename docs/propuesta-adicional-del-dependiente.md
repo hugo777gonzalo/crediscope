@@ -830,3 +830,50 @@ con `predictor-ingresos.ts` en Deno a menos de 0,001 (`predictor-ingresos.test.t
 90% con el mínimo bajando). Con el modelo real se corre con `PREDICTOR_INGRESOS_MODELOS=C:/datos/ingresos/modelos/exportado`.
 
 No se publicó nada: `publicar-modelo-de-ingreso.mjs` escribe en la base y en Storage, y va con el sí del negocio (sesión 4, y después de 10.3).
+
+## 11. Sesión 3 de 9.2: la medición en seco sobre la cartera (2026-11-30)
+
+Antes, con el sí del negocio del 2026-11-30: la 156 aplicada con el corredor y los dos modelos publicados como **candidatos** (no vigentes:
+`estimar-ingreso` todavía no filtra por tipo). `node scripts/medir-adicional-del-dependiente.mjs` (sólo lee) toma el último perfil de cada
+persona real, arma el adicional con `decidirEstimacion(..., { conAdicional: true })` y `armarEstimacion()` con los modelos publicados, y
+mide la escalera sin el adicional contra el 4 compuesto con 0% (control), 50%, 75% y 100%. Sólo se mueve la fracción del adicional; el
+crédito es el de referencia del estándar (USD 5.000 a 36 meses con la Tasa máxima), porque ninguna de estas personas tiene una solicitud
+con Ingreso declarado.
+
+### 11.1 Lo que dio
+
+- **715 dependientes con sueldo verificado y RUC activo** de 3.766 personas reales; a todos se les estima (ninguna consulta incompleta).
+  26 tienen una consulta de Equifax.
+- **El mínimo del adicional**: mediana USD 287 (p10 183, p90 546), 0,24 del sueldo neto (mediana USD 1.268). Con buró, USD 453 y 0,37.
+- **El control da cero**: con 0% no cambia ningún veredicto, ni quién sostiene, ni la oferta.
+- **Casi no cambia ningún veredicto**, porque sin el adicional 671 de 715 (94%) no alcanzan, y les falta una mediana de USD 4.571 de
+  ingreso (3,66 veces el sueldo):
+
+  | Plantilla | Cambian de veredicto | Pasan a alcanzar | Sostiene el 4 | Sube el monto máximo, mediana |
+  |---|---|---|---|---|
+  | Conservadora, 50% | 5 (0,7%) | 1 | 5 | USD 1.146 |
+  | Base, 75% | 10 (1,4%) | 2 | 10 | USD 3.973 |
+  | Optimista, 100% | 13 (1,8%) | 3 | 13 | USD 2.697 |
+
+  El resto de los que cambian pasa de «no alcanza» a «justo». Con buró (26 personas, y 22 con las cuotas de Equifax) no cambia ninguno.
+
+### 11.2 Por qué: lo que ya pagan, no el adicional
+
+- **Lo que ya pagan es, en mediana, 1,70 veces el sueldo neto** (p25 0,94, p75 3,21).
+- **Sin buró, casi todo es una cuota que estimamos nosotros**: de USD 2,27 millones al mes que suman los 671, USD 1,63 millones son el
+  factor sobre el saldo (C1, capacidad-v5) y USD 0,16 millones la anualidad del BIESS. La mediana de lo que informa la fuente es cero.
+- **Con buró no baja: sube.** En las 22 personas con consulta, lo que ya pagan es una mediana de USD 7.038 con las cuotas de Equifax,
+  contra USD 5.401 estimados sin buró. En 17 de 21 una sola operación de bancos es el 80% o más de lo que pagan, y la razón contra el
+  sueldo va de 0,6 a 66.
+- **Lectura**: el dependiente con RUC activo suele tener un crédito de su negocio (en el buró a su nombre) que paga el negocio, no el
+  sueldo. Ni el adicional al 100% lo cubre: su mínimo es una cuarta parte del sueldo y les falta casi cuatro veces el sueldo.
+
+### 11.3 Lo que esto deja
+
+1. **El adicional funciona como se diseñó**, pero hoy no cambia el veredicto de casi nadie (de 5 a 13 personas según la plantilla). Lo que
+   decide en este grupo es cómo se cuentan las cuotas de lo que ya debe, no su ingreso.
+2. **Una pregunta para el negocio, fuera de este frente**: si la cuota de un crédito del negocio (sobre todo de bancos, con una sola
+   operación que domina) se cuenta entera contra el sueldo de quien tiene RUC activo. Es una regla de la capacidad (C1 y la cuota de Equifax
+   como verdad, 2026-11-27), no del predictor. Se puede medir con `revision-de-datos` antes de decidir.
+3. **Lo que falta del adicional no cambia**: que `estimar-ingreso` filtre por tipo y pida el adicional (paso 7 del núcleo, con la escalera
+   conectada) y el seguimiento contra las declaraciones del SRI.
