@@ -770,10 +770,10 @@ export function conIngresoDeclarado(datos: DatosDeCapacidad, montoMensual: numbe
 // La capacidad por peldaño de la escalera del ingreso (F10, docs/escalera-del-ingreso.md, 3)
 // ---------------------------------------------------------------------------
 //
-// capacidad-v8 (2026-11-29; dos cambios llegaron el mismo día y tomaron el mismo número): el peldaño 4 compuesto del dependiente con RUC
-// activo, con la fracción del estándar sólo sobre el adicional (para todos los demás da lo mismo que la v7), y la capacidad de hoy, que tomó
-// el v7 (la cuota del quirografario del BIESS como la informa Equifax) y obliga a la escalera a subir por encima. La v7 (era v6 hasta el
-// 2026-11-27, cuando la capacidad de hoy tomó el v6) calcula
+// capacidad-v8 (2026-11-29; dos cambios llegaron el mismo día y tomaron el mismo número, y la v8 nunca se desplegó): (1) el peldaño 4
+// compuesto del dependiente con RUC activo (#233), con la fracción del estándar sólo sobre el adicional (para todos los demás da lo mismo que la v7);
+// (2) se apoya en la capacidad-v7 de hoy (#230: la cuota del quirografario del BIESS como la informa Equifax), que obliga a la escalera a subir por
+// encima. La v7 de la escalera (era v6 hasta el 2026-11-27, cuando la capacidad de hoy tomó el v6) calculaba
 // con cada peldaño por separado (evaluarCapacidad() una vez por peldaño), nunca sumados, y el veredicto sale
 // del más fuerte con el que alcanza. NADA LA USA TODAVÍA: la pantalla, la función `capacidad-de-pago`, la
 // solicitud y la API siguen con `CAPACIDAD_VERSION`; la escalera queda al lado hasta que el negocio decida
