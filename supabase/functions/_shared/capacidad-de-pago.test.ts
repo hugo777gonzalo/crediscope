@@ -5,7 +5,11 @@
 // deno test --allow-env supabase/functions/
 
 import { assertEquals, assert, assertAlmostEquals, assertThrows } from "jsr:@std/assert@1";
-import { conIngresoDeclarado, cuotaPorAnualidad, cuotaPorFactorDeSaldo, FACTOR_CUOTA_HIPOTECARIO, TRAMOS_FACTOR_CUOTA, CAPACIDAD_VERSION, datosDeCapacidad, TASA_ANUAL_BIESS, elBuroTraeDetalle, evaluarCapacidad } from "./capacidad-de-pago.ts";
+import {
+  conIngresoDeclarado, cuotaHipotecariaComoEquifax, cuotaPorAnualidad, cuotaPorFactorDeSaldo, FACTOR_CUOTA_HIPOTECARIO, TRAMOS_FACTOR_CUOTA, CAPACIDAD_VERSION,
+  datosDeCapacidad, saldoDespuesDePagos, TASA_ANUAL_BIESS, TASA_DE_LA_CUOTA_DE_EQUIFAX, tasaDelContratoHipotecario, elBuroTraeDetalle, evaluarCapacidad,
+  cuotaQuirografariaComoEquifax, TASA_DE_LA_CUOTA_DE_EQUIFAX_QUIROGRAFARIO,
+} from "./capacidad-de-pago.ts";
 import { montoMaximoParaCuota, simularCredito } from "./simulador-credito.ts";
 import { perfilDePrueba } from "./perfil-de-prueba.ts";
 
@@ -386,11 +390,13 @@ const conBiess = (operaciones: unknown[] | undefined) => {
 Deno.test("sin buró: el BIESS lleva su saldo y una cuota estimada por anualidad con el plazo que queda", () => {
   const perfil = conBiess([{ tipo: "quirografario", saldo: 10000, fechaFin: "2028-11-17" }]);
   const d = datosDeCapacidad(perfil, null, HOY);
-  const esperada = cuotaPorAnualidad(10000, TASA_ANUAL_BIESS.quirografario, 24);
+  // Un perfil sin fuente ni corte del saldo: el saldo se toma como el del corte de Equifax (dos meses antes de HOY) y se calcula al 11,0% con los
+  // meses de calendario que quedan hasta el fin: de septiembre de 2026 a noviembre de 2028, 26.
+  const esperada = cuotaPorAnualidad(10000, TASA_DE_LA_CUOTA_DE_EQUIFAX_QUIROGRAFARIO, 26);
   const o = d.obligaciones.find((x) => x.concepto.startsWith("Préstamo del IESS o BIESS"));
   assert(o && o.estimada === true);
   assertAlmostEquals(o.montoMensual, esperada, 0.01);
-  assertAlmostEquals(esperada, 445.9, 0.5);
+  assertAlmostEquals(esperada, 434.02, 0.05);
   assertEquals(d.deudasSinCuota.some((x) => x.concepto === "Préstamo del IESS o BIESS"), false);
   const c = evaluarCapacidad({ ...d, cuotaNueva: 100 });
   assert(c.avisos.some((a) => a.includes("cuotas estimadas")));
@@ -406,7 +412,8 @@ Deno.test("sin buró: un BIESS sin fecha de fin queda como deuda sin cuota, con 
   assertEquals(viejo.deudasSinCuota.find((x) => x.concepto === "Préstamo del IESS o BIESS")?.saldo, 10000);
 });
 
-Deno.test("sin buró: el hipotecario usa su tasa y una operación sin fecha no esconde a la que sí la tiene", () => {
+Deno.test("sin buró: el hipotecario usa la anualidad al 9,0% de Equifax y una operación sin fecha no esconde a la que sí la tiene", () => {
+  // Un perfil anterior a estructura-v33 no trae la fuente ni el corte del saldo: se toma como el de hoy.
   const d = datosDeCapacidad(
     conBiess([
       { tipo: "hipotecario", saldo: 40000, fechaFin: "2046-11-17" },
@@ -416,8 +423,149 @@ Deno.test("sin buró: el hipotecario usa su tasa y una operación sin fecha no e
     HOY,
   );
   const o = d.obligaciones.find((x) => x.metodoDeEstimacion === "anualidad");
-  assertAlmostEquals(o!.montoMensual, cuotaPorAnualidad(40000, TASA_ANUAL_BIESS.hipotecario, 240), 0.01);
+  assertAlmostEquals(o!.montoMensual, cuotaPorAnualidad(40000, TASA_DE_LA_CUOTA_DE_EQUIFAX, 242), 0.01);
   assertEquals(d.deudasSinCuota.find((x) => x.concepto === "Préstamo del IESS o BIESS")?.saldo, 3000);
+});
+
+// ---- El hipotecario como lo informa Equifax (2026-11-27): el saldo llevado a hoy, al 9,0% ----
+// Los valores esperados salieron de research/hipotecario-cuota/regla-equifax.mjs (la definición que se midió contra
+// la cuota de Equifax) con las mismas entradas, y la fórmula del saldo se repite acá en forma cerrada.
+
+const hipotecario = (extra: Record<string, unknown>) => ({ tipo: "hipotecario", saldo: 84000, fechaFin: "2048-07-24", monto: 90000, fechaConcesion: "2023-07-24", tasaAnual: null, cuotaEstimada: null, fuenteDelSaldo: "prestamos", fechaCorte: "2026-02-01", ...extra });
+
+Deno.test("hipotecario: el saldo de la fuente de préstamos se lleva de su corte a hoy con el plan del contrato y se calcula al 9,0%", () => {
+  const r = cuotaHipotecariaComoEquifax(hipotecario({}), HOY)!;
+  assertEquals(r.camino, "saldo_llevado_a_hoy");
+  assertAlmostEquals(r.cuota, 725.5, 0.02);
+  // En forma cerrada: el saldo de febrero (fin de mes) amortizado en 269 cuotas a 6,99%, 7 pagos después (hasta septiembre, el corte que Equifax
+  // informaría el 17 de noviembre) y con 262 meses de calendario por delante.
+  const i = 0.0699 / 12;
+  const saldoDeHoy = (84000 * (Math.pow(1 + i, 269) - Math.pow(1 + i, 7))) / (Math.pow(1 + i, 269) - 1);
+  assertAlmostEquals(saldoDespuesDePagos(84000, 0.0699, 269, 7), saldoDeHoy, 0.001);
+  assertAlmostEquals(r.cuota, cuotaPorAnualidad(saldoDeHoy, 0.09, 262), 0.01);
+  // Llevarlo a hoy baja la cuota contra tomar el saldo de febrero como si fuera de hoy.
+  assert(r.cuota < cuotaPorAnualidad(84000, 0.09, 262));
+  // La tasa declarada de la base interna manda sobre la de la tabla, pero pesa poco: 8,69% en vez de 6,99% suma centavos.
+  assertAlmostEquals(cuotaHipotecariaComoEquifax(hipotecario({ tasaAnual: 0.0869 }), HOY)!.cuota, 727.2, 0.02);
+  // Con el corte de Equifax de hoy en el mes del saldo o antes no hay nada que llevar: el 28 de febrero Equifax informa diciembre, y quedan 271 meses.
+  const alCorte = cuotaHipotecariaComoEquifax(hipotecario({}), new Date(Date.UTC(2026, 1, 28)))!;
+  assertAlmostEquals(alCorte.cuota, cuotaPorAnualidad(84000, 0.09, 271), 0.01);
+});
+
+Deno.test("hipotecario: sólo en la base interna usa su cuota estimada tal cual, sin tocar su saldo viejo", () => {
+  const base = hipotecario({ saldo: 30000, fechaFin: "2035-05-31", monto: 40000, fechaConcesion: "2015-06-01", tasaAnual: 0.1027, cuotaEstimada: 410.55, fuenteDelSaldo: "base_interna", fechaCorte: null });
+  const r = cuotaHipotecariaComoEquifax(base, HOY)!;
+  assertEquals(r.camino, "cuota_de_la_base_interna");
+  assertEquals(r.cuota, 410.55);
+  // Sin la cuota estimada, el plan del contrato desde el monto y la concesión; el saldo de la base (una foto vieja) no entra.
+  const sinCuota = hipotecario({ saldo: 45000, fechaFin: "2037-03-10", monto: 50000, fechaConcesion: "2017-03-10", fuenteDelSaldo: "base_interna", fechaCorte: null });
+  const p = cuotaHipotecariaComoEquifax(sinCuota, HOY)!;
+  assertEquals(p.camino, "plan_del_contrato");
+  assertAlmostEquals(p.cuota, 446.07, 0.02);
+  assertEquals(cuotaHipotecariaComoEquifax({ ...sinCuota, saldo: 90000 }, HOY)!.cuota, p.cuota);
+  // Sin monto ni concesión no hay con qué: el factor hipotecario.
+  assertEquals(cuotaHipotecariaComoEquifax({ ...sinCuota, monto: null, fechaConcesion: null }, HOY), null);
+});
+
+Deno.test("hipotecario: con el fin pasado y saldo, la cuota del contrato; sin fin o sin contrato, el factor hipotecario", () => {
+  const vencido = hipotecario({ saldo: 12000, fechaFin: "2026-05-31", monto: 20000, fechaConcesion: "2016-05-31" });
+  const r = cuotaHipotecariaComoEquifax(vencido, HOY)!;
+  assertEquals(r.camino, "cuota_del_contrato_vencido");
+  assertAlmostEquals(r.cuota, cuotaPorAnualidad(20000, 0.0869, 120), 0.01);
+  assertAlmostEquals(r.cuota, 250.01, 0.02);
+  // Con un tope: un saldo de USD 40 no paga por mes la cuota de un contrato de 250.
+  assertEquals(cuotaHipotecariaComoEquifax({ ...vencido, saldo: 40 }, HOY)!.cuota, 40);
+  assertEquals(cuotaHipotecariaComoEquifax({ ...vencido, monto: null }, HOY), null);
+  assertEquals(cuotaHipotecariaComoEquifax(hipotecario({ fechaFin: null }), HOY), null);
+  assertEquals(cuotaHipotecariaComoEquifax(hipotecario({ saldo: 0 }), HOY), null);
+  const d = datosDeCapacidad(conBiess([hipotecario({ saldo: 60000, fechaFin: null })]), null, HOY);
+  assertEquals(d.obligaciones.find((x) => x.concepto.includes("BIESS"))?.montoMensual, 642);
+});
+
+// ---- El quirografario como lo informa Equifax (2026-11-28): el saldo del corte llevado al corte de Equifax, al 11,0% con meses de calendario ----
+
+const quirografario = (extra: Record<string, unknown>) => ({
+  tipo: "quirografario", saldo: 3000, fechaFin: "2028-03-10", monto: 5000, fechaConcesion: "2024-03-10", tasaAnual: null, cuotaEstimada: null,
+  fuenteDelSaldo: "prestamos", fechaCorte: "2025-02-01", ...extra,
+});
+
+Deno.test("quirografario: el saldo de la fuente de préstamos se lleva al corte de Equifax (dos meses antes) y se calcula al 11,0% con meses de calendario", () => {
+  const r = cuotaQuirografariaComoEquifax(quirografario({}), HOY)!;
+  assertEquals(r.camino, "saldo_llevado_a_hoy");
+  // La fecha de corte de la fuente dice 2025-02-01 y su saldo es del cierre de febrero de 2026 (se le suma un año): de ahí a septiembre de 2026
+  // (el corte que Equifax informaría el 17 de noviembre) son 7 pagos de un plan de 25 cuotas, y quedan 18 meses al 11,0%. El plan va a la misma tasa.
+  const i = 0.11 / 12;
+  const saldoAlCorte = (3000 * (Math.pow(1 + i, 25) - Math.pow(1 + i, 7))) / (Math.pow(1 + i, 25) - 1);
+  assertAlmostEquals(saldoDespuesDePagos(3000, 0.11, 25, 7), saldoAlCorte, 0.001);
+  assertAlmostEquals(r.cuota, cuotaPorAnualidad(saldoAlCorte, 0.11, 18), 0.01);
+  assertAlmostEquals(r.cuota, 134.82, 0.02);
+  // Sin llevarlo al corte daría 181,56: el saldo de febrero con 18 meses por delante sobreestima.
+  assert(r.cuota < cuotaPorAnualidad(3000, 0.11, 18));
+  // La tasa del plan casi no pesa: al 6,5% que se supuso antes sale 133,17 (una diferencia de menos de USD 2).
+  assertAlmostEquals(r.cuota, 133.17, 2);
+});
+
+Deno.test("quirografario: si la fuente corrige su fecha de corte se usa la que trae, y sin fecha el saldo es el del corte de Equifax", () => {
+  // Con la fecha ya correcta (2026-02-01) sumarle un año caería en el futuro: se usa la que trae, y da lo mismo.
+  assertAlmostEquals(cuotaQuirografariaComoEquifax(quirografario({ fechaCorte: "2026-02-01" }), HOY)!.cuota, 134.82, 0.02);
+  // Sin fecha de corte no hay con qué llevarlo: se toma como el del corte de Equifax.
+  assertAlmostEquals(cuotaQuirografariaComoEquifax(quirografario({ fechaCorte: null }), HOY)!.cuota, 181.56, 0.02);
+});
+
+Deno.test("quirografario: con el fin pasado al corte de Equifax cuenta la cuota del contrato, sin pasar del saldo", () => {
+  // Negocio, 2026-11-29: igual que el hipotecario. El contrato: 5.000 a 27 cuotas (de marzo de 2024 a junio de 2026) al 11,0%.
+  const vencido = quirografario({ fechaFin: "2026-06-10" });
+  const r = cuotaQuirografariaComoEquifax(vencido, HOY)!;
+  assertEquals(r.camino, "cuota_del_contrato_vencido");
+  assertAlmostEquals(r.cuota, cuotaPorAnualidad(5000, TASA_DE_LA_CUOTA_DE_EQUIFAX_QUIROGRAFARIO, 27), 0.01);
+  assertAlmostEquals(r.cuota, 209.89, 0.02);
+  // Con un tope: un saldo de USD 100 no paga por mes más de lo que debe.
+  assertEquals(cuotaQuirografariaComoEquifax({ ...vencido, saldo: 100 }, HOY)!.cuota, 100);
+  // Sin monto o sin concesión no hay plazo del contrato: la regla no contesta y la cuota sale como antes (el factor por tramo de saldo).
+  assertEquals(cuotaQuirografariaComoEquifax({ ...vencido, monto: null }, HOY), null);
+  assertEquals(cuotaQuirografariaComoEquifax({ ...vencido, fechaConcesion: null }, HOY), null);
+  const sinContrato = datosDeCapacidad(conBiess([{ ...vencido, monto: null }]), null, HOY);
+  assertEquals(sinContrato.obligaciones.find((x) => x.concepto.includes("BIESS"))?.montoMensual, 195);
+  // Un fin cercano todavía cuenta como activo: octubre de 2026 es el mes siguiente al corte (septiembre).
+  assertEquals(cuotaQuirografariaComoEquifax(quirografario({ fechaFin: "2026-10-10" }), HOY)!.camino, "saldo_llevado_a_hoy");
+  const d = datosDeCapacidad(conBiess([vencido]), null, HOY);
+  assertAlmostEquals(d.obligaciones.find((x) => x.concepto.includes("BIESS"))!.montoMensual, 209.89, 0.02);
+  assertEquals(d.deudasSinCuota.some((x) => x.concepto.includes("BIESS")), false);
+});
+
+Deno.test("quirografario: la base interna y el que no trae fecha de fin siguen como antes", () => {
+  assertEquals(cuotaQuirografariaComoEquifax(quirografario({ fuenteDelSaldo: "base_interna", fechaCorte: null }), HOY), null);
+  assertEquals(cuotaQuirografariaComoEquifax(quirografario({ fechaFin: null }), HOY), null);
+  assertEquals(cuotaQuirografariaComoEquifax(quirografario({ saldo: 0 }), HOY), null);
+  const d = datosDeCapacidad(conBiess([quirografario({ fuenteDelSaldo: "base_interna", fechaCorte: null, saldo: 10000, fechaFin: "2028-11-17" })]), null, HOY);
+  assertAlmostEquals(d.obligaciones.find((x) => x.concepto.includes("BIESS"))!.montoMensual, cuotaPorAnualidad(10000, TASA_ANUAL_BIESS.quirografario, 24), 0.01);
+  const sinFin = datosDeCapacidad(conBiess([quirografario({ fechaFin: null, saldo: 10000 })]), null, HOY);
+  assertEquals(sinFin.obligaciones.find((x) => x.concepto.includes("BIESS"))?.montoMensual, 620);
+});
+
+Deno.test("hipotecario: la tabla de tasas cambia en 2020 y está por confirmar con el BIESS", () => {
+  assertEquals(tasaDelContratoHipotecario(2019), 0.0869);
+  assertEquals(tasaDelContratoHipotecario(2020), 0.0699);
+  assertEquals(tasaDelContratoHipotecario(null), 0.0699);
+  assertEquals(TASA_ANUAL_BIESS, { quirografario: 0.065 });
+});
+
+Deno.test("hipotecario: la línea del BIESS suma todas las operaciones, cada una con su regla, y sin buró es una sola obligación estimada", () => {
+  const d = datosDeCapacidad(
+    conBiess([
+      hipotecario({}),
+      hipotecario({ saldo: 30000, fechaFin: "2035-05-31", monto: 40000, fechaConcesion: "2015-06-01", tasaAnual: 0.1027, cuotaEstimada: 410.55, fuenteDelSaldo: "base_interna", fechaCorte: null }),
+      { tipo: "quirografario", saldo: 10000, fechaFin: "2028-11-17" },
+    ]),
+    null,
+    HOY,
+  );
+  const biess = d.obligaciones.filter((x) => x.concepto.includes("BIESS"));
+  assertEquals(biess.length, 1);
+  assertEquals(biess[0].metodoDeEstimacion, "anualidad");
+  assertAlmostEquals(biess[0].montoMensual, 725.5 + 410.55 + cuotaPorAnualidad(10000, TASA_DE_LA_CUOTA_DE_EQUIFAX_QUIROGRAFARIO, 26), 0.05);
+  // Con buró de Equifax el BIESS ya viene dentro de la cuota de bancos: no se agrega.
+  assertEquals(datosDeCapacidad(conBiess([hipotecario({})]), { deudaActualTitular: { bancos: { cuotaMensualUsd: 700 } } }, HOY).obligaciones.some((x) => x.concepto.includes("BIESS")), false);
 });
 
 Deno.test("con Equifax: la línea del BIESS del proveedor no se agrega, ni sin cuota ni estimada", () => {
@@ -447,7 +595,7 @@ Deno.test("C1: la cuota estimada sale del tramo de saldo por operación, y sin s
   assertEquals(FACTOR_CUOTA_HIPOTECARIO, 0.0107);
   assertEquals(cuotaPorFactorDeSaldo(null), null);
   assertEquals(cuotaPorFactorDeSaldo(0), null);
-  assertEquals(CAPACIDAD_VERSION, "capacidad-v5");
+  assertEquals(CAPACIDAD_VERSION, "capacidad-v7");
 });
 
 Deno.test("C1: una deuda de bancos sin cuota entra al veredicto como cuota estimada, rotulada, y sigue en la lista", () => {

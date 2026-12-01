@@ -966,6 +966,63 @@ interface StandardClientProfile {
 >   (`recalcular-grupos.mjs --grupos=riesgoJudicialCrediticio,riesgoJudicialCivil,riesgoSeguridadCiudadana --bloqueo`),
 >   con el sí del negocio.
 
+> **estructura-v33 (negocio, 2026-11-27: la cuota de un hipotecario del BIESS como la informa Equifax)**
+> - `comportamientoBancario.operacionesIessBiess`: cada préstamo suma `monto`, `fechaConcesion`, `tasaAnual` (fracción; sólo la
+>   base interna la trae), `cuotaEstimada` (también de la base interna), `fuenteDelSaldo` (`prestamos` o `base_interna`) y
+>   `fechaCorte` (la de la fuente de préstamos; `null` en una operación sólo de la base interna). Lo que ya traía (`tipo`,
+>   `saldo`, `fechaFin`) queda igual. Sólo lo lee la capacidad de pago; no llega al modelo.
+> - **Por qué:** el negocio decidió que la verdad es la cuota que informa Equifax («es la que paga el cliente en la realidad»).
+>   Esa cuota (`reporteCrediticio.cuota_mensual`) es una anualidad del saldo del corte al 9,0% con los meses hasta el vencimiento
+>   (tasa implícita mediana 9,02% en 2.394 cuotas del BIESS de AWS; el bloque `interconnect` usa 10,45% y no se lee). La fuente de
+>   préstamos de Proveedor_Info_1 trae el saldo de UN corte (`fechaCorte`, en toda la cartera el cierre de febrero de 2026, siete
+>   meses antes de los perfiles de octubre: contra Equifax coincide con el saldo del fin de ese mes), así que la capacidad lo lleva a
+>   hoy con el plan del contrato y calcula la anualidad al 9,0% (`cuotaHipotecariaComoEquifax()`, `capacidad-de-pago.ts`). Los
+>   campos nuevos son lo que esa regla necesita.
+> - **Medido** (contra la cuota de Equifax, con los campos de Proveedor_Info_1): ±10% en 97% de 112 hipotecarios de la cartera que
+>   también están en AWS (mediana 0,999; sobreestima más de 15% en 2%, no subestima ninguno) y en 98% de 1.845 créditos del BIESS de
+>   AWS con el saldo de seis meses antes como foto y sin la tasa declarada. Los guiones están en `research/hipotecario-cuota/` (fuera de git, con montos reales).
+> - **Qué versión sube:** la estructura (v33): cambia el perfil guardado. No sube `hechos` (la forma de la capa no cambia: `biess.operaciones.detalle`
+>   sigue siendo una lista), ni el marco, ni la capacidad (ver el PR: la cuota del hipotecario sin buró cambia para unos pocos veredictos).
+> - **Sin aplicar:** se despliega primero y se recalcula después, con el sí del negocio (`recalcular-grupos.mjs --grupos=comportamientoBancario`).
+>   Un perfil anterior sigue funcionando: sin fuente ni corte del saldo, la capacidad toma el saldo como el de hoy.
+> - **Medido en seco** (3.766 personas reales): **se escriben 3.079 perfiles** (suben a v33) y **cambian de contenido 926** (`operacionesIessBiess`;
+>   938 personas tienen préstamos del IESS/BIESS); 687 no se reproducen por lo pendiente de la v31 (`fuentesIngreso.camposSinDato.corteIessUsado`, 648)
+>   y la v32 (`riesgoJudicialCrediticio.demandasDeCobro`), que no es de esta versión: pasan a v33 cuando se apliquen esos recálculos. En la
+>   capacidad con el crédito de referencia (USD 5.000, 36 meses, Tasa máxima), de 270 personas sin buró y con ingreso **cambian de veredicto 10**
+>   (alcanza → justo 5, justo → no alcanza 4, no alcanza → justo 1).
+
+> **estructura-v32 (negocio, 2026-11-24: `quienDemanda()` deja de leer como persona natural a una entidad; E10)**
+> - La revisión con casos reales de E10 (23/11) halló entidades leídas como «persona»; el negocio aprobó el 24/11 mejorar el
+>   clasificador. R1 pesa menos la demanda de cobro de una persona natural, así que cada una bajaba el peso de una demanda que no
+>   era de un particular. Nuevas marcas en `demandas.ts`, todas con un caso medido en la cartera y una prueba
+>   (`demandas-quien-demanda.test.ts`, con apellidos que contienen las letras y no cambian: «Fondón», «Banquero», «Cooper»):
+>   - **Institución financiera:** el banco pegado a otra palabra («FILANBANCO», «PRODUBANCO», «AUSTROBANK OVERSEAS (LTD)»), «BCO.», y
+>     «COOP.» con «ahorro» o «crédito» (antes sólo «COOPERATIVA»). «Banco Pichincha Ca», como lo escribe e-SATJE, ya lo era; queda con prueba.
+>   - **Empresa (entidad no financiera):** la S.A. o la C.A. pegada a otra palabra («TECNICENTRO DEL AUSTRO S.A.TEDASA»), S.C., S.C.C., S.R.L.,
+>     LTD, INC, CORP, CORPORATION, LLC; fondo, comité, agencia, centro, fideicomiso, titularización, ejército, «Estado ecuatoriano», edificio y
+>     las siglas de cooperativa («COOPMEGO», «COOPCCP»; no «COOPER»).
+>   - **Lo que NO es marca:** «representante legal de» (también representa a un menor: «madre y representante legal de <niño>») y «procurador judicial
+>     de» (lo es de una persona igual que de una entidad): el que representa es de entidad por lo que el nombre de quien representa lleve («<nombre> ...
+>     REPRESENTANTE LEGAL DE LA COOP. LUZ DEL VALLE» sale por «COOP.»). Tampoco «fiscal» ni «fiscalía»: el que figura es el fiscal, no el acreedor; 8
+>     demandas de cobro de 5 personas (cheques sin fondos, uso doloso de documentos) siguen como «persona» y, leídas como entidad, no cambia el nivel de ninguna
+>     con ninguna plantilla. **Pendiente del negocio.** «D'CARNES COOL» y «ESPOIR» (un representante o procurador de quien no dice la forma) tampoco se distinguen.
+> - **Medido** (3.766 personas reales, respaldo del 2026-10-03 y depósito, sólo lectura; 5.828 demandas y 4.132 demandantes distintos): de los 374 demandantes de
+>   cobro que se leían «persona», **29 dejan de serlo** (ninguno de los 107 demandantes de toda la cartera que cambian de clase es una persona: todos revisados a ojo; la
+>   lista está en `research/e10-seguimiento/`, fuera de git). **48 demandas de cobro cambian de clase en 36 personas** (30 persona→empresa, 4 persona→institución
+>   financiera y 14 empresa→institución financiera: las cooperativas escritas «COOP. DE AHORRO Y CRÉDITO» y «PRODUBANCO S.A.», que el marco ya leía distinto de una empresa), y **3
+>   demandas entran al cobro** (un banco escrito «ABN AMRO BANK», «BCO. CONTINENTAL» y «PRODUBANCO ...» con un tipo sin tema) en 3 personas: 39 perfiles cambian en total,
+>   sólo `riesgoJudicialCrediticio` (`demandasDeCobro[].quienDemanda`, y en 3 `numeroDemandasComoDemandado`, `tiposDemandasComoDemandado`) y `riesgoJudicialCivil`.
+> - **El nivel de riesgo** (E10, `medir-riesgo.mjs`, sin buró, antes y después; 3.766 personas): **Base, 1 persona cambia** (deteriorado → mal comportamiento: una demanda de una entidad dentro de
+>   los 2 años); **Optimista, 1** (la misma: con observaciones → mal comportamiento); **Conservadora, 3** (deteriorado → bajo). En la Conservadora una persona natural cuenta como mal
+>   comportamiento hasta los 7 años y una entidad de 3 a 7 años sólo como deteriorado, así que leerla como entidad la baja un tramo: es lo que dice la plantilla, no un error de esta regla (**decisión del negocio:
+>   ¿una persona natural debe pesar más que una entidad en la Conservadora?**). El caso de oro c-b9fc9a82 es uno de los 3 (con la Conservadora pasa de deteriorado a bajo; con las otras dos ya era bajo).
+>   De los 4 distintos, 2 tienen un análisis del modelo (ambos «revisar»).
+> - **Qué versión sube:** la estructura (v32): cambia el perfil guardado. No sube `hechos` (`hechos-v5`: la forma de la capa no cambia, sólo el valor de `quienDemanda` y el
+>   conteo de cobro en 3 personas; se deriva en cada lectura) ni el marco (el texto de `demandasDeCobro` no cambia; la huella del pedido de las 39 personas cambia sola en el próximo análisis).
+> - **Sin aplicar:** se despliega primero y se recalcula después, con el sí del negocio (`recalcular-grupos.mjs --grupos=riesgoJudicialCrediticio,riesgoJudicialCivil`, sólo
+>   las 39 cambian de contenido). Se apila sobre la v31: lo que esté sin desplegar de la v22 a la v31 sale con ella (el estado vigente de `docs/pendientes.md`
+>   dice qué hay en producción). El veredicto de riesgo (E10, sin conectar) no necesita el recálculo: deriva los hechos del crudo en cada lectura.
+
 > **estructura-v31 (E7, 2026-11-20: etapa B del grupo 4 de la capa de hechos, los ingresos)**
 > - `fuentesIngreso` sale de la capa de hechos (`hechos/grupos/ingresos.ts`, `docs/capa-de-hechos.md`, 4.4): `process.ts` dejó de
 >   llamar a `analizarFuentesIngreso()`; la llama el grupo, una sola vez, y `fuentes-ingreso.ts` sigue siendo la única

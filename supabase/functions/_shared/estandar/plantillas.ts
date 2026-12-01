@@ -101,7 +101,10 @@ export const PLANTILLA_BASE: EstandarDeLaInstitucion = {
       pesaMenosHastaAnios: 5,
       nivelMientrasPesaMenos: "deteriorado",
       cuentaSiDemanda: ["institucion_financiera", "empresa"],
+      // La de una persona natural decae con los años igual que la de una entidad, con las mismas ventanas y un nivel menos (negocio,
+      // 2026-11-25: «debería mantener niveles más suaves para una demanda de una persona»). Antes valía lo mismo hasta `pesaMenosHastaAnios`.
       deUnaPersonaNatural: "deteriorado",
+      deUnaPersonaNaturalMientrasPesaMenos: "con_observaciones",
       reiteradas: { cantidad: 3, enAnios: 5 },
     },
     atenuantes: {
@@ -142,6 +145,8 @@ export const PLANTILLA_BASE: EstandarDeLaInstitucion = {
     },
     declaradoCoherenteHastaVeces: 1.5,
     cargaParaLaCotaPorCuotas: 0.75,
+    // Negocio, 2026-11-29: al 75% quien tiene el adicional queda en 0,76 de su total; el 17,8% de todos, sobrestimado en más de 20% (9.4).
+    aceptadoDelAdicionalDelDependiente: 0.75,
   },
 
   capacidad: {
@@ -271,12 +276,16 @@ const CAMBIOS_DE_LA_CONSERVADORA: Cambios = {
     historial: { decaimientoEnMeses: [12, 24, 48] },
   },
   malComportamiento: {
-    demandaDeCobro: { ventanaAnios: 3, pesaMenosHastaAnios: 7, deUnaPersonaNatural: "mal_comportamiento" },
+    // La de una persona natural ya no es mal comportamiento hasta los 7 años (así pesaba más que la de una entidad de 3 a 7): hereda de la
+    // Base deteriorado dentro de la ventana y con observaciones hasta los 7 (negocio, 2026-11-25).
+    demandaDeCobro: { ventanaAnios: 3, pesaMenosHastaAnios: 7 },
     salidasQueLaIAPuedeRecomendar: ["negar", "revisar"],
   },
   ingreso: {
     aceptadoPorPeldano: { declarado_coherente: 0.5 },
     declaradoCoherenteHastaVeces: 1.25,
+    // Negocio, 2026-11-29: al 50%, el 5,6% de todos queda sobrestimado en más de 20% (9.4).
+    aceptadoDelAdicionalDelDependiente: 0.5,
   },
   capacidad: {
     cargaMaxima: 0.35,
@@ -312,11 +321,14 @@ const CAMBIOS_DE_LA_OPTIMISTA: Cambios = {
     },
   },
   malComportamiento: {
-    demandaDeCobro: { pesaMenosHastaAnios: 3, deUnaPersonaNatural: "con_observaciones" },
+    // Persona natural: con observaciones dentro de los 2 años y después sólo se menciona (hasta aquí pesaba igual hasta los 3).
+    demandaDeCobro: { pesaMenosHastaAnios: 3, deUnaPersonaNatural: "con_observaciones", deUnaPersonaNaturalMientrasPesaMenos: "bajo" },
   },
   ingreso: {
     aceptadoPorPeldano: { declarado_coherente: 0.85 },
     declaradoCoherenteHastaVeces: 2,
+    // Negocio, 2026-11-29: al 100%, el 31,2% de todos queda sobrestimado en más de 20% (9.4).
+    aceptadoDelAdicionalDelDependiente: 1,
   },
   capacidad: {
     cargaMaxima: 0.45,

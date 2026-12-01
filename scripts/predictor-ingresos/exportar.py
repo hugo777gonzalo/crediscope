@@ -24,6 +24,11 @@ import comun as c
 import evaluador_referencia as ev
 
 VERSION = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--version=")), "ingreso-v1")
+# `adicional-v1` y `adicional-v1-sin-buro` (adicional_produccion.py): el MISMO formato, pero el objetivo es el adicional mensual del dependiente con RUC
+# activo (el mínimo que se le suma al sueldo), y las entradas inventadas siguen su historia (2023 a 2026) y su sueldo, no los de un independiente.
+# Una versión de otra familia no cambia: sus casos de oro se regeneran bit a bit.
+ES_ADICIONAL = VERSION.startswith("adicional-")
+OBJETIVO_DEL_ADICIONAL = "logaritmo natural del adicional mensual estimado del dependiente con RUC activo (el mínimo que se suma al sueldo), en dólares"
 CASOS = Path(__file__).parent / "casos-de-oro"
 DESTINO = c.MODELOS / "exportado"
 N_CASOS = 200
@@ -88,7 +93,8 @@ def convertir(carpeta, nivel):
             raices.append(ref(raiz))
     compacto = {
         "formato": "crediscope-arboles-1", "version": VERSION, "nivel": nivel, "entrenado_el": datetime.date.today().isoformat(),
-        "objetivo": "logaritmo natural del ingreso mensual no verificado, en dólares", "cuantiles": c.LEV, "arboles_por_cuantil": c.N_ARBOLES,
+        "objetivo": OBJETIVO_DEL_ADICIONAL if ES_ADICIONAL else "logaritmo natural del ingreso mensual no verificado, en dólares",
+        "cuantiles": c.LEV, "arboles_por_cuantil": c.N_ARBOLES,
         "variables": variables, "arboles": raices, "nodos": nodos, "conjuntos": conjuntos, "hojas": hojas,
         "origen": {"huella_entrenamiento_sha256": man["huella_sha256"], "n": man["n"], "consultas_desde": man["consultas_desde"], "consultas_hasta": man["consultas_hasta"],
                    "parametros": man["parametros"], "versiones": man["versiones"]},
@@ -128,7 +134,12 @@ def inventar(m, n, rng):
             elif nombre == "edad":
                 f[nombre] = int(rng.integers(18, 81))
             elif nombre == "anio_mes":
-                f[nombre] = round(float(rng.uniform(2025.9, 2027.2)), 4)  # más allá del último mes entrenado el modelo se comporta como en ese mes
+                # Más allá del último mes entrenado el modelo se comporta como en ese mes. El adicional entrena desde 2023: las entradas cubren todo ese rango.
+                f[nombre] = round(float(rng.uniform(2023.0 if ES_ADICIONAL else 2025.9, 2027.2)), 4)
+            elif nombre == "sueldo":
+                f[nombre] = round(float(rng.lognormal(np.log(1300), 0.6)), 2)  # el peldaño 1: nunca cero ni negativo
+            elif nombre == "carga_cuotas":
+                f[nombre] = round(float(rng.uniform(0, 1.5)), 4)  # cuota de Equifax sobre el sueldo
             elif nombre in BINARIAS:
                 f[nombre] = int(rng.integers(0, 2))
             elif nombre in ("sri_antig", "sri_susp"):

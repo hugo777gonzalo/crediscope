@@ -723,6 +723,14 @@ Las de seguridad y de la auditoría externa del 2026-10-09 están acá; el detal
 
 ## Guiones
 
+- **Un grupo que pasa a la capa de hechos deja a los detectores leyendo un null** (2026-11-27).
+  Desde estructura-v31, con una fuente sin contestar, `fuentesIngreso.fuentes` se guarda en null y lo que
+  dijeron las demás va en `camposSinDato`. El modelo y la capacidad lo leen con `conLosValoresDeAntes()`,
+  pero `revisar-datos.mjs` leía el null. La capa de ingresos cortaba entera con «cannot extract elements
+  from a scalar», con 694 perfiles así, y `cargo-vigente-sin-aporte-vigente` «volvió» con 7 personas cuyos
+  empleos vigentes estaban en la marca. El error se vio recién después de un recálculo, porque nadie había
+  corrido la revisión desde la v31. Desde entonces, `BASE` arma `sp` con los valores de antes, con los
+  grupos importados de `campos-sin-dato.ts`.
 - **pandas no relee exacto el decimal que escribió JavaScript** (predictor de ingresos, 2026-11-06).
   La matriz del nivel 2 armada en Node desde el crudo coincidía con el extracto dentro de la tolerancia, pero
   sus cuantiles diferían hasta 0,06 en logaritmo en el nivel 1, que no usa Equifax: `read_csv` dejó la
@@ -814,6 +822,30 @@ Las de seguridad y de la auditoría externa del 2026-10-09 están acá; el detal
 
 ## Equifax
 
+- **La cuota de un crédito en Equifax es una anualidad calculada al 9,0%, y la fuente de préstamos trae el saldo de un solo corte**
+  (2026-11-27, estructura-v33). El negocio decidió que la verdad de la cuota es la que informa Equifax. Medido sobre las 2.394
+  cuotas de créditos del BIESS en los crudos de AWS: la tasa implícita de `reporteCrediticio.cuota_mensual` tiene mediana 9,02% y el
+  94% queda a menos de un punto de 9,0% (el bloque `interconnect`, 10,45%); reproducida con el saldo y el vencimiento de Equifax da
+  ±10% en el 99%. Con el saldo de Proveedor_Info_1 y su fecha de fin, la misma fórmula daba 77%: el `fechaCorte` de la fuente de
+  préstamos es el mismo (2026-02-01) en las 384 operaciones de la cartera, su saldo coincide con el de Equifax del fin de febrero
+  (interpolado en 105 créditos: siete meses antes de los perfiles de octubre en todos), y la anualidad de un saldo de siete meses
+  atrás con el plazo de hoy sobreestima. Llevar el saldo a hoy con el plan del contrato lo sube a 97% (112 pares, mediana 0,999). La
+  tasa del contrato casi no pesa (6,99%, 8,69% o la declarada: 97% las tres) y el 1,064 del seguro sobra: la cuota estimada de la base
+  interna (que lo lleva) sólo sirve donde el saldo es una foto vieja y sin fecha. Antes se estimaba con el 2,99% del Credicasa
+  (23% por debajo de la real) y, con el fin cerca, la anualidad del saldo entero (en 13 operaciones la cuota sumaba 7,6 veces la de la regla nueva).
+- **La cuota de un quirografario del BIESS en Equifax es una anualidad al 11,0% con meses de calendario y un corte de dos meses atrás, y la fecha de corte de su
+  fuente está un año corrida** (2026-11-28). Sobre 22.585 cuotas de créditos al día del BIESS que no son de vivienda (todos «Consumo» en Equifax) la tasa implícita
+  tiene mediana 10,99% (la del hipotecario es 9,0%); con el saldo y el vencimiento de Equifax se reproduce a ±1% en el 99% a 100% con 7 meses o más. Con los datos de
+  Proveedor_Info_1 la primera medida salió mal por tres causas, las tres descubiertas con los pares: (1) el `fechaCorte` de la fuente de préstamos del quirografario dice
+  2025-02-01 en las 1.621 operaciones y se leyó como «el saldo tiene 21 meses»; al interpolar el saldo en la serie de Equifax de 499 créditos salió el cierre de febrero de
+  2026 (483), igual que el del hipotecario: la fecha está un año atrás. Con la fecha tal cual, la regla sub-estimaba un 30%. (2) El fin de Proveedor_Info_1 (la concesión
+  más el plazo) cae en el día de la concesión y el vencimiento de Equifax, a fin de mes: en días redondeados 91% a ±10%, en meses de calendario 99%. (3) Equifax informa con
+  un corte de uno o dos meses antes de la consulta (dos en el 71% de 8.327 consultas de AWS; uno desde el día 22 en 65% a 75%): sin ese rezago, 90%; con él, 99% de los 379
+  créditos que Equifax sigue listando (la tasa del plan en 11%, igual que la de Equifax). Lo que la foto de febrero no ve: 52 de 431 con el fin posterior se pagaron antes de
+  tiempo y Equifax ya no los lista (el 12%): con ellos y con los 39 vencidos (que cuentan la cuota del contrato, decisión del negocio del 2026-11-29, igual que el hipotecario),
+  «exactos» el 80%; el negocio decidió medir sobre los que Equifax sigue listando. En la cartera el código de hoy contaba el saldo de febrero con el plazo de hoy (la cuota total de
+  los quirografarios queda en 0,62 de la de antes). **El mismo cambio a meses de calendario y al corte de dos meses atrás en el hipotecario no subió su cobertura** (97% y 98%, igual
+  que con días redondeados): con 200 meses o más por delante un mes de diferencia mueve la cuota menos de 1%; el cuidado de los meses sólo importa con pocos por delante.
 - **Una respuesta «completed» de Equifax puede no traer reporte de crédito** (2026-10-30). Al pasar
   por nuestro código 20.560 respuestas de AWS, 585 de otro tipo de consulta (`id_tipo_consulta` 2,
   con `personalInformation` y `VariablesOfertaTotal`) daban «alcanza», sin deudas y sin un aviso:
