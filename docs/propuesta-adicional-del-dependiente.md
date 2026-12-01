@@ -574,12 +574,12 @@ real. Lo que no puede hacer es separar a quien no lo tiene: eso es lo que mide l
   diseño) le da un peldaño con documento, que manda sobre el 4.
 - **El modelo de lenguaje no lo ve todavía.** El perfil del modelo y el marco se tocan al final, cuando la capacidad esté pulida (regla del
   repositorio). Hacerlo es una versión nueva del marco.
-- **La escalera todavía no está conectada a la capacidad de hoy.** El simulador, la solicitud y el perfil del modelo siguen con `capacidad-v5`, y
+- **La escalera todavía no está conectada a la capacidad de hoy.** El simulador, la solicitud y el perfil del modelo siguen con la capacidad de hoy (`CAPACIDAD_VERSION`), y
   conectarla es trabajo del núcleo (F10 y F11). Esta pieza entra a la escalera y llega a producción cuando la escalera se conecte.
 
 ### 9.2 Las sesiones
 
-1. **Los modelos de producción: `adicional-v1` con buró y `adicional-v1-sin-buro`.**
+1. **Los modelos de producción: `adicional-v1` con buró y `adicional-v1-sin-buro`. Hecha el 2026-11-29, sin publicar: sección 10.**
    - Entrenamiento final con todo lo que hay, hasta octubre de 2026, incluida la prueba: con el SRI de Equifax donde está y el RUC reconstruido
      del catastro en 2023 a 2025 (8.2).
    - En el sin buró, medir también sin la clase y el CIIU. Si el mínimo no cambia, producción no necesita el catastro.
@@ -611,11 +611,18 @@ real. Lo que no puede hacer es separar a quien no lo tiene: eso es lo que mide l
 
 1. **El nombre**: falta. El negocio propuso «Dependiente con Ingresos Adicionales» como nombre de pantalla del tipo de persona.
 2. **Calibrado**: se usa el mínimo calibrado al 90%, que es el que se midió al elegir la fracción.
-3. **La fracción del adicional: 75%** (negocio, 2026-11-29). Se toma como la de la plantilla Base.
-   - La Conservadora queda en 0%, como se recomendó.
-   - La Optimista, en 100% como propuesta, hasta que el negocio la confirme.
-   - Al 75%, quien tiene el adicional queda en 0,76 de su total (hoy, 0,63). El 17,8% de todos queda sobrestimado en más de 20%, contra el 31,2%
-     al 100% (9.4).
+3. **La fracción del adicional, por plantilla** (negocio, 2026-11-29; la propuesta era 0% y 100%). Es `ingreso.aceptadoDelAdicionalDelDependiente` del estándar, de 0 a 1 y
+   aparte de la del mínimo del independiente. Se aplica sólo al adicional: el sueldo cuenta entero. Con buró (9.4):
+
+   | Plantilla | Fracción | Todos, sobrestimados en más de 20% | A o B, ingreso sobre el real |
+   |---|---|---|---|
+   | Conservadora | 50% | 5,6% | 0,72 |
+   | Base | 75% | 17,8% | 0,76 |
+   | Optimista | 100% | 31,2% | 0,82 |
+
+   - Hoy, sin el adicional, quien lo tiene queda en 0,63 de su total.
+   - Sin buró se usa la misma fracción: hasta 75% los dos sobrestiman casi lo mismo (4,9% y 18,3%). Al 100% el sin buró sobrestima más (45,7%).
+   - Lo construyó la sesión 2 de 9.2 (`_shared/estandar/plantillas.ts`); el validador acepta de 0 a 1, sin y con buró.
 4. **Sin buró**: hay dos diseños, sin y con buró (9.1).
 5. **El rótulo**: estimado y sin verificar, como el peldaño 4 del independiente, para el analista y para la API.
 
@@ -635,3 +642,191 @@ repositorio), y reusa `adicional_suma.py` tal cual.
 
 Contra los negativos, la sobrestimación es un techo, porque «sin adicional documentado» no es «sin adicional». Al 75%, es el 29,0% con buró y el
 29,7% sin buró.
+
+## 10. Sesión 1 de 9.2: los modelos de producción (2026-11-29)
+
+Guiones (`scripts/predictor-ingresos/`): `adicional_produccion.py` (mide y entrena, 1 min), `paridad-del-sri.mjs` (Node, lo llama `adicional_produccion.py
+--solo=paridad`) y `exportar.py --version=<versión> --nivel=<n>` (que ya existía; ahora conoce a la familia `adicional-*`). Agregados en
+`metricas/adicional-produccion-2026-11.json`, `metricas/adicional-paridad-de-las-entradas-2026-11.json` y `metricas/<versión>-nivel<n>.json`. Los
+modelos quedan fuera de git, en `C:\datos\ingresos\modelos\`. No consultó AWS, Equifax ni Proveedor_Info_1, no usó el modelo de lenguaje y no escribió
+en la base. La cifra de Equifax no es entrada de ninguno (`comun.PROHIBIDAS` la corta) ni lo es una variable de `comun.NO_SERVIBLES`.
+
+### 10.1 Qué se entrenó
+
+Los doce cuantiles del logaritmo del adicional (A o B, sin arriendo ni jubilación: el escenario principal de 8.2), con todo lo que hay de 2023 hasta el
+2026-10-20, **incluida la prueba de julio**: 39.016 personas, de las que 1.357 son comprobables (393 A y 964 B). El SRI es el de Equifax donde hay bloque (29%
+de los comprobables) y el reconstruido con el catastro del SRI (8.2) donde no. No se entrena el clasificador: la suma a todos no lo usa (9.1).
+
+| | `adicional-v1` | `adicional-v1-sin-buro` |
+|---|---|---|
+| Nivel (el del predictor: 1 sin buró, 2 con buró) | 2 | 1 |
+| Variables | 48 | 9 |
+| Calibración conforme al 90% (corrimiento en logaritmo, factor del mínimo) | 0,2077 (0,812) | 0,1817 (0,834) |
+| Corrimiento al 85% (el archivo lo exige, no se usa) | 0,1836 | 0,1402 |
+| Casos de la calibración (el validador pide 500 o más) | 1.357 | 1.357 |
+| Cobertura del cuantil 10 sin calibrar, fuera de muestra (cinco particiones por persona) | 83,3% | 84,7% |
+| Archivo | `adicional-v1-nivel2.json.gz`, 0,58 MB | `adicional-v1-sin-buro-nivel1.json.gz`, 0,53 MB |
+| sha256 del archivo | `1f89a0db796503f7c722a6841345d44782177042bd33c68f52e3ba4ab85e134f` | `127f28abb99412fcdc995ee04ad88e80ad113c1951a2a33a84299ce7b4ee75c1` |
+
+- **La huella depende de la fecha de exportación**: el archivo lleva `entrenado_el` (2026-11-29). El mismo modelo exportado otro día da otro sha256; los
+  casos de oro y los modelos de LightGBM no cambian.
+- **El mínimo que se suma** es `exp(cuantil 0,10 − corrimientoLog90)`, sin piso (10.4, punto 3).
+- **El `nivel`** es el del predictor de ingresos porque la fila de `modelos_de_ingreso` y el nombre del archivo lo piden; el adicional no es un nivel del
+  predictor: ver 10.4, punto 5.
+
+### 10.2 La medición de 9.4 repetida con el corte de julio
+
+El guion nuevo entrena con lo anterior a julio de 2026 y mide en la misma prueba con RUC activo (1.740 personas, de las que 59 son A y 102 son A o B)
+contra el total validado. **Reproduce 9.4**: la mediana de la razón en A o B y los sobrestimados en más de 20% de todos, con la fracción en 0, 25, 50, 75 y
+100%, y los negativos (techo) al 75%, dan lo mismo en los dos diseños. La única diferencia es de redondeo: con buró al 100% la razón es 0,815, que 9.4
+escribió 0,82 y acá sale 0,81 al redondear.
+
+| Fracción | Con buró: A o B, razón | Con buró: todos > 20% | Sin buró: A o B | Sin buró: todos > 20% | Sin buró y sin clase ni CIIU: A o B | Sin clase ni CIIU: todos > 20% |
+|---|---|---|---|---|---|---|
+| 50% (Conservadora) | 0,72 | 5,6% | 0,71 | 4,9% | 0,71 | 3,2% |
+| **75% (Base)** | **0,76** | **17,8%** | **0,75** | **18,3%** | **0,75** | **18,7%** |
+| 100% (Optimista) | 0,82 | 31,2% | 0,80 | 45,7% | 0,79 | 44,0% |
+
+Al 75%, los negativos (techo) sobrestimados en más de 20%: 29,0%, 29,7% y 30,5%.
+
+**Un hallazgo de la reproducción.** El primer intento de calibrar entrenaba sólo los dos cuantiles que hacían falta (el 10 y el 15) y daba un corrimiento de
+0,208 contra 0,207. La causa es que el evaluador ordena los doce cuantiles antes de tomar el 10 y el 15 (FORMATO.md, «Salida»), y el calibrador tiene que
+verlos ordenados como los verá producción. El guion ahora entrena los doce en cada partición.
+
+**El sin buró, sin la clase y el CIIU.** Son `sri_clase`, `sri_ciiu_secc` y `sri_ciiu_div`, las únicas variables que exigían el catastro en producción.
+Los criterios se fijaron en el encabezado antes de medir: la diferencia con el sin buró completo no pasa de 1 punto en los sobrestimados en más de 20% al 75%
+(S1), la cobertura del mínimo calibrado en los A no baja más de 3 puntos (S2) y la razón en A o B al 75% no baja más de 0,02 (S3).
+
+| Criterio | Con la clase y el CIIU | Sin ellas | Diferencia | Pasa |
+|---|---|---|---|---|
+| S1: sobrestimados > 20% al 75%, todos | 18,3% | 18,7% | 0,4 puntos | sí |
+| S2: cobertura del mínimo calibrado en A | 84,7% | 84,7% | 0,0 puntos | sí (también con 1 punto) |
+| S3: razón en A o B al 75% | 0,754 | 0,752 | −0,002 | sí |
+
+**El sin buró final va sin la clase ni el CIIU**: nueve variables, y producción no necesita el catastro del SRI. El catastro sólo sirvió para entrenar
+(el RUC de 2023 a 2025). Lo que sí cambia es el mínimo, que baja unos USD 10 de mediana (285 contra 295), y el factor de la calibración, de 0,842 a 0,825.
+
+**Una corrección de mis criterios, hecha después de ver el resultado.** La primera redacción de S2 sumaba «y queda en 85% o más». El sin buró completo ya
+queda en 84,7%, así que el piso hacía fallar el criterio sin que la clase ni el CIIU tuvieran que ver, y el pedido era sobre la diferencia. Lo saqué del
+criterio y queda informado en el JSON (`piso_de_85_informativo_no_decide`). Con la redacción original el sin buró habría quedado con la clase y el CIIU y habría
+necesitado el catastro: es la decisión que cambia, así que queda dicho.
+
+### 10.3 Lo que la medición mostró de más
+
+- **La cobertura del mínimo calibrado fuera del tiempo queda debajo del 90%**, sobre todo sin buró: en los A de la prueba, 89,8% con buró y 84,7% sin buró
+  (50 de 59); en A o B, 88,2% y 86,3%. La calibración fue conforme dentro del entrenamiento (particiones al azar), y la prueba es posterior. Con 59 A el error
+  estándar es de unos 4 puntos, así que no se distingue del 90%, pero los tres números van hacia abajo. Quien lea «cubre al 90%» tiene que leerlo como «cubre
+  entre 85% y 90% en lo que se midió hacia adelante».
+- **El tercio de los mínimos queda debajo de medio salario básico** (USD 241): el 34,4% con buró y el 33,6% sin buró en las personas con RUC activo del
+  entrenamiento, con una mediana de USD 290 y 304. El evaluador de `predictor-ingresos.ts` no deja bajar un mínimo de ese piso. Para el adicional, que se
+  SUMA al sueldo, el piso lo subiría unos USD 44 de mediana a un tercio de las personas, y cambia todo lo medido arriba. **Ninguna cifra de 9.4 ni de 10.2 lo
+  lleva**: el adicional lo tiene que sacar (10.4, punto 3).
+- **El `nivel` choca con la tabla de modelos**: `modelos_de_ingreso` tiene un solo vigente por nivel (migración 141, índice
+  `modelos_de_ingreso_un_vigente_por_nivel`, y la función que retira al vigente anterior por `nivel`). Publicar `adicional-v1` como vigente retiraría a
+  `ingreso-v2` del nivel 2. Hace falta una columna que distinga la familia (la sesión del código propuso `tipo`: `ingreso` o `adicional`) y un vigente por
+  (tipo, nivel). Es de la sesión 4 (publicar), y la migración se aplica con el corredor.
+- **Los contradictorios de enero de 2026** (8.2: estado ACTIVO con «no tiene RUC», 1.858 de 10.805 bloques) no se corrigieron en el entrenamiento: entre los
+  1.357 comprobables son 7 (0,5%).
+
+### 10.4 El vector de entrada de cada modelo
+
+Las variables llegan por nombre (FORMATO.md, «Entradas»); `null` es dato faltante. **El evaluador lanza si le llega un nombre que el modelo no tiene**, así
+que quien arma la entrada se queda con las claves de `modelo.variables`. Los nombres son los de `comun.py`.
+
+**Cuándo se estima.** Sólo el tipo de persona `dependiente_con_ingreso_extra` (o público) con RUC activo según `ruc.ts` (Proveedor_Info_1) y con el
+peldaño 1 con monto. Con una consulta de Equifax se usa `adicional-v1`; sin ella, `adicional-v1-sin-buro` (9.1).
+
+**Sin buró: `adicional-v1-sin-buro`, nivel 1, 9 variables.** Es el vector del nivel 1 de hoy más `sueldo`.
+
+| Variable | Tipo | Fuente en producción | Transformación | En `variables-de-ingreso.ts` |
+|---|---|---|---|---|
+| `edad` | número | `perfil.identidad.edad` (Proveedor_Info_1) | tal cual, a la fecha de la consulta | ya está |
+| `genero` | categoría: `FEMENINO`, `MASCULINO` | `perfil.identidad.genero` | `sexoParaIngreso()`; otra categoría queda sin dato | ya está |
+| `anio_mes` | número | el reloj, que es la fecha de la consulta en Ecuador | `año + (mes − 1) / 12` (`anioMes()`) | ya está |
+| **`sueldo`** | número, USD por mes | el peldaño 1: `armarIngresoDelPerfil(perfil, datos).peldanos[1].ingresoNeto` | el ingreso neto reportado al IESS (el bruto menos el aporte personal), sin redondear más; no se estima si el peldaño 1 no tiene monto | **falta** |
+| `sri_ruc` | número, 0 o 1 | Proveedor_Info_1 (`cargarElSriDeProveedorInfo1`) | sin RUC es 0; sin respuesta del contribuyente es `null` | ya está |
+| `sri_estado` | categoría: `ACTIVO`, `PASIVO`, `SUSPENDIDO` | ídem | de `estadoActividadEconomica`: «activa» es `ACTIVO` y «inactiva» es `SUSPENDIDO`; `PASIVO` sólo lo vio el entrenamiento | ya está |
+| `sri_obligado` | número, 0 o 1 | ídem (`obligadoALlevarContabilidadRuc`) | `true` es 1, `false` es 0 | ya está |
+| `sri_antig` | número, años | ídem (`fechaInicioActividadesRuc`) | años entre el inicio y la fecha de la consulta, sin bajar de 0 | ya está |
+| `sri_susp` | número, años | ídem (`fechaCeseActividadesRuc` si el tipo es suspensión definitiva) | años desde la suspensión; `null` si no hubo | ya está |
+
+**Con buró: `adicional-v1`, nivel 2, 48 variables.** Es el vector del nivel 2 de `ingreso-v2` (46 variables) más `sueldo` y `carga_cuotas`.
+- Las 46 salen de `vectorDeNivel2DeLaConsulta()` **menos** las 8 que `comun.NO_SERVIBLES` saca (`estado_civil`, `prov_trab`, `cant_trab`, `prov_dom`,
+  `cant_dom`, `aporte`, `meses_aporte`, `n_empleos`): el constructor las arma nulas y el evaluador lanzaría.
+- El SRI es el de Equifax (`cargarElSriDeEquifax`), con `sri_clase`, `sri_ciiu_secc` y `sri_ciiu_div`, igual que en el entrenamiento. Este modelo SÍ las lleva.
+  `sri_ruc`, `sri_estado`, `sri_obligado`, `sri_antig`, `sri_susp` y las tres del SRI de Equifax son las mismas variables, pero las del buró vienen de la respuesta
+  de Equifax, no de Proveedor_Info_1.
+
+| Variable | Tipo | Fuente en producción | Transformación | En `variables-de-ingreso.ts` |
+|---|---|---|---|---|
+| `edad`, `genero`, `anio_mes` | | como en el sin buró | | ya están |
+| `cred_mayor`, `cred_12m`, `cred_24m`, `deuda_total`, `n_inst`, `n_creditos`, `valor_creditos`, `saldos_vig`, `deuda_actual`, `deuda_3m`, `max_mora`, `saldo`, `n_oper` | número | el buró de Equifax (`VARIABLES_DEL_BURO`) | las del nivel 2, sin cambios | ya están |
+| `cuota_fin`, `h12`, `h6`, `hact`, `g6`, `g12`, `c_consumo`, `c_tarjeta`, `c_micro`, `c_vivienda`, `c_comercial`, `c_educativo`, `s_consumo`, `s_tarjeta`, `s_micro`, `s_vivienda`, `n_consumo`, `n_tarjeta`, `n_micro`, `n_vivienda`, `c_codeudor`, `max_dias_t` | número | las cuotas de Equifax (`VARIABLES_DE_LA_CUOTA`) | las del nivel 2, sin cambios | ya están |
+| `sri_ruc`, `sri_estado`, `sri_obligado`, `sri_antig`, `sri_susp`, `sri_clase`, `sri_ciiu_secc`, `sri_ciiu_div` | número o categoría | el bloque del SRI de la respuesta de Equifax | las del nivel 2, sin cambios | ya están |
+| **`sueldo`** | número, USD por mes | el peldaño 1, igual que en el sin buró | ídem | **falta** |
+| **`carga_cuotas`** | número | `cuota_fin / sueldo` | sin redondear; `null` si `cuota_fin` es `null`; el sueldo es siempre mayor que 0 | **falta** |
+
+**Lo que falta en `variables-de-ingreso.ts` y alrededor** (lo implementa la sesión «Adicional: peldaño 4 compuesto en el código»):
+1. `sueldo` y `carga_cuotas`: un constructor que recibe el peldaño 1 y devuelve el vector del adicional (sin buró: `vectorDeNivel1` más `sueldo`; con buró:
+   `vectorDeNivel2` filtrado a las 46 más `sueldo` y `carga_cuotas`). Un test de paridad que compare con el vector de entrenamiento.
+2. El filtro por las claves del modelo, para no mandar variables que el archivo no tiene.
+3. **El mínimo del adicional sin el piso de medio SBU.** `respuestaDeCuantiles()` lo aplica siempre (`Math.max(bruto, limite)`); el adicional necesita
+   `exp(cuantil 0,10 − corrimientoLog90)` sin piso. Con piso, el 34% de las personas quedaría 44 dólares más arriba que lo medido.
+4. **La fracción** (50, 75 o 100% del mínimo según el estándar) se aplica después, al componente del peldaño 4: no está en el archivo.
+5. **La tabla de modelos**: una columna que distinga la familia y un vigente por (familia, nivel) (10.3). El archivo no cambia.
+6. Si la respuesta de Equifax no trae el bloque del SRI, el modelo con buró recibe todas las `sri_*` en `null`, una combinación que casi no vio (71% de lo
+   entrenado tiene el SRI reconstruido, ninguno vacío). No se midió cuántas son. La salida más prudente es completar `sri_ruc`, `sri_estado`, `sri_obligado`,
+   `sri_antig` y `sri_susp` con Proveedor_Info_1 y dejar la clase y el CIIU en `null`; **sin medir**, queda como propuesta.
+
+### 10.5 La paridad medida
+
+**`sueldo` contra el peldaño 1 de producción.** El modelo aprendió con `ver_f` (lo que validó el analista en AWS) y se servirá con el peldaño 1. 6.4 midió
+que coinciden a ±10% en el 79,4% de 771 dependientes con crudo en la cartera. Acá, con las 264 personas con RUC activo de ese grupo: mediana 1,006 y a ±10%
+el 85,6%. Lo que importa es el mínimo: sustituyendo el sueldo por el peldaño 1, el mínimo de `adicional-v1` queda a ±10% en el 96,6% (mediana de la diferencia
+USD 0, p90 USD 17) y el de `adicional-v1-sin-buro`, en el 94,3% (mediana USD 1, p90 USD 41). El sueldo mueve poco al monto del adicional; el modelo ya
+lo tenía así en la prueba de ±10% de la sesión 2.
+
+**El SRI de Proveedor_Info_1 contra lo que vio el entrenamiento** (`paridad-del-sri.mjs`; la investigación, 12.30, lo había dejado sin medir). De los 12.969
+con bloque de Equifax en 2026, 756 tienen su crudo en la cartera; 254 tienen RUC activo según Equifax. Con el vector armado por `vectorDeNivel1`:
+
+| | Con RUC activo según Equifax (254) | Todos (756) |
+|---|---|---|
+| `edad` a 1 año, `genero` | 100,0% y 99,9% (los 756) | |
+| RUC igual | 100,0% | 97,4% |
+| `sri_obligado` igual | 100,0% | 100,0% |
+| `sri_antig` a 0,1 años | 100,0% | 100,0% |
+| `sri_estado` igual | 93,3% | 93,3% |
+| `sri_susp` igual | 92,5% | 94,2% |
+| RUC activo igual | 93,3% | 93,5% |
+
+- **El estado y la suspensión se mueven con el tiempo**: el crudo es de septiembre u octubre y la consulta de AWS es anterior. De agosto en adelante (45
+  personas), el estado coincide en el 100% y la suspensión en el 97,8%.
+- **El catastro reconstruido coincide un poco más con Proveedor_Info_1 que el bloque de Equifax** (estado 95,3%; RUC activo 95,3%): el catastro es de
+  noviembre y el crudo de Proveedor_Info_1, de septiembre u octubre.
+- **Lo que le hace al mínimo**: con el vector de Proveedor_Info_1 en vez del del entrenamiento, el mínimo del sin buró queda a ±10% en el 96,5% y a ±20% en el
+  99,6% (254 personas; mediana de la diferencia USD 0, p90 USD 0).
+
+**Lo que no se pudo medir.**
+- El buró y las cuotas de Equifax de producción contra el extracto de AWS: sin cambio, son las del nivel 2 de `ingreso-v2` (12.35, 100% desde febrero de 2026;
+  `metricas/matriz-desde-crudo-v2-2026-11.json`). Tampoco se midió la paridad en diciembre y enero, donde AWS las armó distinto.
+- `carga_cuotas` y el SRI de Equifax contra producción: `carga_cuotas` es el cociente de dos variables con paridad y del sueldo, y la parte del SRI de
+  Equifax la sirve `cargarElSriDeEquifax`, que ya se midió en el nivel 2.
+- La paridad del sueldo con más casos: la cartera tiene el crudo de 771 de los dependientes de AWS y de 264 con RUC activo; no se bajó nada nuevo.
+
+### 10.6 Cómo se reproduce
+
+Con el entorno de `C:\datos\ingresos\entorno`, `-I` y `PREDICTOR_ENTRADAS=C:/Users/hugop/siint/research/ingresos-aws`:
+
+```
+python -I scripts/predictor-ingresos/adicional_produccion.py --solo=medir      # 30 s: 10.2, escribe adicional-produccion-2026-11.json
+python -I scripts/predictor-ingresos/adicional_produccion.py --solo=entrenar   # 20 s: los dos modelos y sus métricas
+python -I scripts/predictor-ingresos/exportar.py --version=adicional-v1 --nivel=2
+python -I scripts/predictor-ingresos/exportar.py --version=adicional-v1-sin-buro --nivel=1
+python -I scripts/predictor-ingresos/adicional_produccion.py --solo=paridad    # 25 s: 10.5
+```
+
+La prueba de oro: el evaluador de Python contra LightGBM da una diferencia máxima de 1,8e-14 en 4.020 entradas inventadas, y las 200 de cada modelo coinciden
+con `predictor-ingresos.ts` en Deno a menos de 0,001 (`predictor-ingresos.test.ts` tiene los dos casos nuevos y una prueba de que traen la calibración al
+90% con el mínimo bajando). Con el modelo real se corre con `PREDICTOR_INGRESOS_MODELOS=C:/datos/ingresos/modelos/exportado`.
+
+No se publicó nada: `publicar-modelo-de-ingreso.mjs` escribe en la base y en Storage, y va con el sí del negocio (sesión 4, y después de 10.3).

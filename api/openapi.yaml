@@ -1927,6 +1927,31 @@ components:
                   porQue:
                     type: string
                     maxLength: 1000
+                  componentes:
+                    type: array
+                    description: |
+                      Sólo en `minimo_certificado` de un dependiente con sueldo verificado y RUC activo. El peldaño
+                      es el sueldo neto verificado más el ingreso adicional estimado: es otra lectura del ingreso
+                      total, no una suma con `verificado_por_tercero`. El sueldo se acepta entero y el adicional
+                      con la fracción que acepta la institución.
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [clave, montoMensual, montoAceptado, avisos]
+                      properties:
+                        clave:
+                          type: string
+                          enum: [sueldo_iess, adicional_estimado]
+                        montoMensual:
+                          $ref: '#/components/schemas/Monto'
+                        montoAceptado:
+                          $ref: '#/components/schemas/Monto'
+                        avisos:
+                          type: array
+                          description: El adicional va con `estimado` y `sin_verificar`; el sueldo, sin avisos.
+                          items:
+                            type: string
+                            enum: [estimado, sin_verificar]
         historialConLaInstitucion:
           type: [object, 'null']
           required: [fueCliente, habitoDePago, contrasta]

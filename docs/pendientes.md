@@ -608,8 +608,20 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
       **Decidido el 2026-11-29:**
       - en la plantilla Base cuenta el 75% del mínimo calibrado: el 17,8% de los dependientes con RUC activo queda sobrestimado en más de 20%;
       - hay dos diseños, sin buró y con buró, que sobrestiman casi lo mismo al 75%;
-      - el RUC sale de Proveedor_Info_1 y del catastro público del SRI, no de Equifax.
+      - el RUC sale de Proveedor_Info_1 y del catastro público del SRI, no de Equifax;
+      - las fracciones del adicional por plantilla: Conservadora 50%, Base 75%, Optimista 100% (propuesta, 9.3).
       Falta el nombre de pantalla.
+      **Los dos modelos de producción están entrenados y exportados (2026-11-29, sesión 1 de 9.2; propuesta, sección 10), sin publicar:**
+      - `adicional-v1` (con buró, nivel 2, 48 variables) y `adicional-v1-sin-buro` (nivel 1, 9 variables), con 1.357 comprobables y la calibración conforme al 90%
+        (factores 0,812 y 0,834). Huellas: `1f89a0db796503f7…` y `127f28abb99412fc…`.
+      - La medición de 9.4 con el corte de julio da lo mismo; sin la clase ni el CIIU el sin buró da lo mismo (diferencias de 0,4 puntos y 0,0), así que
+        **producción no necesita el catastro del SRI**.
+      **Construido sin conectar (2026-11-29, sesión 2 de 9.2):** el peldaño 4 compuesto (sueldo neto más el mínimo del adicional), la
+      fracción en el estándar, `decidirEstimacion(..., { conAdicional })` y `armarEstimacion()` con los dos modelos, sin el arrastre a medio
+      SBU para el adicional, y la migración **156** (`modelos_de_ingreso.tipo`), para que el adicional no retire al `ingreso-v2`. La cobertura
+      del mínimo en los A de la prueba es 89,8% con buró y 84,7% sin buró, no 90%. Falta: aplicar la 156 con el corredor, publicar los dos
+      modelos, que `estimar-ingreso` filtre por tipo y pida el adicional (con la escalera conectada, paso 7 del núcleo), y la medición en
+      seco (sesión 3 de 9.2).
 
     **Medido el 2026-11-24 (sesión 2): no pasa ninguna regla de las que deciden, en ninguna variante ni escenario.** Hacia adelante (71 A en la prueba):
     - AUC de A contra el negativo con RUC activo: 0,631 sin SRI y 0,619 con SRI, contra 0,75 (12.36 dio 0,624 con la etiqueta vieja). Sin los
@@ -835,6 +847,13 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
 
     Se cierra cuando cada propuesta aprobada tenga su PR y su medición posterior (habilidad, paso 7).
 
+21. **Modelos de decisión, score tradicional y probabilidad de acierto** (`docs/propuesta-modelos-de-decision.md`,
+    2026-11-30). No se enruta entre modelos. El score tradicional se arma ya con la cartera de Novacredit desde
+    2021, sin esperar a diciembre. La probabilidad de que la recomendación sea certera se calibra después, y ahí
+    se prueba un modelo de decisión como una de sus fuentes. Espera las ocho decisiones de su sección 9 (base
+    legal de la cartera, contrato con Equifax, atributos protegidos, Básico y Pro sin buró, meta de tiempo y
+    gastos) y el archivo del comportamiento mensual para la fase 0, que no cuesta.
+
 ## 3. Espera a terceros
 
 1. **Equifax: el diccionario de datos.** Lo consigue el negocio; lo que hay que pedir, con la
@@ -896,7 +915,8 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    `PLAZO_POR_FUENTE_MS` y construir el disyuntor por fuente que alimenta el vigía (E5).
 3. **Desde el 2026-12-25, con impagos reales:** la tarjeta de puntaje (E1,
    `docs/tarjeta-de-puntaje.md`), la validación independiente y las pruebas de equidad (ficha
-   del modelo, sección 7).
+   del modelo, sección 7). Puede adelantarse con la cartera de Novacredit desde 2021, si el
+   negocio decide la base legal (`docs/propuesta-modelos-de-decision.md`, sección 5 y punto 2.21).
 4. **Después del paso 4 de la guía del Laboratorio:** llevar al Informe de Desempeño del Modelo
    (`informeLaboratorio.js`) la evidencia sobre quienes el modelo dio por buenos (aprobar o
    revisar) y cayeron (decisión del negocio del 2026-10-06; análisis en
