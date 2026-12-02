@@ -19,7 +19,9 @@ gastar en el modelo, nombrando la acción.
 ## 0. Resumen
 
 - **Entra:**
-  - la escalera del ingreso en la capacidad (el simulador, la solicitud y la API) y en lo que lee el modelo;
+  - la escalera del ingreso en la capacidad (el simulador, la solicitud y la API) y en lo que lee el modelo,
+    con el peldaño 3a con margen (lo que la persona paga al día como prueba de ingreso; decidido por el
+    negocio el 2026-12-01);
   - el adicional del dependiente con RUC activo (peldaño 4 compuesto);
   - el veredicto de riesgo (E10) y la salida base del estándar de la institución, con el margen de la IA y
     las seis salidas;
@@ -42,7 +44,9 @@ gastar en el modelo, nombrando la acción.
   - la escalera y el adicional, en producción el **2026-12-09**;
   - **la v37, el 2026-12-23**;
   - con una vuelta más del banco o una decisión que se demora, el 2026-12-30 (sección 5).
-- **Decisiones que le quedan al negocio:** catorce, más los textos de pantalla (sección 3).
+- **Decisiones que le quedan al negocio:** diecisiete (V1 a V18; V8 ya está decidida), más los textos de
+  pantalla (sección 3). Las cuatro del 3a con margen (V15 a V18) no corren la fecha del 2026-12-09: si no
+  llegan a tiempo, la escalera sale sin el margen y el margen entra después.
 
 ---
 
@@ -53,6 +57,7 @@ gastar en el modelo, nombrando la acción.
 | Pieza | Documento | Estado real en `main` (2026-12-01) | Entra |
 |---|---|---|---|
 | **La escalera del ingreso** (paso 7) | `docs/escalera-del-ingreso.md`, 5 | `evaluarEscalera()` y `armarIngresoDelPerfil()` existen, con `CAPACIDAD_CON_ESCALERA_VERSION = "capacidad-v8"`. **Nada la usa**: `capacidadDeLaSolicitud()` (la solicitud, la API y el sandbox) y la función `capacidad-de-pago` (la pantalla) siguen con `evaluarCapacidad()` y `CAPACIDAD_VERSION = "capacidad-v7"`. Los peldaños 2 (documento) y 6 (referencia) salen vacíos (`documento_sin_construir`, `tabla_de_referencia_sin_construir`). Ver el seco abajo | **Sí**, en dos partes: la capacidad en el paso 1, sin el modelo; lo que lee el modelo, en el paso 4 |
+| **El peldaño 3a con margen** (sumado el 2026-12-01) | `docs/propuesta-adicional-del-dependiente.md`, 11.4 y 11.5 (#236, abierto) | Hoy el 3a toma lo que se ve al día dividido por 0,75 y no crea espacio. El negocio aceptó el 2026-12-01 que lo que la persona paga al día cuente como prueba de ingreso, con un margen m: el ingreso que prueba es lo que paga al día por (1 + m) dividido por la carga máxima. Sin construir. Medido en los 715 dependientes con RUC activo (con m = 10%): con buró, alcanzan 50 de 108 (hoy 6); sin buró, 53 si la cuota estimada de bancos no cuenta como pagada y 437 si cuenta. Es una regla para todos, no sólo para ese grupo | **Sí**, en el paso 1 (los mismos archivos que la escalera), con V15 a V18 |
 | **El peldaño 4 compuesto del adicional del dependiente con RUC** | `docs/propuesta-adicional-del-dependiente.md`, 9 y 11 (#232, #233, #235) | El peldaño compuesto está en la escalera y la fracción en las plantillas (50%, 75% y 100%). La 156 está aplicada y los dos modelos, publicados como **candidatos** el 2026-11-30. `estimar-ingreso` toma el modelo vigente del nivel 1 sin mirar `tipo`, y `ESQUEMA_MINIMO` está en 154. Medido en seco (#235): de 715 dependientes con RUC activo, cambian de veredicto 5, 10 y 13 según la plantilla | **Sí**, en el paso 2 (frente Ingreso), y llega a producción con la escalera |
 | **El veredicto de riesgo (E10)** | `docs/estandar-de-la-institucion.md`, 2 y 2.6 (#214, #215, #217, #222) | Funciones puras en `_shared/riesgo/`, con una prueba por decisión de R2 a R4. Sin conectar: «ni el análisis, ni el perfil del modelo, ni la pantalla lo leen». Con buró sólo cambian algunas señales; el resto espera el contrato neutro del buró | **Sí**, sin buró. Con buró, decisión V6 |
 | **El estándar de la institución** | `docs/estandar-de-la-institucion.md`, 1 y 4 (#211) | La forma, las tres plantillas, el validador y `lecturaDeLaEscalera()` están en `_shared/estandar/`. La tabla 155 está aplicada y vacía. **Falta el combinador**: la matriz da la salida base, las celdas y los límites la acotan, y se suman la Aprobación Directa, el margen de la IA y los requisitos. Tampoco corrió el seco de la salida base (etapa 1 de 7.1) | **Sí**, en el paso 3 (construirlo y medirlo) y el paso 4 (que el modelo lo lea) |
@@ -130,8 +135,8 @@ gastar en el modelo, nombrando la acción.
 | Paso | Qué | PR | Migración | Despliegue | Recálculo | Lo prueba | Lo bloquea | Fecha |
 |---|---|---|---|---|---|---|---|---|
 | 0 | Las decisiones de la sección 3 | Este | — | — | — | — | El negocio | 2026-12-03 |
-| 1 | La escalera en la capacidad (`capacidad-v8` pasa a ser la vigente) | 1 | Ninguna | D1 | Ninguno de perfiles | `deno test`, `medir-escalera.mjs`, Redocly, textos, UX | V3, V7 y los textos de la escalera | PR 2026-12-07; D1 2026-12-09 |
-| 2 | El adicional del dependiente en producción | 1 | Ninguna (la 156 ya está) | D1 | Estimaciones de 715 personas, si la capacidad lee la guardada | `deno test`, `medir-adicional-del-dependiente.mjs` | El nombre del tipo de persona; el paso 1 para que tenga efecto | PR 2026-12-04; D1 2026-12-09 |
+| 1 | La escalera en la capacidad (`capacidad-v8` pasa a ser la vigente), con el 3a con margen | 1 | Ninguna | D1 | Ninguno de perfiles | `deno test`, `medir-escalera.mjs`, Redocly, textos, UX | V3, V7 y los textos de la escalera; el 3a con margen, V15 a V18 (si no llegan, sale sin él) | PR 2026-12-07; D1 2026-12-09 |
+| 2 | El adicional del dependiente en producción | 1 | Ninguna (la 156 ya está) | D1 | Estimaciones de 715 personas, si la capacidad lee la guardada | `deno test`, `medir-adicional-del-dependiente.mjs` | El paso 1 para que tenga efecto | PR 2026-12-04; D1 2026-12-09 |
 | 3 | La salida base del estándar y su seco | 1 | Ninguna | Con la v37 | Ninguno | `deno test` por casilla, seco con las tres plantillas, casos de oro sin modelo | V1 a V4 | PR 2026-12-09; el negocio lo mira el 2026-12-11 |
 | 4 | marco-v37: lo que lee y contesta el modelo (4a perfil, 4b marco y respuesta, 4c F16) | 3 | La próxima libre (hoy, la 157) | Con la v37 | F16: 19 personas | `validar-perfil-del-modelo.mjs`, `medir-lecturas.mjs`, el banco en seco | El paso 3 (para 4b), el paso 1, V6 a V13 | PR 4a 2026-12-11; 4b y 4c 2026-12-17 |
 | 5 | Las pantallas de las seis salidas | 1 | Ninguna | Con la v37 (es la pantalla) | — | Textos, formatos, UX a 1280, 768 y 414 | V14 y los textos | PR 2026-12-17 |
@@ -157,9 +162,21 @@ anota el estado en `pendientes.md`.
   - cómo se carga el estándar de la base: la fila de la plantilla elegida en `estandares_de_institucion`
     (V3), que se inserta con su sí porque escribe en producción.
 - **La carga** sigue siendo la de la plantilla sobre el ingreso aceptado (V5).
+- **El 3a con margen** (`propuesta-adicional-del-dependiente.md`, 11.5):
+  - lo que paga al día por (1 + m), dividido por la carga máxima, pasa a crear espacio;
+  - el margen m es un parámetro del estándar en las tres plantillas, con su validador (V15);
+  - «al día» y si la cuota estimada de bancos cuenta como pagada sin buró, según V16 y V17;
+  - sostiene el peldaño más fuerte con el que alcanza, como hoy; el 3a con margen es uno más (V18).
+  - **Lo construye esta sesión, no el frente Ingreso**, porque son los mismos archivos de la escalera: así no
+    hay dos escritores en `escalera-del-ingreso.ts`, `capacidad-de-pago.ts` ni `_shared/estandar/`.
+  - `medir-escalera.mjs` lo mide en la cartera entera, con cada plantilla. La medición de 11.5 es sólo de los
+    715 dependientes con RUC activo.
+  - **Si V15 a V18 no están decididas antes de que empiece el paso, la escalera sale el 2026-12-09 sin el 3a
+    con margen.** El margen entra después en un PR propio (`capacidad-v9`) y se despliega con la v37 el
+    2026-12-23, para no sumar un despliegue.
 - **Toca:**
-  - de `_shared/`: `capacidad-de-pago.ts`, `capacidad-de-la-solicitud.ts`, `pasos-de-evaluacion.ts` y
-    `sandbox-pasos.ts`;
+  - de `_shared/`: `capacidad-de-pago.ts`, `capacidad-de-la-solicitud.ts`, `escalera-del-ingreso.ts` (el 3a),
+    `estandar/` (el parámetro del margen y el validador), `pasos-de-evaluacion.ts` y `sandbox-pasos.ts`;
   - `functions/capacidad-de-pago/` y `functions/evaluar-solicitud/`;
   - `api/openapi.yaml`, el bloque `ingreso` de `RespuestaDeCapacidad`, que ya está diseñado;
   - `src/pages/CapacidadDePago.jsx`, `src/pages/Solicitud.jsx` y `src/components/credito/`;
@@ -180,8 +197,12 @@ anota el estado en `pendientes.md`.
   - `ESQUEMA_MINIMO` sube a 156;
   - `adicional-v1` y `adicional-v1-sin-buro` pasan a vigentes con `publicar-modelo-de-ingreso.mjs`, que
     escribe en la base y en Storage, con su sí.
-- **Toca:** `functions/estimar-ingreso/`, `_shared/estimacion-de-ingreso.ts`, `_shared/version-esquema.ts` y
-  `.claude/skills/revision-ux/terminologia.md` (el nombre).
+- **Toca:** `functions/estimar-ingreso/`, `_shared/estimacion-de-ingreso.ts` y `_shared/version-esquema.ts`.
+  El nombre de pantalla, «Dependiente con Ingresos Adicionales», ya lo decidió el negocio el 2026-12-01 (#236).
+- **No toca** `escalera-del-ingreso.ts`, `capacidad-de-pago.ts` ni `_shared/estandar/`: el 3a con margen es del
+  paso 1.
+- **El ingreso de este grupo sale del predictor** (negocio, 2026-12-01): la declaración del SRI no es el camino
+  para el dependiente con RUC activo. Sigue como mejora (peldaño 2), no como requisito.
 - **Recálculo:** si el paso 1 lee la estimación guardada, `estimar-ingresos-en-lote.mjs` rehace la de los 715
   dependientes con RUC activo. No usa el modelo de lenguaje (los árboles corren en el código) y escribe en
   la base, con su sí.
@@ -307,7 +328,7 @@ Como en la ola 3: **como mucho dos sesiones del núcleo a la vez, y una sola en 
 
 | Tanda | En paralelo | Por qué no se pisan |
 |---|---|---|
-| Desde el 2026-12-02 | **Paso 1** (Sonnet) y **paso 3** (Opus). El **paso 2** corre en el frente Ingreso, aparte | El 1 toca la capacidad, la solicitud, la API y `src/components/credito/`. El 3 escribe archivos nuevos en `_shared/estandar/` y `scripts/`, y sólo lee la escalera y el riesgo. El 2 toca `estimar-ingreso`, `estimacion-de-ingreso.ts` y `version-esquema.ts` |
+| Desde el 2026-12-02 | **Paso 1** (Sonnet) y **paso 3** (Opus). El **paso 2** corre en el frente Ingreso, aparte | El 1 toca la capacidad, la escalera (con el 3a con margen), el parámetro del margen en `_shared/estandar/plantillas.ts` y el validador, la solicitud, la API y `src/components/credito/`. El 3 escribe archivos nuevos en `_shared/estandar/` y `scripts/`, y sólo lee la escalera y el riesgo: no toca las plantillas ni el validador. El 2 toca `estimar-ingreso`, `estimacion-de-ingreso.ts` y `version-esquema.ts` |
 | Desde el 2026-12-08 | **4a** (Sonnet) y el paso 3 (Opus) hasta que termine. **4c** (Haiku), cuando haya lugar | 4a toca `perfil-del-modelo.ts` y `lecturas.ts`; 4c, sólo `fuentes-ingreso.ts` |
 | Desde el 2026-12-10 | **4b** (Opus) y **paso 5** (Sonnet) | 4b toca el marco, `llm-scoring.ts`, `fila-del-analisis.ts` y la migración. El 5, sólo `src/`, fuera de `src/components/credito/` |
 | Desde el 2026-12-17 | El 6 y el 7, en serie | Cada uno necesita el anterior |
@@ -321,7 +342,8 @@ Como en la ola 3: **como mucho dos sesiones del núcleo a la vez, y una sola en 
 
 Las 36 de la pestaña «Decisiones pendientes» tienen respuesta desde el 2026-11-18, y R2 a R4, E9, el
 «faltante» y P63, desde el 2026-11-23. Las que siguen son las que esta tanda necesita: cuatro quedaron abiertas
-ahí, o se respondieron con algo que hay que confirmar, y las demás aparecen al conectar.
+ahí, o se respondieron con algo que hay que confirmar, y las demás aparecen al conectar. V15 a V18 se sumaron
+el 2026-12-01, con el 3a con margen, y V8 quedó decidida ese día.
 
 | # | Qué hay que decidir | Opciones | Recomendación | Traba |
 |---|---|---|---|---|
@@ -331,14 +353,18 @@ ahí, o se respondieron con algo que hay que confirmar, y las demás aparecen al
 | V4 | La Aprobación Directa al lanzar. La plantilla Base la trae habilitada y C3 (2026-11-18) dijo «apagada, activable por institución» | (a) Apagada al lanzar. (b) Encendida angosta (los criterios de 4.4) | **(a)**: 7.3 pide revisar a mano todas las que salgan, y sin análisis nuevos y con el proveedor caído no hay con qué. Se enciende con datos | El paso 3 |
 | V5 | La carga según el riesgo sobre el neto disponible (C2: 60, 50 y 40% en la Base) | (a) Entra con la v37. (b) La v37 mide con la carga de la plantilla sobre el ingreso aceptado, como hoy, y C2 espera | **(b)**: el neto disponible pide el gasto del hogar, que ninguna fuente trae, y cambia todas las capacidades: necesita su propio diseño y su seco | Nada, si es (b) |
 | V6 | El riesgo de quien tiene buró | (a) Se calcula como sin buró, y el modelo lee además el bloque de Equifax como hoy, hasta el contrato neutro. (b) Esperar al contrato neutro para conectar el riesgo | **(a)**: el contrato neutro no está construido, y con (b) la v37 se corre semanas | Los pasos 3 y 4a |
-| V7 | Si la capacidad deja de leer los valores de antes | (a) Sólo el perfil del modelo los deja; la capacidad dice qué fuente no contestó, sin cambiar el cálculo. (b) La capacidad también lee el null (una cuota desconocida es «sin medir») | **(a)** en la v37. Hoy `fuentesSinConsultar` cuenta `error` y `deshabilitado` pero no `faltante`. (b) cambia veredictos y pide su propio seco | El paso 1 |
-| V8 | Los textos de la escalera (`escalera-del-ingreso.md`, 3.2) y el nombre del tipo de persona | Los de la tabla de abajo, u otros | Los de la tabla | Los pasos 1, 2 y 5 |
+| V7 | Si la capacidad deja de leer los valores de antes cuando una fuente de deudas no contestó | (a) Calcula con lo que se vio y el aviso nombra toda fuente que no contestó, error o faltante. (b) La capacidad lee el null: con una deuda que no se vio, «alcanza» y «justo» pasan a «sin medir» | **(a)**. Medido el 2026-12-01: 694 personas tienen un dato sin respuesta que la capacidad lee, todas por los aportes al IESS. (a) no cambia veredictos y corrige el aviso de las 694 (a 676 hoy les dice «no hay ingreso»; 74 tienen una deuda faltante que hoy no se nombra). (b) cambia 18, los mismos 18 que ya cambia la escalera por el ingreso; por una deuda sola, 0. Explicación con casos para el negocio: `v7-explicacion-con-casos.md`, en las notas de la coordinación | El paso 1 |
+| V8 | Los textos de la escalera (`escalera-del-ingreso.md`, 3.2) | Los de la tabla de abajo, u otros | Los de la tabla. **El nombre del tipo de persona ya está decidido** (2026-12-01, #236): «Dependiente con Ingresos Adicionales» | Los pasos 1 y 5 |
 | V9 | R2-5, provisional: más de 90 días (o D o E) con monto chico, como mínimo Revisar | (a) Confirmarla. (b) Otra | **(a)**: con la v37 empieza a decidir | El paso 3 |
 | V10 | La sesión 5 de las fuentes obligatorias | (a) Sólo sale la frase «acercá el score al centro». (b) Entera: un estado nuevo en `estadoPorFuente()` y la migración de las vistas 118 y 125 | **(a)**: el null con su marca ya le dice al modelo, campo por campo, qué no se pudo obtener; tocar las vistas suma riesgo (regla 5) | El paso 4b |
 | V11 | Las tres sumas de precios de los vehículos (comercial, venta y promedio), junto con el avalúo | (a) Dejan de llegar también. (b) Siguen | **(a)**: ninguna es el valor del patrimonio, y el colateral ya elige entre ellas vehículo por vehículo | El paso 4a |
 | V12 | I5, c = 0,75, provisional (pidió una explicación más larga, que está en la pestaña «Explicación de c = 0,75») | (a) Sigue en 0,75. (b) 0,61 | **(a)**: la cota por cuotas no crea espacio, así que no cambia ningún veredicto | Nada |
 | V13 | El caso de oro `c-b03f091d` (ver abajo) | (a) Sigue en «negar»: la IA tiene que bajar un escalón desde la salida base. (b) Acepta también Revisar en la Conservadora. (c) Volver a la regla: en la Conservadora, una demanda de cobro de menos de 2 años de una persona natural sigue siendo mal comportamiento | **(a)** | Los pasos 3 y 6 |
 | V14 | Dónde se ven las seis salidas | (a) En el análisis y la solicitud; la bandeja, Monitoreo y el estado de la persona siguen con la equivalencia. (b) En todas | **(a)**: esas pantallas se rehacen cuando se rehagan sus procesos (`pendientes.md`, 2.10), y la equivalencia de S3 las mantiene coherentes | El paso 5 |
+| V15 | El 3a con margen: el margen por plantilla | (a) Conservadora 10%, Base 20%, Optimista 30%. (b) Otros | **(a)**, la propuesta del frente Ingreso (11.5). Con buró, 10% ya lleva de 6 a 50 de 108 a alcanzar; 20%, a 62; 30%, a 67 | El 3a con margen del paso 1 |
+| V16 | Sin buró, ¿la cuota que estimamos sobre el saldo de bancos cuenta como pagada si Proveedor_Info_1 no muestra atraso? | (a) No en la Conservadora; sí en la Base y la Optimista, con el aviso de que la cuota es estimada. (b) No en ninguna. (c) Sí en todas | **(a)**, la del frente Ingreso. Con 10%, alcanzan 53 de 715 si no cuenta y 437 si cuenta. Pero es una estimación: contra la cuota de Equifax de las mismas 103 personas da una mediana de 0,66, y en 30 es mayor | Ídem |
+| V17 | Qué es «al día» para el 3a con margen | (a) Con buró: sin días de mora en ninguna operación del titular hoy ni en los últimos 6 meses. Sin buró: sin deuda en atraso ni calificación peor que A1 en el buró de Proveedor_Info_1. (b) Otra | **(a)**, la del frente Ingreso | Ídem |
+| V18 | El tope de la cuota nueva | (a) El 3a con margen es un peldaño más: sostiene el más fuerte con el que alcanza, como hoy, así que el margen sólo topa cuando es el 3a el que sostiene. (b) La cuota nueva nunca pasa del margen, aunque el sueldo o el adicional dejen más espacio | **(a)**, la del frente Ingreso: mantiene la regla de la escalera y no castiga a quien ya alcanza con su sueldo | Ídem |
 
 **El gasto del modelo no se decide acá**: se pregunta en el paso 6, con su objetivo, su cifra y lo que cambia
 (sección 4).
@@ -366,12 +392,17 @@ que prueba que la IA usa su margen hacia abajo.
 - (c) reabriría lo decidido el 2026-11-25 para toda la cartera: en la Conservadora cambiaban 60 personas.
 - El paso 3 dice qué salida base da con cada plantilla, con su capacidad medida.
 
-**Los textos de pantalla que necesitan su sí (V8, y los del paso 5).** Los nombres de las seis salidas, de
-los seis peldaños y los rótulos «estimado» y «sin verificar» ya están decididos. Faltan:
+**Los textos de pantalla que necesitan su sí (V8, y los del paso 5).** Ya están decididos:
+- los nombres de las seis salidas y de los seis peldaños;
+- los rótulos «estimado» y «sin verificar»;
+- el nombre del tipo de persona.
+
+Faltan:
 
 | Dónde | Texto propuesto | Origen |
 |---|---|---|
-| Tipo de persona | «Dependiente con Ingresos Adicionales» | El negocio lo propuso (`propuesta-adicional-del-dependiente.md`, 9.3) |
+| Tipo de persona | «Dependiente con Ingresos Adicionales» | **Decidido** el 2026-12-01 (#236) |
+| Capacidad, sostiene el 3a con margen | «Alcanza con lo que paga al día (USD 2.000 al mes, con un margen de 20%).» | Nuevo; la cifra es un ejemplo |
 | Capacidad, sostiene el 1 | «Alcanza con el sueldo reportado al IESS (USD 905 netos).» | `escalera-del-ingreso.md`, 3.2 |
 | Capacidad, sostiene el 3 | «Alcanza con el impuesto a la renta de 2025: consta una base de al menos USD 2.100 al mes.» / «Alcanza con el aporte propio al IESS (USD 700).» | 3.2 |
 | Capacidad, sostiene el 4 | «Alcanza con el mínimo certificado (USD 1.150, estimado).» En el compuesto: «Alcanza con el sueldo reportado al IESS y un ingreso adicional estimado (sin verificar).» | 3.2; el compuesto es nuevo |
@@ -454,7 +485,7 @@ Hoy es el 2026-12-01 (martes). Supuestos de todas las fechas:
 | Paso | Empieza | PR listo | Fusiona, migra o despliega | Supuesto propio |
 |---|---|---|---|---|
 | 0 | 2026-12-01 | — | — | El negocio contesta en dos días hábiles |
-| 1 | 2026-12-02 | 2026-12-07 | D1: fusiona el 2026-12-08 y despliega el **2026-12-09** | Tres días con la revisión de UX; los textos de V8 decididos el 2026-12-03 |
+| 1 | 2026-12-02 | 2026-12-07 | D1: fusiona el 2026-12-08 y despliega el **2026-12-09** | Cuatro días con el 3a con margen y la revisión de UX; los textos de V8 decididos el 2026-12-03. Si V15 a V18 no están cuando el paso empieza, sale sin el margen, y la fecha no cambia |
 | 2 | 2026-12-02 | 2026-12-04 | D1, el 2026-12-09; publica los dos modelos ese día | La sesión del frente Ingreso arranca el 2026-12-02 |
 | 3 | 2026-12-02 | 2026-12-09 | Sin despliegue; el negocio mira el seco hasta el 2026-12-11 | Cinco días hábiles (es la pieza nueva más grande) |
 | 4a | 2026-12-08 | 2026-12-11 | Con la v37 | Lo que depende del 3 se suma el 2026-12-10 |
