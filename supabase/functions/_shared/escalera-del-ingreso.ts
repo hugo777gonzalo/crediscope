@@ -1,8 +1,9 @@
 // La escalera de evidencia del ingreso (docs/escalera-del-ingreso.md, F10 de la ola 3):
 // qué ingreso prueba cada fuente de la persona y con qué regla, del peldaño más fuerte al
 // más débil. Función pura y sin efectos: lee el perfil estandarizado como lo hace
-// `datosDeCapacidad()` (paso 0 del diseño) y NO está conectada a nada: la capacidad de hoy,
-// el simulador, la solicitud y el perfil del modelo siguen como estaban.
+// `datosDeCapacidad()` (paso 0 del diseño). Desde capacidad-v8 (2026-12-02) es la capacidad
+// de pago: la usan el simulador, la solicitud y la API (capacidad-vigente.ts). El perfil
+// del modelo todavía no la lee: eso llega con marco-v37.
 //
 // POR QUÉ ASÍ
 //
@@ -29,14 +30,24 @@
 // y las frases de la sección 3.2 (propuesta) que arma `evaluarEscalera()`.
 
 import { camposSinDato, conLosValoresDeAntes } from "./campos-sin-dato.ts";
-import { type DatosDeCapacidad, PARAMETROS_CAPACIDAD, textoUsd } from "./capacidad-de-pago.ts";
+import {
+  CONCEPTO_DE_LA_CUOTA_ESTIMADA_DE_BANCOS, type DatosDeCapacidad, type ObligacionMensual, PARAMETROS_CAPACIDAD,
+  REZAGO_DEL_CORTE_DE_EQUIFAX_EN_MESES,
+} from "./capacidad-de-pago.ts";
 import { baseImponibleDesdeRenta } from "./base-imponible-desde-renta.ts";
 import { MINIMO_PARA_ROTULAR_COMO_ESTIMADO, type RespuestaDeEstimacion } from "./estimacion-de-ingreso.ts";
 import { esIngresoMinimoSbu, IMPUESTO_MINIMO_PARA_INDICIO, sbuDelAnio } from "./fuentes-ingreso.ts";
+import { CALIFICACIONES_EN_ATRASO } from "./hechos/calificacion.ts";
+import { APORTES_AL_IESS, textoUsd } from "./textos-de-la-capacidad.ts";
 
-// v1 (F10, 2026-11-22): peldaños 1, 3a, 3c y 5; el 2, el 4 y el 6 quedan sin medir hasta F11 y los
-// pasos 6 y 8 del diseño.
-export const ESCALERA_VERSION = "escalera-v1";
+// v1 (F10, 2026-11-22): peldaños 1, 3a, 3c y 5; después la renta (3b), el predictor (4 y 6) y el 4 compuesto.
+// v2 (2026-12-02): el 3a con margen (negocio, 2026-12-01, V15 a V18), los aportes sin respuesta sólo cuando no
+// contestó la fuente de los aportes (hasta la v1 alcanzaba con que fallara cualquiera de las nueve del segmento,
+// y a 18 personas se les tiraba un sueldo o un aporte que sí se había visto) y la renta vista aunque ellos falten.
+export const ESCALERA_VERSION = "escalera-v2";
+
+/** El 3a con margen: «al día» mira los últimos tantos meses de la historia mensual de Equifax (negocio, 2026-12-01, V17). */
+export const MESES_AL_DIA = 6;
 
 // ---------------------------------------------------------------- parámetros (propuesta)
 
@@ -56,6 +67,12 @@ export interface ParametrosDeLaEscalera {
    * como dice `baseImponibleDesdeRenta()`.
    */
   rentaDelRimpeEsCota: boolean;
+  /** 3a con margen (V15): lo que paga al día por (1 + margen), dividido por la carga máxima, es un ingreso que crea espacio. Fracción. */
+  margenSobreLoQuePagaAlDia: number;
+  /** 3a con margen sin buró (V16): la cuota de bancos estimada sobre el saldo cuenta como pagada si no hay atraso. */
+  cuotaEstimadaDeBancosCuentaComoPagada: boolean;
+  /** La carga con que se divide en el 3a con margen: la misma con que se mide la cuota nueva, así entra justo el margen. */
+  cargaMaximaDelMargen: number;
 }
 
 export const PARAMETROS_DE_LA_ESCALERA: ParametrosDeLaEscalera = {
@@ -64,6 +81,10 @@ export const PARAMETROS_DE_LA_ESCALERA: ParametrosDeLaEscalera = {
   impuestoMinimoParaLaCota: IMPUESTO_MINIMO_PARA_INDICIO,
   aniosFiscalesDeAntiguedad: 2,
   rentaDelRimpeEsCota: true,
+  // Los de la plantilla Base (estandar/plantillas.ts); estandar.test.ts prueba que son los mismos.
+  margenSobreLoQuePagaAlDia: 0.2,
+  cuotaEstimadaDeBancosCuentaComoPagada: true,
+  cargaMaximaDelMargen: PARAMETROS_CAPACIDAD.cargaMaxima,
 };
 
 // ---------------------------------------------------------------- tipos (sección 2 del diseño)
@@ -98,6 +119,8 @@ export type ClaveDeComponente =
   | "sueldo_iess"
   | "documento"
   | "cuotas_al_dia"
+  /** Lo que paga al día con el margen del estándar (3a con margen, V15): crea espacio. */
+  | "cuotas_al_dia_con_margen"
   | "impuesto_a_la_renta"
   | "aporte_propio"
   | "cupo_de_tarjetas"
@@ -118,6 +141,9 @@ export interface ComponenteDelPeldano {
   /** Códigos de la capa de hechos que lo sostienen (todavía vacío: el adaptador lee el perfil). */
   hechos: string[];
   avisos: string[];
+  /** Sólo en el 3a con margen: lo que paga al día (USD por mes) y el margen (fracción) con que se llegó al monto. */
+  loQuePaga?: number;
+  margen?: number;
 }
 
 export interface PeldanoDelIngreso {
@@ -362,6 +388,50 @@ function moraVigente(perfilGuardado: AnyRecord | null, conBuro: boolean, estruct
   return quedaSinVer ? { hay: null, motivos: [...sinDato].filter((c) => !conBuro || deRetail.includes(c)) } : { hay: false, motivos: [] };
 }
 
+// ---------------------------------------------------------------- «al día» (V17)
+
+/** El mes (año * 12 + mes) de una fecha «aaaa-mm...», o null. */
+const mesEnNumero = (fecha: unknown): number | null => {
+  const m = /^(\d{4})-(\d{2})/.exec(String(fecha ?? ""));
+  return m ? Number(m[1]) * 12 + Number(m[2]) - 1 : null;
+};
+
+// El mes en que termina la historia mensual de Equifax: el corte del detalle de la deuda actual. Sin deuda actual no hay
+// corte que leer y se toma el de la consulta menos el rezago con que Equifax informa (uno o dos meses).
+function mesDelCorteDeEquifax(estructura: AnyRecord): number | null {
+  const cortes = comoObjeto(comoObjeto(estructura.calidad)?.cortesDelDetalleActual);
+  const meses = Object.values(cortes ?? {}).flatMap((v) => (Array.isArray(v) ? v : [v])).map(mesEnNumero).filter((x): x is number => x !== null);
+  if (meses.length > 0) return Math.max(...meses);
+  const consulta = mesEnNumero(comoObjeto(estructura.consulta)?.consultadoEl);
+  return consulta === null ? null : consulta - REZAGO_DEL_CORTE_DE_EQUIFAX_EN_MESES;
+}
+
+/**
+ * «Al día» para el 3a con margen (negocio, 2026-12-01, V17). Sin mora hoy en nada de lo que se ve (la misma lectura del 3a) y además:
+ * con buró, ningún día de mora en ninguna operación del titular, ni hoy ni en los últimos 6 meses de la historia mensual de Equifax;
+ * sin buró, ninguna calificación de atraso (peor que A1) en el buró de Proveedor_Info_1. `null`: no se pudo ver, y no se supone que sí.
+ */
+export function estaAlDia(perfilGuardado: AnyRecord | null, conBuro: boolean, estructuraEquifax: AnyRecord | null = null): { alDia: boolean | null; motivo: string | null } {
+  const mora = moraVigente(perfilGuardado, conBuro, estructuraEquifax);
+  if (mora.hay === true) return { alDia: false, motivo: "con_atraso_hoy" };
+  if (mora.hay === null) return { alDia: null, motivo: "atraso_sin_medir" };
+  if (!conBuro) {
+    const bancario = comoObjeto(conLosValoresDeAntes(perfilGuardado)?.comportamientoBancario);
+    const peor = typeof bancario?.peorCalificacionRiesgo === "string" ? bancario.peorCalificacionRiesgo.trim().toUpperCase() : "";
+    return CALIFICACIONES_EN_ATRASO.has(peor) ? { alDia: false, motivo: "calificacion_peor_que_a1" } : { alDia: true, motivo: null };
+  }
+  const actual = comoObjeto(estructuraEquifax?.moraActual);
+  if ((numero(actual?.maximoDiasDeMora) ?? 0) > 0) return { alDia: false, motivo: "con_atraso_hoy" };
+  const conducta = comoObjeto(estructuraEquifax?.conductaDePago);
+  if (conducta === null) return { alDia: null, motivo: "historia_mensual_sin_medir" };
+  const ultima = conducta.fechaDeLaUltimaMora;
+  if (ultima === null || ultima === undefined) return { alDia: true, motivo: null };
+  const mesDeLaMora = mesEnNumero(ultima);
+  const corte = mesDelCorteDeEquifax(estructuraEquifax as AnyRecord);
+  if (mesDeLaMora === null || corte === null) return { alDia: null, motivo: "historia_mensual_sin_medir" };
+  return corte - mesDeLaMora < MESES_AL_DIA ? { alDia: false, motivo: "con_atraso_en_los_ultimos_meses" } : { alDia: true, motivo: null };
+}
+
 // ---------------------------------------------------------------- los peldaños
 
 function peldanoVacio(numeroDelPeldano: PeldanoDelIngreso["numero"], peldano: Peldano, estado: EstadoDelPeldano, motivo: string | null, esCota = false): PeldanoDelIngreso {
@@ -380,8 +450,10 @@ export function armarIngresoDelPerfil(perfilGuardado: AnyRecord | null, datos: D
   const crudoFuentes = comoObjeto(perfilGuardado?.fuentesIngreso);
   const fuentes = comoObjeto(p?.fuentesIngreso);
   const segmento = typeof fuentes?.segmento === "string" ? fuentes.segmento : null;
-  // Los aportes no contestaron (estructura-v31): lo que hoy lee la capacidad es el parcial, y la escalera no lo toma por un «no hay».
-  const aportesSinRespuesta = segmento === "sin_datos" || camposSinDato(crudoFuentes).some((c) => c === "fuentes" || c === "segmento");
+  // La fuente de los aportes no contestó: la escalera no toma su silencio por un «no hay». Sólo ella: «segmento» y «fuentes» quedan sin
+  // dato con cualquiera de las nueve fuentes del segmento caída, y hasta escalera-v1 eso tiraba un sueldo que sí se había visto
+  // (el corte del IESS es el campo que depende sólo de los aportes, hechos/grupos/ingresos.ts).
+  const aportesSinRespuesta = segmento === "sin_datos" || camposSinDato(crudoFuentes).includes("corteIessUsado") || (datos.ingresosSinConsultar ?? []).includes(APORTES_AL_IESS);
   const corteDesactualizado = fuentes?.corteDesactualizado === true;
   const tipo = tipoDePersona(perfilGuardado, conBuro, opciones.estructuraEquifax ?? null);
   const hecho = (...a: string[]) => a;
@@ -450,6 +522,40 @@ export function armarIngresoDelPerfil(perfilGuardado: AnyRecord | null, datos: D
       });
     }
   }
+  // 3a con margen (V15 a V18): quien está al día prueba un ingreso de lo que paga por (1 + margen), dividido por la carga máxima, y ese
+  // ingreso crea espacio: la cuota nueva entra si cabe en el margen y en lo que sobre de las demás obligaciones.
+  {
+    const dia = estaAlDia(perfilGuardado, conBuro, opciones.estructuraEquifax ?? null);
+    const informadas = datos.obligaciones.filter((o) => o.origen !== "Función Judicial" && (o.estimada !== true || o.metodoDeEstimacion === "anualidad"));
+    // Sin buró la cuota de bancos no consta: la estimada sobre el saldo cuenta como pagada si el estándar lo dice (V16).
+    const deBancos: ObligacionMensual[] = !conBuro && parametros.cuotaEstimadaDeBancosCuentaComoPagada
+      ? datos.obligaciones.filter((o) => o.concepto === CONCEPTO_DE_LA_CUOTA_ESTIMADA_DE_BANCOS)
+      : [];
+    const pagadas = [...informadas, ...deBancos];
+    const pagaC = pagadas.reduce((a, o) => a + centavos(o.montoMensual), 0);
+    const carga = parametros.cargaMaximaDelMargen;
+    const margen = parametros.margenSobreLoQuePagaAlDia;
+    if (pagaC > 0 && carga > 0) {
+      if (dia.alDia !== true) avisos3.push(`sin_el_margen_${dia.motivo}`);
+      else {
+        const avisos: string[] = [];
+        if (deBancos.length > 0) avisos.push("cuota_de_bancos_estimada");
+        if (informadas.some((o) => o.estimada === true)) avisos.push("cuota_biess_calculada");
+        componentes3.push({
+          clave: "cuotas_al_dia_con_margen",
+          // Hacia arriba: con el redondeo hacia abajo, la cuota nueva igual al margen quedaba un centavo afuera.
+          montoMensual: dolares(Math.ceil((pagaC * (1 + margen)) / carga - 1e-6)),
+          regla: `lo_que_paga_al_dia*${1 + margen}/${carga}`,
+          creaEspacio: true,
+          aFecha: null,
+          hechos: hecho("coop.cuota.mensual"),
+          avisos,
+          loQuePaga: dolares(pagaC),
+          margen,
+        });
+      }
+    }
+  }
   // 3c. Aporte propio al IESS: la base la elige la persona; en el Ingreso Mínimo SBU vale por el SBU del año.
   if (!aportesSinRespuesta) {
     const propios = datos.ingresos.filter((x) => x.tipo === "aporte_propio");
@@ -469,7 +575,8 @@ export function armarIngresoDelPerfil(perfilGuardado: AnyRecord | null, datos: D
     }
   }
   // 3b. Impuesto a la renta causado: la base imponible que lo produjo, dividida en 12. Es una cota del ingreso total y crea espacio.
-  if (!aportesSinRespuesta) {
+  // Sale de su propia fuente: si contestó, se usa aunque falten los aportes (V7: se calcula con lo que se vio).
+  {
     const detalle = comoObjeto(fuentes?.detalle);
     const filas = (Array.isArray(detalle?.impuestoRentaPorAnio) ? detalle!.impuestoRentaPorAnio : []) as AnyRecord[];
     const anioCorte = Number(String(datos.corteIess ?? "").slice(0, 4));
@@ -533,10 +640,11 @@ export function armarIngresoDelPerfil(perfilGuardado: AnyRecord | null, datos: D
 
   // ---- 5. Declarado: coherente si no pasa de 1,5 veces el mayor monto de los peldaños 1 a 4 ----
   const declarado = numero(opciones.ingresoDeclarado);
-  const montosDeLaEvidencia = [p1, p2, p3, p4].filter((x) => x.estado === "con_monto" && (x.montoMensual ?? 0) > 0).map((x) => centavos(x.montoMensual as number));
+  const montosDeLaEvidencia = [p1, p2, p3, p4].map(montoDeLaEvidencia).filter((x): x is number => x !== null && x > 0).map(centavos);
   const mayorDeLaEvidenciaC = montosDeLaEvidencia.length > 0 ? Math.max(...montosDeLaEvidencia) : null;
   let p5: PeldanoDelIngreso;
-  if (declarado !== null && declarado > 0) {
+  // Menos de medio centavo se redondea a cero: no es una declaración.
+  if (declarado !== null && centavos(declarado) > 0) {
     const declaradoC = centavos(declarado);
     const coherente = mayorDeLaEvidenciaC !== null && declaradoC <= Math.round(mayorDeLaEvidenciaC * parametros.declaradoCoherenteHastaVeces);
     p5 = {
@@ -596,7 +704,7 @@ export function armarIngresoDelPerfil(perfilGuardado: AnyRecord | null, datos: D
         montos: { declarado: d, mayorEvidencia: dolares(mayorDeLaEvidenciaC) },
       });
     }
-    const cota = p3.estado === "con_monto" ? (p3.montoMensual as number) : null;
+    const cota = montoDeLaEvidencia(p3);
     if (cota !== null && d < cota) {
       diferencias.push({
         clave: "declarado_menor_que_la_cota",
@@ -615,6 +723,15 @@ export function armarIngresoDelPerfil(perfilGuardado: AnyRecord | null, datos: D
     diferencias,
     estimacionCentral,
   };
+}
+
+// Lo que un peldaño prueba para juzgar lo declarado y señalar diferencias. En el 3 no cuenta el 3a con margen: es una regla para
+// dar espacio sobre lo que paga, no una medida de lo que gana, y contarla ensancharía lo que se toma por coherente.
+function montoDeLaEvidencia(p: PeldanoDelIngreso): number | null {
+  if (p.estado !== "con_monto") return null;
+  if (p.numero !== 3) return p.montoMensual;
+  const medidos = p.componentes.filter((c) => c.clave !== "cuotas_al_dia_con_margen").map((c) => c.montoMensual);
+  return medidos.length > 0 ? Math.max(...medidos) : null;
 }
 
 // ---------------------------------------------------------------- el 4 compuesto: el sueldo y el adicional (propuesta del adicional, 9.1)

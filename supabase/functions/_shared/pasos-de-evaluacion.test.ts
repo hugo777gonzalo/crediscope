@@ -5,16 +5,19 @@ import { correrPaso, falloDeConsultaIncompleta, pasoCapacidad } from "./pasos-de
 import { FUENTES } from "./calidad-de-la-consulta.ts";
 import { perfilDePrueba } from "./perfil-de-prueba.ts";
 
-const base = (estructura: unknown) => ({
-  from: (tabla: string) => ({
-    select: () => ({
-      eq: () => ({
-        maybeSingle: () => Promise.resolve({
-          data: tabla === "client_profiles" ? { standard_profile: perfilDePrueba() } : { estructura },
-        }),
-      }),
-    }),
-  }),
+// Sin un estándar cargado (rige la plantilla) y sin estimación guardada del predictor.
+const base = (estructura: unknown, errorDelEstandar: { code?: string; message?: string } | null = null) => ({
+  rpc: () => Promise.resolve({ data: [], error: errorDelEstandar }),
+  from: (tabla: string) => {
+    // deno-lint-ignore no-explicit-any
+    const q: any = {};
+    for (const m of ["select", "eq", "order", "limit"]) q[m] = () => q;
+    q.maybeSingle = () => Promise.resolve({
+      data: tabla === "client_profiles" ? { standard_profile: perfilDePrueba() } : tabla === "estimaciones_de_ingreso" ? null : { estructura },
+      error: null,
+    });
+    return q;
+  },
 });
 
 const solicitud = {
@@ -38,6 +41,18 @@ Deno.test("Plus calcula la capacidad cuando el buró trae el detalle de un siste
   const conReporte = { deudaActualTitular: { bancos: { cuotaMensualUsd: 100, saldoDeudaUsd: 1000 }, cooperativas: null, comercial: null } };
   const r = await pasoCapacidad(solicitud, base(conReporte));
   assertEquals(r.ok, true);
+  if (r.ok) {
+    // deno-lint-ignore no-explicit-any
+    const c = (r.resultado as any).capacidad;
+    assertEquals([c.capacidad.version, c.ingreso.version, c.estandar.origen, c.capacidadSoloIess], ["capacidad-v8", "escalera-v2", "plantilla", null]);
+  }
+});
+
+Deno.test("sin poder leer el estándar no se calcula con otro sin avisar", async () => {
+  const conReporte = { deudaActualTitular: { bancos: { cuotaMensualUsd: 100, saldoDeudaUsd: 1000 }, cooperativas: null, comercial: null } };
+  const r = await pasoCapacidad(solicitud, base(conReporte, { code: "57014", message: "se agotó el tiempo" }));
+  assertEquals(r.ok, false);
+  if (!r.ok) assertEquals(r.fallo.codigo, "error_interno");
 });
 
 Deno.test("Pro no pide el buró", async () => {
@@ -129,12 +144,13 @@ function baseConBuroGuardado(estructura: unknown | null, clave = "equifax") {
     ? [{ id: "consulta", created_at: "2026-01-10T15:00:00Z", ambiente: "produccion", estructura, crudo_ruta: null, id_aws: null }]
     : [];
   return {
+    rpc: () => Promise.resolve({ data: [], error: null }),
     from: (tabla: string) => {
       // deno-lint-ignore no-explicit-any
       const q: any = {};
       for (const m of ["select", "eq", "not", "lte", "order", "limit"]) q[m] = () => q;
       q.maybeSingle = () => Promise.resolve({
-        data: tabla === "client_profiles" ? { standard_profile: perfilDePrueba() } : tabla === "proveedores" ? { clave } : { estructura },
+        data: tabla === "client_profiles" ? { standard_profile: perfilDePrueba() } : tabla === "proveedores" ? { clave } : tabla === "estimaciones_de_ingreso" ? null : { estructura },
         error: null,
       });
       q.then = (ok: (r: unknown) => unknown, mal: (e: unknown) => unknown) => Promise.resolve({ data: filas, error: null }).then(ok, mal);

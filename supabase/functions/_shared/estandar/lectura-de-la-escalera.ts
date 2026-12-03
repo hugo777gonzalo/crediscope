@@ -17,7 +17,7 @@ export interface LecturaDeLaEscalera {
   fracciones: FraccionesAceptadas;
   cargaExtendida: { habilitada: boolean; hasta: number };
   /** Para `armarIngresoDelPerfil(..., { parametros })`. */
-  parametrosDeLaEscalera: Pick<ParametrosDeLaEscalera, "cargaParaLaCotaPorCuotas" | "declaradoCoherenteHastaVeces">;
+  parametrosDeLaEscalera: Pick<ParametrosDeLaEscalera, "cargaParaLaCotaPorCuotas" | "declaradoCoherenteHastaVeces" | "margenSobreLoQuePagaAlDia" | "cuotaEstimadaDeBancosCuentaComoPagada" | "cargaMaximaDelMargen">;
 }
 
 /** Se niega a leer un estándar que no pasó por `validarEstandar()` (1.1). */
@@ -27,7 +27,14 @@ export function lecturaDeLaEscalera(estandar: EstandarDeLaInstitucion): LecturaD
     parametros: { cargaMaxima: e.capacidad.cargaMaxima, margenJusto: e.capacidad.margenJusto, aportePersonalIess: e.capacidad.aportePersonalIess },
     fracciones: { ...e.ingreso.aceptadoPorPeldano, adicional_del_dependiente: e.ingreso.aceptadoDelAdicionalDelDependiente },
     cargaExtendida: { habilitada: e.capacidad.cargaExtendida.habilitada, hasta: e.capacidad.cargaExtendida.hasta },
-    parametrosDeLaEscalera: { cargaParaLaCotaPorCuotas: e.ingreso.cargaParaLaCotaPorCuotas, declaradoCoherenteHastaVeces: e.ingreso.declaradoCoherenteHastaVeces },
+    parametrosDeLaEscalera: {
+      cargaParaLaCotaPorCuotas: e.ingreso.cargaParaLaCotaPorCuotas,
+      declaradoCoherenteHastaVeces: e.ingreso.declaradoCoherenteHastaVeces,
+      margenSobreLoQuePagaAlDia: e.ingreso.margenSobreLoQuePagaAlDia,
+      cuotaEstimadaDeBancosCuentaComoPagada: e.ingreso.cuotaEstimadaDeBancosCuentaComoPagada,
+      // El 3a con margen divide por la misma carga con que se mide la cuota nueva: así entra justo el margen.
+      cargaMaximaDelMargen: e.capacidad.cargaMaxima,
+    },
   };
 }
 

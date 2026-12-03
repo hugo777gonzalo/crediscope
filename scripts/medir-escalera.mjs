@@ -3,9 +3,12 @@
 // Por cada persona real (sin las sintéticas de Aval), con su ÚLTIMO perfil guardado y SIN buró (el
 // escenario que se diseña primero; con buró no se mide acá):
 //   1. cuántas tienen cada peldaño, por tipo de persona;
-//   2. el veredicto de la escalera contra la capacidad de HOY (`conIngresoDeclarado()` + `evaluarCapacidad()`),
-//      cuántos cambian y por qué: el declarado que ya no reemplaza al sueldo (D4), el aporte propio que ya
-//      no se suma al sueldo (D3), el aporte en el Ingreso Mínimo SBU que vale por el SBU del año, u otra causa;
+//   0. la capacidad de pago vigente (capacidad-v8, la escalera) contra capacidad-v7, con cada plantilla del estándar:
+//      cuántos veredictos cambian, hacia dónde y por qué (el 3a con margen, lo que se vio cuando los aportes no
+//      contestaron, o lo que ya cambiaba la escalera sin margen);
+//   2. la escalera sin margen (la de --contra) contra capacidad-v7: la medición del plan de marco-v37 (152 de 3.766),
+//      y por qué cambian: el declarado que ya no reemplaza al sueldo (D4), el aporte propio que ya no se suma al
+//      sueldo (D3), el aporte en el Ingreso Mínimo SBU que vale por el SBU del año, la renta u otra causa;
 //   3. la cobertura de la cota por cuotas contra el sueldo neto del IESS de los dependientes (solicitantes sin filtrar);
 //   4. la capacidad máxima informativa: cuántas personas la tienen y cuánto sube el monto máximo contra el del
 //      peldaño que sostiene (o contra cero si ninguno sostiene).
@@ -22,7 +25,9 @@
 // que en origin/main (el código no se toca: se compara armarEstimacion() de los dos lados, persona por persona), que el 4 no cambia
 // ninguna capacidad con su fracción en 0%, y la capacidad máxima con la estimación central y, de comparación, con el mínimo certificado.
 //
-// Uso: node scripts/medir-escalera.mjs [--limite=N] [--contra=origin/main]
+// Uso: node scripts/medir-escalera.mjs [--limite=N] [--contra=fbb78d6]
+// --contra: el commit con capacidad-v7 y la escalera sin margen. Por omisión el último de main antes de capacidad-v8:
+// con origin/main, después de fusionar ya no habría contra qué comparar.
 //
 // AVISO: este archivo no pasa por lint ni build. Después de tocarlo, correrlo con --limite=50 antes de confiar en los números.
 
@@ -36,8 +41,11 @@ import { cargarEntorno } from "./_comun/entorno.mjs";
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const LIMITE = Number(process.argv.find((a) => a.startsWith("--limite="))?.slice(9) ?? Infinity);
 const modulo = (archivo) => import(pathToFileURL(path.join(RAIZ, "supabase/functions/_shared", archivo)).href);
-const { conIngresoDeclarado, datosDeCapacidad, evaluarCapacidad, evaluarEscalera } = await modulo("capacidad-de-pago.ts");
+const { datosDeCapacidad, evaluarEscalera } = await modulo("capacidad-de-pago.ts");
 const { armarIngresoDelPerfil } = await modulo("escalera-del-ingreso.ts");
+const { capacidadVigente } = await modulo("capacidad-vigente.ts");
+const { plantillaCompleta } = await modulo("estandar/configurar-estandar.ts");
+const PLANTILLAS_A_MEDIR = ["conservadora", "base", "optimista"];
 const ahoraEstimacion = await modulo("estimacion-de-ingreso.ts");
 const { PRODUCTO_CONSUMO, simularCredito } = await modulo("simulador-credito.ts");
 
@@ -88,8 +96,8 @@ for (const s of await todas("solicitudes", "id,identificacion,client_id,creada_e
 const elegidos = [...ultimo.values()].slice(0, LIMITE);
 console.log(`Personas reales: ${miles(ultimo.size)} (medidas: ${miles(elegidos.length)}); con solicitud que trae Ingreso declarado: ${miles([...solicitudPorPersona.keys()].filter((c) => ultimo.has(c)).length)}.`);
 
-// El predictor: el modelo vigente del nivel 1 y, para comparar, el código de --contra (por omisión origin/main).
-const CONTRA = process.argv.find((a) => a.startsWith("--contra="))?.slice(9) ?? "origin/main";
+// El código de --contra: capacidad-v7, la escalera sin margen y el predictor, para comparar.
+const CONTRA = process.argv.find((a) => a.startsWith("--contra="))?.slice(9) ?? "fbb78d6";
 const git = (...a) => execFileSync("git", ["-C", RAIZ, ...a], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 const sello = git("rev-parse", "--short=12", CONTRA).trim();
 const destino = path.join(os.tmpdir(), `medir-escalera-${sello}`);
@@ -99,7 +107,11 @@ for (const archivo of git("ls-tree", "-r", "--name-only", CONTRA, "supabase/func
   fs.mkdirSync(path.dirname(salida), { recursive: true });
   fs.writeFileSync(salida, execFileSync("git", ["-C", RAIZ, "show", `${CONTRA}:${archivo}`], { maxBuffer: 64 * 1024 * 1024 }));
 }
-const antesEstimacion = await import(pathToFileURL(path.join(destino, "supabase/functions/_shared/estimacion-de-ingreso.ts")).href);
+const delAntes = (archivo) => import(pathToFileURL(path.join(destino, "supabase/functions/_shared", archivo)).href);
+const antesEstimacion = await delAntes("estimacion-de-ingreso.ts");
+const antesCapacidad = await delAntes("capacidad-de-pago.ts");
+const antesEscalera = await delAntes("escalera-del-ingreso.ts");
+if (!antesCapacidad.conIngresoDeclarado) throw new Error(`${CONTRA} no tiene capacidad-v7: pasá con --contra= un commit anterior a capacidad-v8.`);
 const [filaModelo] = await pedir("modelos_de_ingreso?select=id,version,nivel,huella_sha256,ruta_archivo,poblacion,calibracion&nivel=eq.1&estado=eq.vigente");
 let vigente = null;
 if (filaModelo) {
@@ -115,6 +127,7 @@ console.log(vigente ? `Predictor: modelo ${filaModelo.version} (nivel 1, ${filaM
 const REFERENCIA = { monto: 5000, plazoMeses: 36, tasaNominalAnualPorcentaje: PRODUCTO_CONSUMO.tasaNominalMaximaPorcentaje };
 
 // ---- la corrida ----
+const vigentePorPlantilla = Object.fromEntries(PLANTILLAS_A_MEDIR.map((p) => [p, { contraHoy: {}, contraSinMargen: {}, causas: {}, causasSinMargen: {}, veredictos: {}, sostiene: {}, porElMargen: {} }]));
 const porTipo = {}; // tipo -> { personas, peldanos: {n: con_monto}, sostiene: {n: personas}, cambian }
 const transiciones = {}; // "hoy -> escalera": personas
 const causas = {}; // causa: personas
@@ -145,14 +158,52 @@ for (let i = 0; i < elegidos.length; i += 50) {
     try {
       // El reloj es el de la consulta, como el resto de los guiones de medición.
       const hoyDelPerfil = new Date(fila.created_at);
-      const datosIess = datosDeCapacidad(perfil, null, hoyDelPerfil);
-      const datosHoy = conIngresoDeclarado(datosIess, declarado);
+      const datosIess = datosDeCapacidad(perfil, null, hoyDelPerfil, fila.estado_por_fuente ?? null);
       const cuota = simularCredito(condiciones);
       if (!cuota.ok) { fallaron++; continue; }
-      const hoy = evaluarCapacidad({ ...datosHoy, cuotaNueva: cuota.simulacion.cuotaPrimerMes });
+      // Antes: capacidad-v7 y la escalera sin margen, con el código de --contra.
+      const datosAntes = antesCapacidad.datosDeCapacidad(perfil, null, hoyDelPerfil);
+      const datosHoy = antesCapacidad.conIngresoDeclarado(datosAntes, declarado);
+      const hoy = antesCapacidad.evaluarCapacidad({ ...datosHoy, cuotaNueva: cuota.simulacion.cuotaPrimerMes });
+      const ingresoSinMargen = antesEscalera.armarIngresoDelPerfil(perfil, datosAntes, { ingresoDeclarado: declarado });
+      const sinMargen = antesCapacidad.evaluarEscalera({ datos: datosAntes, ingreso: ingresoSinMargen, condiciones });
       const ingreso = armarIngresoDelPerfil(perfil, datosIess, { ingresoDeclarado: declarado });
       const r = evaluarEscalera({ datos: datosIess, ingreso, condiciones });
       medidas++;
+
+      // Los aportes no contestaron (estructura-v31): capacidad-v7 lee el parcial.
+      const sinAportes = Object.keys(perfil?.fuentesIngreso?.camposSinDato ?? {}).some((c) => c === "fuentes" || c === "segmento");
+      const vHoy = hoy.veredicto === "sin_ingreso" ? "sin_medir" : hoy.veredicto;
+
+      // La capacidad vigente (capacidad-v8) con cada plantilla, como la calculan la función y la pantalla (sin estimación
+      // guardada del predictor: la tabla está vacía).
+      for (const plantilla of PLANTILLAS_A_MEDIR) {
+        const m = vigentePorPlantilla[plantilla];
+        const v = capacidadVigente({ perfil, datos: datosIess, condiciones, ingresoDeclarado: declarado, estandar: plantillaCompleta(plantilla) });
+        suma(m.veredictos, v.veredicto);
+        suma(m.sostiene, v.ingreso.sostieneElCalculo ? v.ingreso.sostieneElCalculo.numero : "ninguno");
+        const porElMargen = v.ingreso.explicacion.includes("con un margen de");
+        if (porElMargen) suma(m.porElMargen, v.veredicto);
+        // El margen puede sostener, o sólo darle al peldaño 3 un ingreso con el que la cuota no entra: ahí
+        // «sin medir» pasa a «no alcanza».
+        const antes3 = sinMargen.ingreso.escalera.find((x) => x.numero === 3 && !x.hipotetico)?.ingresoAceptado ?? 0;
+        const ahora3 = v.ingreso.escalera.find((x) => x.numero === 3 && !x.hipotetico)?.ingresoAceptado ?? 0;
+        const porQue = porElMargen
+          ? "el 3a con margen sostiene"
+          : sinAportes
+          ? "los aportes no contestaron: se calcula con lo que se vio (V7)"
+          : ahora3 > antes3
+          ? "el 3a con margen da un ingreso con el que no alcanza"
+          : `la plantilla ${plantilla} (carga, extendida o fracciones)`;
+        if (v.veredicto !== sinMargen.veredicto) {
+          suma(m.contraSinMargen, `${sinMargen.veredicto} -> ${v.veredicto}`);
+          suma(m.causasSinMargen, porQue);
+        }
+        if (v.veredicto !== vHoy) {
+          suma(m.contraHoy, `${vHoy} -> ${v.veredicto}`);
+          suma(m.causas, v.veredicto === sinMargen.veredicto ? "ya cambiaba con la escalera sin margen (renta, SBU, D3, D4)" : porQue);
+        }
+      }
 
       // La renta (3b): cuántas personas la tienen como cota y si cambia el veredicto contra hoy.
       const compRenta = ingreso.peldanos[2].componentes.find((c) => c.clave === "impuesto_a_la_renta");
@@ -224,20 +275,18 @@ for (let i = 0; i < elegidos.length; i += 50) {
       suma(t.sostiene, r.ingreso.sostieneElCalculo ? r.ingreso.sostieneElCalculo.numero : "ninguno");
       if (r.veredicto === "sin_medir") t.sinMedir++;
 
-      // El veredicto de hoy y el de la escalera: sin_ingreso de hoy es lo mismo que sin_medir.
-      const vHoy = hoy.veredicto === "sin_ingreso" ? "sin_medir" : hoy.veredicto;
-      suma(transiciones, `${vHoy} -> ${r.veredicto}`);
-      if (vHoy !== r.veredicto) {
+      // La escalera sin margen contra capacidad-v7: sin_ingreso es lo mismo que sin_medir.
+      suma(transiciones, `${vHoy} -> ${sinMargen.veredicto}`);
+      if (vHoy !== sinMargen.veredicto) {
         t.cambian++;
-        const sueldos = datosIess.ingresos.filter((x) => x.tipo === "sueldo").length;
-        const aportes = datosIess.ingresos.filter((x) => x.tipo === "aporte_propio");
+        const sueldos = datosAntes.ingresos.filter((x) => x.tipo === "sueldo").length;
+        const aportes = datosAntes.ingresos.filter((x) => x.tipo === "aporte_propio");
         let causa = "otra";
-        // Los aportes no contestaron (estructura-v31): hoy la capacidad lee el parcial; la escalera dice «no medido».
-        if (Object.keys(perfil?.fuentesIngreso?.camposSinDato ?? {}).some((c) => c === "fuentes" || c === "segmento")) causa = "los aportes no contestaron: hoy lee el parcial y la escalera dice sin medir";
+        if (sinAportes) causa = "los aportes no contestaron: capacidad-v7 lee el parcial y la escalera sin margen dice sin medir";
         else if (declarado !== null && datosHoy.ingresos[0]?.tipo === "declarado") causa = "D4: el declarado ya no reemplaza al ingreso del IESS";
         else if (sueldos > 0 && aportes.length > 0) causa = "D3: el aporte propio ya no se suma al sueldo";
         else if (aportes.some((x) => x.esIngresoMinimoSbu)) causa = "el aporte en el Ingreso Mínimo SBU vale por el SBU del año";
-        else if (compRenta) causa = "la renta (3b) da un ingreso que hoy no se mide";
+        else if (ingresoSinMargen.peldanos[2].componentes.some((c) => c.clave === "impuesto_a_la_renta")) causa = "la renta (3b) da un ingreso que capacidad-v7 no mide";
         suma(causas, causa);
         suma((causasPorTipo[ingreso.tipoDePersona] ??= {}), causa);
       }
@@ -289,14 +338,25 @@ for (let i = 0; i < elegidos.length; i += 50) {
 }
 
 // ---- el informe ----
-console.log(`\nMedidas: ${miles(medidas)}; no se pudieron medir: ${fallaron}. Sin buró; la capacidad de hoy es capacidad-v7.`);
-console.log("\n1. Por tipo de persona: personas, peldaños con monto (1 a 5) y qué peldaño sostiene el cálculo");
+console.log(`\nMedidas: ${miles(medidas)}; no se pudieron medir: ${fallaron}. Sin buró; «antes» es capacidad-v7 (${CONTRA}).`);
+const lista = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]);
+const total = (o) => Object.values(o).reduce((a, n) => a + n, 0);
+console.log("\n0. La capacidad vigente (capacidad-v8) por plantilla");
+for (const [plantilla, m] of Object.entries(vigentePorPlantilla)) {
+  console.log(`\n  ${plantilla}: ${lista(m.veredictos).map(([k, v]) => `${k} ${miles(v)}`).join(", ")}`);
+  console.log(`    sostiene: ${Object.entries(m.sostiene).sort().map(([k, v]) => `${k}:${miles(v)}`).join(" ")} · por lo que paga al día con margen: ${lista(m.porElMargen).map(([k, v]) => `${k} ${miles(v)}`).join(", ") || "nadie"}`);
+  console.log(`    contra capacidad-v7: cambian ${miles(total(m.contraHoy))} (${pct(total(m.contraHoy), medidas)}): ${lista(m.contraHoy).map(([k, v]) => `${k} ${miles(v)}`).join("; ")}`);
+  console.log(`      por qué: ${lista(m.causas).map(([k, v]) => `${k} ${miles(v)}`).join("; ")}`);
+  console.log(`    contra la escalera sin margen: cambian ${miles(total(m.contraSinMargen))}: ${lista(m.contraSinMargen).map(([k, v]) => `${k} ${miles(v)}`).join("; ")}`);
+  console.log(`      por qué: ${lista(m.causasSinMargen).map(([k, v]) => `${k} ${miles(v)}`).join("; ")}`);
+}
+console.log("\n1. Con la escalera vigente (plantilla Base). Por tipo de persona: personas, peldaños con monto (1 a 5) y qué peldaño sostiene el cálculo");
 for (const [tipo, t] of Object.entries(porTipo).sort((a, b) => b[1].personas - a[1].personas)) {
   const peldanos = [1, 2, 3, 4, 5].map((n) => `${n}:${miles(t.peldanos[n] ?? 0)}`).join(" ");
   const sostiene = Object.entries(t.sostiene).sort().map(([k, v]) => `${k}:${miles(v)}`).join(" ");
   console.log(`  ${tipo}: ${miles(t.personas)} · con monto ${peldanos} · sostiene ${sostiene} · sin medir ${miles(t.sinMedir)}`);
 }
-console.log("\n2. Veredicto de hoy -> veredicto de la escalera");
+console.log("\n2. capacidad-v7 -> la escalera sin margen (la medición del plan de marco-v37)");
 for (const [k, v] of Object.entries(transiciones).sort((a, b) => b[1] - a[1])) console.log(`  ${k}: ${miles(v)}`);
 const cambian = Object.values(porTipo).reduce((a, t) => a + t.cambian, 0);
 console.log(`  Cambian: ${miles(cambian)} de ${miles(medidas)} (${pct(cambian, medidas)})`);

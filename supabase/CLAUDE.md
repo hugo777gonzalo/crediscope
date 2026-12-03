@@ -76,14 +76,34 @@ su guía: `docs/equifax.md`.
   sin reporte no es «no debe» (`elBuroTraeDetalle()`): Plus corta al terminar el
   paso del buró, antes de pagar el modelo. La usan la pantalla
   `/capacidad/:cedula`, la función `capacidad-de-pago` y `evaluar-solicitud`.
-  El **Ingreso declarado** (lo que dice recibir quien pide el crédito) reemplaza
-  al del IESS en el cálculo y se rotula «sin verificar» (`conIngresoDeclarado()`).
-- `escalera-del-ingreso.ts` y `evaluarEscalera()` (`capacidad-de-pago.ts`, `CAPACIDAD_CON_ESCALERA_VERSION`, siempre por encima de la capacidad de hoy; F10, 2026-11-22) — la escalera de
-  evidencia del ingreso (`docs/escalera-del-ingreso.md`): `armarIngresoDelPerfil()` arma los peldaños 1, 3a, 3c y 5 desde
-  `datosDeCapacidad()` y `evaluarEscalera()` mide la capacidad con cada uno por separado, nunca sumados (sostiene el más
-  fuerte con el que alcanza), con oferta, sensibilidad al 10% y 20% y la capacidad máxima informativa. **No está conectada**:
-  el simulador, la solicitud y el perfil del modelo siguen con `CAPACIDAD_VERSION` (`capacidad-v7` desde el 2026-11-29: la cuota del quirografario del BIESS como la informa Equifax; la v6, del 2026-11-27, fue la del hipotecario). Se mide con `node scripts/medir-escalera.mjs`. Desde F11 la renta entra al peldaño 3 (3b) y el mínimo certificado del predictor es el peldaño 4 (fracción 0%: no sostiene; si no pasa de USD 1.000 baja al 6). Para el dependiente con sueldo verificado y RUC activo el 4 es **compuesto** (`esPeldanoCompuesto()`): el sueldo neto del 1 más el mínimo del adicional (`armarEstimacion()` con `decidirEstimacion(..., { conAdicional })`, modelos del tipo «adicional», 156), una lectura del total y no una suma; la fracción del estándar (`aceptadoDelAdicionalDelDependiente`) se aplica sólo al adicional, y su mínimo no lleva el límite de medio SBU (docs/propuesta-adicional-del-dependiente.md, 9).
-- `estandar/` (F14, 2026-11-22; **no está conectado**) — el estándar de la institución como dato (`docs/estandar-de-la-institucion.md`, 1.1): `estandar.ts` (forma y listas cerradas), `plantillas.ts` (Base, Conservadora, Optimista), `validar-estandar.ts` (`validarEstandar()` junta todos los errores; lo que pasa queda congelado y registrado, y `exigirEstandarValido()` es lo que piden quienes lo leen), `configurar-estandar.ts` (`configurarEstandar()`: plantilla más cambios en datos; `huellaDelEstandar()`, sha256 del JSON canónico) y `lectura-de-la-escalera.ts`. `evaluarEscalera({ estandar })` toma de ahí carga, margen, aporte, carga extendida y fracciones por peldaño; sin él, las constantes de siempre, y `estandar.test.ts` prueba que dan lo mismo. La tabla es `estandares_de_institucion` (155): una fila por versión, sólo se inserta; la vigente es `estandar_vigente()` (la de mayor `vigente_desde` que ya empezó), no una marca. Un parámetro nuevo va a la forma, a las tres plantillas y al validador, con su prueba.
+- **La capacidad es la escalera del ingreso** (`capacidad-v8`, 2026-12-02; paso 1 del plan de marco-v37).
+  `capacidad-vigente.ts` → `capacidadVigente()` es la única manera de armarla (perfil, datos, estimación guardada,
+  estándar) y la usan la función, la solicitud, la API, el sandbox y la pantalla; el perfil del modelo no la lee
+  todavía. `escalera-del-ingreso.ts` (`armarIngresoDelPerfil()`, `docs/escalera-del-ingreso.md`) arma los peldaños
+  desde `datosDeCapacidad()` y `evaluarEscalera()` (`capacidad-de-pago.ts`) mide la capacidad con cada uno por
+  separado, nunca sumados (sostiene el más fuerte con el que alcanza), con oferta, sensibilidad al 10% y 20% y el
+  Ingreso Estimado Máximo, que es un tope informativo y no cambia el veredicto.
+  - El **3a lleva margen** (V15 a V18, 2026-12-01): lo que paga al día × (1 + margen) / carga máxima, y crea
+    espacio; el margen es de cada plantilla del estándar. Sin buró la cuota estimada de bancos cuenta como pagada
+    si no hay atraso (Base y Optimista, con aviso; Conservadora no). «Al día» lo decide `estaAlDia()`.
+  - El **Ingreso declarado** ya no reemplaza al sueldo (D4): es el peldaño 5 y sólo sostiene sin un ingreso
+    verificado y si es coherente con las demás evidencias (la coherencia no usa el componente con margen).
+  - **V7**: se calcula con lo que se vio aunque una fuente no haya contestado, y el aviso las nombra todas (error
+    o faltante). Sin aportes se dice «no se pudo consultar los aportes al IESS», nunca «no hay ingreso».
+  - La renta entra al 3 (3b); el mínimo certificado del predictor es el 4 (fracción 0%: no sostiene; si no pasa
+    de USD 1.000 baja al 6). Para el dependiente con sueldo verificado y RUC activo el 4 es **compuesto**
+    (`esPeldanoCompuesto()`): el sueldo neto del 1 más el mínimo del adicional (`armarEstimacion()` con
+    `decidirEstimacion(..., { conAdicional })`, modelos del tipo «adicional», 156), una lectura del total y no una
+    suma; la fracción del estándar (`aceptadoDelAdicionalDelDependiente`) se aplica sólo al adicional, y su mínimo
+    no lleva el límite de medio SBU (`docs/propuesta-adicional-del-dependiente.md`, 9). La estimación es la última
+    fila guardada de `estimaciones_de_ingreso` para ese perfil: nunca se calcula al vuelo.
+  - Los textos (avisos, frases, nombres de peldaños) viven en `textos-de-la-capacidad.ts`: los finales se están
+    decidiendo, y la pantalla importa los mismos. Se mide con `node scripts/medir-escalera.mjs`.
+  - Una solicitud ya evaluada conserva su `capacidad-v7` (sin `ingreso`) y se muestra como se calculó.
+- `estandar/` (F14, 2026-11-22) — el estándar de la institución como dato (`docs/estandar-de-la-institucion.md`, 1.1).
+  **La capacidad lo lee** (`estandar-vigente.ts` → `leerElEstandarVigente()`): sin una fila cargada rige la
+  plantilla Base, y la respuesta dice cuál se usó. El análisis y el perfil del modelo no lo leen.
+  `estandar.ts` (forma y listas cerradas), `plantillas.ts` (Base, Conservadora, Optimista), `validar-estandar.ts` (`validarEstandar()` junta todos los errores; lo que pasa queda congelado y registrado, y `exigirEstandarValido()` es lo que piden quienes lo leen), `configurar-estandar.ts` (`configurarEstandar()`: plantilla más cambios en datos; `huellaDelEstandar()`, sha256 del JSON canónico) y `lectura-de-la-escalera.ts`. `evaluarEscalera({ estandar })` toma de ahí carga, margen, aporte, carga extendida y fracciones por peldaño; sin él, las constantes de siempre, y `estandar.test.ts` prueba que dan lo mismo. La tabla es `estandares_de_institucion` (155): una fila por versión, sólo se inserta; la vigente es `estandar_vigente()` (la de mayor `vigente_desde` que ya empezó), no una marca. Un parámetro nuevo va a la forma, a las tres plantillas y al validador, con su prueba.
 - `riesgo/` (E10, 2026-11-23; **no está conectado**) — el veredicto de riesgo (`docs/estandar-de-la-institucion.md`, 2.6): funciones puras sobre la capa de hechos y el estándar. `entradaDeRiesgoDesdeHechos()` arma la entrada (sin buró la historia mensual y la baja del endeudamiento quedan en null: «no medido»); `moraVigente()` da el tramo por sector (R2: dólares sobre lo vencido a más de 30 días, bancos sin buró por la letra, IESS y BIESS por días en SBS; manda el peor) y `salidaPorLaMora()` lo lleva a nivel y salida (R3); `historialDeLaPersona()` el decaimiento y «superado» (R4); `demandaDeCobro()` los tramos de R1 (la de una persona natural decae con las mismas ventanas que la de una entidad y un nivel menos: `deUnaPersonaNatural` y `deUnaPersonaNaturalMientrasPesaMenos`; tres en 5 años siguen siendo mal comportamiento, la ponga quien la ponga); `evaluarAtenuantes()` y `evaluarAgravantes()` el orden decidido; `puedeSubirLaIA()` y `techoDeLaIA()` el margen; `calcularVeredictoDeRiesgo()` lo junta. Se mide con `node scripts/medir-riesgo.mjs` (sólo lee). Una decisión nueva del negocio sobre el riesgo es un dato del estándar (forma, plantillas y validador) y su prueba.
 - `modalidades.ts` y la función `evaluar-solicitud` (133) — la solicitud de
   crédito (tabla `solicitudes`) y su evaluación en Básico, Pro o Plus. Corre UN

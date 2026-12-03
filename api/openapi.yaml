@@ -676,22 +676,28 @@ paths:
           ingreso, el veredicto es `sin_ingreso`: no es un rechazo, es que no
           hay con qué medir.
 
-        `ingresoDeclarado` es lo que la persona que pide el crédito dice que
-        recibe por mes. Si viene (y es mayor que cero), reemplaza al ingreso
-        reportado al IESS en el cálculo (es el total, no se suma al IESS), no se
-        le descuenta nada y el resultado lo marca como no verificado
-        (`ingresoDeclarado: true`). Sirve también con la segunda manera, sin
-        `ingresos`. Con `identificacion` e `ingresoDeclarado`, la respuesta trae
-        además `capacidadSoloIess` (lo que daría sólo el IESS), para comparar;
-        en cualquier otro caso es `null`.
+        Desde `capacidad-v8` el ingreso se mide por peldaños de evidencia (la
+        escalera, en `ingreso`), del más fuerte al más débil: el sueldo reportado
+        al IESS neto del aporte personal, lo que prueba lo que la persona paga al
+        día (con el margen del estándar), el impuesto a la renta o el aporte
+        propio, la estimación del predictor y lo declarado. Cada peldaño se mide
+        por separado, nunca se suman, y sostiene el más fuerte con el que alcanza
+        (`ingreso.sostieneElCalculo`). `capacidad` trae las cifras de la cuenta
+        con ese peldaño o, si ninguno alcanza, con el más fuerte. Los parámetros
+        salen del estándar de la institución (`estandar`).
 
-        Al sueldo de un dependiente se le descuenta el aporte personal al IESS.
+        `ingresoDeclarado` es lo que la persona que pide el crédito dice que
+        recibe por mes. No reemplaza a nada: es un peldaño más, sin verificar,
+        que sólo sostiene si no hay un sueldo reportado ni un documento y es
+        coherente con la mayor evidencia. En la segunda manera, un ingreso de tipo
+        `declarado` es lo mismo.
+
         Una deuda sin cuota informada no se cuenta como cero: se devuelve en
         `datos.deudasSinCuota` y `obligacionesIncompletas` es `true`. Si tiene
         saldo, su cuota se estima con un porcentaje del saldo por mes (de 2,5% a 6,5% según el tramo de saldo por operación; 1,07% si es hipotecario) y entra en
         `datos.obligaciones` con `estimada: true`; sin saldo, no se cuenta. `datos`
-        dice con qué ingresos y cuotas se midió (con el Ingreso declarado, el
-        único ingreso es el declarado).
+        dice con qué ingresos y cuotas se midió, y qué fuentes no contestaron:
+        el cálculo sigue con lo que se vio y los avisos las nombran.
       security:
         - oauth2: [capacidades:crear]
       parameters:
@@ -745,7 +751,7 @@ paths:
                   summary: Respuesta al pedido con los datos de la IFI
                   value:
                     capacidad:
-                      version: capacidad-v7
+                      version: capacidad-v8
                       veredicto: alcanza
                       cumple: true
                       ingresoReportado: 1200
@@ -767,8 +773,72 @@ paths:
                         cargaMaxima: 0.4
                         margenJusto: 0.05
                         aportePersonalIess: 0.0945
+                    ingreso:
+                      version: escalera-v2
+                      tipoDePersona: sin_clasificar
+                      conBuro: false
+                      sostieneElCalculo:
+                        numero: 1
+                        peldano: verificado_por_un_tercero
+                        ingresoAceptado: 1086.6
+                        veredicto: alcanza
+                      escalera:
+                        - numero: 1
+                          peldano: verificado_por_un_tercero
+                          fraccionAceptada: 1
+                          ingresoAceptado: 1086.6
+                          veredicto: alcanza
+                          cargaConElCredito: 0.24004233388551444
+                          cuotaMaximaAdmisible: 349.64
+                          montoMaximoAlPlazo: 9942.93
+                          hipotetico: false
+                        - numero: 3
+                          peldano: cota_por_credito_otorgado
+                          fraccionAceptada: 1
+                          ingresoAceptado: 255
+                          veredicto: no_alcanza
+                          cargaConElCredito: 1.0228627450980392
+                          cuotaMaximaAdmisible: 17
+                          montoMaximoAlPlazo: 0
+                          hipotetico: false
+                      ingresoNecesario: 652.08
+                      mejora: null
+                      explicacion: Alcanza con el sueldo reportado al IESS (USD 1.087 netos).
+                      referencia: null
+                      diferencias: []
+                      oferta:
+                        peldano: verificado_por_un_tercero
+                        ingresoAceptado: 1086.6
+                        cuotaTope: 349.64
+                        montoMaximoAlPlazo: 9942.93
+                        plazoMinimoMeses: 16
+                      sensibilidad:
+                        - menosIngreso: 0.1
+                          ingresoAceptado: 977.94
+                          veredicto: alcanza
+                          cargaConElCredito: 0.2667137043172383
+                          cuotaMaximaAdmisible: 306.17
+                          montoMaximoAlPlazo: 8706.82
+                        - menosIngreso: 0.2
+                          ingresoAceptado: 869.28
+                          veredicto: alcanza
+                          cargaConElCredito: 0.30005291735689305
+                          cuotaMaximaAdmisible: 262.71
+                          montoMaximoAlPlazo: 7470.72
+                      capacidadMaxima:
+                        informativa: true
+                        peldano: verificado_por_un_tercero
+                        componente: sueldo_iess
+                        ingreso: 1086.6
+                        veredicto: alcanza
+                        cargaConElCredito: 0.24004233388551444
+                        cuotaMaximaAdmisible: 349.64
+                        montoMaximoAlPlazo: 9942.93
+                        mejoraDelMontoMaximo: 0
+                        avisos:
+                          - 'Informativa: no sostiene el cálculo ni cambia el veredicto.'
                     simulacion:
-                      version: simulador-v2
+                      version: simulador-v4
                       monto: 5000
                       plazoMeses: 36
                       tasaNominalAnualPorcentaje: 15
@@ -801,56 +871,16 @@ paths:
                       corteIess: null
                     procedencia:
                       modo: datos_del_pedido
+                    estandar:
+                      origen: plantilla
+                      plantilla: base
+                      version: null
+                      huella: null
                 conUnaPersonaYSuIngresoDeclarado:
-                  summary: Respuesta al pedido con una persona y su Ingreso declarado (las cuotas, de Equifax)
+                  summary: Con una persona y su Ingreso declarado (las cuotas, de Equifax); no alcanza, con lo que lo haría alcanzar
                   value:
                     capacidad:
-                      version: capacidad-v7
-                      veredicto: alcanza
-                      cumple: true
-                      ingresoReportado: 1800
-                      aportePersonal: 0
-                      ingresoNeto: 1800
-                      obligacionesActuales: 420
-                      cuotaNueva: 175.83
-                      cargaActual: 0.23333333333333334
-                      cargaConElCredito: 0.3310166666666667
-                      cargaMaxima: 0.4
-                      cuotaMaximaAdmisible: 300
-                      holgura: 124.17
-                      disponibleDespues: 1204.17
-                      obligacionesIncompletas: true
-                      ingresoSoloSbu: false
-                      ingresoDeclarado: true
-                      avisos:
-                        - 'Hay deudas sin cuota informada: lo que paga por mes es más de lo que se cuenta acá.'
-                        - 'El ingreso es el que declara la persona: no está verificado.'
-                      parametros:
-                        cargaMaxima: 0.4
-                        margenJusto: 0.05
-                        aportePersonalIess: 0.0945
-                    simulacion:
-                      version: simulador-v2
-                      monto: 5000
-                      plazoMeses: 36
-                      tasaNominalAnualPorcentaje: 15
-                      sistema: frances
-                      desgravamen:
-                        tasaPorcentaje: 0.6
-                        periodicidad: anual
-                        base: saldo
-                      tasaMensual: 0.012499999999999999
-                      tasaEfectivaAnual: 0.1607545177229981
-                      cuotaPrimerMes: 175.83
-                      cuotaUltimoMes: 173.41
-                      capitalEInteresPrimerMes: 173.33
-                      seguroPrimerMes: 2.5
-                      totalInteres: 1239.75
-                      totalSeguro: 49.62
-                      totalPagado: 6289.37
-                    montoMaximo: 8531.14
-                    capacidadSoloIess:
-                      version: capacidad-v7
+                      version: capacidad-v8
                       veredicto: no_alcanza
                       cumple: false
                       ingresoReportado: 1200
@@ -873,12 +903,120 @@ paths:
                         cargaMaxima: 0.4
                         margenJusto: 0.05
                         aportePersonalIess: 0.0945
+                    ingreso:
+                      version: escalera-v2
+                      tipoDePersona: dependiente
+                      conBuro: true
+                      sostieneElCalculo: null
+                      escalera:
+                        - numero: 1
+                          peldano: verificado_por_un_tercero
+                          fraccionAceptada: 1
+                          ingresoAceptado: 1086.6
+                          veredicto: no_alcanza
+                          cargaConElCredito: 0.5483434566537825
+                          cuotaMaximaAdmisible: 14.64
+                          montoMaximoAlPlazo: 0
+                          hipotetico: false
+                        - numero: 3
+                          peldano: cota_por_credito_otorgado
+                          fraccionAceptada: 1
+                          ingresoAceptado: 1260
+                          veredicto: no_alcanza
+                          cargaConElCredito: 0.4728809523809524
+                          cuotaMaximaAdmisible: 84
+                          montoMaximoAlPlazo: 2388.98
+                          hipotetico: false
+                        - numero: 5
+                          peldano: declarado
+                          fraccionAceptada: 0.7
+                          ingresoAceptado: 1260
+                          veredicto: no_sostiene
+                          cargaConElCredito: null
+                          cuotaMaximaAdmisible: null
+                          montoMaximoAlPlazo: null
+                          hipotetico: false
+                        - numero: 2
+                          peldano: verificado_con_documento
+                          fraccionAceptada: 1
+                          ingresoAceptado: 1800
+                          veredicto: alcanza
+                          cargaConElCredito: 0.3310166666666667
+                          cuotaMaximaAdmisible: 300
+                          montoMaximoAlPlazo: 8531.14
+                          hipotetico: true
+                      ingresoNecesario: 1489.58
+                      mejora:
+                        peldano: verificado_con_documento
+                        evidencia: rol_de_pagos
+                        montoMaximoAlPlazo: 8531.14
+                      explicacion: No alcanza. Para lo pedido hace falta un ingreso neto de USD 1.490. Con un documento que pruebe lo declarado alcanzaría hasta USD 8.531.
+                      referencia: null
+                      diferencias:
+                        - clave: declarado_supera_lo_verificado
+                          detalle: 'Declara USD 1.800, más que lo verificado (USD 1.200). Manda lo verificado; con un documento que pruebe lo declarado se calcula con él.'
+                          montos:
+                            declarado: 1800
+                            verificado: 1200
+                      oferta:
+                        peldano: verificado_por_un_tercero
+                        ingresoAceptado: 1086.6
+                        cuotaTope: 14.64
+                        montoMaximoAlPlazo: 0
+                        plazoMinimoMeses: null
+                      sensibilidad:
+                        - menosIngreso: 0.1
+                          ingresoAceptado: 977.94
+                          veredicto: no_alcanza
+                          cargaConElCredito: 0.6092705073930916
+                          cuotaMaximaAdmisible: 0
+                          montoMaximoAlPlazo: 0
+                        - menosIngreso: 0.2
+                          ingresoAceptado: 869.28
+                          veredicto: no_alcanza
+                          cargaConElCredito: 0.6854293208172281
+                          cuotaMaximaAdmisible: 0
+                          montoMaximoAlPlazo: 0
+                      capacidadMaxima:
+                        informativa: true
+                        peldano: declarado
+                        componente: declarado
+                        ingreso: 1800
+                        veredicto: alcanza
+                        cargaConElCredito: 0.3310166666666667
+                        cuotaMaximaAdmisible: 300
+                        montoMaximoAlPlazo: 8531.14
+                        mejoraDelMontoMaximo: 8531.14
+                        avisos:
+                          - 'Informativa: no sostiene el cálculo ni cambia el veredicto.'
+                          - El mayor ingreso no está verificado.
+                    simulacion:
+                      version: simulador-v4
+                      monto: 5000
+                      plazoMeses: 36
+                      tasaNominalAnualPorcentaje: 15
+                      sistema: frances
+                      desgravamen:
+                        tasaPorcentaje: 0.6
+                        periodicidad: anual
+                        base: saldo
+                      tasaMensual: 0.012499999999999999
+                      tasaEfectivaAnual: 0.1607545177229981
+                      cuotaPrimerMes: 175.83
+                      cuotaUltimoMes: 173.41
+                      capitalEInteresPrimerMes: 173.33
+                      seguroPrimerMes: 2.5
+                      totalInteres: 1239.75
+                      totalSeguro: 49.62
+                      totalPagado: 6289.37
+                    montoMaximo: 2388.98
+                    capacidadSoloIess: null
                     datos:
                       ingresos:
-                        - concepto: Ingreso declarado
-                          montoMensual: 1800
-                          tipo: declarado
-                          origen: La persona
+                        - concepto: Sueldo reportado al IESS · Empleador privado
+                          montoMensual: 1200
+                          tipo: sueldo
+                          origen: IESS
                       obligaciones:
                         - concepto: Bancos
                           montoMensual: 420
@@ -888,13 +1026,19 @@ paths:
                           saldo: 650
                           origen: Proveedor_Info_1
                       fuenteDeLasCuotas: equifax
-                      fuentesSinConsultar: []
                       corteIess: '2026-08'
+                      fuentesSinConsultar: []
+                      ingresosSinConsultar: []
                     procedencia:
                       modo: persona
                       perfilDel: '2026-10-16T14:05:33.412Z'
                       buroDeLaInstitucion: equifax
                       equifaxDel: '2026-10-16T14:07:10.906Z'
+                    estandar:
+                      origen: plantilla
+                      plantilla: base
+                      version: null
+                      huella: null
         '400':
           $ref: '#/components/responses/PedidoInvalido'
         '401':
@@ -2513,7 +2657,7 @@ components:
         ingresoDeclarado:
           type: number
           minimum: 0
-          description: Lo que la persona dice que recibe por mes, en dólares. Reemplaza al ingreso del IESS en el cálculo y se marca sin verificar. Con 0 no reemplaza nada.
+          description: Lo que la persona dice que recibe por mes, en dólares. Es el peldaño `declarado` de la escalera, sin verificar; no reemplaza a ningún otro ingreso. Con 0 no declara nada.
         solicitud:
           $ref: '#/components/schemas/PedidoDeSimulacion'
           description: Las condiciones del crédito, las mismas de `POST /simulaciones`.
@@ -2535,7 +2679,7 @@ components:
         tipo:
           type: string
           enum: [sueldo, aporte_propio, declarado]
-          description: Al `sueldo` se le descuenta el aporte personal; al `aporte_propio` y al `declarado`, no.
+          description: Al `sueldo` se le descuenta el aporte personal; al `aporte_propio` y al `declarado`, no. Cada tipo es un peldaño distinto de la escalera y no se suman entre sí.
         origen:
           type: string
           maxLength: 100
@@ -2618,13 +2762,13 @@ components:
           type: string
         veredicto:
           type: string
-          enum: [alcanza, justo, no_alcanza, sin_ingreso]
-          description: '`sin_ingreso`: no hay un ingreso con el que medir la cuota; no es un rechazo.'
+          enum: [alcanza, justo, extendida, no_alcanza, sin_ingreso]
+          description: '`extendida`: alcanza sólo con la carga extendida del estándar de la institución. `sin_ingreso`: no hay un ingreso con el que medir la cuota; no es un rechazo.'
         cumple:
           type: [boolean, 'null']
           description: |
-            Si la cuota entra en el ingreso, sí o no. `true` con `alcanza` y `justo`
-            (la cuota está dentro del tope, aunque cerca), `false` con `no_alcanza`,
+            Si la cuota entra en el ingreso, sí o no. `true` con `alcanza`, `justo`
+            (la cuota está dentro del tope, aunque cerca) y `extendida`, `false` con `no_alcanza`,
             y `null` con `sin_ingreso`: no hay con qué medir y eso no es un rechazo.
             Un `true` con `obligacionesIncompletas` es un sí sobre lo que se pudo
             contar. Es un derivado del `veredicto`: no agrega criterio.
@@ -2634,6 +2778,7 @@ components:
           type: number
         ingresoNeto:
           type: number
+          description: Desde `capacidad-v8`, el ingreso que se acepta del peldaño con que se hizo la cuenta.
         obligacionesActuales:
           type: number
         cuotaNueva:
@@ -2671,7 +2816,7 @@ components:
     DatosDeCapacidad:
       type: object
       required: [ingresos, obligaciones, deudasSinCuota, fuenteDeLasCuotas, corteIess]
-      description: Con qué ingresos y cuotas se midió la capacidad. Con un Ingreso declarado, el único ingreso es el declarado.
+      description: Los ingresos y las cuotas con que se armó la escalera. El Ingreso declarado no va acá, sino en su peldaño de `ingreso`.
       properties:
         ingresos:
           type: array
@@ -2699,6 +2844,12 @@ components:
           description: Temas de cuotas cuya fuente no contestó (por ejemplo, casas comerciales). No se sabe si la persona debe ahí, y `obligacionesIncompletas` es `true`. Sólo con `persona`.
           items:
             type: string
+        ingresosSinConsultar:
+          type: array
+          description: Fuentes de ingreso que no contestaron. Sin ellas no se sabe si la persona tiene ese ingreso. Sólo con `persona`.
+          items:
+            type: string
+            enum: [aportes al IESS, impuesto a la renta]
 
     Procedencia:
       type: object
@@ -2731,17 +2882,246 @@ components:
           $ref: '#/components/schemas/Simulacion'
         montoMaximo:
           type: [number, 'null']
-          description: El monto más alto que alcanza con el mismo plazo y la misma tasa. `0` si no queda margen para ninguna cuota.
+          description: El monto más alto que alcanza con el mismo plazo y la misma tasa, con alguno de los peldaños que pueden sostener. `0` si no queda margen para ninguna cuota.
         capacidadSoloIess:
-          description: Con `identificacion` e `ingresoDeclarado`, el resultado con sólo el ingreso reportado al IESS. Si no, `null`.
+          description: Desde `capacidad-v8` es siempre `null`, porque lo declarado ya no reemplaza al sueldo. En una evaluación calculada con `capacidad-v7` puede traer el resultado con sólo el ingreso reportado al IESS.
           oneOf:
             - $ref: '#/components/schemas/Capacidad'
             - type: 'null'
+        ingreso:
+          $ref: '#/components/schemas/IngresoDeLaEscalera'
+          description: La escalera de evidencia del ingreso. Va desde `capacidad-v8`.
+        estandar:
+          $ref: '#/components/schemas/EstandarAplicado'
         datos:
           $ref: '#/components/schemas/DatosDeCapacidad'
         procedencia:
           $ref: '#/components/schemas/Procedencia'
           description: Sólo en la respuesta de `POST /capacidades-de-pago`; dentro de una evaluación no va.
+
+    PeldanoDeLaEscalera:
+      type: string
+      description: |
+        Los peldaños de evidencia del ingreso, del más fuerte al más débil. Son los
+        del bloque `ingreso` de la capacidad de pago; `PeldanoDeIngreso` es el del
+        análisis, con otros nombres.
+      enum: [verificado_por_un_tercero, verificado_con_documento, cota_por_credito_otorgado, minimo_certificado, declarado, referencia_del_tipo_de_persona]
+
+    TipoDePersona:
+      type: string
+      enum: [dependiente, dependiente_con_ingreso_extra, independiente_formal, independiente_semiformal, independiente_poco_formal, independiente_ruc_activo_no_obligado, rentista, pensionista, informal, sin_clasificar]
+
+    ComponenteDeLaEscalera:
+      type: string
+      enum: [sueldo_iess, documento, cuotas_al_dia, cuotas_al_dia_con_margen, impuesto_a_la_renta, aporte_propio, cupo_de_tarjetas, predictor, adicional_estimado, declarado, referencia]
+
+    VeredictoDelPeldano:
+      type: string
+      description: '`no_sostiene`: el peldaño se muestra pero no puede sostener el cálculo.'
+      enum: [alcanza, justo, extendida, no_alcanza, no_sostiene]
+
+    IngresoDeLaEscalera:
+      type: object
+      required: [version, tipoDePersona, conBuro, sostieneElCalculo, escalera, ingresoNecesario, mejora, explicacion, referencia, diferencias, oferta, sensibilidad, capacidadMaxima]
+      properties:
+        version:
+          type: string
+        tipoDePersona:
+          $ref: '#/components/schemas/TipoDePersona'
+        conBuro:
+          type: boolean
+        sostieneElCalculo:
+          description: El peldaño más fuerte con el que alcanza. `null` si ninguno alcanza o no hay con qué medir.
+          oneOf:
+            - type: object
+              required: [numero, peldano, ingresoAceptado, veredicto]
+              properties:
+                numero:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                peldano:
+                  $ref: '#/components/schemas/PeldanoDeLaEscalera'
+                ingresoAceptado:
+                  type: number
+                veredicto:
+                  type: string
+                  enum: [alcanza, justo, extendida]
+            - type: 'null'
+        escalera:
+          type: array
+          description: Los peldaños con monto, en orden, y al final el documento hipotético si hay una mejora.
+          items:
+            type: object
+            required: [numero, peldano, fraccionAceptada, ingresoAceptado, veredicto, cargaConElCredito, cuotaMaximaAdmisible, montoMaximoAlPlazo, hipotetico]
+            properties:
+              numero:
+                type: integer
+                minimum: 1
+                maximum: 5
+              peldano:
+                $ref: '#/components/schemas/PeldanoDeLaEscalera'
+              fraccionAceptada:
+                type: number
+                description: La parte del ingreso del peldaño que acepta el estándar.
+              ingresoAceptado:
+                type: [number, 'null']
+              veredicto:
+                $ref: '#/components/schemas/VeredictoDelPeldano'
+              cargaConElCredito:
+                type: [number, 'null']
+              cuotaMaximaAdmisible:
+                type: [number, 'null']
+              montoMaximoAlPlazo:
+                type: [number, 'null']
+              hipotetico:
+                type: boolean
+                description: Lo que daría un documento que pruebe lo declarado o lo estimado. No sostiene el cálculo.
+              componentes:
+                type: array
+                description: Sólo en el mínimo certificado de un dependiente con RUC activo, sueldo neto más ingreso adicional estimado.
+                items:
+                  type: object
+                  required: [clave, montoMensual, fraccionAceptada, ingresoAceptado]
+                  properties:
+                    clave:
+                      $ref: '#/components/schemas/ComponenteDeLaEscalera'
+                    montoMensual:
+                      type: number
+                    fraccionAceptada:
+                      type: number
+                    ingresoAceptado:
+                      type: number
+        ingresoNecesario:
+          type: [number, 'null']
+          description: El ingreso neto con el que la cuota pedida, sumada a lo que ya paga, entra en la carga máxima.
+        mejora:
+          oneOf:
+            - type: object
+              required: [peldano, evidencia, montoMaximoAlPlazo]
+              properties:
+                peldano:
+                  $ref: '#/components/schemas/PeldanoDeLaEscalera'
+                evidencia:
+                  type: string
+                  description: 'El documento que habilitaría el peldaño: `rol_de_pagos`, `declaracion_de_iva`...'
+                montoMaximoAlPlazo:
+                  type: [number, 'null']
+            - type: 'null'
+        explicacion:
+          type: string
+          description: La frase para mostrar.
+        referencia:
+          oneOf:
+            - type: object
+              required: [tipoDePersona, valorCentral, rotulo]
+              properties:
+                tipoDePersona:
+                  $ref: '#/components/schemas/TipoDePersona'
+                valorCentral:
+                  type: number
+                rotulo:
+                  type: string
+            - type: 'null'
+        diferencias:
+          type: array
+          items:
+            type: object
+            required: [clave, detalle, montos]
+            properties:
+              clave:
+                type: string
+                enum: [declarado_supera_lo_verificado, declarado_incoherente, declarado_menor_que_la_cota, cota_supera_lo_verificado]
+              detalle:
+                type: string
+              montos:
+                type: object
+                additionalProperties:
+                  type: number
+        oferta:
+          description: Calculada con el peldaño que sostiene o, si ninguno alcanza, con el más fuerte.
+          oneOf:
+            - type: object
+              required: [peldano, ingresoAceptado, cuotaTope, montoMaximoAlPlazo, plazoMinimoMeses]
+              properties:
+                peldano:
+                  $ref: '#/components/schemas/PeldanoDeLaEscalera'
+                ingresoAceptado:
+                  type: number
+                cuotaTope:
+                  type: number
+                montoMaximoAlPlazo:
+                  type: [number, 'null']
+                plazoMinimoMeses:
+                  type: [integer, 'null']
+                  description: El plazo más corto con que el monto pedido cabe en la cuota tope; `null` si no cabe ni al plazo máximo.
+            - type: 'null'
+        sensibilidad:
+          type: array
+          description: Lo que pasa con menos ingreso, sobre el mismo peldaño que la oferta.
+          items:
+            type: object
+            required: [menosIngreso, ingresoAceptado, veredicto, cargaConElCredito, cuotaMaximaAdmisible, montoMaximoAlPlazo]
+            properties:
+              menosIngreso:
+                type: number
+              ingresoAceptado:
+                type: number
+              veredicto:
+                $ref: '#/components/schemas/VeredictoDelPeldano'
+              cargaConElCredito:
+                type: [number, 'null']
+              cuotaMaximaAdmisible:
+                type: number
+              montoMaximoAlPlazo:
+                type: [number, 'null']
+        capacidadMaxima:
+          description: 'El Ingreso Estimado Máximo: el mayor ingreso que dan los peldaños, informativo. No sostiene el cálculo ni cambia el veredicto.'
+          oneOf:
+            - type: object
+              required: [informativa, peldano, componente, ingreso, veredicto, cargaConElCredito, cuotaMaximaAdmisible, montoMaximoAlPlazo, mejoraDelMontoMaximo, avisos]
+              properties:
+                informativa:
+                  type: boolean
+                  const: true
+                peldano:
+                  $ref: '#/components/schemas/PeldanoDeLaEscalera'
+                componente:
+                  $ref: '#/components/schemas/ComponenteDeLaEscalera'
+                ingreso:
+                  type: number
+                veredicto:
+                  type: string
+                  enum: [alcanza, justo, no_alcanza]
+                cargaConElCredito:
+                  type: [number, 'null']
+                cuotaMaximaAdmisible:
+                  type: number
+                montoMaximoAlPlazo:
+                  type: [number, 'null']
+                mejoraDelMontoMaximo:
+                  type: [number, 'null']
+                avisos:
+                  type: array
+                  items:
+                    type: string
+            - type: 'null'
+
+    EstandarAplicado:
+      type: object
+      required: [origen, plantilla, version, huella]
+      description: Con qué estándar se calculó. `plantilla` en `origen` quiere decir que la institución no tiene uno cargado.
+      properties:
+        origen:
+          type: string
+          enum: [institucion, plantilla]
+        plantilla:
+          type: string
+          enum: [base, conservadora, optimista]
+        version:
+          type: [string, 'null']
+        huella:
+          type: [string, 'null']
 
     Salud:
       type: object
@@ -3144,31 +3524,91 @@ components:
             hallazgos: []
           capacidadDePago:
             capacidad:
-              version: capacidad-v7
-              veredicto: alcanza
-              cumple: true
+              version: capacidad-v8
+              veredicto: no_alcanza
+              cumple: false
               ingresoReportado: 1200
               aportePersonal: 113.4
               ingresoNeto: 1086.6
-              obligacionesActuales: 85
+              obligacionesActuales: 241
               cuotaNueva: 281.32
-              cargaActual: 0.07822565801582919
-              cargaConElCredito: 0.33712497699245353
+              cargaActual: 0.22179274802135102
+              cargaConElCredito: 0.48069206699797534
               cargaMaxima: 0.4
-              cuotaMaximaAdmisible: 349.64
-              holgura: 68.32
-              disponibleDespues: 720.28
+              cuotaMaximaAdmisible: 193.64
+              holgura: -87.68
+              disponibleDespues: 564.28
               obligacionesIncompletas: true
               ingresoSoloSbu: false
               ingresoDeclarado: false
               avisos:
-                - 'Hay deudas sin cuota informada: lo que paga por mes es más de lo que se cuenta acá.'
+                - 'Hay deudas sin cuota informada con cuotas estimadas con un porcentaje del saldo por mes, según el tramo de saldo: la cuota real puede ser distinta.'
               parametros:
                 cargaMaxima: 0.4
                 margenJusto: 0.05
                 aportePersonalIess: 0.0945
+            ingreso:
+              version: escalera-v2
+              tipoDePersona: dependiente
+              conBuro: false
+              sostieneElCalculo: null
+              escalera:
+                - numero: 1
+                  peldano: verificado_por_un_tercero
+                  fraccionAceptada: 1
+                  ingresoAceptado: 1086.6
+                  veredicto: no_alcanza
+                  cargaConElCredito: 0.48069206699797534
+                  cuotaMaximaAdmisible: 193.64
+                  montoMaximoAlPlazo: 5506.79
+                  hipotetico: false
+                - numero: 3
+                  peldano: cota_por_credito_otorgado
+                  fraccionAceptada: 1
+                  ingresoAceptado: 723
+                  veredicto: no_alcanza
+                  cargaConElCredito: 0.7224343015214385
+                  cuotaMaximaAdmisible: 48.2
+                  montoMaximoAlPlazo: 1370.67
+                  hipotetico: false
+              ingresoNecesario: 1305.8
+              mejora: null
+              explicacion: No alcanza. Para lo pedido hace falta un ingreso neto de USD 1.306.
+              referencia: null
+              diferencias: []
+              oferta:
+                peldano: verificado_por_un_tercero
+                ingresoAceptado: 1086.6
+                cuotaTope: 193.64
+                montoMaximoAlPlazo: 5506.79
+                plazoMinimoMeses: 61
+              sensibilidad:
+                - menosIngreso: 0.1
+                  ingresoAceptado: 977.94
+                  veredicto: no_alcanza
+                  cargaConElCredito: 0.534102296664417
+                  cuotaMaximaAdmisible: 150.17
+                  montoMaximoAlPlazo: 4270.4
+                - menosIngreso: 0.2
+                  ingresoAceptado: 869.28
+                  veredicto: no_alcanza
+                  cargaConElCredito: 0.6008650837474692
+                  cuotaMaximaAdmisible: 106.71
+                  montoMaximoAlPlazo: 3034.58
+              capacidadMaxima:
+                informativa: true
+                peldano: verificado_por_un_tercero
+                componente: sueldo_iess
+                ingreso: 1086.6
+                veredicto: no_alcanza
+                cargaConElCredito: 0.48069206699797534
+                cuotaMaximaAdmisible: 193.64
+                montoMaximoAlPlazo: 5506.79
+                mejoraDelMontoMaximo: 0
+                avisos:
+                  - 'Informativa: no sostiene el cálculo ni cambia el veredicto.'
             simulacion:
-              version: simulador-v2
+              version: simulador-v4
               monto: 8000
               plazoMeses: 36
               tasaNominalAnualPorcentaje: 15
@@ -3186,7 +3626,7 @@ components:
               totalInteres: 1983.67
               totalSeguro: 79.36
               totalPagado: 10063.03
-            montoMaximo: 9942.93
+            montoMaximo: 5506.79
             capacidadSoloIess: null
             datos:
               ingresos:
@@ -3198,12 +3638,25 @@ components:
                 - concepto: Cooperativas
                   montoMensual: 85
                   origen: Proveedor_Info_1
+                - concepto: Bancos (cuota estimada)
+                  montoMensual: 156
+                  origen: Proveedor_Info_1
+                  estimada: true
+                  metodoDeEstimacion: factor_saldo
               deudasSinCuota:
                 - concepto: Bancos
                   saldo: 2400
                   origen: Proveedor_Info_1
+                  cuotaEstimada: 156
               fuenteDeLasCuotas: proveedor_info_1
               corteIess: '2026-08'
+              fuentesSinConsultar: []
+              ingresosSinConsultar: []
+            estandar:
+              origen: plantilla
+              plantilla: base
+              version: null
+              huella: null
           requiereRevisionHumana: true
         disponibilidad:
           completitud: completa

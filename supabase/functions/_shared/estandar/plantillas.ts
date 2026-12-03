@@ -145,6 +145,10 @@ export const PLANTILLA_BASE: EstandarDeLaInstitucion = {
     },
     declaradoCoherenteHastaVeces: 1.5,
     cargaParaLaCotaPorCuotas: 0.75,
+    // Negocio, 2026-12-01 (V15 y V16): el 3a con margen. Medido sobre 715 dependientes con RUC activo (carga 40%): sin buró alcanzan
+    // 437 con 10% contando la cuota estimada de bancos y 53 sin contarla (propuesta del adicional, 11.5).
+    margenSobreLoQuePagaAlDia: 0.2,
+    cuotaEstimadaDeBancosCuentaComoPagada: true,
     // Negocio, 2026-11-29: al 75% quien tiene el adicional queda en 0,76 de su total; el 17,8% de todos, sobrestimado en más de 20% (9.4).
     aceptadoDelAdicionalDelDependiente: 0.75,
   },
@@ -284,6 +288,9 @@ const CAMBIOS_DE_LA_CONSERVADORA: Cambios = {
   ingreso: {
     aceptadoPorPeldano: { declarado_coherente: 0.5 },
     declaradoCoherenteHastaVeces: 1.25,
+    // Negocio, 2026-12-01: 10% de margen, y una cuota estimada no prueba que se pague.
+    margenSobreLoQuePagaAlDia: 0.1,
+    cuotaEstimadaDeBancosCuentaComoPagada: false,
     // Negocio, 2026-11-29: al 50%, el 5,6% de todos queda sobrestimado en más de 20% (9.4).
     aceptadoDelAdicionalDelDependiente: 0.5,
   },
@@ -327,6 +334,8 @@ const CAMBIOS_DE_LA_OPTIMISTA: Cambios = {
   ingreso: {
     aceptadoPorPeldano: { declarado_coherente: 0.85 },
     declaradoCoherenteHastaVeces: 2,
+    // Negocio, 2026-12-01.
+    margenSobreLoQuePagaAlDia: 0.3,
     // Negocio, 2026-11-29: al 100%, el 31,2% de todos queda sobrestimado en más de 20% (9.4).
     aceptadoDelAdicionalDelDependiente: 1,
   },
