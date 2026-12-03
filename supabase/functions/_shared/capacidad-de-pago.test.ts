@@ -6,12 +6,13 @@
 
 import { assertEquals, assert, assertAlmostEquals, assertThrows } from "jsr:@std/assert@1";
 import {
-  conIngresoDeclarado, cuotaHipotecariaComoEquifax, cuotaPorAnualidad, cuotaPorFactorDeSaldo, FACTOR_CUOTA_HIPOTECARIO, TRAMOS_FACTOR_CUOTA, CAPACIDAD_VERSION,
+  CONCEPTO_DE_LA_CUOTA_ESTIMADA_DE_BANCOS, cuotaHipotecariaComoEquifax, cuotaPorAnualidad, cuotaPorFactorDeSaldo, FACTOR_CUOTA_HIPOTECARIO, TRAMOS_FACTOR_CUOTA, CAPACIDAD_VERSION,
   datosDeCapacidad, saldoDespuesDePagos, TASA_ANUAL_BIESS, TASA_DE_LA_CUOTA_DE_EQUIFAX, tasaDelContratoHipotecario, elBuroTraeDetalle, evaluarCapacidad,
   cuotaQuirografariaComoEquifax, TASA_DE_LA_CUOTA_DE_EQUIFAX_QUIROGRAFARIO,
 } from "./capacidad-de-pago.ts";
 import { montoMaximoParaCuota, simularCredito } from "./simulador-credito.ts";
 import { perfilDePrueba } from "./perfil-de-prueba.ts";
+import { AVISO_SIN_APORTES, AVISO_SIN_INGRESO } from "./textos-de-la-capacidad.ts";
 
 const sueldo = (montoMensual: number) => ({ concepto: "Sueldo", montoMensual, tipo: "sueldo" as const, origen: "IESS" });
 
@@ -155,28 +156,52 @@ Deno.test("el monto máximo es el más alto cuya cuota no pasa el tope", () => {
   assertEquals(montoMaximoParaCuota(100, { plazoMeses: 0, tasaNominalAnualPorcentaje: 15 }), null);
 });
 
-Deno.test("el Ingreso declarado reemplaza al del IESS, sin descontarle el aporte, y se rotula sin verificar", () => {
-  const iess = datosDeCapacidad(perfilDePrueba(), null);
-  const d = conIngresoDeclarado(iess, 2500);
-  assertEquals(d.ingresos, [{ concepto: "Ingreso declarado", montoMensual: 2500, tipo: "declarado", origen: "La persona" }]);
-  // Las cuotas y las deudas sin cuota no cambian.
-  assertEquals(d.obligaciones, iess.obligaciones);
-  assertEquals(d.deudasSinCuota, iess.deudasSinCuota);
-  const c = evaluarCapacidad({ ...d, cuotaNueva: 300 });
+Deno.test("un ingreso declarado en la cuenta no lleva aporte y se rotula sin verificar", () => {
+  const d = datosDeCapacidad(perfilDePrueba(), null);
+  const c = evaluarCapacidad({ ...d, ingresos: [{ concepto: "Ingreso declarado", montoMensual: 2500, tipo: "declarado", origen: "La persona" }], cuotaNueva: 300 });
   assertEquals(c.aportePersonal, 0);
   assertEquals(c.ingresoNeto, 2500);
   assertEquals(c.ingresoDeclarado, true);
   // 40% de 2.500 = 1.000, menos todas las cuotas (las estimadas incluidas; la del BIESS depende de la fecha).
   const cuotas = d.obligaciones.reduce((a, x) => a + x.montoMensual, 0);
   assertAlmostEquals(c.cuotaMaximaAdmisible, 1000 - cuotas, 0.01);
-  assert(d.obligaciones.some((x) => x.concepto === "Bancos (cuota estimada)"));
   assert(c.avisos.some((a) => a.includes("declara la persona")));
+  assertEquals(evaluarCapacidad({ ...d, cuotaNueva: 100 }).ingresoDeclarado, false);
 });
 
-Deno.test("sin un Ingreso declarado válido, los datos quedan como estaban", () => {
-  const iess = datosDeCapacidad(perfilDePrueba(), null);
-  for (const monto of [null, undefined, 0, -100, Number.NaN]) assertEquals(conIngresoDeclarado(iess, monto), iess);
-  assertEquals(evaluarCapacidad({ ...iess, cuotaNueva: 100 }).ingresoDeclarado, false);
+Deno.test("la cuota de bancos estimada sin buró lleva el concepto que reconoce el 3a con margen", () => {
+  const d = datosDeCapacidad(perfilDePrueba(), null);
+  assert(d.obligaciones.some((x) => x.concepto === CONCEPTO_DE_LA_CUOTA_ESTIMADA_DE_BANCOS && x.estimada === true));
+});
+
+// ---- V7 (negocio, 2026-12-01): se calcula con lo que se vio y se nombra toda fuente que no contestó ----
+
+Deno.test("con el estado por fuente, un faltante que no es su «no hay» se nombra, en ingresos y en cuotas", () => {
+  const d = datosDeCapacidad(perfilDePrueba(), null, new Date("2026-12-02"), { basesInternas: "faltante", sriImpuestoRenta: "faltante", retails: "faltante", buroCreditoSuper: "ok_vacio" });
+  // La renta «faltante» es que no declara: no es una falla.
+  assertEquals(d.ingresosSinConsultar, ["aportes al IESS"]);
+  assertEquals(d.fuentesSinConsultar, ["casas comerciales"]);
+  const c = evaluarCapacidad({ ...d, cuotaNueva: 100 });
+  assert(c.avisos.includes("No se pudo consultar: aportes al IESS, casas comerciales. Si tiene ingresos o cuotas ahí, no están en este cálculo."), c.avisos.join(" | "));
+});
+
+Deno.test("sin la fuente de los aportes no se dice que no hay ingreso: se dice que no se pudo consultar", () => {
+  const d = datosDeCapacidad(null, null, new Date("2026-12-02"), { basesInternas: "error", sriImpuestoRenta: "error" });
+  const c = evaluarCapacidad({ ...d, cuotaNueva: 100 });
+  assertEquals(c.veredicto, "sin_ingreso");
+  assert(c.avisos.includes(AVISO_SIN_APORTES));
+  assert(!c.avisos.includes(AVISO_SIN_INGRESO));
+  // Los aportes ya se nombraron: la lista no los repite.
+  assert(c.avisos.includes("No se pudo consultar: impuesto a la renta. Si tiene ingresos ahí, no están en este cálculo."), c.avisos.join(" | "));
+});
+
+Deno.test("sin el estado por fuente, los aportes sin respuesta se leen del corte del IESS y no del segmento", () => {
+  const perfil = perfilDePrueba() as Record<string, any>;
+  perfil.fuentesIngreso.camposSinDato = { segmento: "sin_datos", fuentes: [] };
+  // Falló otra de las fuentes del segmento: los aportes contestaron.
+  assertEquals(datosDeCapacidad(perfil, null).ingresosSinConsultar, []);
+  perfil.fuentesIngreso.camposSinDato = { segmento: "sin_datos", fuentes: [], corteIessUsado: null };
+  assertEquals(datosDeCapacidad(perfil, null).ingresosSinConsultar, ["aportes al IESS"]);
 });
 
 // --- Revisión del 2026-10-18 -------------------------------------------------
@@ -287,17 +312,6 @@ Deno.test("una deuda sin cuota no cuenta como cero tampoco cuando no tiene saldo
   assertEquals(c.obligacionesIncompletas, true);
   assertEquals(c.cuotaMaximaAdmisible, 362.2);
   assert(c.avisos.some((a) => a.includes("sin cuota informada")));
-});
-
-Deno.test("el Ingreso declarado: se ignora un monto con fracciones de centavo mal puestas y no se le descuenta nada", () => {
-  const datos = conIngresoDeclarado(datosDeCapacidad(null, null), 1800.456);
-  assertEquals(datos.ingresos, [{ concepto: "Ingreso declarado", montoMensual: 1800.46, tipo: "declarado", origen: "La persona" }]);
-  const c = evaluarCapacidad({ ...datos, cuotaNueva: 100 });
-  assertEquals(c.aportePersonal, 0);
-  assertEquals(c.ingresoNeto, 1800.46);
-  // Un declarado menor a medio centavo no es un ingreso: el del IESS se queda.
-  const iess = datosDeCapacidad(perfilDePrueba(), null);
-  assertEquals(conIngresoDeclarado(iess, 0.004), iess);
 });
 
 Deno.test("datosDeCapacidad: perfiles sin fuentesIngreso, con la forma vieja o con basura no rompen y no inventan ingreso", () => {
@@ -595,7 +609,7 @@ Deno.test("C1: la cuota estimada sale del tramo de saldo por operación, y sin s
   assertEquals(FACTOR_CUOTA_HIPOTECARIO, 0.0107);
   assertEquals(cuotaPorFactorDeSaldo(null), null);
   assertEquals(cuotaPorFactorDeSaldo(0), null);
-  assertEquals(CAPACIDAD_VERSION, "capacidad-v7");
+  assertEquals(CAPACIDAD_VERSION, "capacidad-v8");
 });
 
 Deno.test("C1: una deuda de bancos sin cuota entra al veredicto como cuota estimada, rotulada, y sigue en la lista", () => {

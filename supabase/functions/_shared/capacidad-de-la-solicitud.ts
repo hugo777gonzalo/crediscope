@@ -3,22 +3,35 @@
 // la base, `pasoCapacidad` en pasos-de-evaluacion.ts) y el sandbox, que no tiene
 // nada guardado y los arma con sus simuladores (sandbox-pasos.ts).
 
-import { conIngresoDeclarado, datosDeCapacidad, evaluarCapacidad } from "./capacidad-de-pago.ts";
-import { montoMaximoParaCuota, simularCredito } from "./simulador-credito.ts";
+import { datosDeCapacidad } from "./capacidad-de-pago.ts";
+import { capacidadVigente } from "./capacidad-vigente.ts";
+import type { RespuestaDeEstimacion } from "./estimacion-de-ingreso.ts";
+import type { EstandarAplicado } from "./estandar/estandar-vigente.ts";
+import { simularCredito } from "./simulador-credito.ts";
 import type { ResultadoDelPaso } from "./cola-de-evaluaciones.ts";
 
 // deno-lint-ignore no-explicit-any
 type Fila = Record<string, any>;
 
-export function capacidadDeLaSolicitud(s: Fila, perfil: Fila, estructura: Record<string, unknown> | null): ResultadoDelPaso {
-  const condiciones = { plazoMeses: s.plazo_meses, tasaNominalAnualPorcentaje: Number(s.tasa_nominal_anual), sistema: s.sistema, desgravamen: s.desgravamen };
-  const simulacion = simularCredito({ ...condiciones, monto: Number(s.monto) });
+export interface ContextoDeLaCapacidad {
+  estandar: EstandarAplicado;
+  /** La estimación guardada del predictor para este perfil; null si no hay. */
+  estimacion?: RespuestaDeEstimacion | null;
+  /** `client_profiles.estado_por_fuente`: qué fuentes no contestaron. */
+  estadoPorFuente?: Record<string, string> | null;
+}
+
+export function capacidadDeLaSolicitud(s: Fila, perfil: Fila, estructura: Record<string, unknown> | null, contexto: ContextoDeLaCapacidad): ResultadoDelPaso {
+  const condiciones = { monto: Number(s.monto), plazoMeses: s.plazo_meses, tasaNominalAnualPorcentaje: Number(s.tasa_nominal_anual), sistema: s.sistema, desgravamen: s.desgravamen };
+  const simulacion = simularCredito(condiciones);
   if (!simulacion.ok) return { ok: false, fallo: { detalle: simulacion.errores.join(" "), codigo: "error_interno", esperarMs: 0 } };
-  const datosIess = datosDeCapacidad(perfil, estructura);
-  const datos = conIngresoDeclarado(datosIess, s.ingreso_declarado === null || s.ingreso_declarado === undefined ? null : Number(s.ingreso_declarado));
-  const cuotaNueva = simulacion.simulacion.cuotaPrimerMes;
-  const capacidad = evaluarCapacidad({ ...datos, cuotaNueva });
+  const datos = datosDeCapacidad(perfil, estructura, new Date(), contexto.estadoPorFuente ?? null);
+  const declarado = s.ingreso_declarado === null || s.ingreso_declarado === undefined ? null : Number(s.ingreso_declarado);
+  const r = capacidadVigente({
+    perfil, datos, estructuraEquifax: estructura, estimacion: contexto.estimacion, condiciones, ingresoDeclarado: declarado, estandar: contexto.estandar.estandar,
+  });
   const { tabla: _tabla, ...resumenSimulacion } = simulacion.simulacion;
+  const { origen, plantilla, version, huella } = contexto.estandar;
   return {
     ok: true,
     cambios: {},
@@ -26,10 +39,13 @@ export function capacidadDeLaSolicitud(s: Fila, perfil: Fila, estructura: Record
     resultado: {
       capacidad: {
         simulacion: resumenSimulacion,
-        capacidad,
-        montoMaximo: montoMaximoParaCuota(capacidad.cuotaMaximaAdmisible, condiciones),
-        capacidadSoloIess: datos !== datosIess ? evaluarCapacidad({ ...datosIess, cuotaNueva }) : null,
+        capacidad: r.capacidad,
+        ingreso: r.ingreso,
+        montoMaximo: r.montoMaximo,
+        // Desde capacidad-v8 el declarado no reemplaza al sueldo: no hay un «sólo con el IESS» que comparar.
+        capacidadSoloIess: null,
         datos,
+        estandar: { origen, plantilla, version, huella },
       },
     },
   };

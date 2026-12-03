@@ -1,19 +1,46 @@
 import { AlertTriangle, CheckCircle2, HelpCircle, XCircle } from "lucide-react";
 import { entero, moneda, porcentaje } from "../../lib/formatos.js";
+import InfoTooltip from "../InfoTooltip.jsx";
+import {
+  INGRESO_ESTIMADO_MAXIMO,
+  NOMBRE_DEL_COMPONENTE,
+  rotuloDelVeredictoPorElIngresoEstimadoMaximo,
+} from "../../../supabase/functions/_shared/textos-de-la-capacidad.ts";
 
-// El resultado de la capacidad de pago dicho en simple: un título que se
-// entiende sin saber de crédito, una frase con «de cada $100» y un medidor que
-// muestra lo que ya paga, lo que sumaría este crédito y el tope. Con un
-// Ingreso declarado lo dice arriba y, abajo, qué daría sólo con el IESS.
+// El resultado de la capacidad de pago: el veredicto, la frase de lo que lo sostiene, un medidor con lo que ya paga,
+// lo que sumaría este crédito y el tope, y el Ingreso Estimado Máximo. Con `ingreso` (capacidad-v8) la frase sale de
+// la escalera. Sin él es una solicitud calculada con capacidad-v7, que se sigue leyendo como se calculó.
 
 export const VEREDICTOS = {
   alcanza: { titulo: "Le alcanza", Icono: CheckCircle2 },
   justo: { titulo: "Le alcanza, pero justo", Icono: AlertTriangle },
+  extendida: { titulo: "Le alcanza con la carga extendida", Icono: AlertTriangle },
   no_alcanza: { titulo: "No le alcanza", Icono: XCircle },
   sin_ingreso: { titulo: "No se puede medir", Icono: HelpCircle },
 };
 
-export default function VeredictoDeCapacidad({ capacidad: c, soloIess = null }) {
+// El mayor ingreso que dan las evidencias: se ve siempre, y no cambia el veredicto (negocio, 2026-12-01, V18).
+function IngresoEstimadoMaximo({ maximo }) {
+  const sinVerificar = maximo && (maximo.peldano === "minimo_certificado" || maximo.peldano === "declarado");
+  return (
+    <div className="crediscope-capacidad-comparacion">
+      <p style={{ margin: 0 }}>
+        {INGRESO_ESTIMADO_MAXIMO}: <strong>{maximo ? moneda(maximo.ingreso, 2) : "Sin medir"}</strong>{" "}
+        <InfoTooltip etiqueta={`Qué es el ${INGRESO_ESTIMADO_MAXIMO}`}>
+          El mayor ingreso que dan las evidencias, incluidas las no verificadas. Es un tope informativo: no sostiene el cálculo ni cambia el veredicto.
+        </InfoTooltip>
+        {sinVerificar ? <span className="crediscope-tag crediscope-tag-warn" style={{ marginLeft: 8 }}>Sin verificar</span> : null}
+      </p>
+      {maximo ? (
+        <p className="crediscope-credito-ayuda" style={{ margin: "4px 0 0" }}>
+          Sale de: {NOMBRE_DEL_COMPONENTE[maximo.componente] ?? maximo.componente}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export default function VeredictoDeCapacidad({ capacidad: c, ingreso = null, soloIess = null }) {
   const { titulo, Icono } = VEREDICTOS[c.veredicto];
   const deCien = (fraccion) => moneda(Math.round(fraccion * 100));
   const nueva = c.ingresoNeto > 0 ? c.cuotaNueva / c.ingresoNeto : 0;
@@ -24,40 +51,59 @@ export default function VeredictoDeCapacidad({ capacidad: c, soloIess = null }) 
   const escala = Math.max(1, c.cargaConElCredito ?? 0);
   const ancho = (fraccion) => `${Math.max(0, Math.min(100, (fraccion / escala) * 100))}%`;
   const yaSupera = (c.cargaActual ?? 0) >= 1;
-  const suIngreso = c.ingresoDeclarado ? "su ingreso declarado" : "su ingreso neto";
+  // Con la escalera, la cuenta es sobre el peldaño que sostiene o, si ninguno, el más fuerte que puede sostener.
+  const quienDecide = ingreso?.sostieneElCalculo?.numero ?? ingreso?.escalera.find((x) => !x.hipotetico && x.veredicto !== "no_sostiene")?.numero;
+  // Sólo con el sueldo la cuenta es sobre lo que recibe; con otro peldaño, sobre lo que se acepta de él.
+  const sobreElSueldo = !ingreso || quienDecide === 1;
+  const suIngreso = sobreElSueldo ? (c.ingresoDeclarado ? "su ingreso declarado" : "su ingreso neto") : "el ingreso aceptado";
+  const deSuIngreso = sobreElSueldo ? `de ${suIngreso}` : "del ingreso aceptado";
+  const rotulo = ingreso
+    ? rotuloDelVeredictoPorElIngresoEstimadoMaximo({
+        veredicto: c.veredicto,
+        ingresoSostenido: ingreso.sostieneElCalculo?.ingresoAceptado ?? null,
+        ingresoEstimadoMaximo: ingreso.capacidadMaxima?.ingreso ?? null,
+      })
+    : null;
+  // Lo calculado con capacidad-v7 no trae la escalera: la cifra del ingreso va en la frase.
+  const cifraDelIngreso = ingreso ? "" : ` (${moneda(c.ingresoNeto, 2)})`;
+  const sinVerificar = c.ingresoDeclarado ? "Con el Ingreso declarado, sin verificar" : quienDecide === 4 ? "Con un ingreso estimado, sin verificar" : null;
 
   return (
     <section className={`crediscope-capacidad-veredicto crediscope-capacidad-${c.veredicto}`} aria-live="polite">
       <p className="crediscope-capacidad-titulo">
         <Icono size={26} aria-hidden="true" />
-        {titulo}
+        {rotulo ?? titulo}
       </p>
-      {c.ingresoDeclarado ? (
+      {sinVerificar ? (
         <p style={{ margin: "8px 0 0" }}>
-          <span className="crediscope-tag crediscope-tag-warn">Con el Ingreso declarado, sin verificar</span>
+          <span className="crediscope-tag crediscope-tag-warn">{sinVerificar}</span>
         </p>
       ) : null}
+      {ingreso ? <p className="crediscope-capacidad-frase">{ingreso.explicacion}</p> : null}
 
       {c.veredicto === "sin_ingreso" ? (
-        <p className="crediscope-capacidad-frase">
-          No hay un ingreso reportado al IESS con el que comparar la cuota de {moneda(c.cuotaNueva, 2)}. Completá el Ingreso declarado con lo que la
-          persona dice recibir, o pedí un documento que lo confirme.
-        </p>
+        ingreso ? null : (
+          <p className="crediscope-capacidad-frase">
+            No hay un ingreso reportado al IESS con el que comparar la cuota de {moneda(c.cuotaNueva, 2)}. Completá el Ingreso declarado con lo que la
+            persona dice recibir, o pedí un documento que lo confirme.
+          </p>
+        )
       ) : (
         <>
           {yaSupera ? (
             <p className="crediscope-capacidad-frase">
-              Lo que ya paga por mes (<strong>{moneda(c.obligacionesActuales, 2)}</strong>) es más que {suIngreso} ({moneda(c.ingresoNeto, 2)}): no hay
-              espacio para otra cuota.
+              Lo que ya paga por mes (<strong>{moneda(c.obligacionesActuales, 2)}</strong>) es más que {suIngreso}
+              {cifraDelIngreso}: no hay espacio para otra cuota.
             </p>
           ) : (
             <p className="crediscope-capacidad-frase">
-              Con este crédito, de cada {moneda(100)} que recibe se irían <strong>{deCien(c.cargaConElCredito)}</strong> en cuotas. La institución acepta
-              hasta {deCien(c.cargaMaxima)}.
+              Con este crédito, de cada {moneda(100)} {sobreElSueldo ? "que recibe" : "del ingreso aceptado"} se irían{" "}
+              <strong>{deCien(c.cargaConElCredito)}</strong> en cuotas.{" "}
+              {c.veredicto === "extendida" ? `La carga máxima es de ${deCien(c.cargaMaxima)}: pasa con la extendida.` : `La institución acepta hasta ${deCien(c.cargaMaxima)}.`}
             </p>
           )}
 
-          <div className="crediscope-capacidad-medidor" role="img" aria-label={`Cuotas: ${porcentaje(c.cargaConElCredito)} del ingreso neto; tope ${porcentaje(c.cargaMaxima)}`}>
+          <div className="crediscope-capacidad-medidor" role="img" aria-label={`Cuotas: ${porcentaje(c.cargaConElCredito)} ${deSuIngreso}; tope ${porcentaje(c.cargaMaxima)}`}>
             <span className="crediscope-capacidad-tramo-actual" style={{ width: ancho(c.cargaActual) }} />
             <span className="crediscope-capacidad-tramo-nuevo" style={{ left: ancho(c.cargaActual), width: ancho(nueva) }} />
             {escala > 1 ? <span className="crediscope-capacidad-ingreso" style={{ left: ancho(1) }} /> : null}
@@ -79,12 +125,14 @@ export default function VeredictoDeCapacidad({ capacidad: c, soloIess = null }) 
           </div>
           <p className="crediscope-capacidad-pie">
             {c.disponibleDespues >= 0
-              ? `Le quedarían ${moneda(c.disponibleDespues, 2)} por mes de ${suIngreso} de ${moneda(c.ingresoNeto, 2)}.`
+              ? `Le quedarían ${moneda(c.disponibleDespues, 2)} por mes ${deSuIngreso}${ingreso ? "" : ` de ${moneda(c.ingresoNeto, 2)}`}.`
               : `Con este crédito le faltarían ${moneda(-c.disponibleDespues, 2)} por mes para cubrir todas sus cuotas.`}
             {escala > 1 ? ` La línea punteada marca todo ${suIngreso}.` : ""}
           </p>
         </>
       )}
+
+      {ingreso ? <IngresoEstimadoMaximo maximo={ingreso.capacidadMaxima} /> : null}
 
       {soloIess ? (
         <p className="crediscope-capacidad-comparacion">

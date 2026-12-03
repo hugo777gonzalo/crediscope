@@ -24,6 +24,12 @@ Equifax: `docs/equifax.md`. El Laboratorio: `docs/laboratorio-guia.md`,
 - `src/lib/formatos.js`, `src/lib/mensajesDeError.js` y
   `src/components/ui/` — cómo se escribe un número, qué se le dice a la
   persona cuando algo falla y las piezas que comparten las pantallas.
+- `src/components/credito/` — la capacidad de pago (`VeredictoDeCapacidad`) y la
+  escalera del ingreso (`EscaleraDelIngreso`), compartidas por la pantalla y la
+  solicitud. Una solicitud vieja trae el resultado sin `ingreso` y se dibuja como
+  se calculó. `src/lib/capacidad.js` lee el estándar vigente y la estimación con
+  las mismas funciones que el servicio, aparte de `api.js` para que la escalera
+  no entre en el paquete principal.
 - `.claude/skills/revision-ux/` — la revisión de UX: flujo, glosario con el
   porqué, mapa de pantallas, criterios y un verificador para el navegador de
   QA. Se corre al cambiar una pantalla.

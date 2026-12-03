@@ -85,6 +85,9 @@ Deno.test("la conservadora y la optimista cambian lo que dice la sección 5, y n
   assertEquals(x.ingreso.aceptadoPorPeldano.declarado_coherente, 0.85);
   // El adicional del dependiente con RUC activo (negocio, 2026-11-29): 50%, 75% y 100%.
   assertEquals([c, d, x].map((e) => e.ingreso.aceptadoDelAdicionalDelDependiente), [0.5, 0.75, 1]);
+  // El 3a con margen (negocio, 2026-12-01, V15 y V16): 10%, 20% y 30%; sin buró, la cuota de bancos estimada no cuenta en la Conservadora.
+  assertEquals([c, d, x].map((e) => e.ingreso.margenSobreLoQuePagaAlDia), [0.1, 0.2, 0.3]);
+  assertEquals([c, d, x].map((e) => e.ingreso.cuotaEstimadaDeBancosCuentaComoPagada), [false, true, true]);
   assertEquals(x.aprobacionDirecta.montoMaximo, 10000);
   assertEquals(x.aprobacionDirecta.plazoMaximoMeses, 48);
   assertEquals(x.celdas["verificado/corto"].salidaMaxima, "aprobacion_directa");
@@ -114,7 +117,13 @@ Deno.test("la plantilla Base copia las constantes de hoy: ningún valor cambia",
   const l = lecturaDeLaEscalera(e);
   assertEquals(l.parametros, PARAMETROS_CAPACIDAD);
   assertEquals(l.fracciones, FRACCIONES_ACEPTADAS);
-  assertEquals(l.parametrosDeLaEscalera, { cargaParaLaCotaPorCuotas: PARAMETROS_DE_LA_ESCALERA.cargaParaLaCotaPorCuotas, declaradoCoherenteHastaVeces: PARAMETROS_DE_LA_ESCALERA.declaradoCoherenteHastaVeces });
+  assertEquals(l.parametrosDeLaEscalera, {
+    cargaParaLaCotaPorCuotas: PARAMETROS_DE_LA_ESCALERA.cargaParaLaCotaPorCuotas,
+    declaradoCoherenteHastaVeces: PARAMETROS_DE_LA_ESCALERA.declaradoCoherenteHastaVeces,
+    margenSobreLoQuePagaAlDia: PARAMETROS_DE_LA_ESCALERA.margenSobreLoQuePagaAlDia,
+    cuotaEstimadaDeBancosCuentaComoPagada: PARAMETROS_DE_LA_ESCALERA.cuotaEstimadaDeBancosCuentaComoPagada,
+    cargaMaximaDelMargen: PARAMETROS_DE_LA_ESCALERA.cargaMaximaDelMargen,
+  });
   // La carga extendida: apagada, como la escalera de hoy sin que se la pidan.
   assertEquals(l.cargaExtendida.habilitada, false);
   // El producto de consumo del simulador.
@@ -289,6 +298,9 @@ Deno.test("un valor fuera de rango no se carga", () => {
   rechaza({ capacidad: { cargaMaxima: 0.1 } }, "capacidad.cargaMaxima: fuera de rango");
   rechaza({ capacidad: { margenJusto: 0.5 } }, "capacidad.margenJusto");
   rechaza({ ingreso: { declaradoCoherenteHastaVeces: 10 } }, "ingreso.declaradoCoherenteHastaVeces: fuera de rango");
+  rechaza({ ingreso: { margenSobreLoQuePagaAlDia: 0.6 } }, "ingreso.margenSobreLoQuePagaAlDia: fuera de rango");
+  rechaza({ ingreso: { margenSobreLoQuePagaAlDia: 20 } }, "¿quiso decir 0,2?");
+  rechaza({ ingreso: { cuotaEstimadaDeBancosCuentaComoPagada: "si" } }, "ingreso.cuotaEstimadaDeBancosCuentaComoPagada");
   rechaza({ margenDeLaIA: { escalonesHaciaArriba: 3 } }, "margenDeLaIA.escalonesHaciaArriba: fuera de rango");
   rechaza({ aprobacionDirecta: { scoreMinimo: 100 } }, "aprobacionDirecta.scoreMinimo: fuera de rango");
   rechaza({ riesgo: { scoreMaximoSinHistorial: 300 } }, "riesgo.scoreMaximoSinHistorial");

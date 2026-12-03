@@ -283,7 +283,8 @@ Deno.test("el 4 compuesto sostiene sólo cuando el 1 no alcanza", () => {
   assertEquals(fila1.veredicto, "no_alcanza");
   assertEquals(r.ingreso.sostieneElCalculo?.numero, 4);
   assertEquals(r.ingreso.sostieneElCalculo?.ingresoAceptado, NETO + 225);
-  assert(r.ingreso.explicacion.startsWith("Alcanza con el sueldo reportado al IESS (USD 906 netos) y el ingreso adicional estimado (USD 225, sin verificar; se toma el 75%)."), r.ingreso.explicacion);
+  // Las cifras de cada parte van en los componentes del peldaño, no en la frase (V8).
+  assertEquals(r.ingreso.explicacion, "Alcanza con el sueldo reportado al IESS y un ingreso adicional estimado (sin verificar).");
   // Con la fracción en 0 el 4 no sostiene: el veredicto es el del sueldo solo.
   const cero = escalera(p, est, { fracciones: { adicional_del_dependiente: 0 } }).resultado;
   const sinAdicional = escalera(p, estimar(p, { decision: {} }).respuesta).resultado;

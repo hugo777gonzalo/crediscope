@@ -13,6 +13,12 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
 
 ## Estado vigente (cada línea dice cuándo se midió)
 
+- **capacidad-v8 (la escalera del ingreso en la capacidad, paso 1 de marco-v37): construida, sin fusionar ni desplegar (2026-12-02, PR #238).**
+  - **Al fusionar**, la pantalla publica la v8 enseguida y las funciones siguen en la v7: desplegar con `--funciones` justo después. Sin migración.
+  - **Medido en seco** sobre las 3.766 reales: contra la v7 cambian 1.958 con la plantilla Base (52%, casi todo por el 3a con margen), 525 con la Conservadora y 2.131 con la Optimista (`node scripts/medir-escalera.mjs`). Con V17 como se decidió, de los dependientes con RUC activo alcanzan menos que en la propuesta con que se decidió el margen (con 10%, 366 de 742; decía 437 de 715).
+  - **Falta decidir:** cuándo el veredicto dice «validar Ingreso Estimado Máximo» (V18), los textos finales (`textos-de-la-capacidad.ts`), la plantilla de producción (V3; mientras no haya una fila rige la Base) y si la oferta sale del mejor peldaño cuando ninguno alcanza. Con el margen, lo que sostiene el 3a sale casi siempre «justo» en la Base y nunca «alcanza» en la Conservadora.
+  - **Falta ver** las pantallas con una sesión real: se revisaron con datos inventados.
+
 - **capacidad-v6 en producción (2026-11-29, #227).** Funciones desplegadas con el sello **`1769091bdfff`**, 13 de 13 (`despliegues`); `auditar-seguridad.mjs` dio 82 controles, «todo cerrado». La capacidad de hoy es capacidad-v6 (el hipotecario del BIESS como la informa Equifax) y la escalera, sin conectar, capacidad-v7.
   - **Corrección sobre el quirografario del BIESS (2026-11-28):** su `fechaCorte` dice 2025-02-01, pero el saldo es del cierre de febrero de 2026, igual que el del hipotecario (se interpoló en la serie de Equifax de 499 créditos): no es «veintiún meses peor», como se anotó el 27/11 («el mismo problema y peor»). La fecha que trae la fuente está un año atrás de su saldo. El PR #230 (abierto, sin fusionar) lo mide contra la cuota de Equifax y lo lleva a ella (capacidad-v7; ver abajo).
 - **estructura-v33 en producción (2026-11-27, #223).** La cuota del hipotecario del BIESS sin buró ahora sale como la informa Equifax.

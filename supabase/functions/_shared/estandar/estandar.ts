@@ -6,16 +6,18 @@
 // cambios (`configurar-estandar.ts`), sin tocar código; `validar-estandar.ts` se niega a cargar un
 // valor fuera de rango o una plantilla incompleta.
 //
-// NO ESTÁ CONECTADO. Ni el análisis, ni el perfil del modelo, ni la pantalla lo leen: lo lee la
-// escalera del ingreso (`lectura-de-la-escalera.ts`) y E10. Se conecta con la versión mayor del marco.
+// LO LEE LA CAPACIDAD DE PAGO desde capacidad-v8 (`estandar-vigente.ts` lee la fila vigente y la
+// escalera toma sus parámetros con `lectura-de-la-escalera.ts`). El análisis y el perfil del modelo
+// no lo leen, ni el veredicto de riesgo (E10) está conectado: eso va con la versión mayor del marco.
 //
 // Las fracciones van como fracción (0,40 es 40%) y los montos en dólares. Las claves van sin tildes
 // (son nombres de código) y los valores son códigos de listas cerradas.
 
 // forma-v1 (F14, 2026-11-22). Una clave nueva o una lista cerrada que cambia sube la forma: el
 // contenido guardado de una versión anterior se sigue leyendo con la forma con que se guardó.
-// Mientras la 155 no esté aplicada no hay nada guardado con la forma v1, y una clave nueva entra sin
-// subirla (el 2026-11-25 entró `deUnaPersonaNaturalMientrasPesaMenos`: su check exige 'estandar-forma-v1').
+// Mientras `estandares_de_institucion` (155, aplicada) no tenga ninguna fila, no hay nada guardado con la forma v1,
+// y una clave nueva entra sin subirla (el 2026-11-25 entró `deUnaPersonaNaturalMientrasPesaMenos`, y el 2026-12-02
+// las dos del peldaño 3a con margen: el check de la tabla exige 'estandar-forma-v1').
 // Desde la primera fila guardada, cada clave nueva sube la forma.
 export const FORMA_DEL_ESTANDAR = "estandar-forma-v1";
 
@@ -234,6 +236,16 @@ export interface IngresoDelEstandar {
   declaradoCoherenteHastaVeces: number;
   /** c de la cota por cuotas (I5, provisional en 0,75). */
   cargaParaLaCotaPorCuotas: number;
+  /**
+   * El peldaño 3a con margen (negocio, 2026-12-01, V15): quien está al día prueba un ingreso de lo que paga por (1 + margen),
+   * dividido por la carga máxima, y ese ingreso crea espacio. Fracción: Conservadora 0,10, Base 0,20, Optimista 0,30.
+   */
+  margenSobreLoQuePagaAlDia: number;
+  /**
+   * Sin buró de la institución, si la cuota de bancos estimada sobre el saldo cuenta como pagada en el 3a con margen cuando
+   * Proveedor_Info_1 no muestra atraso (negocio, 2026-12-01, V16): sí en la Base y la Optimista, con aviso; no en la Conservadora.
+   */
+  cuotaEstimadaDeBancosCuentaComoPagada: boolean;
   /**
    * Lo que se acepta del adicional estimado del dependiente con RUC activo, dentro del peldaño 4 compuesto (el sueldo cuenta entero).
    * De 0 a 1, sin y con buró. Decidido el 2026-11-29: Conservadora 0,5, Base 0,75, Optimista 1 (propuesta del adicional, 9.3 y 9.4).

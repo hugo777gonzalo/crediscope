@@ -415,7 +415,7 @@ function validar(raiz: unknown): string[] {
   }
 
   // ---- ingreso ----
-  const ing = objeto("ingreso", e.ingreso, ["aceptadoPorPeldano", "declaradoCoherenteHastaVeces", "cargaParaLaCotaPorCuotas", "aceptadoDelAdicionalDelDependiente"]);
+  const ing = objeto("ingreso", e.ingreso, ["aceptadoPorPeldano", "declaradoCoherenteHastaVeces", "cargaParaLaCotaPorCuotas", "margenSobreLoQuePagaAlDia", "cuotaEstimadaDeBancosCuentaComoPagada", "aceptadoDelAdicionalDelDependiente"]);
   if (ing) {
     const ap = objeto("ingreso.aceptadoPorPeldano", ing.aceptadoPorPeldano, PELDANOS_ACEPTADOS);
     if (ap) {
@@ -432,6 +432,8 @@ function validar(raiz: unknown): string[] {
     }
     numero("ingreso.declaradoCoherenteHastaVeces", ing.declaradoCoherenteHastaVeces, 1, 3);
     fraccion("ingreso.cargaParaLaCotaPorCuotas", ing.cargaParaLaCotaPorCuotas, 0.1, 1);
+    fraccion("ingreso.margenSobreLoQuePagaAlDia", ing.margenSobreLoQuePagaAlDia, 0, 0.5);
+    booleano("ingreso.cuotaEstimadaDeBancosCuentaComoPagada", ing.cuotaEstimadaDeBancosCuentaComoPagada);
     // Sin buró también: el negocio decidió los dos diseños (2026-11-29), y hasta 75% sobrestiman casi lo mismo (9.4).
     fraccion("ingreso.aceptadoDelAdicionalDelDependiente", ing.aceptadoDelAdicionalDelDependiente, 0, 1);
   }

@@ -22,18 +22,27 @@
 // - El tope de la carga (cuotas sobre ingreso) es un parámetro de cada
 //   institución, no una regla del sistema.
 // - El «Ingreso declarado» (nombre del negocio, 2026-10-17) es lo que la
-//   persona que pide el crédito dice que recibe por mes. Cuando lo hay,
-//   reemplaza al del IESS en el cálculo (es el total: sumarlo al IESS contaría
-//   dos veces el sueldo) y no se le descuenta nada: es lo que dice recibir. No
-//   es una estimación: es una declaración, y se rotula como no verificada. Hizo
-//   falta porque, con sólo el IESS, 55 de las 62 personas con Equifax ya
-//   pagaban más que su ingreso neto (medido el 2026-10-17).
+//   persona que pide el crédito dice que recibe por mes. Hizo falta porque, con
+//   sólo el IESS, 55 de las 62 personas con Equifax ya pagaban más que su
+//   ingreso neto (medido el 2026-10-17). Desde capacidad-v8 no reemplaza al del
+//   IESS (D4): es el peldaño 5 de la escalera, sólo sostiene si no hay un sueldo
+//   reportado ni un documento, y se rotula como no verificado.
+// - Desde capacidad-v8 la capacidad es la escalera del ingreso: evaluarEscalera()
+//   llama a evaluarCapacidad() una vez por peldaño, nunca sumados, y sostiene el
+//   más fuerte con el que alcanza (capacidad-vigente.ts la arma desde el perfil).
 
 import { esIngresoMinimoSbu } from "./fuentes-ingreso.ts";
-import { conLosValoresDeAntes } from "./campos-sin-dato.ts";
+import { camposSinDato, conLosValoresDeAntes } from "./campos-sin-dato.ts";
+import { FUENTES } from "./calidad-de-la-consulta.ts";
+import {
+  APORTES_AL_IESS, AVISO_CUOTA_DE_BANCOS_ESTIMADA, AVISO_DECLARADO_SIN_RESPALDO, AVISO_INGRESO_DECLARADO, AVISO_SIN_APORTES, AVISO_SIN_INGRESO,
+  AVISO_SOLO_SBU, avisoDeFuentesSinConsultar, CON_LA_CARGA_EXTENDIDA, DOCUMENTO_POR_TIPO, FRASE_DEL_COMPUESTO, FRASE_PENSION_SIN_MONTO,
+  fraseDeLaRenta, fraseDeLoQuePaga, fraseDelAporte, fraseDelDeclarado, fraseDelDocumento, fraseDelMinimo, fraseDelSueldo, fraseNoAlcanza,
+  fraseSinMedir, IMPUESTO_A_LA_RENTA,
+} from "./textos-de-la-capacidad.ts";
 import type {
   CapacidadDelPeldano, CapacidadMaximaInformativa, ClaveDeComponente, IngresoDeLaRespuesta, IngresoDelPerfil, OfertaDeLaEscalera,
-  PeldanoDelIngreso, SensibilidadDelIngreso, TipoDePersona, VeredictoDelPeldano,
+  PeldanoDelIngreso, SensibilidadDelIngreso, VeredictoDelPeldano,
 } from "./escalera-del-ingreso.ts";
 import { lecturaDeLaEscalera } from "./estandar/lectura-de-la-escalera.ts";
 import type { EstandarDeLaInstitucion } from "./estandar/estandar.ts";
@@ -59,7 +68,13 @@ import { type LimitesDelCredito, montoMaximoParaCuota, type PedidoDeSimulacion, 
 // un hipotecario o un quirografario (4 sólo por el quirografario y 2 por los dos) y la cuota
 // estimada total del quirografario bajó a 0,62 de la de antes, porque el cálculo de antes la
 // llevaba sobre el saldo de febrero con el plazo de hoy. La escalera, sin conectar, pasó de v7 a v8.
-export const CAPACIDAD_VERSION = "capacidad-v7";
+// v8 (2026-12-02): la capacidad es la escalera del ingreso (paso 1 del plan de marco-v37). Cada peldaño
+// por separado, nunca sumados; el declarado ya no reemplaza al sueldo (D4) ni el aporte propio se suma a
+// él (D3); la renta (3b), lo que paga al día con un margen (3a, V15 a V18) y el 4 compuesto del
+// dependiente con RUC activo (#233, con la fracción del estándar sólo sobre el adicional) crean espacio; y
+// las fuentes que no contestaron se nombran todas, error o faltante (V7). El número lo llevaba la escalera
+// desde el 2026-11-29 sin haberse desplegado. Las solicitudes ya evaluadas quedan con su capacidad-v7.
+export const CAPACIDAD_VERSION = "capacidad-v8";
 
 export interface ParametrosCapacidad {
   /** Fracción: 0.40 quiere decir que las cuotas no pasan del 40% del ingreso neto. */
@@ -122,17 +137,20 @@ export interface EntradaDeCapacidad {
   cuotaNueva: number;
   /** Fuentes de cuotas que no contestaron: no se sabe si hay deuda ahí. */
   fuentesSinConsultar?: string[];
+  /** Fuentes de ingreso que no contestaron: «no se pudo ver» no es «no hay ingreso». */
+  ingresosSinConsultar?: string[];
   parametros?: Partial<ParametrosCapacidad>;
 }
 
-export type Veredicto = "alcanza" | "justo" | "no_alcanza" | "sin_ingreso";
+/** `extendida`: alcanza sólo con la carga extendida del estándar (apagada en la Base y la Conservadora). */
+export type Veredicto = "alcanza" | "justo" | "extendida" | "no_alcanza" | "sin_ingreso";
 
 export interface Capacidad {
   version: string;
   veredicto: Veredicto;
   /**
-   * Si la cuota entra en el ingreso: sí con `alcanza` y `justo` (la cuota está
-   * dentro del tope, aunque cerca), no con `no_alcanza`, y null con
+   * Si la cuota entra en el ingreso: sí con `alcanza`, `justo` (la cuota está
+   * dentro del tope, aunque cerca) y `extendida`, no con `no_alcanza`, y null con
    * `sin_ingreso` porque no hay con qué medir y eso no es un rechazo (negocio,
    * 2026-10-21). Es un derivado del veredicto: no agrega criterio, y un `sí`
    * con `obligacionesIncompletas` sigue siendo un sí sobre lo que se pudo contar.
@@ -218,6 +236,7 @@ export function evaluarCapacidad(e: EntradaDeCapacidad): Capacidad {
   const cuotaMaximaC = Math.max(0, topeC - obligacionesC);
 
   const fuentesSinConsultar = lista(e.fuentesSinConsultar);
+  const ingresosSinConsultar = lista(e.ingresosSinConsultar);
   const deudasSinCuota = lista(e.deudasSinCuota);
   const obligacionesIncompletas = deudasSinCuota.length > 0 || obligacionesSinMonto > 0 || fuentesSinConsultar.length > 0;
   const ingresoSoloSbu = ingresos.length > 0 && ingresos.every((x) => x.esIngresoMinimoSbu === true);
@@ -233,9 +252,9 @@ export function evaluarCapacidad(e: EntradaDeCapacidad): Capacidad {
   else veredicto = "alcanza";
 
   const avisos: string[] = [];
-  if (veredicto === "sin_ingreso") {
-    avisos.push("No hay un ingreso reportado al IESS ni declarado con el que medir la cuota.");
-  }
+  // Sin la fuente de los aportes no se dice «no hay ingreso» (V7): se dice que no se pudo ver.
+  const sinAportes = veredicto === "sin_ingreso" && ingresosSinConsultar.includes(APORTES_AL_IESS);
+  if (veredicto === "sin_ingreso") avisos.push(sinAportes ? AVISO_SIN_APORTES : AVISO_SIN_INGRESO);
   // Una deuda con cuota estimada ya está contada en las obligaciones: no es un hueco.
   if (deudasSinCuota.some((x) => !(typeof x?.cuotaEstimada === "number" && x.cuotaEstimada > 0))) {
     avisos.push("Hay deudas sin cuota informada: lo que paga por mes es más de lo que se cuenta acá.");
@@ -250,15 +269,10 @@ export function evaluarCapacidad(e: EntradaDeCapacidad): Capacidad {
   if (obligacionesSinMonto > 0) {
     avisos.push("Hay cuotas sin un monto válido: no se contaron, y lo que paga por mes es más de lo que se cuenta acá.");
   }
-  if (fuentesSinConsultar.length > 0) {
-    avisos.push(`No se pudo consultar: ${fuentesSinConsultar.join(", ")}. Si tiene cuotas ahí, no están en este cálculo.`);
-  }
-  if (ingresoDeclarado) {
-    avisos.push("El ingreso es el que declara la persona: no está verificado.");
-  }
-  if (ingresoSoloSbu) {
-    avisos.push("El ingreso es un aporte propio sobre el Salario Básico Unificado: no muestra lo que gana la persona.");
-  }
+  const sinConsultar = avisoDeFuentesSinConsultar(sinAportes ? ingresosSinConsultar.filter((x) => x !== APORTES_AL_IESS) : ingresosSinConsultar, fuentesSinConsultar);
+  if (sinConsultar) avisos.push(sinConsultar);
+  if (ingresoDeclarado) avisos.push(AVISO_INGRESO_DECLARADO);
+  if (ingresoSoloSbu) avisos.push(AVISO_SOLO_SBU);
 
   return {
     version: CAPACIDAD_VERSION,
@@ -592,8 +606,10 @@ export interface DatosDeCapacidad {
   fuenteDeLasCuotas: "equifax" | "proveedor_info_1";
   /** El mes del IESS con el que se clasificó el ingreso (yyyy-mm). */
   corteIess: string | null;
-  /** Lo que no contestó (error o apagada) y alimenta las cuotas: «no hay» no es «no se pudo ver». */
+  /** Lo que no contestó (error, apagada o faltante) y alimenta las cuotas: «no hay» no es «no se pudo ver». */
   fuentesSinConsultar?: string[];
+  /** Lo mismo para el ingreso: los aportes al IESS y el impuesto a la renta. */
+  ingresosSinConsultar?: string[];
 }
 
 // Equifax puede contestar «completed» sin reporte de crédito: 585 de 20.560
@@ -605,16 +621,46 @@ export function elBuroTraeDetalle(estructuraEquifax: AnyRecord | null): boolean 
   return ["bancos", "cooperativas", "comercial"].some((sistema) => comoObjeto(titular?.[sistema]) !== null);
 }
 
+/** El concepto de la cuota de bancos estimada sobre el saldo: el 3a con margen sin buró la reconoce por él (V16). */
+export const CONCEPTO_DE_LA_CUOTA_ESTIMADA_DE_BANCOS = "Bancos (cuota estimada)";
+
+// De dónde sale el ingreso: la fuente, cómo se la nombra y el campo del perfil que queda «sin dato» sólo si ella no
+// contestó (para quien no trae el detalle por fuente).
+const FUENTES_DE_INGRESO: Array<[fuente: string, nombre: string, campo: string]> = [
+  ["basesInternas", APORTES_AL_IESS, "corteIessUsado"],
+  ["sriImpuestoRenta", IMPUESTO_A_LA_RENTA, "detalle.impuestoRentaPorAnio"],
+];
+
+// ¿Contestó la fuente? Con el detalle por fuente (`client_profiles.estado_por_fuente`): no contestó con `error`,
+// `deshabilitado` o un `faltante` donde ese no es su «no hay» (FUENTES). Sin él, lo que guarda el perfil: las que
+// dieron error o están apagadas, y los aportes y la renta por su marca de «sin dato».
+function noContestaron(perfilGuardado: AnyRecord | null, perfil: AnyRecord | null, estado: Record<string, string> | null | undefined): (fuente: string) => boolean {
+  if (estado && Object.keys(estado).length > 0) {
+    return (fuente) => {
+      const e = estado[fuente];
+      return e === "error" || e === "deshabilitado" || (e === "faltante" && FUENTES[fuente]?.noHay !== "faltante");
+    };
+  }
+  const noMedidas = new Set(((comoObjeto(perfil?.metaConsulta)?.fuentesNoMedidas ?? []) as unknown[]).filter((x) => typeof x === "string"));
+  const sinDato = new Set(camposSinDato(perfilGuardado?.fuentesIngreso));
+  return (fuente) => noMedidas.has(fuente) || FUENTES_DE_INGRESO.some(([f, , campo]) => f === fuente && sinDato.has(campo));
+}
+
 // Arma la entrada de evaluarCapacidad() desde el perfil estandarizado y, si
 // la hay, la estructura de Equifax. Con Equifax, las cuotas de bancos,
 // cooperativas y sector comercial salen de ahí (la cuota de cada operación
 // del titular); lo de codeudor o garante no se cuenta, porque no la paga él
 // mientras el deudor pague. Las casas comerciales de Proveedor_Info_1 son otras
 // empresas (medido el 2026-10-13) y no informan la cuota.
-export function datosDeCapacidad(perfilGuardado: AnyRecord | null, estructuraEquifax: AnyRecord | null, hoy: Date = new Date()): DatosDeCapacidad {
+export function datosDeCapacidad(
+  perfilGuardado: AnyRecord | null,
+  estructuraEquifax: AnyRecord | null,
+  hoy: Date = new Date(),
+  estadoPorFuente: Record<string, string> | null = null,
+): DatosDeCapacidad {
   // Con un campo sin dato (estructura-v25) la capacidad calcula como con la
-  // v24: con lo que trajeron las fuentes que contestaron. Las que no, ya las
-  // avisa fuentesSinConsultar si fallaron o están apagadas.
+  // v24: con lo que trajeron las fuentes que contestaron (V7, negocio
+  // 2026-12-01), y nombra todas las que no, error o faltante.
   const perfil = conLosValoresDeAntes(perfilGuardado);
   const fuentesIngreso = comoObjeto(perfil?.fuentesIngreso);
   const corteIess = typeof fuentesIngreso?.corteIessUsado === "string" ? fuentesIngreso.corteIessUsado : null;
@@ -674,16 +720,17 @@ export function datosDeCapacidad(perfilGuardado: AnyRecord | null, estructuraEqu
     if (saldoBancos > 0) sinCuota("Bancos", Math.round(saldoBancos * 100) / 100, "Proveedor_Info_1", "Bancos", { operaciones: numero(bancario?.numeroOperacionesBuroCredito) });
   }
 
-  // Una fuente que no contestó (error o apagada) no es una fuente sin deuda: el
-  // perfil trae ceros en sus campos y la capacidad los tomaba por un «no debe».
-  // Con el buró de la institución, bancos y cooperativas salen de él.
-  const noMedidas = new Set(((comoObjeto(perfil?.metaConsulta)?.fuentesNoMedidas ?? []) as unknown[]).filter((x) => typeof x === "string"));
+  // Una fuente que no contestó no es una fuente sin deuda: el perfil trae ceros
+  // en sus campos y la capacidad los tomaba por un «no debe». Con el buró de la
+  // institución, bancos y cooperativas salen de él.
+  const caida = noContestaron(perfilGuardado, perfil, estadoPorFuente);
   const fuentesSinConsultar: string[] = [];
   for (const [fuente, nombre, conBuro] of FUENTES_DE_CUOTAS) {
-    if (noMedidas.has(fuente) && !(titular && conBuro === "lo_cubre_el_buro")) {
+    if (caida(fuente) && !(titular && conBuro === "lo_cubre_el_buro")) {
       if (!fuentesSinConsultar.includes(nombre)) fuentesSinConsultar.push(nombre);
     }
   }
+  const ingresosSinConsultar = FUENTES_DE_INGRESO.filter(([fuente]) => caida(fuente)).map(([, nombre]) => nombre);
 
   const retail = numero(bancario?.totalDeudaRetail);
   if (retail !== null && retail > 0) deudasSinCuota.push({ concepto: "Casas comerciales", saldo: retail, origen: "Proveedor_Info_1" });
@@ -749,43 +796,15 @@ export function datosDeCapacidad(perfilGuardado: AnyRecord | null, estructuraEqu
   const pension = numero(comoObjeto(perfil?.riesgoJudicialCivil)?.valorMensualPensiones);
   if (pension !== null && pension > 0) obligaciones.push({ concepto: "Pensión alimenticia que paga", montoMensual: pension, origen: "Función Judicial" });
 
-  return { ingresos, obligaciones, deudasSinCuota, fuenteDeLasCuotas: titular ? "equifax" : "proveedor_info_1", corteIess, fuentesSinConsultar };
-}
-
-// El Ingreso declarado reemplaza al del IESS (ver el encabezado). Sin un
-// monto válido, los datos quedan como estaban.
-export function conIngresoDeclarado(datos: DatosDeCapacidad, montoMensual: number | null | undefined): DatosDeCapacidad {
-  if (typeof montoMensual !== "number" || !Number.isFinite(montoMensual)) return datos;
-  // Menos de medio centavo se redondea a cero: reemplazaría el ingreso del IESS
-  // por un ingreso nulo.
-  const monto = Math.round(montoMensual * 100) / 100;
-  if (monto <= 0) return datos;
-  return {
-    ...datos,
-    ingresos: [{ concepto: "Ingreso declarado", montoMensual: monto, tipo: "declarado", origen: "La persona" }],
-  };
+  return { ingresos, obligaciones, deudasSinCuota, fuenteDeLasCuotas: titular ? "equifax" : "proveedor_info_1", corteIess, fuentesSinConsultar, ingresosSinConsultar };
 }
 
 // ---------------------------------------------------------------------------
 // La capacidad por peldaño de la escalera del ingreso (F10, docs/escalera-del-ingreso.md, 3)
 // ---------------------------------------------------------------------------
 //
-// capacidad-v8 (2026-11-29; dos cambios llegaron el mismo día y tomaron el mismo número, y la v8 nunca se desplegó): (1) el peldaño 4
-// compuesto del dependiente con RUC activo (#233), con la fracción del estándar sólo sobre el adicional (para todos los demás da lo mismo que la v7);
-// (2) se apoya en la capacidad-v7 de hoy (#230: la cuota del quirografario del BIESS como la informa Equifax), que obliga a la escalera a subir por
-// encima. La v7 de la escalera (era v6 hasta el 2026-11-27, cuando la capacidad de hoy tomó el v6) calculaba
-// con cada peldaño por separado (evaluarCapacidad() una vez por peldaño), nunca sumados, y el veredicto sale
-// del más fuerte con el que alcanza. NADA LA USA TODAVÍA: la pantalla, la función `capacidad-de-pago`, la
-// solicitud y la API siguen con `CAPACIDAD_VERSION`; la escalera queda al lado hasta que el negocio decida
-// encenderla. Por eso la versión de la escalera es otra constante y no pisa a la de la capacidad de hoy.
-// Si la de hoy vuelve a subir antes de encenderla, la escalera sube también, por encima.
-
-export const CAPACIDAD_CON_ESCALERA_VERSION = "capacidad-v8";
-
-/** 1234567 → "1.234.567": el locale `es` no agrupa los de cuatro cifras. */
-const conMiles = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-/** USD con puntos de miles y sin decimales, para las frases. */
-export const textoUsd = (n: number) => `USD ${conMiles(n)}`;
+// Cada peldaño con monto se mide por separado (evaluarCapacidad() una vez por peldaño), nunca sumados, y el
+// veredicto sale del más fuerte con el que alcanza. Desde capacidad-v8 es la capacidad de pago.
 
 /** Lo que el estándar de la institución acepta de cada peldaño (PROPUESTA sin medir: docs/estandar-de-la-institucion.md, 3.1). */
 export interface FraccionesAceptadas {
@@ -814,7 +833,7 @@ export const FRACCIONES_ACEPTADAS: FraccionesAceptadas = {
 };
 
 export interface EntradaDeEscalera {
-  datos: Pick<DatosDeCapacidad, "obligaciones" | "deudasSinCuota" | "fuentesSinConsultar">;
+  datos: Pick<DatosDeCapacidad, "obligaciones" | "deudasSinCuota" | "fuentesSinConsultar" | "ingresosSinConsultar">;
   ingreso: IngresoDelPerfil;
   condiciones: PedidoDeSimulacion;
   parametros?: Partial<ParametrosCapacidad>;
@@ -833,7 +852,7 @@ export interface EntradaDeEscalera {
 }
 
 export interface ResultadoDeEscalera {
-  version: typeof CAPACIDAD_CON_ESCALERA_VERSION;
+  version: typeof CAPACIDAD_VERSION;
   /** alcanza/justo/extendida/no_alcanza, o `sin_medir` si ningún peldaño habilitado tiene monto. */
   veredicto: "alcanza" | "justo" | "extendida" | "no_alcanza" | "sin_medir";
   /** Como `Capacidad.cumple`: null sin medir, que no es un rechazo. */
@@ -841,22 +860,13 @@ export interface ResultadoDeEscalera {
   cuotaNueva: number;
   obligacionesActuales: number;
   obligacionesIncompletas: boolean;
+  /**
+   * Las cifras de la cuenta con el peldaño que sostiene o, si ninguno alcanza, el más fuerte con monto, con la forma de
+   * siempre (lo guardado con capacidad-v7 se lee igual). `ingresoNeto` es lo que se acepta del peldaño.
+   */
+  capacidad: Capacidad;
   ingreso: IngresoDeLaRespuesta;
 }
-
-// El documento que prueba el ingreso, por tipo de persona (sección 3.2; los nombres de pantalla los decide el negocio).
-const DOCUMENTO_POR_TIPO: Record<TipoDePersona, { evidencia: string; texto: string }> = {
-  dependiente: { evidencia: "rol_de_pagos", texto: "el rol de pagos" },
-  dependiente_con_ingreso_extra: { evidencia: "declaracion_de_renta_o_de_iva", texto: "la declaración de renta o de IVA" },
-  independiente_formal: { evidencia: "declaracion_de_renta_o_estados_financieros", texto: "la declaración de renta o los estados financieros" },
-  independiente_semiformal: { evidencia: "declaracion_de_iva", texto: "la declaración de IVA" },
-  independiente_poco_formal: { evidencia: "declaracion_de_iva", texto: "la declaración de IVA" },
-  independiente_ruc_activo_no_obligado: { evidencia: "declaracion_de_iva", texto: "la declaración de IVA" },
-  rentista: { evidencia: "declaracion_de_renta", texto: "la declaración de renta" },
-  pensionista: { evidencia: "comprobante_de_pension", texto: "el comprobante de pensión" },
-  informal: { evidencia: "certificado_de_ingresos", texto: "un certificado de ingresos" },
-  sin_clasificar: { evidencia: "certificado_de_ingresos", texto: "un certificado de ingresos" },
-};
 
 // El 4 compuesto del dependiente con RUC activo (`esPeldanoCompuesto()` de la escalera, que importa valores de este módulo: acá sólo tipos).
 const esPeldanoCompuesto = (p: PeldanoDelIngreso) => p.numero === 4 && p.componentes.some((c) => c.clave === "adicional_estimado");
@@ -883,6 +893,7 @@ export function evaluarEscalera(e: EntradaDeEscalera): ResultadoDeEscalera {
       obligaciones: e.datos.obligaciones,
       deudasSinCuota: e.datos.deudasSinCuota,
       fuentesSinConsultar: e.datos.fuentesSinConsultar,
+      ingresosSinConsultar: e.datos.ingresosSinConsultar,
       cuotaNueva,
       parametros: parametrosDeLaMedicion,
     });
@@ -1036,7 +1047,8 @@ export function evaluarEscalera(e: EntradaDeEscalera): ResultadoDeEscalera {
         peldano: mayor.p.peldano,
         componente: mayor.clave,
         ingreso: dolares(mayor.montoC),
-        veredicto: m.capacidad.veredicto === "sin_ingreso" ? "no_alcanza" : m.capacidad.veredicto,
+        // Acá no se mide con la carga extendida: es un escenario informativo, no lo que se ofrece.
+        veredicto: m.capacidad.veredicto === "alcanza" || m.capacidad.veredicto === "justo" ? m.capacidad.veredicto : "no_alcanza",
         cargaConElCredito: m.capacidad.cargaConElCredito,
         cuotaMaximaAdmisible: m.capacidad.cuotaMaximaAdmisible,
         montoMaximoAlPlazo: monto,
@@ -1046,38 +1058,70 @@ export function evaluarEscalera(e: EntradaDeEscalera): ResultadoDeEscalera {
     }
   }
 
-  // ---- la frase (propuesta, sección 3.2) ----
-  const conMejora = mejora ? ` Con ${documento.texto} validado alcanzaría hasta ${textoUsd(mejora.montoMaximoAlPlazo ?? 0)}.` : "";
-  const necesario = ingresoNecesario === null ? "" : ` Para lo pedido hace falta un ingreso neto de ${textoUsd(ingresoNecesario)}.`;
+  // ---- la frase (V8) ----
+  // En el 3, la cota que da el espacio: la mayor de las que lo crean (lo que paga al día con el margen, la renta o el aporte).
+  const queDaEspacio = (p: PeldanoDelIngreso) => p.componentes.filter((c) => c.creaEspacio).reduce<PeldanoDelIngreso["componentes"][number] | null>((a, c) => (a === null || c.montoMensual > a.montoMensual ? c : a), null);
   let explicacion: string;
   if (quienSostiene) {
     const ing = dolares(quienSostiene.ingresoAceptadoC as number);
     const n = quienSostiene.p.numero;
-    const ext = veredicto === "extendida" ? " Con la carga extendida." : "";
-    if (n === 1) explicacion = `Alcanza con el sueldo reportado al IESS (${textoUsd(quienSostiene.p.ingresoNeto as number)} netos).${ext}`;
-    else if (n === 2) explicacion = `Alcanza con el documento validado (${textoUsd(ing)}).${ext}`;
-    else if (n === 3) explicacion = `Alcanza con el aporte propio al IESS (${textoUsd(ing)}).${ext}`;
-    else if (n === 4 && quienSostiene.componentes) {
-      const sueldo = quienSostiene.componentes.find((c) => c.clave === "sueldo_iess")?.ingresoAceptado ?? 0;
-      const adicional = quienSostiene.componentes.find((c) => c.clave === "adicional_estimado")?.ingresoAceptado ?? 0;
-      explicacion = `Alcanza con el sueldo reportado al IESS (${textoUsd(sueldo)} netos) y el ingreso adicional estimado (${textoUsd(adicional)}, sin verificar; se toma el ${Math.round(quienSostiene.fraccion * 100)}%).${ext}${conMejora}`;
-    } else if (n === 4) explicacion = `Alcanza con el mínimo certificado (${textoUsd(ing)}, estimado).${ext}${conMejora}`;
-    else explicacion = `Alcanza con el ingreso declarado (${textoUsd(quienSostiene.p.montoMensual as number)}; se toma el ${Math.round(quienSostiene.fraccion * 100)}%).${ext}${conMejora}`;
+    if (n === 1) explicacion = fraseDelSueldo(quienSostiene.p.ingresoNeto as number);
+    else if (n === 2) explicacion = fraseDelDocumento(ing);
+    else if (n === 3) {
+      const c = queDaEspacio(quienSostiene.p)!;
+      explicacion = c.clave === "cuotas_al_dia_con_margen"
+        ? fraseDeLoQuePaga(c.loQuePaga as number, c.margen as number)
+        : c.clave === "impuesto_a_la_renta" ? fraseDeLaRenta(c.aFecha as string, c.montoMensual) : fraseDelAporte(c.montoMensual);
+    } else if (n === 4 && quienSostiene.componentes) explicacion = FRASE_DEL_COMPUESTO;
+    else if (n === 4) explicacion = fraseDelMinimo(ing);
+    else explicacion = fraseDelDeclarado(quienSostiene.p.montoMensual as number, quienSostiene.fraccion);
+    if (veredicto === "extendida") explicacion = `${explicacion} ${CON_LA_CARGA_EXTENDIDA}`;
   } else if (peldano(1).motivo === "pension_sin_monto" && !quienDecide) {
-    explicacion = "Cobra una pensión del IESS; la fuente no da el monto. Con el comprobante de pensión se calcula.";
+    explicacion = FRASE_PENSION_SIN_MONTO;
   } else if (quienDecide) {
-    explicacion = `No alcanza.${necesario}${mejora ? ` Con ${documento.texto} que pruebe lo declarado alcanzaría hasta ${textoUsd(mejora.montoMaximoAlPlazo ?? 0)}.` : ""}`;
+    const deLoDeclarado = peldano(5).estado === "con_monto" && centavos(peldano(5).montoMensual as number) === montoSinDocumento;
+    explicacion = fraseNoAlcanza(ingresoNecesario, mejora ? { montoMaximo: mejora.montoMaximoAlPlazo, deLoDeclarado } : null);
   } else {
-    explicacion = `Sin ingreso con qué medir.${necesario}`;
+    explicacion = fraseSinMedir(ingresoNecesario);
   }
 
+  // ---- las cifras de la cuenta con el peldaño que decide ----
+  const base = quienDecide?.res!.capacidad ?? medir(0, "Sin ingreso", false).capacidad;
+  const aceptadoC = quienDecide?.ingresoAceptadoC ?? 0;
+  const aportePersonalC = quienDecide?.p.numero === 1 ? Math.round(centavos(quienDecide.p.aportePersonal) * quienDecide.fraccion) : 0;
+  const delTres = quienDecide?.p.numero === 3 ? queDaEspacio(quienDecide.p) : null;
+  const ingresoDeclarado = quienDecide?.p.numero === 5;
+  const ingresoSoloSbu = delTres?.clave === "aporte_propio" && delTres.avisos.includes("ingreso_minimo_sbu");
+  const avisos = [...base.avisos];
+  // Un declarado sin respaldo no sostiene: decir que no hay un ingreso declarado sería falso.
+  if (!quienDecide && peldano(5).estado === "con_monto") {
+    const i = avisos.indexOf(AVISO_SIN_INGRESO);
+    if (i >= 0) avisos.splice(i, 1, AVISO_DECLARADO_SIN_RESPALDO);
+    else avisos.push(AVISO_DECLARADO_SIN_RESPALDO);
+  }
+  if (delTres?.avisos.includes("cuota_de_bancos_estimada")) avisos.push(AVISO_CUOTA_DE_BANCOS_ESTIMADA);
+  if (ingresoDeclarado) avisos.push(AVISO_INGRESO_DECLARADO);
+  if (ingresoSoloSbu) avisos.push(AVISO_SOLO_SBU);
+  const cumple = veredicto === "sin_medir" ? null : veredicto !== "no_alcanza";
+
   return {
-    version: CAPACIDAD_CON_ESCALERA_VERSION,
+    version: CAPACIDAD_VERSION,
     veredicto,
-    cumple: veredicto === "sin_medir" ? null : veredicto !== "no_alcanza",
+    cumple,
     cuotaNueva: dolares(cuotaC),
     obligacionesActuales: dolares(obligacionesC),
-    obligacionesIncompletas: e.datos.deudasSinCuota.some((x) => !(typeof x?.cuotaEstimada === "number" && x.cuotaEstimada > 0)) || (e.datos.fuentesSinConsultar ?? []).length > 0,
+    obligacionesIncompletas: base.obligacionesIncompletas,
+    capacidad: {
+      ...base,
+      veredicto: veredicto === "sin_medir" ? "sin_ingreso" : veredicto,
+      cumple,
+      ingresoReportado: dolares(aceptadoC + aportePersonalC),
+      aportePersonal: dolares(aportePersonalC),
+      ingresoNeto: dolares(aceptadoC),
+      ingresoDeclarado,
+      ingresoSoloSbu,
+      avisos,
+    },
     ingreso: {
       version: ingreso.version,
       tipoDePersona: ingreso.tipoDePersona,

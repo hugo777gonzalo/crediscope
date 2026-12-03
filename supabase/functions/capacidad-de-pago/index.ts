@@ -10,31 +10,29 @@
 //   - Con los datos: { ingresos, obligaciones, deudasSinCuota } armados por
 //     quien llama (una institución que ya tiene el rol de pagos). No lee la
 //     base.
-// En las dos, la cuota sale de simularCredito() y la capacidad de
-// evaluarCapacidad(): lo mismo que ve el analista en la pantalla.
+// En las dos, la cuota sale de simularCredito() y la capacidad de la escalera
+// del ingreso (capacidadVigente()), con el estándar vigente: lo mismo que ve el
+// analista en la pantalla.
 //
 // Exige sesión (analista o admin) antes de leer el cuerpo (regla 6).
 //
 // Body: { "cedula": "...", "solicitud": { "monto": 5000, "plazoMeses": 36,
 //         "tasaNominalAnualPorcentaje": 15 }, "ingresoDeclarado": 2500,
 //         "parametros": { "cargaMaxima": 0.4 } }
-// ingresoDeclarado (opcional) es lo que la persona dice que recibe por mes:
-// reemplaza al del IESS en el cálculo, y la respuesta trae además el
-// resultado con sólo el IESS (capacidadSoloIess), para comparar.
+// ingresoDeclarado (opcional) es lo que la persona dice que recibe por mes. Es
+// un peldaño más de la escalera, no verificado: sólo sostiene si no hay sueldo
+// reportado ni documento y es coherente con lo demás.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { cabecerasCors } from "../_shared/cors.ts";
 import { exigirEsquema } from "../_shared/version-esquema.ts";
 import { exigirRol, identificarActor } from "../_shared/autorizacion.ts";
 import { clasificarIdentificacion } from "../_shared/identificacion.ts";
-import { condicionesDelPedidoExterno, montoMaximoParaCuota, simularCredito } from "../_shared/simulador-credito.ts";
-import {
-  conIngresoDeclarado,
-  type DatosDeCapacidad,
-  datosDeCapacidad,
-  evaluarCapacidad,
-  type ParametrosCapacidad,
-} from "../_shared/capacidad-de-pago.ts";
+import { condicionesDelPedidoExterno, simularCredito } from "../_shared/simulador-credito.ts";
+import { type DatosDeCapacidad, datosDeCapacidad, type ParametrosCapacidad } from "../_shared/capacidad-de-pago.ts";
+import { capacidadVigente, leerLaEstimacionDelPerfil } from "../_shared/capacidad-vigente.ts";
+import { type EstandarAplicado, leerElEstandarVigente } from "../_shared/estandar/estandar-vigente.ts";
+import type { RespuestaDeEstimacion } from "../_shared/estimacion-de-ingreso.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -87,7 +85,24 @@ Deno.serve(async (req) => {
   if (!simulacion.ok) return responder({ error: "Las condiciones del crédito no son válidas.", errores: simulacion.errores, detalles: simulacion.detalles }, 400);
   const parametros = parametrosDelCuerpo(cuerpo.parametros);
 
+  const declarado = cuerpo.ingresoDeclarado;
+  if (declarado !== undefined && declarado !== null && (typeof declarado !== "number" || !Number.isFinite(declarado) || declarado < 0)) {
+    return responder({ error: "ingresoDeclarado va en dólares por mes, como número." }, 400);
+  }
+  let ingresoDeclarado = (declarado ?? null) as number | null;
+
+  let estandar: EstandarAplicado;
+  try {
+    estandar = await leerElEstandarVigente(serviceClient);
+  } catch (e) {
+    console.error("capacidad-de-pago:", e instanceof Error ? e.message : e);
+    return responder({ error: "No se pudo leer el estándar con que se calcula." }, 500);
+  }
+
   let datos: DatosDeCapacidad;
+  let perfilEstandar: Record<string, unknown> | null = null;
+  let estructuraEquifax: Record<string, unknown> | null = null;
+  let estimacion: RespuestaDeEstimacion | null = null;
   let procedencia: Record<string, unknown> = { modo: "datos_del_pedido" };
 
   if (typeof cuerpo.cedula === "string" || typeof cuerpo.identificacion === "string") {
@@ -104,7 +119,7 @@ Deno.serve(async (req) => {
 
     const { data: perfil, error: errorPerfil } = await serviceClient
       .from("client_profiles")
-      .select("id, created_at, standard_profile")
+      .select("id, created_at, standard_profile, estado_por_fuente")
       .eq("client_id", cliente.id)
       .order("created_at", { ascending: false })
       .limit(1)
@@ -135,7 +150,15 @@ Deno.serve(async (req) => {
       equifax = data?.ambiente === "produccion" && data?.estructura ? data : null;
     }
 
-    datos = datosDeCapacidad(perfil.standard_profile as Record<string, unknown>, equifax?.estructura ?? null);
+    perfilEstandar = perfil.standard_profile as Record<string, unknown>;
+    estructuraEquifax = equifax?.estructura ?? null;
+    datos = datosDeCapacidad(perfilEstandar, estructuraEquifax, new Date(), (perfil.estado_por_fuente ?? null) as Record<string, string> | null);
+    try {
+      estimacion = await leerLaEstimacionDelPerfil(serviceClient, perfil.id);
+    } catch (e) {
+      console.error("capacidad-de-pago:", e instanceof Error ? e.message : e);
+      return responder({ error: "No se pudo leer la estimación de ingresos." }, 500);
+    }
     procedencia = {
       modo: "persona",
       perfilDel: perfil.created_at,
@@ -168,25 +191,26 @@ Deno.serve(async (req) => {
     if (datos.deudasSinCuota.some((x) => !x || typeof x !== "object")) {
       return responder({ error: "Cada deuda sin cuota va como objeto: { concepto, saldo, origen }." }, 400);
     }
+    // Un ingreso «declarado» en la lista es lo mismo que ingresoDeclarado: va a su peldaño y no se suma a los demás.
+    const declaradosEnLaLista = datos.ingresos.filter((x) => x.tipo === "declarado");
+    if (ingresoDeclarado === null && declaradosEnLaLista.length > 0) ingresoDeclarado = declaradosEnLaLista.reduce((a, x) => a + x.montoMensual, 0);
+    datos = { ...datos, ingresos: datos.ingresos.filter((x) => x.tipo !== "declarado") };
   }
 
-  const declarado = cuerpo.ingresoDeclarado;
-  if (declarado !== undefined && declarado !== null && (typeof declarado !== "number" || !Number.isFinite(declarado) || declarado < 0)) {
-    return responder({ error: "ingresoDeclarado va en dólares por mes, como número." }, 400);
-  }
-  const cuotaNueva = simulacion.simulacion.cuotaPrimerMes;
-  const conDeclarado = conIngresoDeclarado(datos, declarado as number | null | undefined);
-  const capacidad = evaluarCapacidad({ ...conDeclarado, cuotaNueva, parametros });
-  // Con una persona y un Ingreso declarado, también lo que da el IESS solo.
-  const capacidadSoloIess = conDeclarado !== datos && procedencia.modo === "persona" ? evaluarCapacidad({ ...datos, cuotaNueva, parametros }) : null;
+  const r = capacidadVigente({
+    perfil: perfilEstandar, datos, estructuraEquifax, estimacion, condiciones: solicitud, ingresoDeclarado, parametros, estandar: estandar.estandar,
+  });
   const { tabla: _tabla, ...resumenSimulacion } = simulacion.simulacion;
-  const { monto: _monto, ...condiciones } = solicitud;
+  const { origen, plantilla, version, huella } = estandar;
   return responder({
-    capacidad,
+    capacidad: r.capacidad,
+    ingreso: r.ingreso,
     simulacion: resumenSimulacion,
-    montoMaximo: montoMaximoParaCuota(capacidad.cuotaMaximaAdmisible, condiciones),
-    capacidadSoloIess,
-    datos: conDeclarado,
+    montoMaximo: r.montoMaximo,
+    // Desde capacidad-v8 el declarado no reemplaza al sueldo: no hay un «sólo con el IESS» que comparar.
+    capacidadSoloIess: null,
+    datos,
     procedencia,
+    estandar: { origen, plantilla, version, huella },
   });
 });
