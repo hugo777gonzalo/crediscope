@@ -17,9 +17,12 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   espacio (el realm del login y el segmento de todas las rutas); los anteriores dan 401 desde el **2026-12-01 21:15 UTC**
   (incidente `fuente_datos` abierto: desde ese día no se consulta a nadie). El espacio pasó a un secreto,
   `PROVEEDOR_INFO_1_ESPACIO`, como la ruta de la pensión: el repositorio público no nombra la cuenta.
-  - **Falta:** cargar en las secrets la dirección, el espacio, el usuario, la contraseña y la ruta de la pensión
-    (`clientes/proveedor-info-1-nuevo.env`, fuera de git) y desplegar con el corredor. Las secrets primero no rompen
-    nada: producción ya está caída.
+  - **En producción desde el 2026-12-08 (#240):** las cinco secrets cargadas a las 18:01 UTC (huellas iguales a
+    `.env.functions`) y funciones desplegadas con el sello **`6c907a0792df`**, 13 de 13 (`despliegues`). Una consulta de
+    la persona autorizada con `consultar-lote.mjs` guardó su perfil en 12 s: 43 de 52 fuentes contestan, como en la
+    prueba desde la PC. El vigía cerró el incidente a las 18:15 UTC (fuente de datos «operativo», 521 ms).
+  - **El vigía no ve lo que falta:** su prueba de vida es sólo el login, así que dice «operativo» con `basesInternas`
+    caída; lo que la delata es que las consultas quedan incompletas.
   - **Medido con una persona autorizada por el negocio, con los accesos nuevos:** contestan 45 de 52. **`basesInternas`
     da HTTP 500 en todos los intentos** (en el respaldo del 03/10 contestó para 2.567 de 2.567) y es obligatoria: hasta que
     el proveedor la active, toda consulta queda incompleta y el modelo no corre. El negocio sabe que la parte de la
