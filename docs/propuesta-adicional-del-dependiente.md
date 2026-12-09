@@ -927,6 +927,12 @@ una decisión del negocio.
 - **La declaración del SRI no es el camino de este grupo.** El objetivo siempre fue que el ingreso estimado salga del predictor, sin esperar
   a que la persona entregue sus declaraciones. La declaración sigue como mejora (peldaño 2), no como requisito.
 - **La tarjeta se cuenta como la informa Equifax** (no se construye la 2).
+- **Sin Equifax, la deuda de Diners se cuenta con la cuota de una tarjeta: el 9% del saldo** (opción A, decidida el 2026-12-08). Es la
+  mediana de cuota sobre saldo de las tarjetas en Equifax (p25 5%, p75 20%). Hoy Diners recibe el factor por tramo de cualquier deuda de
+  bancos (`TRAMOS_FACTOR_CUOTA`, 2,5% a 6,5%). Es la única tarjeta que se reconoce sin buró: el buró de Proveedor_Info_1 no dice el tipo de
+  crédito, y Diners viene en su lista aparte (`buroCreditoDiners`). Se descartaron recalibrar con Equifax el factor de toda la deuda de
+  bancos (B: contra el tope del 2026-11-18, y deja con menos capacidad a la mayoría) y dejarlo como está (C). Es un cambio de la
+  capacidad de pago (`cuotaPorFactorDeSaldo()`): lo construye la sesión de la escalera, con su medición sobre la cartera.
 - **La 3 se acepta: lo que paga al día, con un margen.** La premisa del negocio: quien paga todo al día y pide un crédito tiene, en la
   mayoría de los casos, ingresos que van a cubrir la cuota nueva (su negocio va bien, sus ventas suben). Cómo se mide, en 11.5.
 

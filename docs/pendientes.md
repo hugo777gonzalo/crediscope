@@ -644,10 +644,11 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
       (`scripts/medir-adicional-del-dependiente.mjs`, propuesta, sección 11): 715 dependientes con RUC activo; el adicional cambia el veredicto
       de 5, 10 y 13 (50, 75 y 100%) porque 94% no alcanza sin él: lo que ya pagan es 1,70 veces el sueldo en mediana (con buró, más), casi
       sobre todo tarjetas (11.4). **Decidido el 2026-12-01** (11.4 y 11.5): el ingreso sale del predictor, no de esperar la declaración; la
-      tarjeta como la informa Equifax; lo que paga al día con un margen, aceptado (falta el margen por plantilla, la cuota estimada sin buró,
-      qué es «al día» y el tope); el nombre «Dependiente con Ingresos Adicionales». Falta:
-      que `estimar-ingreso` filtre por tipo y pida el adicional (con la escalera conectada, paso 7 del núcleo) y el seguimiento con las
-      declaraciones del SRI.
+      tarjeta como la informa Equifax; lo que paga al día con un margen, aceptado, con sus cuatro reglas (V15 a V18 del plan de marco-v37);
+      el nombre «Dependiente con Ingresos Adicionales». **Decidido el 2026-12-08**: sin Equifax, Diners con la cuota de una tarjeta, el 9% del
+      saldo (opción A de 11.4; lo construye la sesión de la escalera). Falta:
+      que `estimar-ingreso` filtre por tipo y pida el adicional (paso 2 del plan de marco-v37, autorizado el 2026-12-08; se activa con la
+      escalera conectada) y el seguimiento con las declaraciones del SRI.
 
     **Medido el 2026-11-24 (sesión 2): no pasa ninguna regla de las que deciden, en ninguna variante ni escenario.** Hacia adelante (71 A en la prueba):
     - AUC de A contra el negativo con RUC activo: 0,631 sin SRI y 0,619 con SRI, contra 0,75 (12.36 dio 0,624 con la etiqueta vieja). Sin los
