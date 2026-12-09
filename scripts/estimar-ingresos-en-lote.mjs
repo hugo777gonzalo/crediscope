@@ -55,8 +55,9 @@ async function todas(tabla, select, filtro = "") {
   }
 }
 
-const [fila] = await pedir("modelos_de_ingreso?select=id,version,nivel,huella_sha256,ruta_archivo,poblacion,calibracion&nivel=eq.1&estado=eq.vigente");
-if (!fila) throw new Error("No hay un modelo vigente del nivel 1 (scripts/publicar-modelo-de-ingreso.mjs).");
+// Por tipo (156): con el adicional sin buró vigente, el nivel 1 tiene dos modelos vigentes. Este guion mide sólo el del ingreso total.
+const [fila] = await pedir("modelos_de_ingreso?select=id,version,nivel,huella_sha256,ruta_archivo,poblacion,calibracion,tipo&nivel=eq.1&estado=eq.vigente&tipo=eq.ingreso");
+if (!fila) throw new Error("No hay un modelo vigente del ingreso en el nivel 1 (scripts/publicar-modelo-de-ingreso.mjs).");
 const cargar = crearCargadorDeModelo(async (ruta) => {
   const r = await fetch(`${U}/storage/v1/object/modelos-de-ingreso/${ruta}`, { headers: H });
   if (!r.ok) throw new Error(`El depósito contestó ${r.status} al bajar el modelo`);

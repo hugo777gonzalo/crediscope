@@ -198,6 +198,12 @@ su guía: `docs/equifax.md`.
   institución) y manda; sin ella se aplica la que trae el archivo (`ingreso-v2` viene calibrado con OK
   FACTURAR y condicionado). Hasta el 2026-11-06 el null de la fila tapaba la del archivo. Un modelo
   nuevo lleva versión nueva y `scripts/publicar-modelo-de-ingreso.mjs`.
+  **El vigente se lee por tipo y nivel** (156, paso 2 de marco-v37): con el adicional sin buró vigente, el
+  nivel 1 tiene dos, y leerlo sólo por nivel contestaba 503. La función pide siempre el adicional del
+  dependiente con sueldo y RUC activo, y `queHacerConElAdicional()` lo deja fuera mientras su modelo no
+  esté vigente: activarlo es `publicar-modelo-de-ingreso.mjs --vigente`, que se niega si la
+  `estimar-ingreso` desplegada en esa base (`despliegues`) no lee por tipo. Con buró lee la última consulta
+  de Equifax de la persona, como el análisis, y su crudo (`crudoDeLaConsultaDelBuro()`).
 - **Cada módulo tiene su propia puerta** (negocio, 2026-10-17): un módulo nuevo
   es una función propia que se llama sola (`simular-credito`,
   `capacidad-de-pago`) y una operación propia en `api/openapi.yaml`, además de

@@ -13,6 +13,7 @@ import {
   decidirEstimacion,
   type ModeloVigente,
   type OpcionesDeLaDecision,
+  queHacerConElAdicional,
   type RespuestaDeEstimacion,
 } from "./estimacion-de-ingreso.ts";
 import { plantillaCompleta } from "./estandar/configurar-estandar.ts";
@@ -137,6 +138,22 @@ Deno.test("decidirEstimacion(): el freno de la consulta incompleta sigue igual",
   const { respuesta, fila } = estimar(perfil(), { estado: { general: "error", basesInternas: "ok", contribuyente: "ok" } });
   assertEquals([respuesta.adicional, fila], [{ aplica: false, motivo: "consulta_incompleta" }, null]);
   assert(respuesta.calidad.avisos.some((a) => a.includes("ingreso adicional no se estima")));
+});
+
+Deno.test("queHacerConElAdicional(): sin su modelo vigente la respuesta es la de antes; activarlo es publicarlo (paso 2 de marco-v37)", () => {
+  const ninguno = new Set<number>(), sinBuro = new Set([1]), conBuro = new Set([2]), los2 = new Set([1, 2]);
+  const sin = decidirEstimacion(perfil(), null, CON_ADICIONAL).adicional;
+  const con = decidirEstimacion(perfil(), null, CON_BURO).adicional;
+  const incompleta = decidirEstimacion(perfil(), { general: "error", basesInternas: "ok", contribuyente: "ok" }, CON_ADICIONAL).adicional;
+  // Hoy, con los dos publicados como candidatos: nada cambia para nadie, tampoco el aviso de la consulta incompleta.
+  assertEquals([sin, con, incompleta].map((a) => queHacerConElAdicional(a, ninguno)), ["quitar", "quitar", "quitar"]);
+  // Con los dos vigentes, cada uno con el suyo.
+  assertEquals([sin, con, incompleta].map((a) => queHacerConElAdicional(a, los2)), ["estimar", "estimar", "avisar"]);
+  // Con sólo uno vigente, quien necesita el otro sigue como antes: nunca se evalúa con el modelo del otro nivel.
+  assertEquals([queHacerConElAdicional(sin, conBuro), queHacerConElAdicional(con, sinBuro)], ["quitar", "quitar"]);
+  assertEquals([queHacerConElAdicional(sin, sinBuro), queHacerConElAdicional(con, conBuro)], ["estimar", "estimar"]);
+  // Sin el pedido (un independiente, o un dependiente sin RUC) no hay nada que decidir.
+  assertEquals(queHacerConElAdicional(decidirEstimacion(perfil({ ruc: false }), null, CON_ADICIONAL).adicional, los2), null);
 });
 
 // ---------------------------------------------------------------- armarEstimacion()

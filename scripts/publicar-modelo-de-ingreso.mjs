@@ -20,6 +20,7 @@
 //
 // AVISO: este archivo no pasa por lint ni build. No imprime secretos.
 
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -72,9 +73,6 @@ if (!poblacion) morir("Las métricas no dicen la población con que se entrenó 
 
 // El tipo (156) sale del nombre: adicional-v1 y adicional-v1-sin-buro son el adicional del dependiente con RUC activo; lo demás, el ingreso total.
 const TIPO = modelo.version.startsWith("adicional-") ? "adicional" : "ingreso";
-// Hoy `estimar-ingreso` lee el vigente de un nivel sin mirar el tipo (maybeSingle): un adicional vigente en el nivel 1 la dejaría
-// contestando 503 a los independientes. Se activa cuando la función filtre por tipo, con la escalera conectada (156, paso 7 del núcleo).
-if (TIPO === "adicional" && bandera("vigente")) morir("Un modelo del adicional todavía no se activa: estimar-ingreso no filtra por tipo (migración 156). Publicarlo sin --vigente.");
 const rutaArchivo = `${modelo.version}-nivel${modelo.nivel}.json.gz`;
 console.log(`${modelo.version}, nivel ${modelo.nivel}, entrenado el ${modelo.entrenadoEl}: ${bytes.length} bytes, huella ${huella.slice(0, 12)}, ${oro.casos.length} casos de oro iguales.`);
 // Desde ingreso-v2 el archivo trae su calibración (OK FACTURAR y condicionado): la fila la deja en null y la estimación aplica la del
@@ -106,6 +104,24 @@ async function pedir(ruta, opciones = {}) {
   const texto = await r.text();
   if (!r.ok) throw new Error(`HTTP ${r.status} en ${ruta.split("?")[0]}: ${texto.slice(0, 300)}`);
   return texto ? JSON.parse(texto) : null;
+}
+
+// Un adicional vigente en una base cuya `estimar-ingreso` lee el vigente de un nivel sin mirar el tipo (hasta el paso 2 del plan de
+// marco-v37, con maybeSingle) la dejaría contestando 503 a los independientes: con dos vigentes en el nivel 1 la lectura falla. Se
+// activa sólo si el último despliegue de la función en esa base (`despliegues`, 117) es de un commit que ya lee el modelo por tipo.
+if (TIPO === "adicional" && bandera("vigente")) {
+  const [ultimo] = await pedir(`/rest/v1/despliegues?base=eq.${encodeURIComponent(cliente.clave)}&funciones=cs.{estimar-ingreso}&select=commit_git&order=desplegado_en.desc&limit=1`);
+  if (!ultimo) morir(`${cliente.clave} no tiene un despliegue de estimar-ingreso anotado: no se activa un adicional.`);
+  let fuente = "";
+  try {
+    fuente = execFileSync("git", ["show", `${ultimo.commit_git}:supabase/functions/estimar-ingreso/index.ts`], { cwd: RAIZ, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  } catch {
+    morir(`No encuentro en git el commit ${ultimo.commit_git.slice(0, 12)} del último despliegue de estimar-ingreso: correr git fetch.`);
+  }
+  if (!fuente.includes('vigentesDelTipo("ingreso")')) {
+    morir(`La estimar-ingreso desplegada en ${cliente.clave} (${ultimo.commit_git.slice(0, 12)}) no lee el modelo por tipo: desplegarla con --funciones antes de activar un adicional.`);
+  }
+  console.log(`${cliente.clave}: la estimar-ingreso desplegada (${ultimo.commit_git.slice(0, 12)}) lee el modelo por tipo.`);
 }
 
 let filas;

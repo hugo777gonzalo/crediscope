@@ -173,6 +173,18 @@ async function crudoDeLaFila(db: any, fila: { id: string; crudo_ruta: string | n
   return data;
 }
 
+// La respuesta cruda de la consulta que devolvió ultimaConsultaDeEquifax(): la pide el adicional del
+// dependiente con buró (`estimar-ingreso`), cuyo vector sale del crudo y no de la estructura, igual que
+// en el entrenamiento (variables-de-ingreso.ts). Lanza si no se puede leer: no se disimula como «sin buró».
+// deno-lint-ignore no-explicit-any
+export async function crudoDeLaConsultaDelBuro(db: any, consulta: { consultaId: string | null; crudoAws: string | null }): Promise<unknown> {
+  if (consulta.crudoAws) return await leerCrudoMigrado(db, consulta.crudoAws);
+  if (!consulta.consultaId) throw new Error("la consulta del buró no dice dónde está su crudo");
+  const { data, error } = await db.from("consultas_equifax").select("respuesta_cruda, crudo_ruta").eq("id", consulta.consultaId).maybeSingle();
+  if (error || !data) throw new Error("no se pudo leer el crudo de la consulta de Equifax de la persona");
+  return await leerCrudoDeLaConsulta(db, data);
+}
+
 // Las dos cosas juntas, para quien analiza de a una persona. Aval como buró
 // todavía no tiene esta lectura: su perfil del modelo sigue siendo el de
 // Proveedor_Info_1 hasta que se construya (y su consulta de producción todavía no
