@@ -2,15 +2,15 @@
 // producción (2026-09), incluyendo un HAR capturado de la interfaz web
 // real (55 llamadas distintas para una sola cédula):
 //
-//   1. Login: POST {BASE}/auth/realms/novacredit/protocol/openid-connect/token
+//   1. Login: POST {BASE}/auth/realms/{ESPACIO}/protocol/openid-connect/token
 //      (form-urlencoded: username, password, client_id=login-data-services,
-//      grant_type=password) -> { access_token, expires_in: 900, ... }.
-//      El token dura 15 min — de sobra para una corrida de análisis, así
-//      que no vale la pena manejar refresh_token: se pide uno nuevo por
+//      grant_type=password) -> { access_token, expires_in, ... }.
+//      El token duraba 15 min y desde el acceso nuevo (2026-12-08) dura 10 h:
+//      no vale la pena manejar refresh_token, se pide uno nuevo por
 //      invocación (con cache en memoria del proceso mientras viva).
 //
-//   2. Datos: GET {BASE}/data-services/novacredit/<recurso>/<cedula>
-//      (algunos bajo {BASE}/api/consultas/novacredit/<recurso>/<cedula>)
+//   2. Datos: GET {BASE}/data-services/{ESPACIO}/<recurso>/<cedula>
+//      (algunos bajo {BASE}/api/consultas/{ESPACIO}/<recurso>/<cedula>)
 //      con `Authorization: Bearer <token>`. TODOS los recursos comparten
 //      el mismo sobre: { estado: { codigo, mensaje }, <campoArray>: [...] }.
 //      "Sin datos" se señala con estado.codigo !== "OK" en un HTTP 200,
@@ -50,9 +50,19 @@
 import type { ProveedorInfo1Envelope, RespuestaProveedorInfo1, ResultadoFuente } from "./types.ts";
 import { impedirLaSalidaDeUnaSimulada } from "./identificacion.ts";
 
-const PROVEEDOR_INFO_1_BASE_URL = Deno.env.get("PROVEEDOR_INFO_1_BASE_URL") ?? "";
+// Sin la barra final: las rutas se arman con "/" y una doble barra la
+// rechaza el proveedor. La dirección nueva se entregó con barra.
+const PROVEEDOR_INFO_1_BASE_URL = (Deno.env.get("PROVEEDOR_INFO_1_BASE_URL") ?? "").replace(/\/+$/, "");
+// El espacio del proveedor: el realm del login y el segmento de todas las
+// rutas. Vive en un secreto, como la ruta de la pensión, para que el
+// repositorio público no nombre la cuenta. Hasta el 2026-12-08 estaba fijo en
+// el código; con el acceso nuevo el proveedor lo cambió, y sin cambiarlo acá
+// las 52 fuentes y el login daban 401.
+const PROVEEDOR_INFO_1_ESPACIO = Deno.env.get("PROVEEDOR_INFO_1_ESPACIO") ?? "";
 // La ruta de la variante de pn_supa del proveedor vive en un secreto, no en el repositorio.
-const PROVEEDOR_INFO_1_RUTA_PENSION = Deno.env.get("PROVEEDOR_INFO_1_RUTA_PENSION") ?? "data-services/novacredit/pn_supa";
+const PROVEEDOR_INFO_1_RUTA_PENSION =
+  Deno.env.get("PROVEEDOR_INFO_1_RUTA_PENSION") ?? `data-services/${PROVEEDOR_INFO_1_ESPACIO}/pn_supa`;
+const URL_DEL_TOKEN = `${PROVEEDOR_INFO_1_BASE_URL}/auth/realms/${PROVEEDOR_INFO_1_ESPACIO}/protocol/openid-connect/token`;
 const PROVEEDOR_INFO_1_USERNAME = Deno.env.get("PROVEEDOR_INFO_1_USERNAME") ?? "";
 const PROVEEDOR_INFO_1_PASSWORD = Deno.env.get("PROVEEDOR_INFO_1_PASSWORD") ?? "";
 const PROVEEDOR_INFO_1_CLIENT_ID = "login-data-services";
@@ -89,10 +99,23 @@ let cachedToken: { value: string; expiresAt: number } | null = null;
 // esperan ese mismo pedido.
 let tokenEnCurso: Promise<string> | null = null;
 
+// Qué falta configurar, o null. Sin el espacio el login iría a un realm vacío
+// y contestaría un 404 que se leería como una falla del proveedor. Con
+// credenciales propias (el explorador) sólo hacen falta la dirección y el espacio.
+function faltaConfiguracion(conCredencialesPropias: boolean): string | null {
+  const faltan = [
+    !PROVEEDOR_INFO_1_BASE_URL && "PROVEEDOR_INFO_1_BASE_URL",
+    !PROVEEDOR_INFO_1_ESPACIO && "PROVEEDOR_INFO_1_ESPACIO",
+    !conCredencialesPropias && !PROVEEDOR_INFO_1_USERNAME && "PROVEEDOR_INFO_1_USERNAME",
+    !conCredencialesPropias && !PROVEEDOR_INFO_1_PASSWORD && "PROVEEDOR_INFO_1_PASSWORD",
+  ].filter(Boolean);
+  return faltan.length ? `Proveedor_Info_1 no configurado (faltan ${faltan.join(" / ")})` : null;
+}
+
 async function pedirToken(credentials?: ProveedorInfo1Credentials): Promise<{ value: string; expiresAt: number }> {
   const username = credentials?.username || PROVEEDOR_INFO_1_USERNAME;
   const password = credentials?.password || PROVEEDOR_INFO_1_PASSWORD;
-  const res = await fetch(`${PROVEEDOR_INFO_1_BASE_URL}/auth/realms/novacredit/protocol/openid-connect/token`, {
+  const res = await fetch(URL_DEL_TOKEN, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
@@ -137,8 +160,10 @@ async function getAccessToken(credentials?: ProveedorInfo1Credentials): Promise<
 // diría que todo está bien aunque el proveedor esté caído.
 export async function probarFuenteDeDatos(): Promise<{ ok: boolean; error?: string; duracionMs: number }> {
   const inicio = Date.now();
+  const faltante = faltaConfiguracion(false);
+  if (faltante) return { ok: false, error: faltante, duracionMs: 0 };
   try {
-    const res = await fetch(`${PROVEEDOR_INFO_1_BASE_URL}/auth/realms/novacredit/protocol/openid-connect/token`, {
+    const res = await fetch(URL_DEL_TOKEN, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
@@ -245,59 +270,64 @@ async function fetchResource<T = ProveedorInfo1Envelope>(
 //
 // El valor es la ruta real bajo PROVEEDOR_INFO_1_BASE_URL (sin la cédula
 // final); puede incluir sub-segmentos fijos, ej. "pn_credito/hipotecario".
+// La columna `ruta` de proveedor_info_1_resource_config (067) es sólo de
+// consulta: nadie la lee, y conserva el espacio anterior.
+const ds = (recurso: string) => `data-services/${PROVEEDOR_INFO_1_ESPACIO}/${recurso}`;
+const api = (recurso: string) => `api/consultas/${PROVEEDOR_INFO_1_ESPACIO}/${recurso}`;
+
 export const RUTAS_POR_FUENTE: Record<string, string> = {
-  general: "data-services/novacredit/pn_inf_basica",
-  direcciones: "data-services/novacredit/pn_direcciones",
-  telefonos: "data-services/novacredit/pn_telefonos",
-  correo: "data-services/novacredit/pn_direccion_correoe",
-  padres: "data-services/novacredit/pn_padres",
-  hijos: "data-services/novacredit/pn_hijos",
-  titulos: "data-services/novacredit/pn_titulos",
-  bienesInmueble: "data-services/novacredit/pn_bienes_inmueble",
-  vacunados: "api/consultas/novacredit/vacunados/get_inf_byIden",
-  empleados: "data-services/novacredit/pn_empleados",
-  trabajoHistoricos: "data-services/novacredit/pn_trabajo_historicos",
-  trabajoHistoricosMecanizado: "data-services/novacredit/pn_trabajo_historicos/mecanizado",
-  cumplimientoPatronal: "data-services/novacredit/pn_cumplimiento_patronal",
-  administraciones: "data-services/novacredit/pn_administraciones",
-  contribuyente: "api/consultas/novacredit/contribuyente/get_contribuyente_inf",
-  sriImpuestoRenta: "data-services/novacredit/pn_sri_impuestos_renta",
-  establecimientoActEconomica: "api/consultas/novacredit/establecimiento_act_economica/get_establecimiento_inf",
-  afiliacionIess: "data-services/novacredit/pn_afiliacion_iess",
-  afiliacionIsspol: "data-services/novacredit/pn_afiliacion_isspol",
-  afiliacionIssfacCertMedico: "data-services/novacredit/pn_afiliacion_issfac/cert_medico",
-  afiliacionIssfacFuerzaArmada: "data-services/novacredit/pn_afiliacion_issfac/fuerza_armada",
-  afiliacionSiisspol: "data-services/novacredit/pn_afiliacion_siisspol",
-  afiliacionSalud: "data-services/novacredit/pn_afiliacion_salud",
-  pensionista: "data-services/novacredit/pn_pensionista",
-  jubilados: "data-services/novacredit/pn_jubilados",
-  vehiculos: "data-services/novacredit/pn_vehiculos/general",
-  licenciaConducir: "data-services/novacredit/pn_licencia_conducir",
-  siniestros: "data-services/novacredit/pn_siniestros",
-  polizas: "data-services/novacredit/pn_polizas",
-  demandas: "data-services/novacredit/pn_demandas",
-  demandasOfendido: "data-services/novacredit/pn_demandas_ofendido",
-  impedimentoCargosPublicos: "data-services/novacredit/pn_impedimento_cargos_publicos",
-  pensionAlimenticia: "data-services/novacredit/pn_supa",
+  general: ds("pn_inf_basica"),
+  direcciones: ds("pn_direcciones"),
+  telefonos: ds("pn_telefonos"),
+  correo: ds("pn_direccion_correoe"),
+  padres: ds("pn_padres"),
+  hijos: ds("pn_hijos"),
+  titulos: ds("pn_titulos"),
+  bienesInmueble: ds("pn_bienes_inmueble"),
+  vacunados: api("vacunados/get_inf_byIden"),
+  empleados: ds("pn_empleados"),
+  trabajoHistoricos: ds("pn_trabajo_historicos"),
+  trabajoHistoricosMecanizado: ds("pn_trabajo_historicos/mecanizado"),
+  cumplimientoPatronal: ds("pn_cumplimiento_patronal"),
+  administraciones: ds("pn_administraciones"),
+  contribuyente: api("contribuyente/get_contribuyente_inf"),
+  sriImpuestoRenta: ds("pn_sri_impuestos_renta"),
+  establecimientoActEconomica: api("establecimiento_act_economica/get_establecimiento_inf"),
+  afiliacionIess: ds("pn_afiliacion_iess"),
+  afiliacionIsspol: ds("pn_afiliacion_isspol"),
+  afiliacionIssfacCertMedico: ds("pn_afiliacion_issfac/cert_medico"),
+  afiliacionIssfacFuerzaArmada: ds("pn_afiliacion_issfac/fuerza_armada"),
+  afiliacionSiisspol: ds("pn_afiliacion_siisspol"),
+  afiliacionSalud: ds("pn_afiliacion_salud"),
+  pensionista: ds("pn_pensionista"),
+  jubilados: ds("pn_jubilados"),
+  vehiculos: ds("pn_vehiculos/general"),
+  licenciaConducir: ds("pn_licencia_conducir"),
+  siniestros: ds("pn_siniestros"),
+  polizas: ds("pn_polizas"),
+  demandas: ds("pn_demandas"),
+  demandasOfendido: ds("pn_demandas_ofendido"),
+  impedimentoCargosPublicos: ds("pn_impedimento_cargos_publicos"),
+  pensionAlimenticia: ds("pn_supa"),
   pensionAlimenticiaProveedorInfo1: PROVEEDOR_INFO_1_RUTA_PENSION,
-  denuncias: "data-services/novacredit/pn_denuncias",
-  antecedentesPenales: "data-services/novacredit/pn_antecedentes_penales",
-  sercop: "data-services/novacredit/pn_sercop",
-  creditoHipotecario: "data-services/novacredit/pn_credito/hipotecario",
-  creditoQuirografario: "data-services/novacredit/pn_credito/quirografario",
-  deudasAnt: "data-services/novacredit/pn_deudas_ant",
-  deudasAmt: "data-services/novacredit/pn_deudas_amt",
-  deudasEmov: "data-services/novacredit/pn_deudas_emov",
-  deudasFirmes: "data-services/novacredit/pn_deudas_firmes",
-  deudores: "data-services/novacredit/pn_deudores",
-  buroCreditoDiners: "api/consultas/novacredit/central_riesgo/get_inf_diners",
-  buroCreditoSuper: "api/consultas/novacredit/central_riesgo/get_inf_super",
-  listasControl: "data-services/novacredit/pn_listas_control",
-  listaNegra: "data-services/novacredit/pn_lista_negra",
-  inversiones: "data-services/novacredit/pn_inversiones",
-  retails: "data-services/novacredit/pn_retails",
-  basesInternas: "data-services/novacredit/nova_bases_internas",
-  buroCreditoCoop: "api/consultas/novacredit/central_riesgo/get_inf_coop",
+  denuncias: ds("pn_denuncias"),
+  antecedentesPenales: ds("pn_antecedentes_penales"),
+  sercop: ds("pn_sercop"),
+  creditoHipotecario: ds("pn_credito/hipotecario"),
+  creditoQuirografario: ds("pn_credito/quirografario"),
+  deudasAnt: ds("pn_deudas_ant"),
+  deudasAmt: ds("pn_deudas_amt"),
+  deudasEmov: ds("pn_deudas_emov"),
+  deudasFirmes: ds("pn_deudas_firmes"),
+  deudores: ds("pn_deudores"),
+  buroCreditoDiners: api("central_riesgo/get_inf_diners"),
+  buroCreditoSuper: api("central_riesgo/get_inf_super"),
+  listasControl: ds("pn_listas_control"),
+  listaNegra: ds("pn_lista_negra"),
+  inversiones: ds("pn_inversiones"),
+  retails: ds("pn_retails"),
+  basesInternas: ds("nova_bases_internas"),
+  buroCreditoCoop: api("central_riesgo/get_inf_coop"),
 };
 
 // Todas las fuentes se piden a la vez, como antes: los nueve bloques ya
@@ -327,10 +357,8 @@ export async function consultarTodasLasFuentes(
   // queda en error con ese motivo, igual que cuando lo pedía cada una: así
   // la consulta entera se reconoce como "no contestó" (503) y se reintenta.
   let token: string | null = null;
-  let sinToken: string | null = null;
-  if (!credentials && (!PROVEEDOR_INFO_1_USERNAME || !PROVEEDOR_INFO_1_PASSWORD)) {
-    sinToken = "Proveedor_Info_1 no configurado (faltan PROVEEDOR_INFO_1_USERNAME / PROVEEDOR_INFO_1_PASSWORD)";
-  } else {
+  let sinToken: string | null = faltaConfiguracion(Boolean(credentials));
+  if (!sinToken) {
     try {
       token = await getAccessToken(credentials);
     } catch (err) {
