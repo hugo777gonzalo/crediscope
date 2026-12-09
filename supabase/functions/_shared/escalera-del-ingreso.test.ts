@@ -54,10 +54,10 @@ function invariantes(ingreso: IngresoDelPerfil, r: ReturnType<typeof evaluarEsca
   // El 5 no sostiene con un 1 o un 2 con monto.
   const hayVerificado = ingreso.peldanos[0].estado === "con_monto" || ingreso.peldanos[1].estado === "con_monto";
   if (hayVerificado) assert(r.ingreso.sostieneElCalculo === null || r.ingreso.sostieneElCalculo.numero !== 5);
-  // La cota por cuotas nunca crea espacio: lo que crea espacio del 3 sale sólo del aporte propio (o la renta).
+  // La cota por cuotas sobre 0,75 nunca crea espacio: lo que lo crea del 3 es lo que paga al día con el margen, el aporte propio o la renta.
   const p3 = ingreso.peldanos[2];
   assert(!p3.componentes.some((c) => c.clave === "cuotas_al_dia" && c.creaEspacio));
-  if (!p3.componentes.some((c) => c.clave === "aporte_propio" || c.clave === "impuesto_a_la_renta")) assertEquals(p3.montoQueCreaEspacio, null);
+  if (!p3.componentes.some((c) => c.creaEspacio)) assertEquals(p3.montoQueCreaEspacio, null);
   // Nunca suma entre peldaños: el ingreso aceptado de cada fila sale de UN peldaño.
   for (const c of r.ingreso.escalera.filter((x) => !x.hipotetico)) {
     const p = ingreso.peldanos[c.numero - 1];
@@ -112,16 +112,34 @@ Deno.test("el aporte propio ya no se suma al sueldo (D3): el 1 y el 3 se miden p
   invariantes(ingreso, resultado);
 });
 
-Deno.test("la cota por cuotas prueba pero no crea espacio; con aporte propio el 3 lleva el máximo, no la suma", () => {
-  const sola = conCoop(perfilLimpio("independiente", []), 180);
-  const a = evaluar(sola);
-  const p3 = a.ingreso.peldanos[2];
-  assertEquals(p3.estado, "con_monto");
-  assertEquals(p3.montoMensual, 240);
-  assertEquals(p3.montoQueCreaEspacio, null);
-  assertEquals(a.resultado.ingreso.escalera.find((c) => c.numero === 3)?.veredicto, "no_sostiene");
-  assertEquals(a.resultado.veredicto, "sin_medir");
-  invariantes(a.ingreso, a.resultado);
+// Con buró y un atraso hace dos meses: hoy no debe nada vencido, pero no está al día en los últimos 6 meses (V17).
+const buroConAtrasoReciente = (coop: number) => ({
+  ...buro(0, coop),
+  moraActual: { saldoVencidoUsd: 0, maximoDiasDeMora: 0 },
+  conductaDePago: { fechaDeLaUltimaMora: "2026-06-30" },
+  calidad: { cortesDelDetalleActual: { cooperativas: "2026-08-31" } },
+});
+
+Deno.test("la cota por cuotas sobre 0,75 prueba pero no crea espacio; la del margen, sí; con aporte propio el 3 lleva el máximo, no la suma", () => {
+  // Con un atraso reciente no hay margen: queda la cota, que no sostiene.
+  const reciente = evaluar(perfilLimpio("independiente", []), buroConAtrasoReciente(180));
+  const p3 = reciente.ingreso.peldanos[2];
+  assertEquals([p3.estado, p3.montoMensual, p3.montoQueCreaEspacio], ["con_monto", 240, null]);
+  assert(p3.motivo?.includes("sin_el_margen_con_atraso_en_los_ultimos_meses"), p3.motivo ?? "sin motivo");
+  assertEquals(reciente.resultado.ingreso.escalera.find((c) => c.numero === 3)?.veredicto, "no_sostiene");
+  assertEquals(reciente.resultado.veredicto, "sin_medir");
+  invariantes(reciente.ingreso, reciente.resultado);
+
+  // Al día: 180 pagados, con el 20% de margen sobre la carga del 40%, prueban 540. El 40% son 216: quedan 36 para la cuota nueva.
+  const alDia = evaluar(conCoop(perfilLimpio("independiente", []), 180));
+  const conMargen = alDia.ingreso.peldanos[2];
+  assertEquals([conMargen.montoMensual, conMargen.montoQueCreaEspacio], [540, 540]);
+  assertEquals(alDia.resultado.veredicto, "no_alcanza");
+  assertEquals(alDia.resultado.ingreso.escalera.find((c) => c.numero === 3)?.cuotaMaximaAdmisible, 36);
+  invariantes(alDia.ingreso, alDia.resultado);
+  const chico = evaluar(conCoop(perfilLimpio("independiente", []), 180), null, null, { condiciones: { ...CONDICIONES, monto: 1000 } });
+  assertEquals([chico.resultado.veredicto, chico.resultado.ingreso.sostieneElCalculo?.numero], ["justo", 3]);
+  assertEquals(chico.resultado.ingreso.explicacion, "Alcanza con lo que paga al día (USD 180 al mes, con un margen de 20%).");
 
   const con = conCoop(perfilLimpio("independiente", [aportePropio(700)], { tieneRucActivo: true }), 180);
   const b = evaluar(con);
@@ -156,9 +174,16 @@ Deno.test("la cuota del BIESS entra a la cota calculada y se rotula", () => {
   assert(comp.montoMensual > 0);
 });
 
+Deno.test("si falló otra fuente del segmento, el sueldo que se vio se sigue contando (V7)", () => {
+  const p = perfilLimpio("sin_datos", [sueldo(1000)]);
+  p.fuentesIngreso.camposSinDato = { fuentes: [sueldo(1000)], segmento: "dependiente_privado" };
+  const { ingreso } = evaluar(p);
+  assertEquals(ingreso.peldanos[0].estado, "con_monto");
+});
+
 Deno.test("sin la fuente de los aportes todo es no_medido, no un «no hay»", () => {
   const p = perfilLimpio("sin_datos", []);
-  p.fuentesIngreso.camposSinDato = { fuentes: [], segmento: "independiente" };
+  p.fuentesIngreso.camposSinDato = { fuentes: [], segmento: "independiente", corteIessUsado: "2026-08" };
   const { ingreso, resultado } = evaluar(p);
   assertEquals(ingreso.peldanos[0].estado, "no_medido");
   assertEquals(ingreso.peldanos[2].estado, "no_medido");
@@ -278,9 +303,15 @@ Deno.test("la capacidad máxima usa el mayor ingreso entre los peldaños con mon
 });
 
 Deno.test("una cota por cuotas mayor que el aporte propio es el mayor ingreso aunque no cree espacio", () => {
-  const { resultado } = evaluar(conCoop(perfilLimpio("independiente", [aportePropio(500)], { tieneRucActivo: true }), 450));
+  const { resultado } = evaluar(perfilLimpio("independiente", [aportePropio(500)], { tieneRucActivo: true }), buroConAtrasoReciente(450));
   assertEquals(resultado.ingreso.capacidadMaxima?.componente, "cuotas_al_dia");
   assertEquals(resultado.ingreso.capacidadMaxima?.ingreso, 600);
+});
+
+Deno.test("lo que paga al día con el margen es el mayor ingreso cuando supera a los demás", () => {
+  const { resultado } = evaluar(conCoop(perfilLimpio("independiente", [aportePropio(500)], { tieneRucActivo: true }), 450));
+  assertEquals(resultado.ingreso.capacidadMaxima?.componente, "cuotas_al_dia_con_margen");
+  assertEquals(resultado.ingreso.capacidadMaxima?.ingreso, 1350);
 });
 
 Deno.test("la carga extendida sólo aplica con evidencia verificada y si la institución la habilita", () => {

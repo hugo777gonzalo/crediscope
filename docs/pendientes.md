@@ -13,6 +13,11 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
 
 ## Estado vigente (cada línea dice cuándo se midió)
 
+- **capacidad-v8 (la escalera del ingreso en la capacidad, paso 1 de marco-v37): construida, sin fusionar ni desplegar (2026-12-02, PR #238).**
+  - **Al fusionar**, la pantalla publica la v8 enseguida y las funciones siguen en la v7: desplegar con `--funciones` justo después. Sin migración.
+  - **Medido en seco** sobre las 3.766 reales: contra la v7 cambian 1.958 con la plantilla Base (52%, casi todo por el 3a con margen), 525 con la Conservadora y 2.131 con la Optimista (`node scripts/medir-escalera.mjs`). Con V17 como se decidió, de los dependientes con RUC activo alcanzan menos que en la propuesta con que se decidió el margen (con 10%, 366 de 742; decía 437 de 715).
+  - **Falta decidir:** cuándo el veredicto dice «validar Ingreso Estimado Máximo» (V18), los textos finales (`textos-de-la-capacidad.ts`), la plantilla de producción (V3; mientras no haya una fila rige la Base) y si la oferta sale del mejor peldaño cuando ninguno alcanza. Con el margen, lo que sostiene el 3a sale casi siempre «justo» en la Base y nunca «alcanza» en la Conservadora.
+  - **Falta ver** las pantallas con una sesión real: se revisaron con datos inventados.
 - **Acceso nuevo de Proveedor_Info_1 (2026-12-08).** El proveedor entregó accesos en otra dirección y con otro
   espacio (el realm del login y el segmento de todas las rutas); los anteriores dan 401 desde el **2026-12-01 21:15 UTC**
   (incidente `fuente_datos` abierto: desde ese día no se consulta a nadie). El espacio pasó a un secreto,

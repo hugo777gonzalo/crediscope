@@ -1,5 +1,11 @@
 # Escalera de evidencia del ingreso: diseño
 
+> **Es la capacidad vigente desde capacidad-v8** (2026-12-02, paso 1 del plan de marco-v37). Dos
+> cambios respecto de este diseño, decididos por el negocio: lo que la persona paga al día entra al
+> peldaño 3 **con un margen** y crea espacio (V15 a V18, 2026-12-01), y una fuente que no contestó
+> no tira lo que sí se vio: se calcula con eso y se nombra (V7). Lo que sigue es el diseño como se
+> escribió; cómo quedó construido, en `supabase/CLAUDE.md`.
+
 Tarea F3 de la reestructuración del núcleo (ola 2). Es un diseño: no cambia código de
 producto. Parte de las decisiones del negocio del 2026-11-11 y 13, de lo medido en la ola 1
 sobre los ingresos validados de la originación, y del código de hoy

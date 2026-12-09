@@ -299,7 +299,10 @@ endeudamiento de Equifax y Proveedor_Info_1: ya están en el repositorio y en la
      `capacidadSoloIess` en la respuesta) muestran además lo que daría sólo el
      IESS. Hizo falta porque, con sólo el IESS, **55 de las 62 personas con
      Equifax ya pagaban más que su ingreso neto** (la cuota de Equifax sí es
-     mensual: mediana de la cuota sobre el saldo, 4%).
+     mensual: mediana de la cuota sobre el saldo, 4%). Así fue hasta
+     capacidad-v7: desde capacidad-v8 (2026-12-02) la capacidad es la escalera
+     del ingreso, lo declarado no reemplaza al sueldo y `capacidadSoloIess`
+     llega siempre en `null`.
    - Falta: que la carga máxima de cada institución viva en la base, y la
      cuota de las casas comerciales (hoy se lista sin cuota).
 4. **Política configurable y orquestador de modalidades**, con la pantalla de la

@@ -8,6 +8,7 @@ import { ETIQUETA_SEGMENTO } from "../lib/fuentesIngresoConsolidado.js";
 import RecomendacionBadge from "../components/RecomendacionBadge.jsx";
 import CuotaDestacada from "../components/credito/CuotaDestacada.jsx";
 import VeredictoDeCapacidad from "../components/credito/VeredictoDeCapacidad.jsx";
+import EscaleraDelIngreso, { AvisosDeLaCapacidad, DiferenciasDelIngreso } from "../components/credito/EscaleraDelIngreso.jsx";
 import Aviso from "../components/ui/Aviso.jsx";
 import AvisoDeError from "../components/ui/AvisoDeError.jsx";
 import Cargando from "../components/ui/Cargando.jsx";
@@ -270,13 +271,26 @@ export default function Solicitud() {
           </h3>
           <div className="crediscope-credito-grid">
             {simulacion ? <CuotaDestacada simulacion={simulacion} titulo="Cuota del crédito pedido" /> : <div />}
-            <VeredictoDeCapacidad capacidad={r.capacidad.capacidad} soloIess={r.capacidad.capacidadSoloIess} />
+            <VeredictoDeCapacidad capacidad={r.capacidad.capacidad} ingreso={r.capacidad.ingreso} soloIess={r.capacidad.capacidadSoloIess} />
           </div>
           {r.capacidad.capacidad.veredicto !== "sin_ingreso" && r.capacidad.montoMaximo ? (
             <p className="crediscope-credito-ayuda">
               Con el mismo plazo y la misma tasa, le alcanzaría hasta {moneda(Math.floor(r.capacidad.montoMaximo))}.{" "}
               <Link to={`/capacidad/${s.identificacion}`}>Ver el detalle de la capacidad de pago</Link>
             </p>
+          ) : null}
+          {/* La escalera va desde capacidad-v8; lo calculado antes se lee como se guardó. */}
+          {r.capacidad.ingreso ? (
+            <>
+              <DiferenciasDelIngreso ingreso={r.capacidad.ingreso} />
+              <AvisosDeLaCapacidad capacidad={r.capacidad.capacidad} />
+              <EscaleraDelIngreso
+                ingreso={r.capacidad.ingreso}
+                datos={r.capacidad.datos}
+                estandar={r.capacidad.estandar}
+                aportePersonalIess={r.capacidad.capacidad.parametros?.aportePersonalIess}
+              />
+            </>
           ) : null}
           {r.buro ? (
             <p className="crediscope-capacidad-origen">
