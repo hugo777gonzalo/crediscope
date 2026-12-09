@@ -18,6 +18,28 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   - **Medido en seco** sobre las 3.766 reales: contra la v7 cambian 1.958 con la plantilla Base (52%, casi todo por el 3a con margen), 525 con la Conservadora y 2.131 con la Optimista (`node scripts/medir-escalera.mjs`). Con V17 como se decidió, de los dependientes con RUC activo alcanzan menos que en la propuesta con que se decidió el margen (con 10%, 366 de 742; decía 437 de 715).
   - **Falta decidir:** cuándo el veredicto dice «validar Ingreso Estimado Máximo» (V18), los textos finales (`textos-de-la-capacidad.ts`), la plantilla de producción (V3; mientras no haya una fila rige la Base) y si la oferta sale del mejor peldaño cuando ninguno alcanza. Con el margen, lo que sostiene el 3a sale casi siempre «justo» en la Base y nunca «alcanza» en la Conservadora.
   - **Falta ver** las pantallas con una sesión real: se revisaron con datos inventados.
+- **Acceso nuevo de Proveedor_Info_1 (2026-12-08).** El proveedor entregó accesos en otra dirección y con otro
+  espacio (el realm del login y el segmento de todas las rutas); los anteriores dan 401 desde el **2026-12-01 21:15 UTC**
+  (incidente `fuente_datos` abierto: desde ese día no se consulta a nadie). El espacio pasó a un secreto,
+  `PROVEEDOR_INFO_1_ESPACIO`, como la ruta de la pensión: el repositorio público no nombra la cuenta.
+  - **En producción desde el 2026-12-08 (#240):** las cinco secrets cargadas a las 18:01 UTC (huellas iguales a
+    `.env.functions`) y funciones desplegadas con el sello **`6c907a0792df`**, 13 de 13 (`despliegues`). Una consulta de
+    la persona autorizada con `consultar-lote.mjs` guardó su perfil en 12 s: 43 de 52 fuentes contestan, como en la
+    prueba desde la PC. El vigía cerró el incidente a las 18:15 UTC (fuente de datos «operativo», 521 ms).
+  - **El vigía no ve lo que falta:** su prueba de vida es sólo el login, así que dice «operativo» con `basesInternas`
+    caída; lo que la delata es que las consultas quedan incompletas.
+  - **Medido con una persona autorizada por el negocio, con los accesos nuevos:** contestan 45 de 52. **`basesInternas`
+    da HTTP 500 en todos los intentos** (en el respaldo del 03/10 contestó para 2.567 de 2.567) y es obligatoria: hasta que
+    el proveedor la active, toda consulta queda incompleta y el modelo no corre. El negocio sabe que la parte de la
+    institución (`personasIncumplimientos`) no va a venir; el resto del paquete (`tiess`, préstamos del BIESS, listas)
+    sí hace falta. `sriImpuestoRenta` contesta «E005 ERROR EN EL SERVIDOR DE LA FUENTE», que el cliente lee como
+    `faltante` y `FUENTES` como «no hay renta»: es una falla leída como dato. Pedido al proveedor hecho por el negocio.
+  - **Respaldo de los accesos anteriores** en `clientes/proveedor-info-1-anterior.env` (sin la ruta de la pensión, que
+    sólo vivía en las secrets): se borra sólo cuando el negocio lo diga.
+  - **Sin relación con el cambio, visto al validarlo:** `pn_siniestros` llega agrupado (aseguradora › póliza ›
+    siniestro) también en los respaldos de septiembre y octubre (3 personas), y `numeroSiniestros` cuenta aseguradoras.
+    Arreglarlo cambia perfiles guardados: estructura nueva y recálculo. La columna `ruta` de
+    `proveedor_info_1_resource_config` conserva el espacio anterior; nadie la lee.
 
 - **capacidad-v6 en producción (2026-11-29, #227).** Funciones desplegadas con el sello **`1769091bdfff`**, 13 de 13 (`despliegues`); `auditar-seguridad.mjs` dio 82 controles, «todo cerrado». La capacidad de hoy es capacidad-v6 (el hipotecario del BIESS como la informa Equifax) y la escalera, sin conectar, capacidad-v7.
   - **Corrección sobre el quirografario del BIESS (2026-11-28):** su `fechaCorte` dice 2025-02-01, pero el saldo es del cierre de febrero de 2026, igual que el del hipotecario (se interpoló en la serie de Equifax de 499 créditos): no es «veintiún meses peor», como se anotó el 27/11 («el mismo problema y peor»). La fecha que trae la fuente está un año atrás de su saldo. El PR #230 (abierto, sin fusionar) lo mide contra la cuota de Equifax y lo lleva a ella (capacidad-v7; ver abajo).

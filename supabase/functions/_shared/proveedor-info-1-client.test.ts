@@ -6,7 +6,9 @@
 
 import { assertEquals } from "jsr:@std/assert@1";
 
-Deno.env.set("PROVEEDOR_INFO_1_BASE_URL", "https://proveedor-info-1.prueba");
+// Con la barra final, como se entregó la dirección nueva (2026-12-08).
+Deno.env.set("PROVEEDOR_INFO_1_BASE_URL", "https://proveedor-info-1.prueba/");
+Deno.env.set("PROVEEDOR_INFO_1_ESPACIO", "espacio-de-prueba");
 Deno.env.set("PROVEEDOR_INFO_1_USERNAME", "usuario");
 Deno.env.set("PROVEEDOR_INFO_1_PASSWORD", "clave");
 
@@ -21,9 +23,10 @@ const fetchOriginal = globalThis.fetch;
 // Un Proveedor_Info_1 falso: cuenta los pedidos de token y deja colgada la fuente
 // que se le diga hasta que el plazo la corte.
 function proveedorInfo1Falso({ colgada = "", tokenFalla = false } = {}) {
-  const cuenta = { tokens: 0, fuentes: 0 };
+  const cuenta = { tokens: 0, fuentes: 0, urls: [] as string[] };
   const falso: Fetch = (entrada, init) => {
     const url = String(entrada);
+    cuenta.urls.push(url);
     if (url.includes("/openid-connect/token")) {
       cuenta.tokens++;
       if (tokenFalla) return Promise.resolve(new Response("no", { status: 401 }));
@@ -57,6 +60,45 @@ Deno.test({
       assertEquals(cuenta.tokens, 1);
       assertEquals(cuenta.fuentes, Object.keys(RUTAS_POR_FUENTE).length);
     } finally {
+      globalThis.fetch = fetchOriginal;
+    }
+  },
+});
+
+Deno.test({
+  name: "el login y todas las fuentes van al espacio del secreto, sin doble barra",
+  ...opciones,
+  async fn() {
+    const cuenta = proveedorInfo1Falso();
+    try {
+      const { consultarTodasLasFuentes } = await cliente();
+      await consultarTodasLasFuentes("sin-cedula-1");
+      assertEquals(cuenta.urls[0], "https://proveedor-info-1.prueba/auth/realms/espacio-de-prueba/protocol/openid-connect/token");
+      // La de la pensión del proveedor viene de su propio secreto (aquí sin fijar).
+      const fuentes = cuenta.urls.slice(1);
+      assertEquals(fuentes.filter((u) => !u.includes("/espacio-de-prueba/")), []);
+      assertEquals(fuentes.filter((u) => u.replace("https://", "").includes("//")), []);
+    } finally {
+      globalThis.fetch = fetchOriginal;
+    }
+  },
+});
+
+Deno.test({
+  name: "sin el espacio no se pide nada y el motivo lo nombra",
+  ...opciones,
+  async fn() {
+    const cuenta = proveedorInfo1Falso();
+    Deno.env.delete("PROVEEDOR_INFO_1_ESPACIO");
+    try {
+      const { consultarTodasLasFuentes, probarFuenteDeDatos } = await cliente();
+      const raw = await consultarTodasLasFuentes("sin-cedula-1");
+      const vida = await probarFuenteDeDatos();
+      assertEquals(cuenta.urls, []);
+      assertEquals(raw.general.errorMessage, "Proveedor_Info_1 no configurado (faltan PROVEEDOR_INFO_1_ESPACIO)");
+      assertEquals(vida.ok, false);
+    } finally {
+      Deno.env.set("PROVEEDOR_INFO_1_ESPACIO", "espacio-de-prueba");
       globalThis.fetch = fetchOriginal;
     }
   },
