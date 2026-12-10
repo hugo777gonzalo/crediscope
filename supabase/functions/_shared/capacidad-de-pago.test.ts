@@ -6,7 +6,7 @@
 
 import { assertEquals, assert, assertAlmostEquals, assertThrows } from "jsr:@std/assert@1";
 import {
-  conIngresoDeclarado, cuotaHipotecariaComoEquifax, cuotaPorAnualidad, cuotaPorFactorDeSaldo, FACTOR_CUOTA_HIPOTECARIO, TRAMOS_FACTOR_CUOTA, CAPACIDAD_VERSION,
+  conIngresoDeclarado, cuotaHipotecariaComoEquifax, cuotaPorAnualidad, cuotaPorFactorDeSaldo, FACTOR_CUOTA_HIPOTECARIO, FACTOR_CUOTA_TARJETA, TRAMOS_FACTOR_CUOTA, CAPACIDAD_VERSION,
   datosDeCapacidad, saldoDespuesDePagos, TASA_ANUAL_BIESS, TASA_DE_LA_CUOTA_DE_EQUIFAX, tasaDelContratoHipotecario, elBuroTraeDetalle, evaluarCapacidad,
   cuotaQuirografariaComoEquifax, TASA_DE_LA_CUOTA_DE_EQUIFAX_QUIROGRAFARIO,
 } from "./capacidad-de-pago.ts";
@@ -595,7 +595,7 @@ Deno.test("C1: la cuota estimada sale del tramo de saldo por operación, y sin s
   assertEquals(FACTOR_CUOTA_HIPOTECARIO, 0.0107);
   assertEquals(cuotaPorFactorDeSaldo(null), null);
   assertEquals(cuotaPorFactorDeSaldo(0), null);
-  assertEquals(CAPACIDAD_VERSION, "capacidad-v7");
+  assertEquals(CAPACIDAD_VERSION, "capacidad-v8");
 });
 
 Deno.test("C1: una deuda de bancos sin cuota entra al veredicto como cuota estimada, rotulada, y sigue en la lista", () => {
@@ -651,4 +651,61 @@ Deno.test("C1: un BIESS hipotecario sin fecha de fin usa el factor hipotecario, 
   const o = d.obligaciones.find((x) => x.concepto.includes("BIESS"));
   assertEquals(o?.montoMensual, 642);
   assertEquals(o?.metodoDeEstimacion, "factor_saldo");
+});
+
+// capacidad-v8 (negocio, 2026-12-08, opción A de la propuesta del adicional, 11.4): sin Equifax, la deuda de Diners es una
+// tarjeta y se cuenta con la cuota de una tarjeta, el 9% del saldo; el resto de la deuda de bancos sigue con el tramo.
+const conDiners = (bancario: Record<string, unknown>) => {
+  const perfil = perfilDePrueba() as Record<string, any>;
+  perfil.comportamientoCooperativas = { cuotaMensualTotal: 0 };
+  perfil.comportamientoBancario = bancario;
+  return perfil;
+};
+
+Deno.test("v8: la deuda de Diners sin buró cuenta el 9% del saldo, y el resto de bancos sigue con el factor por tramo", () => {
+  assertEquals(FACTOR_CUOTA_TARJETA, 0.09);
+  assertEquals(cuotaPorFactorDeSaldo(1000, { tarjeta: true }), 90);
+  // El tramo no cuenta en una tarjeta: 60.000 serían 2,5% en un crédito de bancos.
+  assertEquals(cuotaPorFactorDeSaldo(60000, { tarjeta: true }), 5400);
+  assertEquals(cuotaPorFactorDeSaldo(0, { tarjeta: true }), null);
+  // 30.550 de deuda en bancos y Diners en dos operaciones: 550 son de Diners y 30.000, un crédito.
+  const d = datosDeCapacidad(conDiners({ saldoTotalVigente: 30500, deudaEnAtraso: 50, numeroOperacionesBuroCredito: 2, deudaEnDiners: 550 }), null);
+  // El resto conserva el factor que ya tenía: 30.550 en dos operaciones son 15.275 cada una, el tramo de 4,7%.
+  // Elegido sobre los 30.000 solos habría bajado a 2,9%: sacar la tarjeta no puede abaratar el crédito.
+  assertEquals(d.obligaciones, [
+    { concepto: "Bancos (cuota estimada)", montoMensual: 1410, origen: "Proveedor_Info_1", estimada: true, metodoDeEstimacion: "factor_saldo" },
+    { concepto: "Tarjeta Diners (cuota estimada)", montoMensual: 49.5, origen: "Proveedor_Info_1", estimada: true, metodoDeEstimacion: "factor_saldo" },
+  ]);
+  assertEquals(d.deudasSinCuota, [
+    { concepto: "Bancos", saldo: 30000, origen: "Proveedor_Info_1", cuotaEstimada: 1410 },
+    { concepto: "Tarjeta Diners", saldo: 550, origen: "Proveedor_Info_1", cuotaEstimada: 49.5 },
+  ]);
+  const c = evaluarCapacidad({ ...d, cuotaNueva: 100 });
+  assertEquals(c.obligacionesActuales, 1459.5);
+  assert(c.avisos.some((a) => a.includes("una tarjeta, el 9%")));
+});
+
+Deno.test("v8: sólo Diners es una sola línea de tarjeta, y un perfil sin la parte de Diners (anterior a la v34) cuenta como antes", () => {
+  const sola = datosDeCapacidad(conDiners({ saldoTotalVigente: 2000, deudaEnAtraso: 0, numeroOperacionesBuroCredito: 1, deudaEnDiners: 2000 }), null);
+  assertEquals(sola.obligaciones.map((o) => [o.concepto, o.montoMensual]), [["Tarjeta Diners (cuota estimada)", 180]]);
+  assertEquals(sola.deudasSinCuota.map((x) => x.concepto), ["Tarjeta Diners"]);
+  // Sin el campo no hay de dónde sacar lo de Diners: todo el saldo sigue con el factor por tramo (capacidad-v7).
+  const antes = datosDeCapacidad(conDiners({ saldoTotalVigente: 2000, deudaEnAtraso: 0, numeroOperacionesBuroCredito: 1 }), null);
+  assertEquals(antes.obligaciones.map((o) => [o.concepto, o.montoMensual]), [["Bancos (cuota estimada)", 130]]);
+  // Y sin deuda de Diners (0) tampoco aparece su línea.
+  const sinDiners = datosDeCapacidad(conDiners({ saldoTotalVigente: 2000, deudaEnAtraso: 0, numeroOperacionesBuroCredito: 1, deudaEnDiners: 0 }), null);
+  assertEquals(sinDiners.obligaciones.map((o) => [o.concepto, o.montoMensual]), [["Bancos (cuota estimada)", 130]]);
+  // Una lectura que no cierra (más de Diners que de bancos) no inventa una deuda: nunca más que el total.
+  const demas = datosDeCapacidad(conDiners({ saldoTotalVigente: 1000, deudaEnAtraso: 0, numeroOperacionesBuroCredito: 1, deudaEnDiners: 3000 }), null);
+  assertEquals(demas.obligaciones.map((o) => [o.concepto, o.montoMensual]), [["Tarjeta Diners (cuota estimada)", 90]]);
+});
+
+Deno.test("v8: con Equifax la deuda de Diners no se cuenta aparte: la cuota es la que informa Equifax", () => {
+  const estructura = { deudaActualTitular: { bancos: { cuotaMensualUsd: 250, saldoDeudaUsd: 6000 } }, reporteCrediticio: { estado: "completo" } } as Record<string, any>;
+  const d = datosDeCapacidad(
+    conDiners({ saldoTotalVigente: 6000, deudaEnAtraso: 0, numeroOperacionesBuroCredito: 2, deudaEnDiners: 1000 }),
+    estructura,
+  );
+  assertEquals(d.obligaciones.map((o) => [o.concepto, o.montoMensual, o.origen]), [["Bancos", 250, "Equifax"]]);
+  assertEquals(d.deudasSinCuota, []);
 });

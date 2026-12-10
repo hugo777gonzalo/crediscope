@@ -251,7 +251,11 @@ function dentroUltimos12Meses(fecha: unknown): boolean {
 // la concesión, la tasa anual y la cuota estimada de la base interna, la fuente de su saldo (`fuenteDelSaldo`) y el corte de
 // la fuente de préstamos (`fechaCorte`). La capacidad de pago los usa para estimar la cuota de un hipotecario sin buró como la
 // informa Equifax (anualidad del saldo llevado a hoy, al 9,0%). Ningún otro campo cambia; no llega al modelo.
-export const PROCESS_VERSION = "estructura-v33"; // ver docs/estructura-estandarizada.md
+// estructura-v34 (negocio, 2026-12-08): `comportamientoBancario` dice además cuánto de los totales de bancos es de Diners:
+// `deudaEnDiners` (saldo por vencer y en atraso de sus operaciones propias). La capacidad de pago cuenta esa deuda, sin
+// Equifax, con la cuota de una tarjeta (9% del saldo) y no con el factor por tramo de cualquier deuda de bancos. Los totales
+// no cambian y el campo nuevo no llega al modelo; un perfil anterior no lo trae.
+export const PROCESS_VERSION = "estructura-v34"; // ver docs/estructura-estandarizada.md
 
 // corteIess: el corte vigente del registro del IESS. Llega de afuera
 // porque se deduce de los datos ya consultados (ver loadCorteIess) en
@@ -625,6 +629,8 @@ export function buildStandardProfile(raw: RespuestaProveedorInfo1, cedula: strin
     // Desde estructura-v22: una fila por operación, para estimar la cuota en la
     // capacidad de pago. No llega al modelo (RUTAS_QUE_NO_LLEGAN).
     operacionesIessBiess: b.operacionesIessBiess,
+    // Desde estructura-v34: la parte de Diners de los totales de arriba, para la capacidad de pago. No llega al modelo.
+    deudaEnDiners: b.deudaEnDiners,
   } as StandardClientProfile["comportamientoBancario"], b);
   const comportamientoCooperativas = conSinDato({
     numeroOperaciones: c.numeroOperaciones,

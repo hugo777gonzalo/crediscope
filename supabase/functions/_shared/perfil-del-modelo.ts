@@ -165,7 +165,11 @@ export const CAMPOS_DEL_PREDICTOR_QUE_NO_LLEGAN = ["laboral.obligadoALlevarConta
 // Lo que el perfil guarda sólo para la capacidad de pago (estructura-v22, F12):
 // cada préstamo del IESS/BIESS con su fecha de fin. El modelo sigue leyendo los
 // totales (saldoPrestamosIessBiess); cambiar eso es versión nueva del marco.
-export const CAMPOS_DE_LA_CAPACIDAD_QUE_NO_LLEGAN = ["comportamientoBancario.operacionesIessBiess"];
+export const CAMPOS_DE_LA_CAPACIDAD_QUE_NO_LLEGAN = [
+  "comportamientoBancario.operacionesIessBiess",
+  // Estructura-v34: la parte de Diners de los totales de bancos, para contarla como tarjeta.
+  "comportamientoBancario.deudaEnDiners",
+];
 // La providencia de certificación (estructura-v23, E12) la resuelve el código:
 // no bloquea y topa la salida en Revisar (`salidaMaxima`). El mensaje sigue
 // siendo el de marco-v36 byte a byte; avisárselo al modelo es versión del marco.
@@ -551,8 +555,9 @@ export const CAMPOS_DEL_BURO_DE_PROVEEDOR_INFO_1 = [
   "numeroOperacionesComoGaranteOCodeudor",
   "deudaComoGaranteOCodeudor",
   "peorCalificacionComoGaranteOCodeudor",
-  // Sólo para la capacidad de pago (estructura-v22); nunca llega al modelo.
+  // Sólo para la capacidad de pago (estructura-v22 y v34); nunca llegan al modelo.
   "operacionesIessBiess",
+  "deudaEnDiners",
 ] as const;
 
 const SISTEMAS_DEL_BURO = ["bancos", "cooperativas", "comercial"] as const;
