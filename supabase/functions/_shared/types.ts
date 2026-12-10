@@ -461,6 +461,10 @@ export interface StandardClientProfile {
       fuenteDelSaldo?: "prestamos" | "base_interna";
       fechaCorte?: string | null;
     }> | null;
+    // Desde estructura-v34: lo que es de Diners dentro de saldoTotalVigente + deudaEnAtraso de arriba (saldo por vencer más
+    // atraso de sus operaciones propias). La capacidad de pago cuenta esa deuda, sin Equifax, con la cuota de una tarjeta.
+    // No llega al modelo; un perfil anterior no lo trae.
+    deudaEnDiners?: number | null;
     // Desde estructura-v25: los campos de arriba cuya fuente no contestó (o
     // está apagada). Ese campo es null, y acá va lo que dicen las fuentes que
     // sí contestaron: lo que el perfil escribía como si fuera el total hasta la

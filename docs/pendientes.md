@@ -13,6 +13,11 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
 
 ## Estado vigente (cada línea dice cuándo se midió)
 
+- **La tarjeta Diners sin Equifax: capacidad-v8 y estructura-v34, construidas y sin desplegar (2026-12-09).** Decisión del
+  negocio del 2026-12-08: la deuda de Diners sin buró se cuenta con el 9% del saldo (antes, el factor por tramo de 2,5% a
+  6,5%). En seco: 1.735 de 3.766 tienen deuda de Diners y **cambian de veredicto 19**, todas a peor (justo → no alcanza 9,
+  alcanza → justo 7, alcanza → no alcanza 3). Para que llegue a producción: fusionar, desplegar las funciones y recalcular
+  (`recalcular-grupos.mjs --grupos=comportamientoBancario`, primero con `--seco`). La escalera (PR #238) pasa a capacidad-v9.
 - **Acceso nuevo de Proveedor_Info_1 (2026-12-08).** El proveedor entregó accesos en otra dirección y con otro
   espacio (el realm del login y el segmento de todas las rutas); los anteriores dan 401 desde el **2026-12-01 21:15 UTC**
   (incidente `fuente_datos` abierto: desde ese día no se consulta a nadie). El espacio pasó a un secreto,

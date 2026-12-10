@@ -966,6 +966,26 @@ interface StandardClientProfile {
 >   (`recalcular-grupos.mjs --grupos=riesgoJudicialCrediticio,riesgoJudicialCivil,riesgoSeguridadCiudadana --bloqueo`),
 >   con el sí del negocio.
 
+> **estructura-v34 (negocio, 2026-12-08: la tarjeta Diners sin buró)**
+> - `comportamientoBancario.deudaEnDiners`: cuánto de `saldoTotalVigente + deudaEnAtraso` es de Diners (saldo por vencer y en
+>   atraso de sus operaciones propias; la que es la misma operación que una de Super se cuenta en Super). Los totales no cambian.
+>   Sólo lo lee la capacidad de pago; no llega al modelo.
+> - **Por qué:** sin Equifax, la deuda de bancos se estimaba entera con el factor por tramo de saldo (2,5% a 6,5% por mes), y la
+>   cuota de una tarjeta es mayor: la mediana de cuota sobre saldo de las tarjetas en Equifax es 9% (p25 5%, p75 20%). El negocio
+>   decidió contar Diners con ese 9% (opción A de la propuesta del adicional, 11.4). Es la única tarjeta que se reconoce sin buró: el
+>   buró de Proveedor_Info_1 no dice el tipo de crédito y Diners viene en su lista aparte (`buroCreditoDiners`). El resto de la
+>   deuda de bancos conserva el factor que tenía.
+> - **Qué versión sube:** la estructura (v34) y la capacidad (v8). No sube el marco ni la capa de hechos cambia de forma (suma el
+>   código `ban.saldo.diners`).
+> - **Sin aplicar:** se despliega primero y se recalcula después, con el sí del negocio
+>   (`recalcular-grupos.mjs --grupos=comportamientoBancario`). Hasta recalcularlo, un perfil anterior calcula como antes.
+> - **Medido en seco** el 2026-12-09 (`node scripts/medir-diners-sin-buro.mjs`, 3.766 personas reales; el crudo reproduce los
+>   totales de bancos en las 3.766): **tienen deuda de Diners 1.735** (46%; para 83 es toda su deuda de bancos y 60 tienen una
+>   consulta vigente de Equifax, a las que el cambio no les llega). Su cuota estimada de Diners pasa de una mediana de USD 222 a
+>   378 por mes. Con el crédito de referencia (USD 5.000, 36 meses, Tasa máxima, o el de su solicitud) y sin buró **cambian de
+>   veredicto 19 personas**, todas a peor: justo → no alcanza 9, alcanza → justo 7, alcanza → no alcanza 3. Son pocas porque
+>   hoy sólo 166 de las 3.766 quedan en alcanza o justo: 1.813 no tienen ingreso y a 1.787 ya no les alcanza.
+
 > **estructura-v33 (negocio, 2026-11-27: la cuota de un hipotecario del BIESS como la informa Equifax)**
 > - `comportamientoBancario.operacionesIessBiess`: cada préstamo suma `monto`, `fechaConcesion`, `tasaAnual` (fracción; sólo la
 >   base interna la trae), `cuotaEstimada` (también de la base interna), `fuenteDelSaldo` (`prestamos` o `base_interna`) y

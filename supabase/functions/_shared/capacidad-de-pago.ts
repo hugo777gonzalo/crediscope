@@ -59,7 +59,12 @@ import { type LimitesDelCredito, montoMaximoParaCuota, type PedidoDeSimulacion, 
 // un hipotecario o un quirografario (4 sólo por el quirografario y 2 por los dos) y la cuota
 // estimada total del quirografario bajó a 0,62 de la de antes, porque el cálculo de antes la
 // llevaba sobre el saldo de febrero con el plazo de hoy. La escalera, sin conectar, pasó de v7 a v8.
-export const CAPACIDAD_VERSION = "capacidad-v7";
+// v8 (2026-12-08, estructura-v34): la deuda de Diners sin buró se cuenta con la cuota de una tarjeta, el 9% del saldo
+// (FACTOR_CUOTA_TARJETA; decisión del negocio, opción A de docs/propuesta-adicional-del-dependiente.md, 11.4), y no con el
+// factor por tramo de cualquier deuda de bancos (2,5% a 6,5%). El resto de la deuda de bancos sigue igual. Cambia el veredicto
+// de quien tiene una deuda de Diners sin buró, pero sólo desde que su perfil trae `deudaEnDiners` (estructura-v34): hasta
+// recalcularlo calcula como la v7. La escalera, sin conectar, pasó de v8 a v9.
+export const CAPACIDAD_VERSION = "capacidad-v8";
 
 export interface ParametrosCapacidad {
   /** Fracción: 0.40 quiere decir que las cuotas no pasan del 40% del ingreso neto. */
@@ -245,7 +250,7 @@ export function evaluarCapacidad(e: EntradaDeCapacidad): Capacidad {
     avisos.push("Hay cuotas estimadas desde el saldo y el plazo que queda, no informadas por la fuente: la cuota real puede ser distinta.");
   }
   if (estimadas.some((x) => x.metodoDeEstimacion === "factor_saldo")) {
-    avisos.push("Hay deudas sin cuota informada con cuotas estimadas con un porcentaje del saldo por mes, según el tramo de saldo: la cuota real puede ser distinta.");
+    avisos.push("Hay deudas sin cuota informada con cuotas estimadas con un porcentaje del saldo por mes (según el tramo de saldo; una tarjeta, el 9%): la cuota real puede ser distinta.");
   }
   if (obligacionesSinMonto > 0) {
     avisos.push("Hay cuotas sin un monto válido: no se contaron, y lo que paga por mes es más de lo que se cuenta acá.");
@@ -402,17 +407,31 @@ export const TRAMOS_FACTOR_CUOTA: ReadonlyArray<{ hastaSaldoPorOperacion: number
 // cooperativas (n = 289). Se usa 1,07%. Con el plazo se usa la anualidad.
 export const FACTOR_CUOTA_HIPOTECARIO = 0.0107;
 
+// La deuda de una tarjeta sin buró: la cuota es el 9% del saldo por mes (negocio, 2026-12-08, opción A de la propuesta
+// del adicional, 11.4). Es la mediana de cuota sobre saldo de las tarjetas en Equifax (p25 5%, p75 20%). Los tramos de
+// arriba son de cualquier deuda de bancos y dejaban a una tarjeta en 2,5% a 6,5%: una tarjeta paga más por mes por cada
+// dólar que debe, porque el mínimo es un porcentaje del saldo y no una cuota de plazo fijo. Diners es la única tarjeta que
+// se reconoce sin buró: el buró de Proveedor_Info_1 no dice el tipo de crédito y Diners viene en su lista aparte.
+export const FACTOR_CUOTA_TARJETA = 0.09;
+
+export interface OpcionesDelFactor {
+  operaciones?: number | null;
+  hipotecario?: boolean;
+  tarjeta?: boolean;
+  /** El saldo con el que se elige el tramo, cuando lo que se estima es sólo una parte de él. */
+  saldoDelTramo?: number;
+}
+
 /** null sin saldo: sin saldo no hay con qué estimar, y la deuda queda como hueco. */
-export function cuotaPorFactorDeSaldo(
-  saldo: number | null | undefined,
-  opciones: { operaciones?: number | null; hipotecario?: boolean } = {},
-): number | null {
+export function cuotaPorFactorDeSaldo(saldo: number | null | undefined, opciones: OpcionesDelFactor = {}): number | null {
   if (typeof saldo !== "number" || !Number.isFinite(saldo) || saldo <= 0) return null;
+  if (opciones.tarjeta) return Math.round(saldo * FACTOR_CUOTA_TARJETA * 100) / 100;
   let factor = FACTOR_CUOTA_HIPOTECARIO;
   if (!opciones.hipotecario) {
     // El tramo es por saldo por operación; sin el número de operaciones, el saldo entero.
     const n = typeof opciones.operaciones === "number" && opciones.operaciones >= 1 ? opciones.operaciones : 1;
-    factor = TRAMOS_FACTOR_CUOTA.find((t) => saldo / n <= t.hastaSaldoPorOperacion)!.factor;
+    const delTramo = opciones.saldoDelTramo ?? saldo;
+    factor = TRAMOS_FACTOR_CUOTA.find((t) => delTramo / n <= t.hastaSaldoPorOperacion)!.factor;
   }
   return Math.round(saldo * factor * 100) / 100;
 }
@@ -643,7 +662,7 @@ export function datosDeCapacidad(perfilGuardado: AnyRecord | null, estructuraEqu
   // La deuda sigue en la lista de las que no informan cuota, con la que se le
   // estimó, y la misma cuota entra en las obligaciones con el rótulo de estimada
   // (el mecanismo del BIESS por anualidad): la lista sólo la muestra.
-  const sinCuota = (concepto: string, saldo: number | null, origen: string, rotulo = concepto, opciones: { operaciones?: number | null; hipotecario?: boolean } = {}) => {
+  const sinCuota = (concepto: string, saldo: number | null, origen: string, rotulo = concepto, opciones: OpcionesDelFactor = {}) => {
     const cuotaEstimada = cuotaPorFactorDeSaldo(saldo, opciones);
     if (cuotaEstimada === null) {
       deudasSinCuota.push({ concepto, saldo, origen });
@@ -671,7 +690,18 @@ export function datosDeCapacidad(perfilGuardado: AnyRecord | null, estructuraEqu
     if (cuotaCoop !== null && cuotaCoop > 0) obligaciones.push({ concepto: "Cooperativas", montoMensual: cuotaCoop, origen: "Proveedor_Info_1" });
     // Sin buró, Proveedor_Info_1 trae el saldo de los bancos pero no la cuota.
     const saldoBancos = (numero(bancario?.saldoTotalVigente) ?? 0) + (numero(bancario?.deudaEnAtraso) ?? numero(bancario?.saldoEnMoraBuroCredito) ?? 0);
-    if (saldoBancos > 0) sinCuota("Bancos", Math.round(saldoBancos * 100) / 100, "Proveedor_Info_1", "Bancos", { operaciones: numero(bancario?.numeroOperacionesBuroCredito) });
+    // La parte de Diners es una tarjeta (estructura-v34; capacidad-v8) y se cuenta con la cuota de una tarjeta. Un perfil
+    // anterior a la v34 no la separa: todo el saldo sigue con el factor por tramo, como antes. Nunca más que el total: una
+    // lectura que no cierra no inventa una deuda de tarjeta que los bancos no tienen.
+    const saldoDiners = Math.min(Math.max(numero(bancario?.deudaEnDiners) ?? 0, 0), saldoBancos);
+    // El resto de la deuda de bancos no cambia (la decisión es sólo sobre Diners): conserva el factor que ya tenía, el del
+    // saldo por operación de toda la deuda. Eligiéndolo sobre el resto solo, la medición mostró cuotas que BAJABAN al sacar
+    // una tarjeta chica, porque subía el saldo por operación de lo que quedaba.
+    const saldoResto = Math.round((saldoBancos - saldoDiners) * 100) / 100;
+    if (saldoResto > 0) {
+      sinCuota("Bancos", saldoResto, "Proveedor_Info_1", "Bancos", { operaciones: numero(bancario?.numeroOperacionesBuroCredito), saldoDelTramo: saldoBancos });
+    }
+    if (saldoDiners > 0) sinCuota("Tarjeta Diners", Math.round(saldoDiners * 100) / 100, "Proveedor_Info_1", "Tarjeta Diners", { tarjeta: true });
   }
 
   // Una fuente que no contestó (error o apagada) no es una fuente sin deuda: el
@@ -779,8 +809,10 @@ export function conIngresoDeclarado(datos: DatosDeCapacidad, montoMensual: numbe
 // solicitud y la API siguen con `CAPACIDAD_VERSION`; la escalera queda al lado hasta que el negocio decida
 // encenderla. Por eso la versión de la escalera es otra constante y no pisa a la de la capacidad de hoy.
 // Si la de hoy vuelve a subir antes de encenderla, la escalera sube también, por encima.
+// capacidad-v9 (2026-12-08): se apoya en la capacidad-v8 de hoy (la tarjeta Diners sin buró, con el 9% del saldo), y por eso sube
+// por encima. Calcula igual que la v8 de la escalera.
 
-export const CAPACIDAD_CON_ESCALERA_VERSION = "capacidad-v8";
+export const CAPACIDAD_CON_ESCALERA_VERSION = "capacidad-v9";
 
 /** 1234567 → "1.234.567": el locale `es` no agrupa los de cuatro cifras. */
 const conMiles = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");

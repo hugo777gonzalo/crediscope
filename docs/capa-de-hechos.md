@@ -490,6 +490,7 @@ y C; «garantías», las de G o C.
 | `saldoNoDevengaIntereses` | `ban.saldo.no_devenga` | `noDevengaInteres` de cada propia | `ban.suma@1` | |
 | `deudaEnAtraso` | `ban.saldo.en_atraso` | no cita registros: sale de cuatro hechos | `ban.en_atraso@1`: vencido + no devenga + en demanda + castigado | es el único del grupo que es suma de hechos; `derivaDe` en vez de registros |
 | `operacionesEnAtrasoSinMonto` | `ban.operaciones.en_atraso_sin_monto` | las propias con calificación en atraso y deuda 0 | `ban.sin_monto@1` | de acá sale `lec.deuda_vencida_sin_monto` |
+| `deudaEnDiners` | `ban.saldo.diners` | las propias que vienen en la lista de Diners | `ban.suma@1` sobre por vencer + en atraso | estructura-v34: la parte de Diners de los totales, sólo para la capacidad de pago; no llega al modelo |
 | `numeroOperacionesComoGaranteOCodeudor` | `ban.garante.operaciones.cantidad` | las garantías | `ban.garantias@1` | |
 | `deudaComoGaranteOCodeudor` | `ban.garante.deuda` | las garantías | `ban.suma@1` sobre por vencer + en atraso | |
 | `peorCalificacionComoGaranteOCodeudor` | `ban.garante.calificacion.peor` | la garantía con la peor | `ban.calificacion@1` | |
