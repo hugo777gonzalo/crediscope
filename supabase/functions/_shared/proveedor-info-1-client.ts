@@ -193,9 +193,28 @@ function isEstadoOk(body: unknown): boolean {
   return !estado || estado.codigo === "OK";
 }
 
+type EstadoDeLaFuente = { codigo?: string; mensaje?: string };
+
+// La fuente contestó HTTP 200 pero su extractor falló: el RPA que lee el SRI, el de impedimentos y
+// el de SERCOP quedaron apagados desde diciembre de 2026 (el proveedor lo confirmó el 2026-12-12).
+// Hasta entonces esa respuesta quedaba como `faltante`, que para renta, impedimento y SERCOP es
+// «no hay» (`FUENTES`): una persona con renta salía sin renta. 254 de 2.567 respuestas de renta y
+// 116 de SERCOP ya venían así en octubre, con «ERROR EN LA EXTRACCION DE DATOS».
+// Sólo estas dos formas se conocen como falla: el resto de los códigos no se sabe si es «no hay»
+// (E014 es la cédula inválida), así que siguen como estaban.
+export function esFallaDeLaFuente(estado: EstadoDeLaFuente | undefined): boolean {
+  return estado?.codigo === "E005" || /ERROR EN LA EXTRACCION DE DATOS/i.test(estado?.mensaje ?? "");
+}
+
+// El motivo viaja con el resultado. Un código «ERROR» deja el mensaje solo (de ahí lee
+// `personaNoExiste`); cualquier otro lleva el código delante, para separar después el «no hay» de
+// la falla (regla de `faltante` en docs/pendientes.md): hasta el 2026-12-12 sólo se guardaba el de «ERROR».
 function mensajeDelEstado(body: unknown): string | undefined {
-  const estado = (body as { estado?: { codigo?: string; mensaje?: string } } | undefined)?.estado;
-  return estado?.codigo === "ERROR" ? estado.mensaje : undefined;
+  const estado = (body as { estado?: EstadoDeLaFuente } | undefined)?.estado;
+  if (!estado) return undefined;
+  if (estado.codigo === "ERROR") return estado.mensaje;
+  const mensaje = [estado.codigo, estado.mensaje].filter(Boolean).join(": ");
+  return mensaje || undefined;
 }
 
 // La fuente responde HTTP 200 incluso cuando la persona no existe: lo
@@ -242,6 +261,10 @@ async function fetchResource<T = ProveedorInfo1Envelope>(
     }
     const body = await res.json();
     if (!isEstadoOk(body)) {
+      // La fuente no pudo mirar: no es «no hay» (ver esFallaDeLaFuente).
+      if (esFallaDeLaFuente((body as { estado?: EstadoDeLaFuente } | undefined)?.estado)) {
+        return medido({ status: "error", data: null, errorMessage: mensajeDelEstado(body) });
+      }
       // El motivo viaja aunque el bloque quede como faltante: es lo que
       // permite distinguir después "sin datos" de "no existe".
       return medido({ status: "faltante", data: null, errorMessage: mensajeDelEstado(body) });

@@ -171,3 +171,60 @@ Deno.test({
     }
   },
 });
+
+// Las respuestas con HTTP 200 y un estado que no es OK: el extractor caído es una falla, no un «no hay».
+function proveedorInfo1ConEstados(estados: Record<string, { codigo: string; mensaje: string }>) {
+  globalThis.fetch = (entrada) => {
+    const url = String(entrada);
+    if (url.includes("/openid-connect/token")) return Promise.resolve(Response.json({ access_token: "t", expires_in: 900 }));
+    const recurso = Object.keys(estados).find((r) => url.includes(`/${r}/`));
+    return Promise.resolve(Response.json(recurso ? { estado: estados[recurso], data: null } : { estado: { codigo: "OK" }, datos: [1] }));
+  };
+}
+
+Deno.test({
+  name: "un extractor caído (E005 o «error en la extracción») es un error, no un «no hay»",
+  ...opciones,
+  async fn() {
+    proveedorInfo1ConEstados({
+      pn_sri_impuestos_renta: { codigo: "E005", mensaje: "ERROR EN EL SERVIDOR DE LA FUENTE" },
+      pn_impedimento_cargos_publicos: { codigo: "E005", mensaje: "Respuesta vacía del extractor de impedimento de cargos públicos" },
+      pn_sercop: { codigo: "ERROR", mensaje: "ERROR EN LA EXTRACCION DE DATOS" },
+    });
+    try {
+      const { consultarTodasLasFuentes } = await cliente();
+      const raw = await consultarTodasLasFuentes("sin-cedula-1");
+      assertEquals(raw.sriImpuestoRenta.status, "error");
+      assertEquals(raw.sriImpuestoRenta.errorMessage, "E005: ERROR EN EL SERVIDOR DE LA FUENTE");
+      assertEquals(raw.impedimentoCargosPublicos.status, "error");
+      assertEquals(raw.sercop.status, "error");
+      assertEquals(raw.sercop.errorMessage, "ERROR EN LA EXTRACCION DE DATOS");
+      assertEquals(raw.direcciones.status, "ok");
+    } finally {
+      globalThis.fetch = fetchOriginal;
+    }
+  },
+});
+
+Deno.test({
+  name: "los demás códigos siguen como faltante, ahora con su código y mensaje guardados",
+  ...opciones,
+  async fn() {
+    proveedorInfo1ConEstados({
+      pn_sri_impuestos_renta: { codigo: "E014", mensaje: "ERROR EN LA VALIDACION DE LA CEDULA" },
+      pn_antecedentes_penales: { codigo: "ERROR", mensaje: "Consulta sin valor" },
+      pn_inf_basica: { codigo: "ERROR", mensaje: "La persona no existe" },
+    });
+    try {
+      const { consultarTodasLasFuentes, personaNoExiste } = await cliente();
+      const raw = await consultarTodasLasFuentes("sin-cedula-1");
+      assertEquals(raw.sriImpuestoRenta.status, "faltante");
+      assertEquals(raw.sriImpuestoRenta.errorMessage, "E014: ERROR EN LA VALIDACION DE LA CEDULA");
+      assertEquals(raw.antecedentesPenales.status, "faltante");
+      assertEquals(raw.antecedentesPenales.errorMessage, "Consulta sin valor");
+      assertEquals(personaNoExiste(raw.general), "La persona no existe");
+    } finally {
+      globalThis.fetch = fetchOriginal;
+    }
+  },
+});
