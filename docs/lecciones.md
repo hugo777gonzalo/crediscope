@@ -157,6 +157,34 @@ Las de seguridad y de la auditoría externa del 2026-10-09 están acá; el detal
   19:00 de Ecuador la fecha UTC ya es la del día siguiente. Se corrigieron en
   el PR 83. Al fechar, mirar la hora local de la máquina (`date` sin `-u`).
 
+- **Lo que el CLAUDE.md de la raíz contaba y pasó acá en el recorte del
+  2026-12-12** (el archivo se lee en cada vuelta de cada sesión):
+  - El CLAUDE.md de la raíz llegó a 63 KB y a dar cuatro conteos distintos
+    del mismo control. El 2026-12-12 medía 26,7 KB (~7.500 tokens por vuelta)
+    y `supabase/CLAUDE.md` 48 KB (~13.000): se dejó una o dos líneas por regla
+    y el detalle de las funciones pasó a `docs/funciones-y-base.md`.
+  - Los guiones se reconocían en `structure-client` por el rol
+    `service_role` leído del token sin verificar la firma: con `verify_jwt`
+    apagado, un token armado a mano lo abría (E4, cerrado la noche del
+    2026-10-09). Desde entonces entran con `GUIONES_CLAVE`.
+  - El 2026-09-23 la 078 se aplicó antes de desplegar el código que dejaba
+    de escribir la columna: el trabajador de lotes (cada minuto) y una
+    consulta desde la pantalla fallaban en el insert hasta el despliegue.
+  - Por qué «Ingreso Mínimo SBU»: mucha gente gana el SBU (sube entre 8 y 25
+    dólares por año), y los afiliados voluntarios y unipersonales, que
+    aportan aunque no tengan un trabajo fijo, casi siempre aportan sobre él.
+    «Piso» no se usa en Ecuador.
+  - Los nombres de Fuentes de ingreso se cambiaron el 2026-09-26: los
+    anteriores no se entendían sin haber estado en el diseño.
+  - El repositorio es público desde el 2026-10-04 (decisión del negocio); el
+    árbol se limpió de cédulas el 2026-10-09, el historial no.
+  - Las sesiones extendían a las pantallas la regla de lo que sale y tapaban
+    datos de la persona (la última vez, la cédula de «Solicitudes
+    recientes»): el negocio lo cortó el 2026-10-20.
+  - Las 240 cédulas sintéticas de Aval son datos de prueba de Aval, no
+    números inexistentes: una trajo nombre en Proveedor_Info_1 el 2026-10-09.
+  - Consultar Proveedor_Info_1 no le cuesta al negocio desde el 2026-10-03.
+
 ## Funciones y base
 
 ### Consultas y disponibilidad
@@ -720,6 +748,13 @@ Las de seguridad y de la auditoría externa del 2026-10-09 están acá; el detal
   el servidor de desarrollo entregó una transformación anterior (`Link is not
   defined` con el import presente). `touch` del archivo y recargar; el build
   compilaba bien.
+
+- **Las pantallas se escribían para alguien que no conoce de crédito**
+  (negocio, 2026-10-20): el Simulador decía «Cuánto pagaría por mes un
+  crédito de consumo, con el seguro de desgravamen incluido», y unas 30 de 53
+  páginas llevaban una frase así bajo el título. `revisar-textos.mjs` corta
+  desde entonces con un párrafo explicativo bajo un `<h2>`
+  (`subtitulo-de-pagina`).
 
 ## Guiones
 
