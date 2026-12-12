@@ -29,6 +29,35 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
     institución (`personasIncumplimientos`) no va a venir; el resto del paquete (`tiess`, préstamos del BIESS, listas)
     sí hace falta. `sriImpuestoRenta` contesta «E005 ERROR EN EL SERVIDOR DE LA FUENTE», que el cliente lee como
     `faltante` y `FUENTES` como «no hay renta»: es una falla leída como dato. Pedido al proveedor hecho por el negocio.
+  - **Respuesta del proveedor (2026-12-12) y qué trae `basesInternas`, medido el 2026-12-12.** El proveedor dice que las
+    listas de control están en `pn_listas_control` (contesta bien), que los extractores de SRI renta, impedimento de
+    cargos públicos y SERCOP están apagados mientras los rehacen, y no menciona `nova_bases_internas`: **sigue en 500**.
+    Mandó una muestra de 10.000 personas (`muestra_iess_deudas_2026-12.zip`, cifrada; falta la clave). Con los 2.567
+    crudos del 03/10 se armó cada perfil con la base interna completa, con sólo `tiess` y sin ella
+    (`buildStandardProfile`):
+    - **Listas (`tpeps`, `tofac`, `tconsep*`, `tprovidencias`): ya tienen fuente propia.** `pn_listas_control` trae las
+      mismas personas (PEP 41 y 41, providencias 5 y 5; `tofac` y `tconsep` en 0 mientras `ofacsOpr` tiene 10 y
+      `homonimosOpr` 56): sin las listas internas el grupo `cumplimiento` no cambia en ninguna de las 2.567.
+    - **Aportes del IESS (`tiess`): no tienen otra fuente.** Sin ellos cambian `fuentesIngreso` (continuidad, promedios,
+      aportes por mes, corte) en unas 2.200 personas y `laboral` (empleos actuales, empleadores de 24 meses) en unas
+      1.700. Es lo que hay que pedir al proveedor: la serie mensual con salario, empleador y fechas, aunque venga de otro
+      servicio (la muestra de `aportes_iess.csv` es el mismo dato en lote).
+    - **Créditos del IESS/BIESS (`tcredHipotecarios`, `tcredQuirografarios`):** casi todo lo trae `pn_credito/*`. La base
+      interna suma en 235 personas: en 173 hipotecarios completa la tasa, la cuota y el fin pactado de una operación que
+      la otra fuente ya ve; **en 54 es un hipotecario vigente que la otra fuente no ve** (2,1%); el resto son unas pocas
+      operaciones con fin ya pasado (16 quirografarios). Cambia `tieneCreditoIessBiess` en 19. (Las cuentas son por
+      operación y por persona: 248 operaciones en 235 personas.)
+    - **Lo que no va a venir** (`personasIncumplimientos`, `tclientesNovacredit`: lo de la institución, decidido) cambia
+      `comportamientoInterno` en 2.533, y no pasa por ninguna otra fuente.
+    - **Para pedir:** la ruta de un servicio con `tiess` y los créditos (sin lo de la institución). Con eso la obligatoria
+      `basesInternas` se puede sostener sin la parte de la institución.
+  - **Falla del extractor leída como «no hay» (arreglo en un PR, sin fusionar).** `pn_sri_impuestos_renta` y
+    `pn_impedimento_cargos_publicos` contestan `E005` y `pn_sercop` «ERROR EN LA EXTRACCION DE DATOS» con HTTP 200: el
+    cliente los guardaba como `faltante`, que para esas tres es «no hay». Ya pasaba en octubre (renta 254 de 2.567,
+    SERCOP 116). El PR las guarda como `error` y deja el código y el mensaje de cualquier otro estado (E014 es la cédula
+    inválida). **Decisión del negocio:** la renta es obligatoria, así que con el extractor caído ninguna consulta pasa a
+    análisis (`decisionDeLaConsulta` frena) y el impedimento, secundaria de peso, deja la entrega en «parcial» (nunca
+    aprobar).
   - **Respaldo de los accesos anteriores** en `clientes/proveedor-info-1-anterior.env` (sin la ruta de la pensión, que
     sólo vivía en las secrets): se borra sólo cuando el negocio lo diga.
   - **Sin relación con el cambio, visto al validarlo:** `pn_siniestros` llega agrupado (aseguradora › póliza ›
