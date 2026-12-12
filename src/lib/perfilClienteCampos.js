@@ -350,9 +350,8 @@ export const GRUPOS_CONFIG = {
       ["puntosLicencia", "Puntos de licencia", "numero"],
       ["numeroMultas", "Multas", "numero"],
       ["valorAdeudadoTransito", "Valor adeudado", "moneda"],
-      // Solo el conteo: los dos recursos vinieron vacíos en las 16
-      // personas con las que se inspeccionó la forma. Cuando aparezca
-      // uno con datos se puede abrir el detalle.
+      // Solo el conteo. Hasta estructura-v34 contaba aseguradoras, no pólizas
+      // ni siniestros: un perfil anterior muestra ese número.
       ["numeroSiniestros", "Siniestros", "numero"],
       ["numeroPolizas", "Pólizas", "numero"],
     ],

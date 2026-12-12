@@ -513,11 +513,10 @@ export interface StandardClientProfile {
     puntosLicencia: number | null;
     numeroMultas: number;
     valorAdeudadoTransito: number;
-    // Solo el conteo, a propósito: estos dos recursos vinieron vacíos en
-    // las 16 personas con las que se inspeccionó la forma, así que no se
-    // conoce la estructura de un registro. Contar lo que hay es lo único
-    // que se puede afirmar sin inventar; cuando aparezca uno con datos,
-    // se enriquece. Ver fuentes_que_despertaron.
+    // Solo el conteo, a propósito. Las dos fuentes llegan agrupadas por aseguradora
+    // (aseguradora › pólizas › siniestros): se cuentan las pólizas y los siniestros,
+    // no las aseguradoras (estructura-v34, conteo-de-seguros.ts). Antes de la v34
+    // el número era el de aseguradoras.
     numeroSiniestros: number;
     numeroPolizas: number;
   };
