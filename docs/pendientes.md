@@ -33,6 +33,13 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
     El perfil lleva `metaConsulta.baseInternaReconstruida` y el modelo no lee «historial de pago con Proveedor_Info_1»
     como consultado. Si la base interna vuelve a contestar, manda ella. **Falta:** que el negocio apruebe, y desplegar con
     el corredor (`--funciones`); no hay migración ni cambio de `FUENTES`. La pregunta al proveedor ya no es por los aportes.
+    **Verificado contra hoy (2026-12-14, 19 personas elegidas entre las que cambian: 13 con un hipotecario, 4 con
+    quirografarios y 2 con lo enriquecido; Equifax nuevo en 14, USD 5,60; Proveedor_Info_1 reconsultado):** el empleador
+    vigente del mecanizado es el mismo en las 19 (sólo suma 2 meses), así que los ingresos no envejecieron. De los 13
+    hipotecarios, 5 los ven también `pn_credito/hipotecario` y Equifax; **8 sólo la base interna**, y en esos 8 el
+    historial de 24 meses de Equifax no trae nunca un hipotecario del BIESS (el control, que sí lo trae, aparece en los 24
+    meses): es una brecha de cobertura, no un crédito que cambió. Los quirografarios con fin pasada (2021-2022) no
+    aparecen vivos en Equifax. Las 19 consultas de hoy dieron la base interna armada con el mecanizado (19 de 19).
   - **El vigía no ve lo que falta:** su prueba de vida es sólo el login, así que dice «operativo» con `basesInternas`
     caída; lo que la delata es que las consultas quedan incompletas.
   - **Medido con una persona autorizada por el negocio, con los accesos nuevos:** contestan 45 de 52. **`basesInternas`
