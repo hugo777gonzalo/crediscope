@@ -21,6 +21,18 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
     `.env.functions`) y funciones desplegadas con el sello **`6c907a0792df`**, 13 de 13 (`despliegues`). Una consulta de
     la persona autorizada con `consultar-lote.mjs` guardó su perfil en 12 s: 43 de 52 fuentes contestan, como en la
     prueba desde la PC. El vigía cerró el incidente a las 18:15 UTC (fuente de datos «operativo», 521 ms).
+  - **Los aportes del IESS ya no dependen de `nova_bases_internas` (PR sin fusionar, 2026-12-14).** Con la base interna
+    en 500 (sigue igual el 14/12) `conLosAportesDelMecanizado()` (`aportes-del-mecanizado.ts`, llamada al final de
+    `consultarTodasLasFuentes`) arma `tiess` con el historial mecanizado y deja `basesInternas` «ok» con `origen`. Medido
+    con los 2.567 crudos del 03/10: en 2.203 personas y 151.746 meses el mecanizado y `tiess` coinciden en mes, salario,
+    RUC y tipo de empleador; armado el perfil con la base caída y reconstruida contra el de la base real, **no cambia nada
+    de los ingresos** (`fuentesIngreso`: piso, promedios, continuidad, segmento) ni de `cumplimiento`. Lo que sí cambia:
+    el cargo sale en mayúsculas (193 personas), 7 con otro conteo de empleadores de 24 meses (nombre escrito distinto),
+    el historial con la institución queda «sin dato» (no «no es cliente») y se pierden los créditos del BIESS que sólo ve
+    la base interna (236 personas con otra lista de operaciones: 54 hipotecarios vigentes que `pn_credito/*` no ve, 2,1%).
+    El perfil lleva `metaConsulta.baseInternaReconstruida` y el modelo no lee «historial de pago con Proveedor_Info_1»
+    como consultado. Si la base interna vuelve a contestar, manda ella. **Falta:** que el negocio apruebe, y desplegar con
+    el corredor (`--funciones`); no hay migración ni cambio de `FUENTES`. La pregunta al proveedor ya no es por los aportes.
   - **El vigía no ve lo que falta:** su prueba de vida es sólo el login, así que dice «operativo» con `basesInternas`
     caída; lo que la delata es que las consultas quedan incompletas.
   - **Medido con una persona autorizada por el negocio, con los accesos nuevos:** contestan 45 de 52. **`basesInternas`

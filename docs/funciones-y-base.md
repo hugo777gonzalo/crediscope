@@ -354,6 +354,10 @@ cambia la regla misma.
   vuelve el corte de 8 s, y lo que entra en el día no aparece hasta mañana.
 
 **Crudo de Proveedor_Info_1**
+- **Los aportes del IESS salen del historial mecanizado cuando `basesInternas` falla**
+  (`aportes-del-mecanizado.ts`, 2026-12-14): el mecanizado y `tiess` son el mismo dato (151.746 meses iguales en 2.203
+  personas). La base reconstruida lleva `origen` y no trae lo de la institución, así que `historial-con-la-institucion`
+  queda «sin dato» y el perfil marca `metaConsulta.baseInternaReconstruida`. La base interna real, si contesta, manda.
 - **Una regla que une, elige o descarta registros de la fuente se mide con un
   detector sobre el crudo antes de entrar** (`scripts/revisar-crudo.mjs`), nunca
   con el mismo criterio que la regla ni sólo con coincidencias exactas, y se cuenta
