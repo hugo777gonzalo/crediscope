@@ -35,6 +35,9 @@ export interface ResultadoFuente<T> {
   // lo traen) y si se cortó por el plazo en vez de contestar.
   duracionMs?: number;
   tiempoAgotado?: boolean;
+  // De dónde salió el contenido cuando no lo contestó la fuente misma: hoy sólo la base interna
+  // reconstruida con el historial mecanizado (aportes-del-mecanizado.ts).
+  origen?: string;
 }
 
 // El estado de cada fuente consultada, una entrada por fuente.
@@ -678,6 +681,8 @@ export interface StandardClientProfile {
     fuentesConDatos: string[];
     fuentesSinDatos: string[];
     fuentesNoMedidas: string[];
+    // Marca de la base interna armada con el mecanizado (aportes-del-mecanizado.ts): sin lo de la institución.
+    baseInternaReconstruida?: boolean;
   };
 }
 

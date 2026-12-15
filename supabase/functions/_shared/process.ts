@@ -13,6 +13,7 @@
 
 import type { RespuestaProveedorInfo1, StandardClientProfile } from "./types.ts";
 import { estadoPorFuente } from "./calidad-de-la-consulta.ts";
+import { esUnaBaseInternaReconstruida } from "./aportes-del-mecanizado.ts";
 import { relacionConEmpleador } from "./patrono.ts";
 // Vive en patrono.ts desde marco-v30 (la usa también el perfil del modelo);
 // se reexporta para scripts/corregir-empleo-actual.mjs.
@@ -833,6 +834,8 @@ export function buildStandardProfile(raw: RespuestaProveedorInfo1, cedula: strin
       fuentesConDatos: estado.filter(([, v]) => v === "ok").map(([k]) => k),
       fuentesSinDatos: estado.filter(([, v]) => v === "ok_vacio" || v === "faltante").map(([k]) => k),
       fuentesNoMedidas: estado.filter(([, v]) => v === "error" || v === "deshabilitado").map(([k]) => k),
+      // Sólo cuando la base interna se armó con el mecanizado: trae los aportes y no lo de la institución.
+      ...(esUnaBaseInternaReconstruida(raw.basesInternas) ? { baseInternaReconstruida: true } : {}),
     },
   };
 
