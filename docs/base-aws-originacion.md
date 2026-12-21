@@ -233,7 +233,7 @@ consulta_equifax ── analisis_credito_sector_financiero, detalle_deuda_actual
 | `equifax_deuda_por_tipo.csv` | 1,3 millones de filas: cuota, saldo y número de operaciones por consulta, tabla de origen, tipo de crédito y tipo de riesgo (incluye las filas de total, `SIN_DATO`) |
 | `datos_por_persona_requerimiento.csv` | 224.887 personas con ingreso: patrimonio, egresos, ingresos recuperados y declarados, conducta interna |
 | `LEEME-predictor-equifax.md` | Diccionario de columnas, cuidados y lo que no se pudo cerrar |
-| `crudo-equifax/` | El respaldo de las consultas crudas de Equifax: 50.620 en JSON (al 2026-11-30) y 13.000 en XML (al 2026-12-14), 55.694 personas entre los dos (ver abajo) |
+| `crudo-equifax/` | El respaldo de las consultas crudas de Equifax: 50.620 en JSON (al 2026-11-30) y 17.600 en XML (al 2026-12-16), 59.529 personas entre los dos (ver abajo) |
 | `scripts/` | Los guiones de lectura que las generaron |
 
 ### El respaldo crudo de Equifax (`crudo-equifax/`)
@@ -266,10 +266,11 @@ XML anterior:
 | 2026-12-03 | 3.200 | 41.167 a 44.366 | 2.892 | 2022-02-13 a 2022-03-17 |
 | 2026-12-09 | 3.200 | 44.367 a 47.566 | 2.843 | 2022-03-17 a 2022-04-14 |
 | 2026-12-14 | 3.200 | 47.567 a 50.766 | 2.795 | 2022-04-14 a 2022-05-18 |
-| **Total** | **13.000** | | **11.656** | |
+| 2026-12-16 (pedidas 4.000 personas; 4.600 consultas) | 4.600 | 50.767 a 55.366 | 3.835 | 2022-05-18 a 2022-07-11 |
+| **Total** | **17.600** | | **15.491** | |
 
-El 2026-12-16 el negocio pidió 4.000 personas más: se lanzó una tanda de 4.600 consultas desde la
-id 50.766.
+La tanda del 2026-12-16 quedó 165 personas corta (83 de cada 100 consultas, no 87): cuanto más
+adelante, más personas que ya estaban.
 
 - **Personas (JSON):** 44.038 distintas por `id_persona` de AWS; 42.877 con `reporteCrediticio`. Las fechas
   de consulta van del 2025-12-30 al 2026-10-26: lo de los lotes es casi todo de septiembre y octubre
@@ -279,13 +280,13 @@ id 50.766.
   30.060 bajadas desde el 2026-11-09 no entraron en esa subida ni en la migración (no se comprobó
   objeto por objeto): están en la carpeta local.
 - **Lo que falta en AWS:** hay 105.070 respuestas JSON (conteo del 2026-10-21), de la id 308.922 a la
-  419.414. De las 309.346 XML de 2021 a 2025 hay 13.000 bajadas, y las de 2021 (antes de la id
+  419.414. De las 309.346 XML de 2021 a 2025 hay 17.600 bajadas, y las de 2021 (antes de la id
   37.767) no se pidieron. Bajar es por pedido explícito del negocio.
 - **Cómo se baja** (`scripts/extraer_crudo_equifax.mjs`): el JSON, de la id más nueva a la más
   vieja; el XML, de la más vieja a la más nueva
   (`--extraer --formato=xml --orden=asc --lote=25 --pausa=120000 --max=N`), lanzado desligado de
   la sesión porque dura horas. Retoma desde el estado y salta en la consulta las dirigidas ya
-  bajadas. Cada 100 consultas XML dan de 87 a 92 personas nuevas. Desde el 2026-11-24
+  bajadas. Cada 100 consultas XML dan de 83 a 92 personas nuevas, menos cuanto más adelante. Desde el 2026-11-24
   se reconecta solo si la conexión se corta (cinco intentos con espera creciente y después para),
   mantiene despierta la computadora mientras corre y tiene `--diagnostico`, que mira el tramo
   siguiente sin bajar respuestas (ids, tamaños y el plan).
