@@ -758,6 +758,12 @@ Las de seguridad y de la auditoría externa del 2026-10-09 están acá; el detal
 
 ## Guiones
 
+- **La revisión del análisis juzgaba con un pedido que el modelo ya no recibe** (2026-12-21). Desde el
+  2026-11-09 el análisis lee la última consulta de Equifax, vigente o no, pero `armar-carpetas.mjs`
+  seguía pidiendo la vigente. Con los 15 casos de la corrida del 2026-11-09, el pedido «de hoy» salía con
+  Equifax en 0; con la función de producción (`buroDeLaPersonaParaElAnalisis()`), en 15. Además buscaba
+  `buroEquifax` en la raíz del mensaje y no en `perfilDelModelo`. Cuando cambia qué lee el análisis, se
+  buscan también los guiones que arman el pedido sin enviarlo.
 - **Un grupo que pasa a la capa de hechos deja a los detectores leyendo un null** (2026-11-27).
   Desde estructura-v31, con una fuente sin contestar, `fuentesIngreso.fuentes` se guarda en null y lo que
   dijeron las demás va en `camposSinDato`. El modelo y la capacidad lo leen con `conLosValoresDeAntes()`,

@@ -31,8 +31,8 @@ Cuando afirmás algo sobre el marco, lo que se le manda al modelo, el perfil o u
 dónde lo viste: el campo del JSON de la carpeta, el texto del marco (en la carpeta de la
 corrida, un nivel arriba) o el código en `supabase/functions/_shared/` (`marco-interpretativo.ts`,
 `llm-scoring.ts`, `process.ts`, `controles-bloqueo.ts`, `calidad-de-la-consulta.ts`). Para
-juzgar si el marco vigente lo corrige, usá el texto que recibiría esa persona: con la sección de
-Equifax sólo si tiene una consulta vigente. El crudo es grande: buscá en él con Grep en vez de
+juzgar si el marco vigente lo corrige, usá el texto que recibiría esa persona (el `INDICE.md` dice cuál):
+con la sección de Equifax si tiene alguna consulta, vigente o no. El crudo es grande: buscá en él con Grep en vez de
 leerlo entero.
 
 ## Qué entregás

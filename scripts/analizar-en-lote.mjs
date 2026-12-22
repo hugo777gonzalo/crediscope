@@ -23,14 +23,16 @@
 //
 // Uso, en tres pasos (cada uno se puede repetir sin duplicar nada):
 //   node scripts/analizar-en-lote.mjs preparar --cantidad=200 --ruido=20x5 [--semilla=1] [--carpeta=research/lote-analisis-AAAA-MM-DD]
-//   node scripts/analizar-en-lote.mjs enviar --carpeta=... --responsable=<uuid>
+//   node scripts/analizar-en-lote.mjs enviar --carpeta=... --responsable=<uuid> [--confirmo-costo]
 //   node scripts/analizar-en-lote.mjs recoger --carpeta=...
+// "enviar" sin --confirmo-costo arma el lote, dice cuánto costaría y no manda nada.
 
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { createClient } from "@supabase/supabase-js";
 import { abrirEjecucion } from "./_comun/ejecucion.mjs";
+import { CONFIRMO_COSTO, exigirConfirmoCosto } from "./_comun/costo-del-modelo.mjs";
 
 const RAIZ = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1")), "..");
 const arg = (nombre, porDefecto) => process.argv.find((a) => a.startsWith(`--${nombre}=`))?.slice(nombre.length + 3) ?? porDefecto;
@@ -59,7 +61,7 @@ const { filaDelAnalisis } = await compartido("fila-del-analisis.ts");
 
 const supabase = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 // Constancia de la corrida (ejecuciones_operativas, 117): sin ella no se toca la base.
-await abrirEjecucion({ url: env.SUPABASE_URL, clave: env.SUPABASE_SERVICE_ROLE_KEY, guion: "analizar-en-lote", seco: !["enviar", "recoger"].includes(PASO) });
+await abrirEjecucion({ url: env.SUPABASE_URL, clave: env.SUPABASE_SERVICE_ROLE_KEY, guion: "analizar-en-lote", seco: !(PASO === "recoger" || (PASO === "enviar" && CONFIRMO_COSTO)) });
 const ANTHROPIC = {
   "content-type": "application/json",
   "x-api-key": env.ANTHROPIC_API_KEY,
@@ -220,6 +222,8 @@ async function enviar() {
     console.log("No queda nada que mandar.");
     return;
   }
+  // La API de lotes cobra la mitad.
+  await exigirConfirmoCosto(supabase, requests.map((r) => r.params), { factor: 0.5 });
 
   const res = await fetch("https://api.anthropic.com/v1/messages/batches", {
     method: "POST", headers: ANTHROPIC, body: JSON.stringify({ requests }),
