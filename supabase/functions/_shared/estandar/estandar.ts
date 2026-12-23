@@ -17,7 +17,7 @@
 // contenido guardado de una versión anterior se sigue leyendo con la forma con que se guardó.
 // Mientras `estandares_de_institucion` (155, aplicada) no tenga ninguna fila, no hay nada guardado con la forma v1,
 // y una clave nueva entra sin subirla (el 2026-11-25 entró `deUnaPersonaNaturalMientrasPesaMenos`, y el 2026-12-02
-// las dos del peldaño 3a con margen: el check de la tabla exige 'estandar-forma-v1').
+// las dos del peldaño 3a con margen, y el 2026-12-23 la de quien ya paga demasiado y la de la mora del buró: el check de la tabla exige 'estandar-forma-v1').
 // Desde la primera fila guardada, cada clave nueva sube la forma.
 export const FORMA_DEL_ESTANDAR = "estandar-forma-v1";
 
@@ -242,6 +242,12 @@ export interface IngresoDelEstandar {
    */
   margenSobreLoQuePagaAlDia: number;
   /**
+   * Hasta cuántas veces lo verificado (peldaños 1 y 2) puede pagar al día alguien para que el margen de arriba cree espacio sin un
+   * sustento (negocio, 2026-12-23). Quien paga más de eso ya paga demasiado: lo que paga evita que se lo niegue, pero deuda nueva
+   * sólo con el sustento de ese ingreso. Con 1: cuando sus cuotas superan todo su sueldo. La lee la salida base, no la capacidad.
+   */
+  margenSinSustentoHastaVecesLoVerificado: number;
+  /**
    * Sin buró de la institución, si la cuota de bancos estimada sobre el saldo cuenta como pagada en el 3a con margen cuando
    * Proveedor_Info_1 no muestra atraso (negocio, 2026-12-01, V16): sí en la Base y la Optimista, con aviso; no en la Conservadora.
    */
@@ -322,6 +328,8 @@ export interface MargenDeLaIA {
   puedeOtorgarLaAprobacionDirecta: false;
   puedeQuitarLaAprobacionDirecta: boolean;
   puedeSubirDesdeCambioDeCondiciones: boolean;
+  /** Con una mora grave que sólo ve el buró de la institución, la IA puede bajar hasta Negar citándola (negocio, 2026-12-23). */
+  conMoraGraveEnElBuroPuedeBajarANegar: boolean;
   exigeMotivoConUnHecho: true;
 }
 

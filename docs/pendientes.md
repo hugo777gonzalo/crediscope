@@ -23,9 +23,9 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   - **La renta y el impedimento para cargos públicos** quedan «sin dato» si su extractor falla y no frenan ni topan la entrega.
   - **Falta:** ver las pantallas de capacidad y solicitud con una sesión real; escribir la fila del estándar en
     `estandares_de_institucion` (V3, pide su propio sí; mientras tanto rige la Base) y publicar el modelo del adicional.
-- **La salida base del estándar (paso 3 de marco-v37, 2026-12-23), construida y sin conectar.** En seco baja Revisar del 72,5% al 10,5% con la
-  Base. **Falta que el negocio decida** dos huecos que mostraron los casos de oro, antes del paso 4b: la mora que sólo ve el buró (la IA no
-  llega a Negar con un escalón) y el 3a con margen en quien ya paga demasiado (`docs/estandar-de-la-institucion.md`, 7.7).
+- **La salida base del estándar (paso 3 de marco-v37, 2026-12-23), construida, sin conectar y con las dos decisiones del negocio de ese día**
+  (`docs/estandar-de-la-institucion.md`, 7.7 y 7.8). En seco baja Revisar del 72,5% al 10,7% con la Base. Sigue el paso 4 (perfil del modelo,
+  marco y respuesta). Al conectarla, la capacidad de la pantalla tiene que tratar igual a quien ya paga más que lo verificado.
 - **Acceso nuevo de Proveedor_Info_1 (2026-12-08).** El proveedor entregó accesos en otra dirección y con otro
   espacio (el realm del login y el segmento de todas las rutas); los anteriores dan 401 desde el **2026-12-01 21:15 UTC**
   (incidente `fuente_datos` abierto: desde ese día no se consulta a nadie). El espacio pasó a un secreto,

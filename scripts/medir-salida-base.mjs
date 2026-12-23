@@ -9,9 +9,11 @@
 //   5. las condiciones de 7.3. Sale con 1 si no se cumple una de las duras: un bloqueo que no niega, una Aprobación Directa a quien hoy es
 //      negar, un Aprobado con Requisitos sin requisito o un Cambio de Condiciones sin oferta.
 //
+// El buró sólo ensancha lo que puede bajar la IA: se lee la última consulta ya guardada de Equifax, con `--con-buro` (no se paga nada).
 // SOLO LEE. No llama a Proveedor_Info_1, a Equifax ni al modelo, y no escribe en la base. Por consola, conteos y referencias c-xxxxxxxx.
 //
-// Uso: node scripts/medir-salida-base.mjs [--carpeta=research/...] [--limite=N] [--solo-analizadas] [--salida=archivo.json]
+// Uso: node scripts/medir-salida-base.mjs [--carpeta=research/...] [--limite=N] [--solo-analizadas] [--con-buro] [--veces=1] [--salida=archivo.json]
+// `--veces`: prueba otro valor de `margenSinSustentoHastaVecesLoVerificado` (hasta cuántas veces lo verificado puede pagar al día).
 // `--salida`: la salida base de cada persona con cada plantilla, por su referencia. Va a research/ o a una carpeta temporal, nunca a git.
 //
 // AVISO: este archivo no pasa por lint ni build. Después de tocarlo, correrlo con --limite=20 antes de confiar en los números.
@@ -19,6 +21,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { createClient } from "@supabase/supabase-js";
 import { candidatosDelUltimoPerfil, leerCrudo } from "./_comun/crudo-del-ultimo-perfil.mjs";
 import { cargarEntorno, raizPrincipal } from "./_comun/entorno.mjs";
 
@@ -33,8 +36,10 @@ const importar = (ruta) => import(pathToFileURL(path.join(RAIZ, "supabase/functi
 
 const { derivarHechos } = await importar("hechos/indice.ts");
 const { entradaDeRiesgoDesdeHechos } = await importar("riesgo/entrada.ts");
-const { plantillaCompleta } = await importar("estandar/configurar-estandar.ts");
+const { configurarEstandar } = await importar("estandar/configurar-estandar.ts");
 const { calcularSalidaBase, ESCALON } = await importar("estandar/salida-base.ts");
+const { moraGraveDelBuro } = await importar("riesgo/mora-del-buro.ts");
+const { ultimaConsultaDeEquifax } = await importar("buro-de-la-institucion.ts");
 const { SALIDAS } = await importar("estandar/estandar.ts");
 const { CORTE_IESS_CONOCIDO } = await importar("fuentes-ingreso.ts");
 const { evaluarControlesBloqueo } = await importar("controles-bloqueo.ts");
@@ -42,13 +47,19 @@ const { datosDeCapacidad } = await importar("capacidad-de-pago.ts");
 const { PRODUCTO_CONSUMO } = await importar("simulador-credito.ts");
 
 const PLANTILLAS = ["base", "conservadora", "optimista"];
-const ESTANDARES = Object.fromEntries(PLANTILLAS.map((p) => [p, plantillaCompleta(p)]));
+const ESTANDARES = Object.fromEntries(PLANTILLAS.map((plantilla) => {
+  const r = configurarEstandar({ plantilla, cambios: args.veces ? { ingreso: { margenSinSustentoHastaVecesLoVerificado: Number(args.veces) } } : {} });
+  if (!r.ok) throw new Error(r.errores.join("\n"));
+  return [plantilla, r.estandar];
+}));
 const suma = (o, k, n = 1) => { o[k] = (o[k] ?? 0) + n; };
 const pct = (a, b) => (b === 0 ? "0%" : `${Math.round((a / b) * 1000) / 10}%`.replace(".", ","));
 const lista = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(" · ") || "ninguna";
 
 cargarEntorno(RAIZ);
 const cabeceras = { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}` };
+const db = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+const AHORA = new Date();
 async function pedir(ruta) {
   const r = await fetch(`${process.env.SUPABASE_URL}/rest/v1/${ruta}`, { headers: cabeceras });
   const texto = await r.text();
@@ -87,7 +98,7 @@ for (const a of fs.readdirSync(deLosCasos).filter((x) => /^c-[0-9a-f]{8}\.json$/
 }
 
 const T = Object.fromEntries(PLANTILLAS.map((p) => [p, {
-  salidas: {}, completas: 0, salidasCompletas: {}, motivos: {}, celdas: {}, requisitos: {}, capacidad: {}, cruce: {}, depende: 0, directa: 0, quita: {}, unicoQueQuita: {}, sube: {}, montoDeLaOferta: [], plazoAlMaximo: 0,
+  salidas: {}, completas: 0, salidasCompletas: {}, motivos: {}, celdas: {}, requisitos: {}, capacidad: {}, cruce: {}, depende: 0, directa: 0, quita: {}, unicoQueQuita: {}, sube: {}, paga: {}, moraGrave: {}, montoDeLaOferta: [], plazoAlMaximo: 0,
 }]));
 const oro = [];
 const porPersona = {};
@@ -95,6 +106,7 @@ const paraMirar = [];
 const fallos = [];
 let sinCrudo = 0;
 let medidas = 0;
+let conReporte = 0;
 
 async function medir(c, fila) {
   const crudo = await leerCrudo(c, process.env.SUPABASE_URL, cabeceras);
@@ -107,6 +119,8 @@ async function medir(c, fila) {
   const perfil = fila.standard_profile;
   const datos = datosDeCapacidad(perfil, null, new Date(fila.created_at), fila.estado_por_fuente ?? null);
   const hoy = recomendacionDe.get(fila.client_id) ?? "sin_analisis";
+  const buro = args["con-buro"] ? await ultimaConsultaDeEquifax(db, { id: fila.client_id, cedula }, AHORA) : null;
+  if (buro) conReporte++;
   const r = {};
   for (const p of PLANTILLAS) {
     const ref = ESTANDARES[p].capacidad.creditoDeReferencia;
@@ -114,6 +128,7 @@ async function medir(c, fila) {
       estandar: ESTANDARES[p], hallazgos, estadoPorFuente: fila.estado_por_fuente, diasDeLaConsulta: 0, riesgo,
       capacidad: { perfil, datos, condiciones: { monto: ref.monto, plazoMeses: ref.plazoMeses, tasaNominalAnualPorcentaje: PRODUCTO_CONSUMO.tasaNominalMaximaPorcentaje } },
       esCreditoDeReferencia: true, diferenciasEntreFuentes: hechos.diferencias.map((d) => d.codigo),
+      moraGraveEnElBuro: moraGraveDelBuro(buro?.estructura ?? null, buro?.consultadoEl ?? null, ESTANDARES[p], AHORA.toISOString()),
     });
     r[p] = s;
     const t = T[p];
@@ -125,6 +140,8 @@ async function medir(c, fila) {
       suma(t.celdas, s.celda);
       suma(t.capacidad, s.capacidadParaLaMatriz);
       if (s.dependeDeCuotasEstimadas) t.depende++;
+      if (s.yaPagaMasQueLoVerificado) suma(t.paga, salida);
+      if (s.margen.paraNegarCita) suma(t.moraGrave, salida);
       for (const q of s.requisitos) suma(t.requisitos, q.codigo);
       if (s.margen.subeHasta) suma(t.sube, `${salida} -> ${s.margen.subeHasta}`);
       if (salida === "cambio_de_condiciones" && s.oferta) {
@@ -145,7 +162,7 @@ async function medir(c, fila) {
       if (s.salida === "condicionado" && s.requisitos.length === 0) fallos.push(`${cita}: Aprobado con Requisitos sin requisito (${p}, ${s.motivo})`);
       if (s.salida === "cambio_de_condiciones" && !s.oferta) fallos.push(`${cita}: Cambio de Condiciones sin oferta (${p}, ${s.motivo})`);
     }
-    if (args.salida) (porPersona[cita] ??= { hoy })[p] = { salida, motivo: s.motivo, celda: s.celda, capacidad: s.capacidadParaLaMatriz, riesgo: s.riesgo.nivel, requisitos: s.requisitos.map((q) => q.codigo), oferta: s.oferta, sube: s.margen.subeHasta, baja: s.margen.bajaHasta };
+    if (args.salida) (porPersona[cita] ??= { hoy })[p] = { salida, motivo: s.motivo, celda: s.celda, capacidad: s.capacidadParaLaMatriz, riesgo: s.riesgo.nivel, requisitos: s.requisitos.map((q) => q.codigo), oferta: s.oferta, sube: s.margen.subeHasta, baja: s.margen.bajaHasta, moraDelBuro: s.margen.paraNegarCita, pagaDeMas: s.yaPagaMasQueLoVerificado };
   }
   medidas++;
   const b = r.base;
@@ -175,6 +192,8 @@ for (const p of PLANTILLAS) {
   console.log("Celdas:", lista(t.celdas));
   console.log("Requisitos:", lista(t.requisitos));
   console.log(`Oferta en Cambio de Condiciones: mediana USD ${mediana(t.montoDeLaOferta) ?? "—"}; ${t.montoDeLaOferta.filter((m) => m < 2000).length} de menos de USD 2.000; ${t.plazoAlMaximo} sólo a un plazo más largo que el pedido.`);
+  console.log("Pagan al día más que lo verificado, por salida:", lista(t.paga));
+  if (args["con-buro"]) console.log(`Con mora grave en el buró la IA puede bajar hasta Negar (${conReporte} con reporte), por salida:`, lista(t.moraGrave));
   console.log("La IA puede subir:", lista(t.sube));
   console.log(`Aprobación Directa si se encendiera (sólo les falta la solicitud): ${t.directa}. Qué la quita entre los Aprobar:`, lista(t.quita), "· el único que falta:", lista(t.unicoQueQuita));
   console.log("Lo que recomendó el modelo × salida base:");

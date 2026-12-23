@@ -12,15 +12,16 @@ import { obligatoriasSinRespuesta, secundariasDePesoConError } from "../calidad-
 import { cuotaPorFactorDeSaldo } from "../capacidad-de-pago.ts";
 import { type CapacidadVigente, capacidadVigente, type EntradaDeLaCapacidad } from "../capacidad-vigente.ts";
 import type { EntradaDeRiesgo, OperacionDeRiesgo } from "../riesgo/entrada.ts";
+import type { MoraGraveDelBuro } from "../riesgo/mora-del-buro.ts";
 import { calcularVeredictoDeRiesgo, type VeredictoDeRiesgo } from "../riesgo/veredicto-de-riesgo.ts";
 import { montoMaximoParaCuota, PRODUCTO_CONSUMO } from "../simulador-credito.ts";
 import type { CodigoControlBloqueo, HallazgoControlBloqueo } from "../types.ts";
 import type {
   ClaveDeCelda, ControlConfigurable, EstandarDeLaInstitucion, EvidenciaDeLaCelda, HistorialDeLaCelda, REQUISITOS_FIJOS, Salida, VeredictoDeCapacidad,
 } from "./estandar.ts";
-import { exigirEstandarValido } from "./validar-estandar.ts";
+import { cargarEstandar, exigirEstandarValido } from "./validar-estandar.ts";
 
-export const SALIDA_BASE_VERSION = "salida-base-v1";
+export const SALIDA_BASE_VERSION = "salida-base-v2";
 
 export type CodigoDeRequisito = (typeof REQUISITOS_FIJOS)[number];
 
@@ -42,6 +43,7 @@ export type MotivoDeLaSalida =
   | "el_monto_no_entra"
   | "no_alcanza"
   | "no_alcanza_con_un_ingreso_sin_verificar"
+  | "ya_paga_mas_que_lo_verificado"
   | "sin_ingreso_con_que_medir"
   | "depende_de_una_cuota_estimada"
   | "supera_la_mayor_cuota_que_ya_paga"
@@ -64,6 +66,8 @@ export interface EntradaDeLaSalidaBase {
   esCreditoDeReferencia: boolean;
   /** Códigos `dif.*` de la capa de hechos. Sin medir si alguna cambia un veredicto: sólo quitan la Aprobación Directa (criterio 8). */
   diferenciasEntreFuentes: string[];
+  /** De `moraGraveDelBuro()`: sólo ensancha lo que puede bajar la IA; no mueve la salida base (V6). Sin buró, null. */
+  moraGraveEnElBuro?: MoraGraveDelBuro | null;
   /** V4 (negocio, 2026-12-22): apagada al lanzar, aunque la plantilla la traiga habilitada. Sin decirlo, apagada. */
   aprobacionDirectaEncendida?: boolean;
 }
@@ -92,6 +96,8 @@ export interface MargenDelCaso {
   bajaHasta: Salida | null;
   /** Desde un mal comportamiento: uno de estos atenuantes tiene que citarse para subir (R4-14). */
   citaUnAtenuanteDe: string[];
+  /** Para bajar más de un escalón hay que citar esta mora; sin citarla, un escalón. null: no hay. */
+  paraNegarCita: MoraGraveDelBuro | null;
 }
 
 export interface CriterioDeLaAprobacionDirecta {
@@ -113,6 +119,8 @@ export interface SalidaBase {
   capacidadParaLaMatriz: VeredictoDeCapacidad;
   /** El resultado cambia según se cuenten o no las cuotas que estimamos sobre el saldo. */
   dependeDeCuotasEstimadas: boolean;
+  /** Paga por mes más que lo verificado: el margen sobre lo que paga al día no creó espacio, y pide sustento si no alcanza de otra forma. */
+  yaPagaMasQueLoVerificado: boolean;
   limites: LimiteDeLaSalida[];
   bandaDelScore: [number, number];
   margen: MargenDelCaso;
@@ -204,15 +212,34 @@ interface Nucleo {
   veredicto: VeredictoDeCapacidad;
   riesgo: VeredictoDeRiesgo;
   capacidad: CapacidadVigente;
+  yaPagaDemasiado: boolean;
+}
+
+// El mismo estándar sin el margen del 3a: lo que paga sigue probando ingreso, pero justo el que necesita para lo que ya debe.
+const sinElMargen = new WeakMap<EstandarDeLaInstitucion, EstandarDeLaInstitucion>();
+function estandarSinElMargen(e: EstandarDeLaInstitucion): EstandarDeLaInstitucion {
+  let s = sinElMargen.get(e);
+  if (!s) sinElMargen.set(e, s = cargarEstandar({ ...e, ingreso: { ...e.ingreso, margenSobreLoQuePagaAlDia: 0 } }));
+  return s;
+}
+
+// Quien paga al día más que lo verificado (negocio, 2026-12-23): sin esto, pagar una cuota mayor que el sueldo siempre dejaba lugar para
+// otro crédito. Sin nada verificado (un independiente) no hay con qué comparar y el margen vale como siempre.
+function pagaMasQueLoVerificado(c: CapacidadVigente, e: EstandarDeLaInstitucion): boolean {
+  const verificado = Math.max(0, ...c.ingreso.escalera.filter((f) => f.numero <= 2 && !f.hipotetico).map((f) => f.ingresoAceptado ?? 0));
+  return verificado > 0 && c.obligacionesActuales > verificado * e.ingreso.margenSinSustentoHastaVecesLoVerificado;
 }
 
 function nucleo(entrada: EntradaDeLaSalidaBase, e: EstandarDeLaInstitucion, datos: EntradaDeLaCapacidad["datos"]): Nucleo {
   const condiciones = entrada.capacidad.condiciones;
-  const capacidad = capacidadVigente({ ...entrada.capacidad, datos, estandar: e });
+  const conElMargen = capacidadVigente({ ...entrada.capacidad, datos, estandar: e });
+  const yaPagaDemasiado = pagaMasQueLoVerificado(conElMargen, e);
+  const capacidad = yaPagaDemasiado ? capacidadVigente({ ...entrada.capacidad, datos, estandar: estandarSinElMargen(e) }) : conElMargen;
   const riesgo = calcularVeredictoDeRiesgo(entrada.riesgo, e, { capacidadAlcanza: capacidad.veredicto === "sin_medir" ? null : capacidad.veredicto === "alcanza" });
 
   // La celda sale del peldaño que sostiene o, si ninguno alcanza, del que da la oferta.
-  const peldano = capacidad.ingreso.sostieneElCalculo?.peldano ?? capacidad.ingreso.oferta?.peldano ?? null;
+  // Quien ya paga demasiado conserva la evidencia que da lo que paga: quitarle el margen no convierte su sueldo en todo su ingreso.
+  const peldano = capacidad.ingreso.sostieneElCalculo?.peldano ?? (conElMargen.ingreso.sostieneElCalculo ?? conElMargen.ingreso.oferta)?.peldano ?? null;
   const evidencia = (peldano && EVIDENCIA_DEL_PELDANO[peldano]) || "sin_evidencia";
   const historial = profundidadDelHistorial(entrada.riesgo, e);
   const celda: ClaveDeCelda = `${evidencia}/${historial}`;
@@ -278,7 +305,9 @@ function nucleo(entrada: EntradaDeLaSalidaBase, e: EstandarDeLaInstitucion, dato
     // quien tiene un riesgo deteriorado no puede quedar mejor por no alcanzar.
     const cotaMayor = capacidad.ingreso.diferencias.some((d) => d.clave === "cota_supera_lo_verificado");
     if (veredicto === "no_alcanza" && (evidencia !== "verificado" || cotaMayor)) {
-      mover(e.matriz[riesgo.nivel].sin_medir, "no_alcanza_con_un_ingreso_sin_verificar");
+      // Quien ya paga demasiado tampoco puede quedar mejor que con el margen (con observaciones y «justo» es Revisar).
+      const conMargen = yaPagaDemasiado ? e.matriz[riesgo.nivel][conElMargen.veredicto === "no_alcanza" ? "alcanza_con_cambio" : conElMargen.veredicto] : "aprobar";
+      mover(limitar(e.matriz[riesgo.nivel].sin_medir, conMargen), yaPagaDemasiado ? "ya_paga_mas_que_lo_verificado" : "no_alcanza_con_un_ingreso_sin_verificar");
       pedir("sustento_de_ingreso");
     }
     if (veredicto === "sin_medir") {
@@ -324,7 +353,7 @@ function nucleo(entrada: EntradaDeLaSalidaBase, e: EstandarDeLaInstitucion, dato
       mover(limites.salidaMaxima, "limite_de_la_celda");
     }
   }
-  return { salida, motivo, recorrido, requisitos, oferta, evidencia, celda, veredicto, riesgo, capacidad };
+  return { salida, motivo, recorrido, requisitos, oferta, evidencia, celda, veredicto, riesgo, capacidad, yaPagaDemasiado };
 }
 
 // ---------------------------------------------------------------- la Aprobación Directa (4.4)
@@ -371,9 +400,9 @@ function criteriosDeLaAprobacionDirecta(entrada: EntradaDeLaSalidaBase, e: Estan
 
 // ---------------------------------------------------------------- el margen de la IA (4.5)
 
-const SIN_MARGEN: MargenDelCaso = { subeHasta: null, bajaHasta: null, citaUnAtenuanteDe: [] };
+const SIN_MARGEN: MargenDelCaso = { subeHasta: null, bajaHasta: null, citaUnAtenuanteDe: [], paraNegarCita: null };
 
-function margenDeLaIA(salida: Salida, techo: Salida, n: Nucleo, e: EstandarDeLaInstitucion): MargenDelCaso {
+function margenDeLaIA(salida: Salida, techo: Salida, n: Nucleo, e: EstandarDeLaInstitucion, moraDelBuro: MoraGraveDelBuro | null): MargenDelCaso {
   const m = e.margenDeLaIA;
   const subir = (hasta: Salida | null) => {
     if (hasta === null) return null;
@@ -385,14 +414,15 @@ function margenDeLaIA(salida: Salida, techo: Salida, n: Nucleo, e: EstandarDeLaI
     const porCapacidad: Salida = n.veredicto === "alcanza_con_cambio" ? "cambio_de_condiciones" : n.veredicto === "sin_medir" ? "condicionado" : n.veredicto === "no_alcanza" ? "revisar" : "aprobar";
     const ia = n.riesgo.ia;
     const subeHasta = ia?.techo ? subir(limitar(ia.techo, porCapacidad)) : null;
-    return { subeHasta, bajaHasta: null, citaUnAtenuanteDe: subeHasta ? ia!.permiso.atenuantesQueSostienen : [] };
+    return { subeHasta, bajaHasta: null, citaUnAtenuanteDe: subeHasta ? ia!.permiso.atenuantesQueSostienen : [], paraNegarCita: null };
   }
-  if (salida === "aprobacion_directa") return { subeHasta: null, bajaHasta: m.puedeQuitarLaAprobacionDirecta ? "aprobar" : null, citaUnAtenuanteDe: [] };
+  const paraNegarCita = m.conMoraGraveEnElBuroPuedeBajarANegar && ESCALON[salida] > ESCALON.negar ? moraDelBuro : null;
+  if (salida === "aprobacion_directa") return { subeHasta: null, bajaHasta: paraNegarCita ? "negar" : m.puedeQuitarLaAprobacionDirecta ? "aprobar" : null, citaUnAtenuanteDe: [], paraNegarCita };
   const escalon = ESCALON[salida];
   const arriba = Math.min(ESCALON.aprobar, escalon + m.escalonesHaciaArriba);
   const puedeSubir = arriba > escalon && (salida !== "cambio_de_condiciones" || m.puedeSubirDesdeCambioDeCondiciones);
   const abajo = Math.max(0, escalon - m.escalonesHaciaAbajo);
-  return { subeHasta: puedeSubir ? subir(SALIDA_DEL_ESCALON[arriba]) : null, bajaHasta: abajo < escalon ? SALIDA_DEL_ESCALON[abajo] : null, citaUnAtenuanteDe: [] };
+  return { subeHasta: puedeSubir ? subir(SALIDA_DEL_ESCALON[arriba]) : null, bajaHasta: paraNegarCita ? "negar" : abajo < escalon ? SALIDA_DEL_ESCALON[abajo] : null, citaUnAtenuanteDe: [], paraNegarCita };
 }
 
 // ---------------------------------------------------------------- la salida base
@@ -458,7 +488,7 @@ export function calcularSalidaBase(entrada: EntradaDeLaSalidaBase): SalidaBase {
 
   // ---- el margen: la IA tampoco pasa de los límites, y la celda es uno (4.3) ----
   const techo = limites.reduce<Salida>((t, l) => limitar(t, l.salidaMaxima), limitar("aprobar", e.celdas[con.celda].salidaMaxima));
-  let margen = margenDeLaIA(salida, techo, con, e);
+  let margen = margenDeLaIA(salida, techo, con, e, entrada.moraGraveEnElBuro ?? null);
   let banda: [number, number] = con.riesgo.scoreMaximo === null ? con.riesgo.banda : [con.riesgo.banda[0], Math.min(con.riesgo.banda[1], con.riesgo.scoreMaximo)];
 
   let final: Salida | null = salida;
@@ -493,6 +523,7 @@ export function calcularSalidaBase(entrada: EntradaDeLaSalidaBase): SalidaBase {
     celda: con.celda,
     capacidadParaLaMatriz: con.veredicto,
     dependeDeCuotasEstimadas: depende,
+    yaPagaMasQueLoVerificado: con.yaPagaDemasiado,
     limites,
     bandaDelScore: banda,
     margen,

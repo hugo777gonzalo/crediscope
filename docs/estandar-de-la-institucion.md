@@ -331,6 +331,7 @@ fracciones van como fracción (0,40 es 40%) y los montos en dólares.
     "puedeOtorgarLaAprobacionDirecta": false,
     "puedeQuitarLaAprobacionDirecta": true,
     "puedeSubirDesdeCambioDeCondiciones": false,
+    "conMoraGraveEnElBuroPuedeBajarANegar": true,
     "exigeMotivoConUnHecho": true
   },
 
@@ -907,6 +908,8 @@ En todos los casos:
   de Condiciones.
 - Cada movimiento lleva un motivo atado a un hecho de la capa de hechos. Un
   movimiento sin hecho se descarta y queda la base.
+- **Con una mora grave que sólo ve el buró de la institución, la IA puede bajar hasta Negar** desde cualquier salida, citando esa mora
+  (negocio, 2026-12-23; `margen.paraNegarCita`). Sin citarla, un escalón. La salida base no cambia. Qué es grave, en 7.8.
 - El score que la IA pone fuera de la banda se recorta a la banda y se anota.
 - Se mide por institución qué porcentaje de casos mueve la IA y en qué
   dirección: si mueve casi todos hacia el mismo lado, lo que está mal es la
@@ -1183,6 +1186,57 @@ incompleta (`c-40d771e1` y `c-659ed9c8`). Los otros cinco muestran dos huecos de
 - Las casas comerciales no cuentan para el historial probado (su dato es de julio de 2025).
 - **Sin construir:** `aclaracion_entre_fuentes` (no se mide si una diferencia cambia un veredicto), las multas de tránsito y
   `certificado_laboral_vigente`, que hoy se pide como sustento de ingreso.
+
+### 7.8 Las dos decisiones del 2026-12-23, aplicadas (salida-base-v2)
+
+El negocio aceptó cerrar los dos huecos de 7.7 como se recomendaron. Las dos son datos del estándar, con su prueba, y siguen sin conectar.
+
+**1. La mora que sólo ve el buró** (`riesgo/mora-del-buro.ts`, `margenDeLaIA.conMoraGraveEnElBuroPuedeBajarANegar`). La IA puede bajar hasta
+Negar si la cita. Es grave con más de 30 días de atraso hoy y una de dos: lo vencido pasa el umbral de Negar de R2, o pasa la tolerancia de Aceptar de su
+sector y tuvo algún mes con más de 90 días en los últimos 24. Sólo vale un reporte de menos de 6 meses. De las 444, 265 tienen un reporte
+guardado y en 17 se abre el margen (3 en Aprobar, 8 en Aprobado con Requisitos y 6 en Revisar).
+
+- **Corregido el mismo día, por la observación del negocio:** la primera versión no miraba la tolerancia en los reincidentes, y 11 de 18 entraban
+  por una deuda con una casa comercial de USD 0 a 95, que R2 tolera hasta USD 100.
+- **Con eso `c-3cec8b5f` deja de ser grave** por lo de hoy (USD 95 a 31 días, casa comercial). Lo grave fue lo de entonces: USD 481, 544 y
+  608 en 2025-12, 2026-01 y 2026-02, con hasta 152 días, sobre el umbral de Negar del sector (USD 300).
+- **Decisión abierta:** medir los meses viejos con R4 completo (lo vencido de entonces, por sector, con el decaimiento), en vez de sólo contar meses.
+  Haría falta que la estructura de Equifax guarde esos montos por mes; hoy sólo guarda cuántos meses hubo.
+- **Los sectores:** el reporte separa bancos (SBS), cooperativas y mutualistas (SEPS) y comercial (casas comerciales, empresas de cobranza y demás). No
+  dice el segmento de la cooperativa: todas usan el umbral SEPS. Entre SBS y SEPS sólo cambia el de Negar (USD 150 y 200).
+
+**2. Quien ya paga demasiado** (`ingreso.margenSinSustentoHastaVecesLoVerificado`, 1 en las tres plantillas). Si lo que paga por mes supera
+todo su ingreso verificado, el margen del 3a no crea espacio: sale Aprobado con Requisitos con el sustento de ingreso, sin oferta. No se le
+niega por eso, y nunca queda mejor que antes. Sin un ingreso verificado con qué comparar (un independiente) nada cambia.
+
+| 429 personas | Conservadora | Base | Optimista |
+|---|---|---|---|
+| Aprobar | 23 (5,4%) | 81 (18,9%) | 119 (27,7%) |
+| Cambio de Condiciones | 10 (2,3%) | 38 (8,9%) | 18 (4,2%) |
+| Aprobado con Requisitos | 290 (67,6%) | 222 (51,7%) | 225 (52,4%) |
+| Revisar | 43 (10,0%) | 46 (10,7%) | 25 (5,8%) |
+| Negar | 63 (14,7%) | 42 (9,8%) | 42 (9,8%) |
+
+Con la Base cambian 47 personas y todas bajan: 38 de Aprobar y 8 de Cambio de Condiciones pasan a Aprobado con Requisitos, y 1 a Revisar.
+Con un límite más estricto cambia poco más: a 0,6 veces lo verificado quedan 74 en Aprobar, y a 0,4 veces, 68.
+
+**La cartera entera** (2.995 analizables), con la Base: Aprobar 568 (19,0%), Cambio de Condiciones 263 (8,8%), Aprobado con Requisitos 1.644
+(54,9%), Revisar 223 (7,4%) y Negar 297 (9,9%). Cambian 318 personas y todas bajan; 289 venían de Aprobar. De 419 con reporte de Equifax, en 22 se
+abre el margen hasta Negar. Pagan más que lo verificado 790; 2 siguen en Aprobar porque otra evidencia de ingreso las sostiene.
+
+**Los casos de oro:** 4 coinciden, a 6 llega la IA y a 7 no. Dos son consultas incompletas y uno es `c-3cec8b5f` (arriba). Los otros cuatro:
+
+- `c-e464c766` ya no sale con una oferta, pero queda en Aprobado con Requisitos: la IA llega a Revisar y no a Negar. Su Equifax muestra 1 día
+  de atraso y, en 24 meses, 27 como máximo.
+- `c-b9fc9a82`: 31 días y USD 141, bajo el umbral de USD 150, y ningún mes de más de 90 días. No es grave con esta definición.
+- `c-96d58626` y `c-9f697868`: Equifax los muestra al día. Lo que pesó fue la cuota real y los atrasos con la institución (P67).
+
+**Qué es «lo verificado» en la regla 2:** el sueldo que reporta al IESS un empleador que es un tercero, neto del aporte personal (peldaño 1). El
+peldaño 2 (un documento) no está construido. No entran el predictor, el ingreso máximo informativo ni lo declarado. **Estos secos se midieron
+sin el predictor:** `medir-salida-base.mjs` no le pasa la estimación, y en producción `estimaciones_de_ingreso` tiene 0 filas (2026-12-23).
+
+**Para tener en cuenta:** la regla 2 la lee la salida base. La capacidad de pago en producción (`capacidad-v9`) sigue dando espacio con el
+margen, así que al conectar la v37 la pantalla y la recomendación tienen que decir lo mismo.
 
 ---
 

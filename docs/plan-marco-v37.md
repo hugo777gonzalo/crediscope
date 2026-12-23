@@ -26,8 +26,10 @@ recomendadas: V1 a V7, V9 a V14 y los textos. Además:
   pasos 1 y 2 van en un solo despliegue con el cambio de Diners (#243).
 
 **Avance al 2026-12-23:** pasos 1 y 2, en producción (falta publicar el modelo del adicional). Paso 3, construido y medido: los resultados y
-los dos huecos que mostraron los casos de oro están en `docs/estandar-de-la-institucion.md`, 7.7. **Antes del paso 4b el negocio decide
-esos dos huecos**: cuánto puede bajar la IA con una mora que sólo ve el buró, y el 3a con margen en quien ya paga demasiado.
+los dos huecos que mostraron los casos de oro están en `docs/estandar-de-la-institucion.md`, 7.7. El negocio los
+decidió el 2026-12-23 y están aplicados (7.8): la IA baja hasta Negar citando una mora grave del buró, y quien ya paga más que lo verificado no
+toma deuda nueva sin sustento. **Para el paso 4:** la respuesta del modelo tiene que poder citar esa mora (`margen.paraNegarCita`), y la
+capacidad de la pantalla tiene que decir lo mismo que la salida base en quien ya paga demasiado.
 
 ## 0. Resumen
 
