@@ -113,7 +113,7 @@ export const IDENTIFICADORES_QUE_NO_LLEGAN = [
 //   una proporción): la deuda propia total en 2.509 de 2.813 perfiles, el
 //   avalúo de los vehículos con decimales de punto flotante.
 const NUMERO_LARGO = /\d{10,}/g;
-function limpiarValores(nodo: unknown): unknown {
+export function limpiarValores(nodo: unknown): unknown {
   if (typeof nodo === "string") return nodo.replace(NUMERO_LARGO, "[número omitido]");
   if (typeof nodo === "number") return Number.isFinite(nodo) ? Math.round(nodo) : nodo;
   if (Array.isArray(nodo)) return nodo.map(limpiarValores);

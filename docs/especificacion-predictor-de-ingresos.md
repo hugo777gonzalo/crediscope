@@ -486,3 +486,28 @@ extrapole: más allá del último mes entrenado se comporta como en ese mes.
 | Medir a quien cobra por la nómina de su propia compañía (`administraciones`) y si la fuente de pensiones alimenticias dice quién la recibe. La confiabilidad por tipo y el extra del dependiente ya se midieron (12.36) | Claude, con la base, sin costo | El dueño de una compañía pasa como dependiente verificado |
 | Construir la tabla de pensiones por afiliación (3.3) con el mapeo oficial | Claude | Es lo que recibe el pensionista: hoy la respuesta le dice `motivo: jubilado` |
 | La tabla de rentabilidades por giro de AWS (comercio y servicios generales 0,30; fabricación, agricultura, construcción, transporte y telecomunicaciones 0,40; servicios profesionales 0,70; arriendos 1,00): el negocio dice que son valores genéricos que no nacen de una metodología válida | Negocio | Escalan el ingreso calculado de cuentas e IVA, el 32% de lo que se mide: la garantía aguanta que estén infladas hasta un 30%; si lo estuvieran más, la cobertura baja (12.27) |
+
+## 11. Revisión del alcance (2026-12-23, abierta: la decide el negocio)
+
+El negocio pidió revisar el predictor entero contra lo que quiere de él para la aplicación y el proceso principal. Lo que hay hoy, medido:
+
+| Qué | Hoy |
+|---|---|
+| Está en el proceso | **No.** `estimar-ingreso` está desplegada con `ingreso-v1` vigente, pero ningún paso la pide: `estimaciones_de_ingreso` tiene 0 filas. La capacidad la leería si existiera |
+| Si se conectara, ¿cambia un veredicto? | **Al independiente, no**: las tres plantillas aceptan 0% del mínimo certificado, y el validador obliga a que sea 0 sin buró. Sólo movería la coherencia de lo declarado y el Ingreso Estimado Máximo, que es informativo |
+| A cuántos estima (lote del 2026-12-23, sin guardar) | 1.492 de 3.766. No estima a 1.305 con sueldo verificado, 261 jubilados, 668 con la consulta incompleta y 40 sin monto o sin datos |
+| Qué dice | Valor central mediano USD 2.791 y mínimo al 90% USD 1.161. En 1.056 el mínimo llega a USD 1.000. Contra Equifax (60 personas), 0,75 de lo que estima |
+| Qué tan bien separa | Sin buró, R² de 0,157: con la edad, el sexo y el SRI distingue poco a una persona de otra (sección 8) |
+| El dependiente con RUC activo | El modelo del adicional está publicado como candidato, no vigente. Cambiaría 5, 10 o 13 veredictos de 715 según la plantilla |
+
+**Los ingresos que hoy conviven, y para qué sirve cada uno:** el sueldo del IESS neto (peldaño 1, lo «verificado»); lo que prueban las cuotas al día y
+la renta (3); el mínimo del predictor (4); lo declarado (5); y el Ingreso Estimado Máximo, el mayor de ellos, informativo (V18).
+
+**La contradicción a resolver.** El 2026-12-01 se decidió que el ingreso del dependiente con RUC activo sale del predictor, sin esperar la declaración;
+y el 2026-12-23, que quien paga más que lo verificado sustente su ingreso. Para ese grupo las dos reglas se cruzan.
+
+**Lo que hay que decidir:**
+1. Para qué se usa: sostener la capacidad, sólo contrastar lo declarado, o informar al analista.
+2. Si el mínimo del independiente puede sostener capacidad, qué fracción y con qué tope. Hoy es 0%.
+3. Si una estimación alcanza como sustento de quien ya paga más que su sueldo, o si hace falta un documento.
+4. En qué paso del proceso se calcula, y si se guarda siempre.
