@@ -3660,7 +3660,8 @@ a {
     color: var(--good);
   }
 
-  .crediscope-credito-resumen-fijo.crediscope-capacidad-justo .crediscope-credito-resumen-fijo-veredicto {
+  .crediscope-credito-resumen-fijo.crediscope-capacidad-justo .crediscope-credito-resumen-fijo-veredicto,
+  .crediscope-credito-resumen-fijo.crediscope-capacidad-extendida .crediscope-credito-resumen-fijo-veredicto {
     color: var(--warn);
   }
 
@@ -3939,7 +3940,8 @@ a {
   border-color: #bbf7d0;
 }
 
-.crediscope-capacidad-justo {
+.crediscope-capacidad-justo,
+.crediscope-capacidad-extendida {
   background: #fffbeb;
   border-color: #fde68a;
 }
@@ -3963,7 +3965,8 @@ a {
   color: var(--good);
 }
 
-.crediscope-capacidad-justo .crediscope-capacidad-titulo {
+.crediscope-capacidad-justo .crediscope-capacidad-titulo,
+.crediscope-capacidad-extendida .crediscope-capacidad-titulo {
   color: var(--warn);
 }
 
@@ -4150,6 +4153,31 @@ a {
 .crediscope-capacidad-fila-tenue > span:last-child {
   font-weight: 400;
   color: var(--text-muted);
+}
+
+/* La escalera: el nombre y su detalle pueden partir en varias líneas; la cifra y su resultado, a la derecha. */
+.crediscope-capacidad-fila.crediscope-escalera-fila {
+  align-items: flex-start;
+}
+
+.crediscope-capacidad-fila.crediscope-escalera-fila > span:first-child {
+  min-width: 0;
+}
+
+.crediscope-capacidad-fila.crediscope-escalera-fila > span:last-child {
+  text-align: right;
+  white-space: normal;
+  flex-shrink: 0;
+  max-width: 45%;
+}
+
+.crediscope-capacidad-fila > span.crediscope-escalera-tenue {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.crediscope-escalera-fila .crediscope-celda-sub {
+  font-weight: 400;
 }
 
 .crediscope-capacidad-sin-cuota-titulo {

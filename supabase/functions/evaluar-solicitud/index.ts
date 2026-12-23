@@ -16,8 +16,8 @@
 //                2026-10-17). Quien no es admin recibe el paso fallido con el
 //                motivo, nunca una consulta pagada a su nombre.
 //   - analisis:  llama a `analyze-client` con el perfil del paso anterior.
-//   - capacidad: la cuota (simularCredito) y la capacidad (evaluarCapacidad),
-//                acá mismo: son cálculos.
+//   - capacidad: la cuota (simularCredito) y la capacidad (la escalera del
+//                ingreso, capacidad-vigente.ts), acá mismo: son cálculos.
 // Las funciones se llaman con la sesión de quien pidió, así cada una exige su
 // rol y la auditoría queda a su nombre. Lo que contestan al fallar no se copia
 // en la solicitud (falloDeUnPaso, en modalidades.ts), y un paso que pudo dejar

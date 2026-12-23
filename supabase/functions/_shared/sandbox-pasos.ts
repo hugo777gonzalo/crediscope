@@ -18,6 +18,7 @@ import { evaluarControlesBloqueo } from "./controles-bloqueo.ts";
 import { leerLaConsulta } from "./consulta-de-perfil.ts";
 import { filaDelAnalisis } from "./fila-del-analisis.ts";
 import { capacidadDeLaSolicitud } from "./capacidad-de-la-solicitud.ts";
+import { estandarDeLaPlantilla } from "./estandar/estandar-vigente.ts";
 import { falloDeUnPaso, type Paso, type RegistroDePaso, resumenDelAnalisis } from "./modalidades.ts";
 import type { ResultadoDelPaso } from "./cola-de-evaluaciones.ts";
 import type { DatosDeLaEvaluacion } from "./evaluacion-de-la-api.ts";
@@ -98,7 +99,9 @@ export function correrPasoSimulado(paso: Paso, s: Fila, ahora: Date): ResultadoD
   }
   if (paso === "analisis") return pasoAnalisis(s);
   const estructura = s.modalidad === "plus" ? equifaxSimulado(id, s.resultado?.buro?.consultadoEl ?? ahora.toISOString()) : null;
-  return capacidadDeLaSolicitud(s, perfilSimulado(id).standard_profile, estructura);
+  const simulado = perfilSimulado(id);
+  // Sin base: la plantilla de siempre y sin estimación del predictor.
+  return capacidadDeLaSolicitud(s, simulado.standard_profile, estructura, { estandar: estandarDeLaPlantilla(), estadoPorFuente: simulado.estado_por_fuente });
 }
 
 // Lo que `armarEvaluacion` lee de la base en una evaluación real.

@@ -4,7 +4,8 @@
 // saldo (2,5% a 6,5%). La decisión del negocio del 2026-12-08 (opción A de docs/propuesta-adicional-del-dependiente.md,
 // 11.4) la cuenta como una tarjeta: el 9% del saldo. El perfil guardado no separa Diners (estructura-v37 sí), así que la
 // medición rearma el grupo `comportamientoBancario` desde el crudo de cada persona, igual que recalcular-grupos.mjs, y mide
-// su capacidad dos veces: con el perfil guardado (capacidad-v7) y con el rearmado (capacidad-v8).
+// su capacidad dos veces: con el perfil guardado, sin la parte de Diners, y con el rearmado. Desde capacidad-v9 las dos se
+// miden con la escalera del ingreso (plantilla Base); la medición del 2026-12-09, con capacidad-v7 y v8, está en el PR #243.
 //
 // Por cada persona real (sin las sintéticas de Aval), con su ÚLTIMO perfil, SIN buró (el escenario de la evaluación Básico
 // y Pro; con una consulta vigente de Equifax la cuota sale de Equifax y este cambio no se aplica):
@@ -34,7 +35,10 @@ const LIMITE = Number(process.argv.find((a) => a.startsWith("--limite="))?.slice
 const CARPETA = path.resolve(raizPrincipal(RAIZ), process.argv.find((a) => a.startsWith("--carpeta="))?.slice(10) ?? "research/proveedor-info-1-raw-2026-09-25");
 const modulo = (archivo) => import(pathToFileURL(path.join(RAIZ, "supabase/functions/_shared", archivo)).href);
 const { buildStandardProfile } = await modulo("process.ts");
-const { conIngresoDeclarado, datosDeCapacidad, evaluarCapacidad, CAPACIDAD_VERSION } = await modulo("capacidad-de-pago.ts");
+const { datosDeCapacidad, CAPACIDAD_VERSION } = await modulo("capacidad-de-pago.ts");
+const { capacidadVigente } = await modulo("capacidad-vigente.ts");
+const { plantillaCompleta } = await modulo("estandar/configurar-estandar.ts");
+const ESTANDAR = plantillaCompleta("base");
 const { PRODUCTO_CONSUMO, simularCredito } = await modulo("simulador-credito.ts");
 
 cargarEntorno(RAIZ);
@@ -122,7 +126,7 @@ let cambian = 0;
 
 for (let i = 0; i < candidatos.length; i += 50) {
   const lote = candidatos.slice(i, i + 50);
-  const perfiles = await pedir(`client_profiles?select=id,client_id,created_at,standard_profile&id=in.(${lote.map((c) => c.perfilId).join(",")})`);
+  const perfiles = await pedir(`client_profiles?select=id,client_id,created_at,standard_profile,estado_por_fuente&id=in.(${lote.map((c) => c.perfilId).join(",")})`);
   const porId = new Map(perfiles.map((f) => [f.id, f]));
   for (const candidato of lote) {
     const fila = porId.get(candidato.perfilId);
@@ -147,11 +151,11 @@ for (let i = 0; i < candidatos.length; i += 50) {
     if (!cuota.ok) continue;
     const hoyDelPerfil = new Date(fila.created_at);
     const medir = (perfil) => {
-      const datos = conIngresoDeclarado(datosDeCapacidad(perfil, null, hoyDelPerfil), declarado);
-      return { datos, c: evaluarCapacidad({ ...datos, cuotaNueva: cuota.simulacion.cuotaPrimerMes }) };
+      const datos = datosDeCapacidad(perfil, null, hoyDelPerfil, fila.estado_por_fuente ?? null);
+      return { datos, c: capacidadVigente({ perfil, datos, condiciones, ingresoDeclarado: declarado, estandar: ESTANDAR }) };
     };
-    // «Antes» es el perfil guardado, que no separa Diners: es lo que hoy calcula capacidad-v7 (y capacidad-v8 sobre un perfil v33).
-    const antes = medir(guardado);
+    // «Antes» es el perfil guardado, que no separa Diners: todo su saldo de bancos va con el factor por tramo.
+    const antes = medir({ ...guardado, comportamientoBancario: { ...bg, deudaEnDiners: null } });
     const despues = medir(conLaParteDeDiners);
     medidas++;
     suma(veredictos, antes.c.veredicto);

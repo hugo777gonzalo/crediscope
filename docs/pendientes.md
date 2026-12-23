@@ -13,6 +13,10 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
 
 ## Estado vigente (cada línea dice cuándo se midió)
 
+- **capacidad-v9 (la escalera del ingreso en la capacidad, paso 1 de marco-v37): al día con `main`, sin fusionar ni desplegar (2026-12-23, PR #238).**
+  - **Al fusionar**, la pantalla publica la v9 enseguida: desplegar con `--funciones` justo después. Sin migración.
+  - **Decidido el 2026-12-22:** plantilla Base (V3; escribir su fila pide su propio sí), el Ingreso Estimado Máximo es informativo (V18), los textos del plan (V8) y la oferta de quien no alcanza sale del peldaño que da más monto.
+  - **Falta ver** las pantallas con una sesión real: se revisaron con datos inventados.
 - **La tarjeta Diners sin Equifax: capacidad-v8 y estructura-v37, construidas y sin desplegar (2026-12-09).** Decisión del
   negocio del 2026-12-08: la deuda de Diners sin buró se cuenta con el 9% del saldo (antes, el factor por tramo de 2,5% a
   6,5%). En seco: 1.735 de 3.766 tienen deuda de Diners y **cambian de veredicto 19**, todas a peor (justo → no alcanza 9,
