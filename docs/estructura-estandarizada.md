@@ -966,6 +966,17 @@ interface StandardClientProfile {
 >   (`recalcular-grupos.mjs --grupos=riesgoJudicialCrediticio,riesgoJudicialCivil,riesgoSeguridadCiudadana --bloqueo`),
 >   con el sí del negocio.
 
+> **estructura-v34 (2026-12-12: el conteo de siniestros y de pólizas deja de contar aseguradoras)**
+> - `transitoVehicular.numeroSiniestros` y `numeroPolizas` cuentan las pólizas y los siniestros de adentro. `pn_polizas` llega
+>   como aseguradora › `polizas[]` y `pn_siniestros` como aseguradora › `siniestros[]` (una por póliza) › `siniestros[]`; hasta la v33
+>   se contaban las filas de afuera. Ningún otro campo cambia, y no llegan al modelo ni a la capacidad (el perfil del modelo no
+>   los trae), así que no cambia ningún veredicto: cambia lo que muestra la pantalla y el perfil guardado.
+> - **Por qué no se vio:** la forma se supuso plana con una muestra que venía vacía (16 de 16) y el número era plausible. Medido en
+>   el respaldo del 2026-10-03 (2.567 personas): 8 traen pólizas (el perfil decía 2, 2, 4, 2, 5, 2, 6 y 7; las reales, 2, 5, 19, 4,
+>   40, 8, 9 y 17) y 1 trae siniestros (decía 2, son 7). El catálogo (`proveedor-info-1-fields-catalog.md`) las da por vacías.
+> - **Sin aplicar:** se despliega primero y se recalcula después, con el sí del negocio
+>   (`recalcular-grupos.mjs --grupos=transitoVehicular`, primero en seco). Un perfil anterior sigue mostrando el número de aseguradoras.
+
 > **estructura-v33 (negocio, 2026-11-27: la cuota de un hipotecario del BIESS como la informa Equifax)**
 > - `comportamientoBancario.operacionesIessBiess`: cada préstamo suma `monto`, `fechaConcesion`, `tasaAnual` (fracción; sólo la
 >   base interna la trae), `cuotaEstimada` (también de la base interna), `fuenteDelSaldo` (`prestamos` o `base_interna`) y

@@ -95,8 +95,8 @@ await __revisionUx.recorrer(['/perfil/' + c, '/capacidad/' + c, '/solicitudes/' 
 ```
 
 **La cédula igual aparece** en la dirección que devuelve cada herramienta del panel y en las
-capturas (la cabecera de Equifax la muestra): esas capturas no se mandan a nadie
-(`SendUserFile`) ni se describen con la cédula.
+capturas (la cabecera de Equifax la muestra). En el chat no hay problema (negocio, 2026-10-20);
+esas capturas y direcciones no van a commits ni a `docs/`.
 
 ## Para ver un estado que la base no tiene
 

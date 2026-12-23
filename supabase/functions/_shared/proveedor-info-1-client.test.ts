@@ -228,3 +228,32 @@ Deno.test({
     }
   },
 });
+
+Deno.test({
+  name: "con la base interna en 500 la consulta arma los aportes con el mecanizado",
+  ...opciones,
+  async fn() {
+    globalThis.fetch = (entrada) => {
+      const url = String(entrada);
+      if (url.includes("/openid-connect/token")) return Promise.resolve(Response.json({ access_token: "t", expires_in: 900 }));
+      if (url.includes("/nova_bases_internas/")) return Promise.resolve(new Response("<html>Internal Server Error</html>", { status: 500 }));
+      if (url.includes("/pn_trabajo_historicos/mecanizado/")) {
+        return Promise.resolve(Response.json({
+          estado: { codigo: "OK" },
+          mecanizadoEmpleados: [{ baseDate: "2026-8", rucEmpresa: "1790000000001", nombreEmpresa: "EMPRESA FICTICIA", tipoEmpresa: "2-EMPRESA PRIVADA", personaIngreso: { valor: 500 } }],
+        }));
+      }
+      return Promise.resolve(Response.json({ estado: { codigo: "OK" }, datos: [1] }));
+    };
+    try {
+      const { consultarTodasLasFuentes } = await cliente();
+      const raw = await consultarTodasLasFuentes("sin-cedula-1");
+      assertEquals(raw.basesInternas.status, "ok");
+      assertEquals(raw.basesInternas.origen, "trabajoHistoricosMecanizado");
+      assertEquals(raw.basesInternas.data.tiess.length, 1);
+      assertEquals(raw.basesInternas.errorMessage, "Proveedor_Info_1 respondió HTTP 500");
+    } finally {
+      globalThis.fetch = fetchOriginal;
+    }
+  },
+});

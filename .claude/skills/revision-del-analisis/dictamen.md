@@ -31,8 +31,8 @@ criterio y con todo lo que hay disponible, incluso lo que el modelo no recibió.
   caso y viene aparte, en `resultado-de-pago.json`.
 - **Citás la evidencia**: cada afirmación tuya dice de qué archivo y qué campo sale. Lo que
   no pudiste verificar se dice «no verificado», nunca se rellena.
-- **El marco vigente tiene dos textos**: con la sección de Equifax para quien tiene una
-  consulta vigente, y sin ella para los demás. Para decidir si un error está «corregido»,
+- **El marco vigente tiene dos textos**: con la sección de Equifax para quien tiene alguna
+  consulta, vigente o no, y sin ella para los demás; el `INDICE.md` dice cuál le llega. Para decidir si un error está «corregido»,
   compará contra el texto que esa persona recibiría. En el piloto, un revisor marcó como
   regresión de v35 que el texto con Equifax no explica A1 a E: a una persona sin Equifax le
   llega el texto que sí lo explica.

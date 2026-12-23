@@ -13,6 +13,7 @@
 
 import type { RespuestaProveedorInfo1, StandardClientProfile } from "./types.ts";
 import { estadoPorFuente } from "./calidad-de-la-consulta.ts";
+import { esUnaBaseInternaReconstruida } from "./aportes-del-mecanizado.ts";
 import { relacionConEmpleador } from "./patrono.ts";
 // Vive en patrono.ts desde marco-v30 (la usa también el perfil del modelo);
 // se reexporta para scripts/corregir-empleo-actual.mjs.
@@ -25,6 +26,7 @@ import { arr, estadoRecurso, num, obj, parseFecha, redondear, textoDe } from "./
 import { derivarHechos } from "./hechos/indice.ts";
 import { perfilDesdeHechos } from "./hechos/perfil-desde-hechos.ts";
 import { CLAVE_SIN_DATO } from "./campos-sin-dato.ts";
+import { contarPolizas, contarSiniestros } from "./conteo-de-seguros.ts";
 
 type AnyRecord = Record<string, unknown>;
 
@@ -251,7 +253,10 @@ function dentroUltimos12Meses(fecha: unknown): boolean {
 // la concesión, la tasa anual y la cuota estimada de la base interna, la fuente de su saldo (`fuenteDelSaldo`) y el corte de
 // la fuente de préstamos (`fechaCorte`). La capacidad de pago los usa para estimar la cuota de un hipotecario sin buró como la
 // informa Equifax (anualidad del saldo llevado a hoy, al 9,0%). Ningún otro campo cambia; no llega al modelo.
-export const PROCESS_VERSION = "estructura-v33"; // ver docs/estructura-estandarizada.md
+// estructura-v34 (2026-12-12): `transitoVehicular.numeroSiniestros` y `numeroPolizas` contaban aseguradoras: las dos fuentes llegan
+// agrupadas (aseguradora › pólizas › siniestros) y ahora se cuentan las pólizas y los siniestros. Cambian esos dos números y
+// sólo en quien tiene alguna póliza (8 de 2.567 en el respaldo del 2026-10-03; siniestros, 1); no llegan al modelo ni a la capacidad.
+export const PROCESS_VERSION = "estructura-v34"; // ver docs/estructura-estandarizada.md
 
 // corteIess: el corte vigente del registro del IESS. Llega de afuera
 // porque se deduce de los datos ya consultados (ver loadCorteIess) en
@@ -686,11 +691,10 @@ export function buildStandardProfile(raw: RespuestaProveedorInfo1, cedula: strin
     0
   );
   const transitoVehicular: StandardClientProfile["transitoVehicular"] = {
-    // Solo el conteo: los dos recursos vinieron vacíos en las 16
-    // personas con las que se inspeccionó la forma, así que no se
-    // conoce la estructura de un registro. Ver fuentes_que_despertaron.
-    numeroSiniestros: arr(fuentes, "siniestros", "siniestros").length,
-    numeroPolizas: arr(fuentes, "polizas", "polizas").length,
+    // Solo el conteo. Las dos fuentes llegan agrupadas por aseguradora y se cuentan las hojas, no las
+    // aseguradoras (estructura-v34; ver conteo-de-seguros.ts).
+    numeroSiniestros: contarSiniestros(arr(fuentes, "siniestros", "siniestros")),
+    numeroPolizas: contarPolizas(arr(fuentes, "polizas", "polizas")),
     tieneLicenciaVigente: Boolean(licencia),
     puntosLicencia: licencia ? num(licencia.puntos) : null,
     numeroMultas,
@@ -830,6 +834,8 @@ export function buildStandardProfile(raw: RespuestaProveedorInfo1, cedula: strin
       fuentesConDatos: estado.filter(([, v]) => v === "ok").map(([k]) => k),
       fuentesSinDatos: estado.filter(([, v]) => v === "ok_vacio" || v === "faltante").map(([k]) => k),
       fuentesNoMedidas: estado.filter(([, v]) => v === "error" || v === "deshabilitado").map(([k]) => k),
+      // Sólo cuando la base interna se armó con el mecanizado: trae los aportes y no lo de la institución.
+      ...(esUnaBaseInternaReconstruida(raw.basesInternas) ? { baseInternaReconstruida: true } : {}),
     },
   };
 
