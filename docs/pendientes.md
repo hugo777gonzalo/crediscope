@@ -21,6 +21,25 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
     `.env.functions`) y funciones desplegadas con el sello **`6c907a0792df`**, 13 de 13 (`despliegues`). Una consulta de
     la persona autorizada con `consultar-lote.mjs` guardó su perfil en 12 s: 43 de 52 fuentes contestan, como en la
     prueba desde la PC. El vigía cerró el incidente a las 18:15 UTC (fuente de datos «operativo», 521 ms).
+  - **Los aportes del IESS ya no dependen de `nova_bases_internas` (#248, en producción desde el 2026-12-14, sello `68a4891d1627`, 13 de 13 funciones).** Con la base interna
+    en 500 (sigue igual el 14/12) `conLosAportesDelMecanizado()` (`aportes-del-mecanizado.ts`, llamada al final de
+    `consultarTodasLasFuentes`) arma `tiess` con el historial mecanizado y deja `basesInternas` «ok» con `origen`. Medido
+    con los 2.567 crudos del 03/10: en 2.203 personas y 151.746 meses el mecanizado y `tiess` coinciden en mes, salario,
+    RUC y tipo de empleador; armado el perfil con la base caída y reconstruida contra el de la base real, **no cambia nada
+    de los ingresos** (`fuentesIngreso`: piso, promedios, continuidad, segmento) ni de `cumplimiento`. Lo que sí cambia:
+    el cargo sale en mayúsculas (193 personas), 7 con otro conteo de empleadores de 24 meses (nombre escrito distinto),
+    el historial con la institución queda «sin dato» (no «no es cliente») y se pierden los créditos del BIESS que sólo ve
+    la base interna (236 personas con otra lista de operaciones: 54 hipotecarios vigentes que `pn_credito/*` no ve, 2,1%).
+    El perfil lleva `metaConsulta.baseInternaReconstruida` y el modelo no lee «historial de pago con Proveedor_Info_1»
+    como consultado. Si la base interna vuelve a contestar, manda ella. El negocio lo aprobó y se desplegó el mismo día; no hubo migración ni cambio de
+    `FUENTES`. **Falta:** medir en la primera consulta real (`basesInternas.origen`) y, cuando el proveedor arregle la base interna, que vuelva a mandar ella. La pregunta al proveedor ya no es por los aportes.
+    **Verificado contra hoy (2026-12-14, 19 personas elegidas entre las que cambian: 13 con un hipotecario, 4 con
+    quirografarios y 2 con lo enriquecido; Equifax nuevo en 14, USD 5,60; Proveedor_Info_1 reconsultado):** el empleador
+    vigente del mecanizado es el mismo en las 19 (sólo suma 2 meses), así que los ingresos no envejecieron. De los 13
+    hipotecarios, 5 los ven también `pn_credito/hipotecario` y Equifax; **8 sólo la base interna**, y en esos 8 el
+    historial de 24 meses de Equifax no trae nunca un hipotecario del BIESS (el control, que sí lo trae, aparece en los 24
+    meses): es una brecha de cobertura, no un crédito que cambió. Los quirografarios con fin pasada (2021-2022) no
+    aparecen vivos en Equifax. Las 19 consultas de hoy dieron la base interna armada con el mecanizado (19 de 19).
   - **El vigía no ve lo que falta:** su prueba de vida es sólo el login, así que dice «operativo» con `basesInternas`
     caída; lo que la delata es que las consultas quedan incompletas.
   - **Medido con una persona autorizada por el negocio, con los accesos nuevos:** contestan 45 de 52. **`basesInternas`
@@ -31,10 +50,12 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
     `faltante` y `FUENTES` como «no hay renta»: es una falla leída como dato. Pedido al proveedor hecho por el negocio.
   - **Respaldo de los accesos anteriores** en `clientes/proveedor-info-1-anterior.env` (sin la ruta de la pensión, que
     sólo vivía en las secrets): se borra sólo cuando el negocio lo diga.
-  - **Sin relación con el cambio, visto al validarlo:** `pn_siniestros` llega agrupado (aseguradora › póliza ›
-    siniestro) también en los respaldos de septiembre y octubre (3 personas), y `numeroSiniestros` cuenta aseguradoras.
-    Arreglarlo cambia perfiles guardados: estructura nueva y recálculo. La columna `ruta` de
-    `proveedor_info_1_resource_config` conserva el espacio anterior; nadie la lee.
+  - **Conteo de siniestros y pólizas: estructura-v34 en producción (2026-12-12, #245).** `pn_siniestros` y `pn_polizas`
+    llegan agrupados por aseguradora y los dos conteos contaban aseguradoras. Funciones desplegadas con el sello
+    `c7fe2c3636e0` (13 de 13) y cartera recalculada (`recalcular-grupos.mjs --grupos=transitoVehicular`): 3.765 perfiles
+    suben a v34 y 10 cambian de contenido (9 de pólizas, 1 de siniestros). No cambia ningún veredicto: el modelo no lee
+    esos campos. Queda en v33 el perfil que no reproduce (`fuentesIngreso.camposSinDato.corteIessUsado`, el recálculo de la
+    v31). La columna `ruta` de `proveedor_info_1_resource_config` conserva el espacio anterior; nadie la lee.
 
 - **capacidad-v6 en producción (2026-11-29, #227).** Funciones desplegadas con el sello **`1769091bdfff`**, 13 de 13 (`despliegues`); `auditar-seguridad.mjs` dio 82 controles, «todo cerrado». La capacidad de hoy es capacidad-v6 (el hipotecario del BIESS como la informa Equifax) y la escalera, sin conectar, capacidad-v7.
   - **Corrección sobre el quirografario del BIESS (2026-11-28):** su `fechaCorte` dice 2025-02-01, pero el saldo es del cierre de febrero de 2026, igual que el del hipotecario (se interpoló en la serie de Equifax de 499 créditos): no es «veintiún meses peor», como se anotó el 27/11 («el mismo problema y peor»). La fecha que trae la fuente está un año atrás de su saldo. El PR #230 (abierto, sin fusionar) lo mide contra la cuota de Equifax y lo lleva a ella (capacidad-v7; ver abajo).
@@ -182,7 +203,7 @@ La propuesta de reestructuración del núcleo (2026-11-10) y su plan de 61 tarea
 - El PR 150 bajaría 92 de 95 aprobaciones a «revisar»: se recomienda cerrarlo y llevar la idea a la versión mayor del marco.
 - Cotas del ingreso contra 28.906 ingresos validados de la originación: la cuota pagada al día sobre una carga de 0,75 cubre el 94,5%; el cupo de tarjetas sirve poco; una de cada diez personas aprobadas y sin mora paga en cuotas más del 61% de su ingreso validado.
 - El lote de paridad no alcanza para mejorar el predictor sin buró: es todo de independientes y su crudo es posterior a los ingresos validados. Depende de la base grande pedida al proveedor.
-- El respaldo crudo de Equifax tiene 50.620 respuestas de 44.038 personas (2026-11-30). Las 2.760 dirigidas del 2026-11-10 las confirmó el negocio el 2026-11-13. El estado, en el punto 9 de la sección 1.
+- El respaldo crudo de Equifax tiene 50.620 respuestas JSON y 17.600 XML, de 59.529 personas (2026-12-16). Las 2.760 dirigidas del 2026-11-10 las confirmó el negocio el 2026-11-13. El estado, en el punto 9 de la sección 1.
 
 **PR abiertos de la ola 1 y qué esperan:**
 - #151, marco-v36 mínimo: revisado; espera marcarse listo y el sí a fusionar. Fusionarlo activa v36 y pide la migración 150 antes de desplegar (la secuencia está en su descripción).
@@ -325,16 +346,17 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    revisaron una por una: **no se midió cuáles quedaron hechas**. Falta ese recuento y sacar
    de ahí lo que siga abierto. Lo hace Claude leyendo el informe contra el código y la base.
 9. **Respaldo local de las consultas crudas de Equifax de la base de AWS** (pedido del
-   negocio el 2026-10-22; el negocio ya avisó a quien administra la base). **En pausa desde
-   el 2026-11-30** con **50.620 consultas JSON de 44.038 personas** en
-   `research/ingresos-aws/crudo-equifax/` (fuera de git). El negocio autorizó ese día bajar
+   negocio el 2026-10-22; el negocio ya avisó a quien administra la base). El JSON quedó **en
+   pausa desde el 2026-11-30** con **50.620 consultas de 44.038 personas**; desde el 2026-12-02
+   se baja el XML de 2022 en adelante (**17.600 consultas al 2026-12-16**), todo en `research/ingresos-aws/crudo-equifax/` (fuera de git). El
+   2026-11-24, sobre el JSON, el negocio autorizó bajar
    30.000 más «de a poco»; quedó en 14.050 porque la base de AWS dejó de contestar dos veces
    en el mismo punto (id 385.655), y el negocio decidió parar. El 2026-11-25 autorizó 2.500 más y del 26 al 30, 9.000 personas más (10.650 consultas), que se bajaron sin problema
    en lotes de 25 cada 2 minutos. Cada tanda nueva, con un sí del negocio. Las tandas, lo que está en Storage y en
    la base, el ritmo medido y cómo retomar: `docs/base-aws-originacion.md`, sección 4. Las
-   30.060 bajadas desde el 2026-11-09 no entraron en la subida a Storage ni en la migración. Los XML
-   (`--formato=xml --col-xml=response`) siguen sin probar. Equifax autorizó reutilizar sus
-   consultas pagadas (`docs/equifax.md`).
+   30.060 JSON bajados desde el 2026-11-09 y los XML no entraron en la subida a Storage ni en la
+   migración, y ningún guion lee todavía el XML. Equifax autorizó reutilizar sus consultas pagadas
+   (`docs/equifax.md`).
 10. **El marco y el JSON del modelo, en paralelo a la API** (decisión del 2026-10-21: el
     modelo sigue leyendo solo el perfil en la primera entrega de la API). Se lanzó un
     agente con Opus en su propio worktree (`.claude/worktrees/agent-a2c7577caaf0cb832`, rama

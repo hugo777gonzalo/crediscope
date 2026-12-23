@@ -343,8 +343,10 @@ export function disponibilidadPorTema(perfil: AnyRecord | null | undefined, cons
   if (![...respondieron].some((f) => conocidas.has(f))) return null;
   const temasConsultados: string[] = [];
   const temasNoConsultados: string[] = [];
+  // La base interna reconstruida con el mecanizado trae los aportes y nada de la institución.
+  const sinLaInstitucion = meta.baseInternaReconstruida === true ? "historial de pago con Proveedor_Info_1" : null;
   for (const [tema, fuentes] of TEMAS_DE_CONSULTA) {
-    (consultadosPorElBuro.includes(tema) || fuentes.every((f) => respondieron.has(f)) ? temasConsultados : temasNoConsultados).push(tema);
+    (consultadosPorElBuro.includes(tema) || (tema !== sinLaInstitucion && fuentes.every((f) => respondieron.has(f))) ? temasConsultados : temasNoConsultados).push(tema);
   }
   return { temasConsultados, temasNoConsultados };
 }
