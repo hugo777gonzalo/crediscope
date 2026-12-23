@@ -319,13 +319,15 @@ export interface StandardClientProfile {
   };
 
   tributario: {
-    pagaISD: boolean;
+    // La renta y el ISD son null, y van en camposSinDato, si la fuente falló (estructura-v35).
+    pagaISD: boolean | null;
     montoMaximoISD: number | null;
     fechaMasRecienteISD: number | null; // periodoFiscal (año)
-    generaImpuestoRenta: boolean;
+    generaImpuestoRenta: boolean | null;
     montoMaximoImpuestoRenta: number | null;
     fechaMasRecienteImpuestoRenta: number | null;
     esAfiliadoUnipersonal: boolean; // false si nunca tuvo RUC (no "no se sabe")
+    camposSinDato?: Record<string, unknown>;
   };
 
   seguridadSocial: {

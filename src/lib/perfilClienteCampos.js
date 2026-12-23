@@ -179,7 +179,7 @@ export const GRUPOS_CONFIG = {
   },
   tributario: {
     mensajeVacio: "Sin registros tributarios (SRI).",
-    presencia: (p) => p.tributario?.esAfiliadoUnipersonal || p.tributario?.generaImpuestoRenta || p.tributario?.pagaISD,
+    presencia: (p) => camposSinDato(p, "tributario").length > 0 || p.tributario?.esAfiliadoUnipersonal || p.tributario?.generaImpuestoRenta || p.tributario?.pagaISD,
     campos: [
       ["esAfiliadoUnipersonal", "Afiliado unipersonal", "booleano_si_true"],
       ["generaImpuestoRenta", "Genera impuesto a la renta", "booleano_si_true"],
@@ -484,6 +484,8 @@ const FUENTE_POR_GRUPO = {
   riesgoSeguridadCiudadana: "Demandas, denuncias y antecedentes",
   riesgoPenal: "Antecedentes y denuncias",
   cumplimiento: "Listas de control",
+  // Desde estructura-v35: la renta y el ISD llegan juntos.
+  tributario: "Impuesto a la renta (SRI)",
   // Desde estructura-v29: todos sus campos salen de la misma fuente, la base interna.
   comportamientoInterno: "Base interna",
 };
