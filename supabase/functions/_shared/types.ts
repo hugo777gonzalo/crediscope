@@ -319,13 +319,15 @@ export interface StandardClientProfile {
   };
 
   tributario: {
-    pagaISD: boolean;
+    // La renta y el ISD son null, y van en camposSinDato, si la fuente falló (estructura-v35).
+    pagaISD: boolean | null;
     montoMaximoISD: number | null;
     fechaMasRecienteISD: number | null; // periodoFiscal (año)
-    generaImpuestoRenta: boolean;
+    generaImpuestoRenta: boolean | null;
     montoMaximoImpuestoRenta: number | null;
     fechaMasRecienteImpuestoRenta: number | null;
     esAfiliadoUnipersonal: boolean; // false si nunca tuvo RUC (no "no se sabe")
+    camposSinDato?: Record<string, unknown>;
   };
 
   seguridadSocial: {
@@ -464,6 +466,10 @@ export interface StandardClientProfile {
       fuenteDelSaldo?: "prestamos" | "base_interna";
       fechaCorte?: string | null;
     }> | null;
+    // Desde estructura-v37: lo que es de Diners dentro de saldoTotalVigente + deudaEnAtraso de arriba (saldo por vencer más
+    // atraso de sus operaciones propias). La capacidad de pago cuenta esa deuda, sin Equifax, con la cuota de una tarjeta.
+    // No llega al modelo; un perfil anterior no lo trae.
+    deudaEnDiners?: number | null;
     // Desde estructura-v25: los campos de arriba cuya fuente no contestó (o
     // está apagada). Ese campo es null, y acá va lo que dicen las fuentes que
     // sí contestaron: lo que el perfil escribía como si fuera el total hasta la

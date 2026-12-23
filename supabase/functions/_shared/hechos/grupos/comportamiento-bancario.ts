@@ -99,6 +99,19 @@ export const CATALOGO: CodigoDelCatalogo[] = [
     esIdentificador: false,
     enElPerfilSinValor: null,
   },
+  // Lo que es de Diners dentro de los totales de bancos (estructura-v37, negocio, 2026-12-08): la capacidad de
+  // pago cuenta la deuda de una tarjeta con la cuota de una tarjeta y no con el factor por tramo de cualquier
+  // deuda de bancos. No llega al modelo (CAMPOS_DE_LA_CAPACIDAD_QUE_NO_LLEGAN), igual que el detalle del BIESS.
+  {
+    codigo: "ban.saldo.diners",
+    unidad: "usd",
+    descripcion: "Deuda propia de Diners (por vencer y en atraso, sin la operación que es la misma que una de Super), para la capacidad de pago",
+    campoDelPerfil: P + "deudaEnDiners",
+    llegaAlModelo: false,
+    esIdentificador: false,
+    enElPerfilSinValor: 0,
+    recuento: "suma",
+  },
   codigo("ret.deudas.cantidad", "cantidad", "Deudas con casas comerciales", "numeroDeudasRetail", 0, "conteo"),
   codigo("ret.mora.dias_max", "dias", "Días de mora máximos con casas comerciales, a su corte", "diasMoraMaximaRetail", null, "maximo"),
   codigo("ret.deuda.total", "usd", "Deuda total con casas comerciales, a su corte", "totalDeudaRetail", 0, "suma"),
@@ -146,6 +159,13 @@ export const DIFERENCIAS_ESPERADAS: DiferenciaEsperada[] = [
     motivo: "la operación que viene en Super y en Diners deja de contarse dos veces",
     cuando: "union",
     regla: "ban.union@1",
+  },
+  // estructura-v36: sólo puede cambiar quien tiene el registro de deudores con pólizas (4 perfiles el 2026-12-22).
+  {
+    campo: "comportamientoBancario.figuraEnRegistroDeudores",
+    detector: "prima-de-seguro-leida-como-deuda",
+    aprobadaEl: "2026-12-22",
+    motivo: "una prima de seguro deja de contar como figurar en el registro de deudores",
   },
 ];
 
@@ -515,6 +535,15 @@ export function emitir(crudoSinTipo: unknown, contexto: Contexto, emisor: Emisor
     suma("ban.saldo.no_devenga", "ban.suma@1", propias, sumaDe(propias, "noDevengaInteres"), [() => "noDevengaInteres"], unidasPropias);
     const camposDeAtraso = [(f: Fila) => campoVencido(f.r), () => "noDevengaInteres", () => "judicial", () => "castigo"];
     suma("ban.saldo.en_atraso", "ban.en_atraso@1", propias, redondear(propias.reduce((s, f) => s + enAtraso(f.r), 0)), camposDeAtraso, [...descartadasPorRol, ...unidasPropias]);
+    // Lo mismo que saldoTotalVigente + deudaEnAtraso, sólo de las filas de Diners (estructura-v37): la parte de
+    // esos dos totales que la capacidad de pago cuenta como tarjeta. Una fila de Diners unida a una de Super ya
+    // está en Super y no se cuenta acá (ban.union@1).
+    const dinersPropias = propias.filter((f) => f.fuente === "buroCreditoDiners");
+    const descartadasDiners: Descarte[] = [
+      ...garantias.filter((f) => f.fuente === "buroCreditoDiners").map((f) => ({ registro: refDeFila(consulta, f, "riesgo"), motivo: "rol_garante_o_codeudor" as const })),
+      ...unidasPropias,
+    ];
+    suma("ban.saldo.diners", "ban.suma@1", dinersPropias, redondear(dinersPropias.reduce((s, f) => s + deudaDe(f.r), 0)), [() => "saldoVigente", ...camposDeAtraso], descartadasDiners);
     const sinMonto = propias.filter((f) => CALIFICACIONES_EN_ATRASO.has(String(f.r.calificacion)) && deudaDe(f.r) === 0);
     conteo("ban.operaciones.en_atraso_sin_monto", "ban.sin_monto@1", sinMonto, "calificacion");
     conteo("ban.garante.operaciones.cantidad", "ban.garantias@1", garantias, "riesgo", unidasGarantias);
@@ -524,11 +553,21 @@ export function emitir(crudoSinTipo: unknown, contexto: Contexto, emisor: Emisor
 
   // ---- Registro de deudores ----
   const sinDeudores = faltaUna(["deudores"]);
-  const filasDeudores = filasDe(crudo, "deudores", "deudores");
-  if (sinDeudores) h.sinValor("ban.registro_deudores.figura", "deu.figura@1", ["deudores"], sinDeudores, filasDeudores.length > 0);
+  // `pn_deudores` es el registro de deudores de las aseguradoras: aseguradora › pólizas, sin monto. Vino vacío
+  // hasta octubre de 2026 (0 de 2.567) y el 2026-12-22 lo traían 38 de 40 personas, con 638 de 639 pólizas «POR
+  // PRIMAS»: es tener un seguro, no una mora, y el modelo lo leía en contra. Una fila cuenta sólo si trae una
+  // póliza por otro motivo, o si no dice por qué (deu.figura@2; hasta la @1, contaba cualquiera).
+  const todosLosDeudores = filasDe(crudo, "deudores", "deudores");
+  const esSoloPrimas = (f: Fila) => {
+    const polizas = Array.isArray(f.r.encabezados) ? (f.r.encabezados as Array<Record<string, unknown> | null>) : [];
+    return polizas.length > 0 && polizas.every((p) => String(p?.motivoDeudor ?? "").trim().toUpperCase() === "POR PRIMAS");
+  };
+  const filasDeudores = todosLosDeudores.filter((f) => !esSoloPrimas(f));
+  const primas: Descarte[] = todosLosDeudores.filter(esSoloPrimas).map((f) => ({ registro: refDeFila(consulta, f, "encabezados"), motivo: "prima_de_seguro" }));
+  if (sinDeudores) h.sinValor("ban.registro_deudores.figura", "deu.figura@2", ["deudores"], sinDeudores, filasDeudores.length > 0);
   else {
     const filas = filasDeudores;
-    h.confirmado("ban.registro_deudores.figura", "deu.figura@1", ["deudores"], filas.length > 0, filas.length ? filasRef(filas) : [respuesta("deudores", "deudores")], null);
+    h.confirmado("ban.registro_deudores.figura", "deu.figura@2", ["deudores"], filas.length > 0, filas.length ? filasRef(filas) : [respuesta("deudores", "deudores")], null, { descartados: primas });
   }
 
   // ---- Casas comerciales ----

@@ -256,7 +256,15 @@ function dentroUltimos12Meses(fecha: unknown): boolean {
 // estructura-v34 (2026-12-12): `transitoVehicular.numeroSiniestros` y `numeroPolizas` contaban aseguradoras: las dos fuentes llegan
 // agrupadas (aseguradora › pólizas › siniestros) y ahora se cuentan las pólizas y los siniestros. Cambian esos dos números y
 // sólo en quien tiene alguna póliza (8 de 2.567 en el respaldo del 2026-10-03; siniestros, 1); no llegan al modelo ni a la capacidad.
-export const PROCESS_VERSION = "estructura-v34"; // ver docs/estructura-estandarizada.md
+// estructura-v35 (negocio, 2026-12-22): con la fuente de la renta en error, la renta y el ISD de `tributario` son null y van en
+// camposSinDato (hasta la v34, «no genera»); el segmento se calcula igual (fuentes-v12) y la consulta ya no se frena por ella.
+// estructura-v36 (negocio, 2026-12-22; la v35 es la renta sin dato, PR #244): `comportamientoBancario.figuraEnRegistroDeudores` deja de
+// contar las primas de seguro (deu.figura@2): la fuente empezó a contestar y trae a casi todo el que tiene una póliza.
+// estructura-v37 (negocio, 2026-12-08; la v35 y la v36 son los PR #244 y #254): `comportamientoBancario` dice además cuánto de los totales de bancos es de Diners:
+// `deudaEnDiners` (saldo por vencer y en atraso de sus operaciones propias). La capacidad de pago cuenta esa deuda, sin
+// Equifax, con la cuota de una tarjeta (9% del saldo) y no con el factor por tramo de cualquier deuda de bancos. Los totales
+// no cambian y el campo nuevo no llega al modelo; un perfil anterior no lo trae.
+export const PROCESS_VERSION = "estructura-v37"; // ver docs/estructura-estandarizada.md
 
 // corteIess: el corte vigente del registro del IESS. Llega de afuera
 // porque se deduce de los datos ya consultados (ver loadCorteIess) en
@@ -491,14 +499,20 @@ export function buildStandardProfile(raw: RespuestaProveedorInfo1, cedula: strin
   // (contribuyente) — un registro "cascarón" sin .ruc (ver
   // esRegistroDeRuc en ruc.ts) cuenta como "nunca tuvo RUC" => FALSE, no null.
   const rucConDatos = contribuyenteRegistros.filter((c) => c.ruc);
-  const tributario: StandardClientProfile["tributario"] = {
+  // Con la fuente en error, «no paga» sería una falla escrita como dato. Un `faltante` sigue siendo su «no hay».
+  const rentaCaida = estadoRecurso(fuentes, "sriImpuestoRenta") === "error";
+  const deLaRenta = {
     pagaISD: impuestosISD.length > 0,
     montoMaximoISD: maxISD,
     fechaMasRecienteISD: fechaISD,
     generaImpuestoRenta: impuestosRenta.length > 0,
     montoMaximoImpuestoRenta: maxRenta,
     fechaMasRecienteImpuestoRenta: fechaRenta,
+  };
+  const tributario: StandardClientProfile["tributario"] = {
+    ...(rentaCaida ? { pagaISD: null, montoMaximoISD: null, fechaMasRecienteISD: null, generaImpuestoRenta: null, montoMaximoImpuestoRenta: null, fechaMasRecienteImpuestoRenta: null } : deLaRenta),
     esAfiliadoUnipersonal: rucConDatos.some((c) => String(c.ruc).slice(0, 10) === String(cedula)),
+    ...(rentaCaida ? { [CLAVE_SIN_DATO]: deLaRenta } : {}),
   };
 
   // ---- seguridadSocial ----
@@ -630,6 +644,8 @@ export function buildStandardProfile(raw: RespuestaProveedorInfo1, cedula: strin
     // Desde estructura-v22: una fila por operación, para estimar la cuota en la
     // capacidad de pago. No llega al modelo (RUTAS_QUE_NO_LLEGAN).
     operacionesIessBiess: b.operacionesIessBiess,
+    // Desde estructura-v37: la parte de Diners de los totales de arriba, para la capacidad de pago. No llega al modelo.
+    deudaEnDiners: b.deudaEnDiners,
   } as StandardClientProfile["comportamientoBancario"], b);
   const comportamientoCooperativas = conSinDato({
     numeroOperaciones: c.numeroOperaciones,

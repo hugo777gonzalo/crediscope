@@ -18,7 +18,7 @@ import InfoTooltip from "../components/InfoTooltip.jsx";
 // eso ahora compara su versión con la del código y lo dice en pantalla si
 // no coinciden, en vez de depender de que alguien se acuerde.
 
-const VERSION_DOCUMENTADA = "fuentes-v11";
+const VERSION_DOCUMENTADA = "fuentes-v12";
 
 const CODIGOS = [
   ["Sector público", "9, 10, 12, 14, 16", "Función ejecutiva, legislativa y judicial; régimen seccional; entidades autónomas; educación superior; notarías y registradores"],
@@ -227,7 +227,8 @@ export default function FuentesReglas() {
           Si hay aporte vigente pero sin monto, se clasifica por la naturaleza del aporte, por confirmar. Si no hay ningún aporte,
           pero tiene RUC activo, paga una nómina o declara impuesto a la renta, es <strong>independiente</strong>, por confirmar. Si
           no hay nada de eso, es <strong>informal o sin actividad</strong>, sin determinar: con datos públicos no se distingue el
-          trabajo informal de la ausencia de ingresos.
+          trabajo informal de la ausencia de ingresos. Si el impuesto a la renta no se pudo consultar, el motivo lo dice (desde la
+          v12): la persona podría tener una actividad declarada que no se ve.
         </p>
         <p className="crediscope-muted" style={{ marginBottom: 0, fontSize: 13 }}>
           Hasta la v3, el RUC y la nómina entraban por la regla del aporte sin monto, y el motivo de 466 perfiles afirmaba un
