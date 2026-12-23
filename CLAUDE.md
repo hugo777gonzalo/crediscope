@@ -46,7 +46,10 @@ a Ecuador: cédula, IESS, SRI, RUC, voseo.
 
 ## Reglas duras
 
-Romper cualquiera de estas rompe algo real.
+Romper cualquiera de estas rompe algo real. Las que se pueden frenar con una
+regla de permisos están además en `.claude/settings.json` (`db push`,
+`functions deploy` a mano, push forzado, leer los archivos de secretos): si
+una bloquea algo, no se busca otra vía, se le pide al usuario.
 
 1. **Nunca `supabase db push`.** Una migración se aplica con el corredor:
    `node scripts/migrar-clientes.mjs --seco` y después `--aplicar` (todas las
@@ -79,8 +82,10 @@ Romper cualquiera de estas rompe algo real.
    nuevas van al final. Y REEMPLAZA las opciones: sin
    `with (security_invoker = true)` saltea la RLS. La definición vieja se
    toma de la base viva (`pg_get_viewdef` / `pg_get_functiondef`).
-6. **Las funciones se despliegan sin `--no-verify-jwt`**; sólo el vigía y el
-   trabajador de lotes van sin JWT (clave propia con `clavesIguales()`).
+6. **Las funciones se despliegan sin `--no-verify-jwt`**; van sin JWT
+   sólo las que se autentican solas antes de leer el cuerpo: `vigia`,
+   `procesar-lote` y `procesar-evaluaciones` (clave propia con
+   `clavesIguales()`) y `api-v1` (`identificarActor()`).
    **Toda función que atiende a la pantalla llama a `exigirRol()` antes de
    leer el cuerpo**: el portón de Supabase deja pasar la clave pública. Los
    guiones entran a `structure-client` con `GUIONES_CLAVE` y ahí se exige
@@ -185,8 +190,6 @@ Cada una salió de un error real (el caso, en `docs/lecciones.md`).
   (la vista las conserva). Las listas de la pantalla filtran
   `es_sintetico = false`.
 - Ecuador es UTC-5 sin horario de verano: las fechas sólo con `src/lib/fechas.js`.
-- Un archivo de secretos guardado desde el Bloc de notas queda `.env.txt` y git
-  no lo ignora: `git check-ignore -v <archivo>` antes de leerlo.
 - Con squash, una rama fusionada nunca es ancestro de `main`: antes de
   borrarla, comparar su punta con `refs/pull/N/head`.
 
@@ -205,10 +208,12 @@ Cada una salió de un error real (el caso, en `docs/lecciones.md`).
   caracteres de `clients.id`) y se registra con
   `node scripts/registrar-casos-reales.mjs` (`research/casos-reales/`, fuera
   de git; las notas a mano, en `notas.md`).
-- **Pedir confirmación antes de borrar datos, columnas o tablas, o de
-  forzar un push.**
+- **Pedir confirmación antes de borrar datos, columnas o tablas.** Un push
+  forzado lo hace el usuario.
 - **Pruebas masivas con el modelo, sólo con autorización explícita** y el
-  costo estimado: elegir opciones de un diseño no es autorizar el gasto. Una
+  costo estimado: elegir opciones de un diseño no es autorizar el gasto. El
+  guion que llama al modelo pasa por `exigirConfirmoCosto()`
+  (`scripts/_comun/costo-del-modelo.mjs`). Una
   llamada suelta para comprobar un despliegue está aceptada. Consultar
   Proveedor_Info_1 no le cuesta al negocio por ahora: reconsultar es sólo tiempo.
 - **Una prueba en producción no consulta a personas**: va con una
@@ -218,6 +223,10 @@ Cada una salió de un error real (el caso, en `docs/lecciones.md`).
   dato no medido se marca como no medido, no se rellena con cero.
 - `npm run lint` y `npm run build` antes de commitear; si se tocaron las
   funciones, también `deno check` y `deno test`.
+- **Cuánto probar**: lo que cambió, una vez, y los controles completos una
+  sola vez al final; no repetir lo que ya pasó. En el perfil, el marco, las
+  migraciones y lo que se cobra, todo lo que haga falta.
+- **Hacer lo pedido**; lo demás que aparezca, en una lista al final.
 - Commits en castellano, explicando el porqué y qué se midió.
 - **Al terminar, decir** qué cambió, qué se decidió y por qué, qué se
   verificó (y qué no) y qué quedó pendiente.

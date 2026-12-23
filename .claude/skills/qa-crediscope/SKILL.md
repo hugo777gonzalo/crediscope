@@ -29,8 +29,8 @@ no anda y de lo que no se ve.
    ese tope, eso ya es el hallazgo («no llegó»): se anota dónde quedó y se sigue
    con el próximo.
 4. Las notas van a `<scratchpad>/qa-AAAA-MM-DD/notas.md`, **fuera del repositorio**:
-   las capturas y las direcciones llevan cédulas. Ninguna captura se manda con
-   `SendUserFile` ni se describe con la cédula.
+   las capturas y las direcciones llevan cédulas. En el chat van completas (CLAUDE.md,
+   «Cómo se trabaja»); a un commit, un PR o `docs/`, nunca.
 
 ## Lo que ningún perfil hace
 
@@ -120,7 +120,7 @@ en lugar de avisar, un valor absurdo que se acepta.
 ## Cada hallazgo
 
 Una línea por hallazgo en las notas, con:
-- el perfil y la pantalla (la ruta con la cédula tapada: `/perfil/#######`);
+- el perfil y la pantalla (la ruta);
 - qué intentaba, qué vio y qué esperaba;
 - **confundido**, **trabado** o **molesto**;
 - la captura (sólo para mí: queda en la conversación).
@@ -141,7 +141,8 @@ trabado antes que confundido antes que molesto. Cada fila dice además si es:
   opciones y no se toca);
 - **de la base o de otra sesión**: se anota en `docs/pendientes.md` o se avisa.
 
-La lista va al usuario en el chat, sin cédulas ni montos de personas.
+La lista va al usuario en el chat. Lo que de ella pase al PR o a `docs/` va sin cédulas ni
+montos de personas.
 
 ## El arreglo y la segunda pasada
 
