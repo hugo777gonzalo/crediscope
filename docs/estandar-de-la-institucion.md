@@ -1150,14 +1150,17 @@ crédito de referencia y sin el modelo. Las 444 personas con recomendación; 15 
 | Revisar | 43 (10,0%) | 45 (10,5%) | 25 (5,8%) |
 | Negar | 63 (14,7%) | 42 (9,8%) | 42 (9,8%) |
 
-<!-- cartera -->
+**La cartera entera** (3.766; 2.995 se pueden analizar y a 771 les falta una obligatoria) da lo mismo. Con la Base: Aprobar 857 (28,6%), Cambio
+de Condiciones 291 (9,7%), Aprobado con Requisitos 1.328 (44,3%), Revisar 222 (7,4%) y Negar 297 (9,9%). **En 1.063 (35%) el resultado depende
+de una cuota que estimamos**: es el motivo más común de Aprobado con Requisitos (990), y se resuelve con el buró o el estado de cuenta.
+
 **Las condiciones de 7.3 se cumplen:** todo bloqueo niega; ninguna de las 25 que hoy son negar llega a Aprobar (20 siguen en Negar, 3 en
 Revisar y 2 en Aprobado con Requisitos: `c-14f9ee80`, que es lo que fijó el negocio, y `c-7b3313ad`); Revisar baja del 72,5% a 10,5%;
 cada requisito y cada oferta están. De las 96 que hoy son aprobar, 3 bajan a Revisar o Negar: `c-039e70bb`, `c-18dc74e9` y `c-9b5b569a`.
 
-**La Aprobación Directa** (apagada, V4) le llegaría a 2 personas con la Base y a 7 con la Optimista, si pidieran el crédito de referencia.
+**La Aprobación Directa** (apagada, V4) le llegaría a 15 personas de la cartera con la Base y a 34 con la Optimista, si pidieran el crédito de referencia.
 
-**Los casos de oro** (16 de 17 con crudo): 4 coinciden, a 5 llega la IA con su escalón y a 7 no. De esos 7, dos tienen hoy la consulta
+**Los casos de oro** (los 17 reales): 4 coinciden, a 6 llega la IA con su escalón y a 7 no. De esos 7, dos tienen hoy la consulta
 incompleta (`c-40d771e1` y `c-659ed9c8`). Los otros cinco muestran dos huecos del estándar, no del cálculo:
 
 1. **Lo que sólo ve el buró de la institución.** `c-3cec8b5f` y `c-b9fc9a82` tienen que ser Negar por la mora que trae Equifax. El riesgo se
