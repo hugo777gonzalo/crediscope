@@ -141,7 +141,9 @@ import { conLosValoresDeAntes } from "./campos-sin-dato.ts";
 // personas pasan a RUC activo, 134 cambian sus establecimientos activos y 4 su
 // segmento; en el lote de paridad, 70, 129 y 65 de 1.176 (60 de esos
 // segmentos, de respuestas que el HTTP 502 dejó incompletas).
-export const FUENTES_INGRESO_VERSION = "fuentes-v11";
+// v12 (2026-12-22): con la renta sin contestar, el motivo de «informal o sin actividad» lo dice. Es el
+// único segmento que la renta puede cambiar (11 de 2.567 pasaban de independiente a informal sin ella).
+export const FUENTES_INGRESO_VERSION = "fuentes-v12";
 
 // Último corte conocido del mecanizado del IESS. PARÁMETRO OPERATIVO:
 // hay que actualizarlo cuando la fuente publique un corte nuevo (cada
@@ -1121,6 +1123,9 @@ export function analizarFuentesIngreso(
       cortesDesdeLaDesvinculacion !== null
         ? `Sin aportes desde ${ultimoMesCliente} (${cortesDesdeLaDesvinculacion} mes(es) antes del corte ${corte}), sin RUC activo ni jubilación.`
         : "No registra aportes al IESS, RUC activo ni jubilación. Con datos públicos no se distingue trabajo informal de ausencia de actividad.";
+    if ((consultadas.sriImpuestoRenta as AnyRecord | undefined)?.status === "error") {
+      motivoSegmento += " El impuesto a la renta no se pudo consultar: podría tener una actividad declarada que no se ve.";
+    }
   }
 
   // ---- Qué pedir para confirmar ----
