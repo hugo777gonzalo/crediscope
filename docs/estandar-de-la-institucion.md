@@ -1212,7 +1212,10 @@ niega por eso, y nunca queda mejor que antes. Sin un ingreso verificado con qué
 Con la Base cambian 47 personas y todas bajan: 38 de Aprobar y 8 de Cambio de Condiciones pasan a Aprobado con Requisitos, y 1 a Revisar.
 Con un límite más estricto cambia poco más: a 0,6 veces lo verificado quedan 74 en Aprobar, y a 0,4 veces, 68.
 
-<!-- cartera -->
+**La cartera entera** (2.995 analizables), con la Base: Aprobar 568 (19,0%), Cambio de Condiciones 263 (8,8%), Aprobado con Requisitos 1.644
+(54,9%), Revisar 223 (7,4%) y Negar 297 (9,9%). Cambian 318 personas y todas bajan; 289 venían de Aprobar. De 419 con reporte de Equifax, en 33 se
+abre el margen hasta Negar. Pagan más que lo verificado 790; 2 siguen en Aprobar porque otra evidencia de ingreso las sostiene.
+
 **Los casos de oro:** 4 coinciden, a 7 llega la IA y a 6 no (`c-3cec8b5f` ahora llega). Dos son consultas incompletas. Los otros cuatro:
 
 - `c-e464c766` ya no sale con una oferta, pero queda en Aprobado con Requisitos: la IA llega a Revisar y no a Negar. Su Equifax muestra 1 día
