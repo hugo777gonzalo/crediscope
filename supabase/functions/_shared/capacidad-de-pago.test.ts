@@ -688,7 +688,7 @@ Deno.test("v8: la deuda de Diners sin buró cuenta el 9% del saldo, y el resto d
   // Elegido sobre los 30.000 solos habría bajado a 2,9%: sacar la tarjeta no puede abaratar el crédito.
   assertEquals(d.obligaciones, [
     { concepto: "Bancos (cuota estimada)", montoMensual: 1410, origen: "Proveedor_Info_1", estimada: true, metodoDeEstimacion: "factor_saldo" },
-    { concepto: "Tarjeta Diners (cuota estimada)", montoMensual: 49.5, origen: "Proveedor_Info_1", estimada: true, metodoDeEstimacion: "factor_saldo" },
+    { concepto: "Tarjeta Diners (cuota estimada)", montoMensual: 49.5, origen: "Proveedor_Info_1", estimada: true, metodoDeEstimacion: "factor_saldo", montoQuePrueba: 25.85 },
   ]);
   assertEquals(d.deudasSinCuota, [
     { concepto: "Bancos", saldo: 30000, origen: "Proveedor_Info_1", cuotaEstimada: 1410 },

@@ -78,7 +78,7 @@ import { type LimitesDelCredito, montoMaximoParaCuota, type PedidoDeSimulacion, 
 // él (D3); la renta (3b), lo que paga al día con un margen (3a, V15 a V18) y el 4 compuesto del
 // dependiente con RUC activo (#233, con la fracción del estándar sólo sobre el adicional) crean espacio; y
 // las fuentes que no contestaron se nombran todas, error o faltante (V7). Las cuotas estimadas de bancos y de Diners
-// cuentan las dos como lo que paga al día (V16). La oferta de quien no alcanza sale del peldaño que da más monto (2026-12-22). Las solicitudes ya evaluadas quedan con su capacidad-v7.
+// cuentan las dos como lo que paga al día (V16), Diners con el factor por tramo y no con el 9% (2026-12-23). La oferta de quien no alcanza sale del peldaño que da más monto (2026-12-22). Las solicitudes ya evaluadas quedan con su capacidad-v7.
 export const CAPACIDAD_VERSION = "capacidad-v9";
 
 export interface ParametrosCapacidad {
@@ -119,6 +119,11 @@ export interface ObligacionMensual {
   estimada?: boolean;
   /** Cómo se estimó: la anualidad con el plazo que queda, o el factor único sobre el saldo (C1). */
   metodoDeEstimacion?: "anualidad" | "factor_saldo";
+  /**
+   * Lo que de esta cuota cuenta como prueba de ingreso en el 3a con margen, si es menos que la cuota. Sólo la tarjeta Diners sin
+   * buró: se debe al 9% del saldo y prueba con el factor por tramo (negocio, 2026-12-23).
+   */
+  montoQuePrueba?: number;
 }
 
 export interface DeudaSinCuota {
@@ -432,6 +437,8 @@ export interface OpcionesDelFactor {
   operaciones?: number | null;
   hipotecario?: boolean;
   tarjeta?: boolean;
+  /** Lo que la cuota prueba como ingreso, si es menos que ella (`ObligacionMensual.montoQuePrueba`). */
+  montoQuePrueba?: number;
   /** El saldo con el que se elige el tramo, cuando lo que se estima es sólo una parte de él. */
   saldoDelTramo?: number;
 }
@@ -718,7 +725,7 @@ export function datosDeCapacidad(
       return;
     }
     deudasSinCuota.push({ concepto, saldo, origen, cuotaEstimada });
-    obligaciones.push({ concepto: `${rotulo} (cuota estimada)`, montoMensual: cuotaEstimada, origen, estimada: true, metodoDeEstimacion: "factor_saldo" });
+    obligaciones.push({ concepto: `${rotulo} (cuota estimada)`, montoMensual: cuotaEstimada, origen, estimada: true, metodoDeEstimacion: "factor_saldo", ...(opciones.montoQuePrueba === undefined ? {} : { montoQuePrueba: opciones.montoQuePrueba }) });
   };
   const bancario = comoObjeto(perfil?.comportamientoBancario);
   const cooperativas = comoObjeto(perfil?.comportamientoCooperativas);
@@ -750,7 +757,13 @@ export function datosDeCapacidad(
     if (saldoResto > 0) {
       sinCuota("Bancos", saldoResto, "Proveedor_Info_1", "Bancos", { operaciones: numero(bancario?.numeroOperacionesBuroCredito), saldoDelTramo: saldoBancos });
     }
-    if (saldoDiners > 0) sinCuota("Tarjeta Diners", Math.round(saldoDiners * 100) / 100, "Proveedor_Info_1", "Tarjeta Diners", { tarjeta: true });
+    if (saldoDiners > 0) {
+      const saldo = Math.round(saldoDiners * 100) / 100;
+      // El 9% es prudencia sobre lo que debe. Como prueba de ingreso hacía lo contrario: con él, 74 de 3.766 mejoraban de veredicto
+      // por deber más (medido el 2026-12-23). Prueba con el factor que tenía antes, el del tramo de toda la deuda de bancos.
+      const montoQuePrueba = cuotaPorFactorDeSaldo(saldo, { operaciones: numero(bancario?.numeroOperacionesBuroCredito), saldoDelTramo: saldoBancos }) as number;
+      sinCuota("Tarjeta Diners", saldo, "Proveedor_Info_1", "Tarjeta Diners", { tarjeta: true, montoQuePrueba });
+    }
   }
 
   // Una fuente que no contestó no es una fuente sin deuda: el perfil trae ceros

@@ -532,7 +532,8 @@ export function armarIngresoDelPerfil(perfilGuardado: AnyRecord | null, datos: D
       ? datos.obligaciones.filter((o) => CONCEPTOS_DE_LA_CUOTA_ESTIMADA_DE_BANCOS.has(o.concepto))
       : [];
     const pagadas = [...informadas, ...deBancos];
-    const pagaC = pagadas.reduce((a, o) => a + centavos(o.montoMensual), 0);
+    // La tarjeta Diners prueba menos de lo que se cuenta como deuda.
+    const pagaC = pagadas.reduce((a, o) => a + centavos(o.montoQuePrueba ?? o.montoMensual), 0);
     const carga = parametros.cargaMaximaDelMargen;
     const margen = parametros.margenSobreLoQuePagaAlDia;
     if (pagaC > 0 && carga > 0) {

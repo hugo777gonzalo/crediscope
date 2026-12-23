@@ -2709,6 +2709,12 @@ components:
           description: >-
             `anualidad`: el saldo y el plazo que queda. `factor_saldo`: un porcentaje
             del saldo por mes según su tramo (una tarjeta, el 9%), para una deuda sin cuota informada y sin plazo.
+        montoQuePrueba:
+          type: number
+          minimum: 0
+          description: >-
+            Lo que de esta cuota cuenta como prueba de ingreso, cuando es menos que
+            la cuota: hoy, sólo la tarjeta Diners estimada.
 
     DeudaSinCuota:
       type: object

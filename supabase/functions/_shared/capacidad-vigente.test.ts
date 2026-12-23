@@ -119,14 +119,15 @@ Deno.test("el monto máximo es el más alto que alcanza con algún peldaño, aun
   assertEquals(dentro.ingreso.sostieneElCalculo?.numero, 3);
 });
 
-Deno.test("la cuota estimada de Diners va en su línea y también cuenta como lo que paga al día (V16)", () => {
-  // Toda la deuda es de Diners: 9% de 10.000 = 900; 900 × 1,2 / 0,40 = 2.700.
-  const sola = calcular(perfilLimpio("independiente", [], { saldoTotalVigente: 10000, deudaEnDiners: 10000, peorCalificacionRiesgo: "A1" }));
-  assertEquals([sola.obligacionesActuales, sola.ingreso.sostieneElCalculo?.numero, sola.capacidad.ingresoNeto], [900, 3, 2700]);
-  assert(sola.capacidad.avisos.includes(AVISO_CUOTA_DE_BANCOS_ESTIMADA));
-  // Repartida, cuentan las dos: 6,2% de 8.000 = 496, más 9% de 2.000 = 180.
-  const mixta = calcular(perfilLimpio("independiente", [], { saldoTotalVigente: 10000, deudaEnDiners: 2000, peorCalificacionRiesgo: "A1" }));
-  assertEquals([mixta.obligacionesActuales, mixta.capacidad.ingresoNeto], [676, 2028]);
+Deno.test("Diners se debe al 9% del saldo y prueba ingreso con el factor por tramo (negocio, 2026-12-23)", () => {
+  // Los 10.000 de deuda de bancos, repartidos de tres maneras: lo que prueba es siempre 6,2% = 620, y 620 × 1,2 / 0,40 = 1.860.
+  const con = (deudaEnDiners: number) => calcular(perfilLimpio("independiente", [], { saldoTotalVigente: 10000, deudaEnDiners, peorCalificacionRiesgo: "A1" }));
+  const [nada, parte, toda] = [con(0), con(2000), con(10000)];
+  assertEquals([nada, parte, toda].map((r) => r.obligacionesActuales), [620, 676, 900]);
+  assertEquals([nada, parte, toda].map((r) => r.ingreso.escalera.find((c) => c.numero === 3)?.ingresoAceptado), [1860, 1860, 1860]);
+  // Deber más con la tarjeta nunca mejora el veredicto.
+  assertEquals([nada.veredicto, parte.veredicto, toda.veredicto], ["justo", "justo", "no_alcanza"]);
+  assert(parte.capacidad.avisos.includes(AVISO_CUOTA_DE_BANCOS_ESTIMADA));
 });
 
 Deno.test("cuando no alcanza, la oferta sale del peldaño que da más monto y dice cuál; la cuenta sigue con el más fuerte (negocio, 2026-12-22)", () => {

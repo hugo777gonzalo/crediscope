@@ -102,7 +102,8 @@ cambia la regla misma.
     fila guardada de `estimaciones_de_ingreso` para ese perfil: nunca se calcula al vuelo.
   - Los textos (avisos, frases, nombres de peldaños) viven en `textos-de-la-capacidad.ts`: la pantalla importa los mismos. Se mide con `node scripts/medir-escalera.mjs`.
   - **La oferta** de quien no alcanza sale del peldaño que da más monto, y la pantalla dice cuál (2026-12-22). Bancos y Diners
-    son las dos cuotas estimadas que cuentan como pagadas (`CONCEPTOS_DE_LA_CUOTA_ESTIMADA_DE_BANCOS`).
+    son las dos cuotas estimadas que cuentan como pagadas (`CONCEPTOS_DE_LA_CUOTA_ESTIMADA_DE_BANCOS`); Diners se debe al 9% y prueba con el factor por tramo
+    (`montoQuePrueba`, 2026-12-23): con el 9%, 74 de 3.766 mejoraban por deber más.
   - Una solicitud ya evaluada conserva su `capacidad-v7` (sin `ingreso`) y se muestra como se calculó.
 - `estandar/` (F14, 2026-11-22) — el estándar de la institución como dato (`docs/estandar-de-la-institucion.md`, 1.1).
   **La capacidad lo lee** (`estandar-vigente.ts` → `leerElEstandarVigente()`): sin una fila cargada rige la
