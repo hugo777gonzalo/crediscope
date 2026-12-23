@@ -16,6 +16,8 @@
 //   4. el tiempo de derivar las lecturas y lo que pesarían en el mensaje de la v37 (las que se
 //      cumplen y las que no se pueden medir, con código, valor y texto), en caracteres y en tokens
 //      estimados con la calibración de medir-bloque-equifax.mjs.
+//   5. el perfil del modelo de marco-v37 (perfil-del-modelo-v37.ts, sin conectar): que se arme, que no lleve una ruta prohibida, el
+//      nombre de la persona o de un empleador ni la marca interna, y su tamaño contra el de la v36.
 //
 // SOLO LEE. Sin --deposito, sólo el respaldo local del crudo; con --deposito, el último perfil
 // de cada persona real (PostgREST, sólo lectura) y su crudo de la carpeta o del depósito. No
@@ -65,6 +67,7 @@ const ahora = {
 };
 const { derivarHechos } = await importar(RAIZ, "supabase/functions/_shared/hechos/indice.ts");
 const { derivarLecturas, CATALOGO_DE_LECTURAS } = await importar(RAIZ, "supabase/functions/_shared/hechos/senales/lecturas.ts");
+const { armarPerfilDelModeloV37 } = await importar(RAIZ, "supabase/functions/_shared/perfil-del-modelo-v37.ts");
 const { TRAMOS_QUE_SACA_LA_V37, ubicarTramos } = await importar(RAIZ, "supabase/functions/_shared/hechos/senales/marco-v37.ts");
 const { CORTE_IESS_CONOCIDO } = await importar(RAIZ, "supabase/functions/_shared/fuentes-ingreso.ts");
 
@@ -221,6 +224,38 @@ const TRAMO = new Set(["lec.ban.calificacion.tramo", "lec.jud.pension.estado", "
 // contra leer sólo el registro civil, que es el nivel que el modelo lee hoy.
 const nivelPorFuente = {};
 
+// ---- El perfil de la v37 (5) ----
+const v37 = { v36: [], v37: [], conSinRespuesta: 0, conLoQueSeVio: 0, fallas: {}, refs: [] };
+const llegaLaRuta = (nodo, [primera, ...resto]) => {
+  const clave = primera.replace(/\[\]$/, "");
+  if (!nodo || typeof nodo !== "object" || !(clave in nodo)) return false;
+  if (!resto.length) return true;
+  return (Array.isArray(nodo[clave]) ? nodo[clave] : [nodo[clave]]).some((h) => llegaLaRuta(h, resto));
+};
+const textosDe = (nodo) => (typeof nodo === "string" ? [nodo.trim().toUpperCase()] : nodo && typeof nodo === "object" ? Object.values(nodo).flatMap(textosDe) : []);
+function medirLaV37(perfil, lecturas, m36, capturadoEl, ref) {
+  const falla = (que) => { v37.fallas[que] = (v37.fallas[que] ?? 0) + 1; if (v37.refs.length < 10) v37.refs.push(`${ref} ${que}`); };
+  let m;
+  try {
+    m = armarEnFecha(capturadoEl, () => armarPerfilDelModeloV37({ perfil, lecturas, ahora: new Date(capturadoEl) }));
+  } catch (e) { return falla(`no se arma: ${e.message}`); }
+  const json = JSON.stringify(m);
+  v37.v36.push(JSON.stringify(m36).length);
+  v37.v37.push(json.length);
+  if (json.includes('"sinRespuesta"')) v37.conSinRespuesta++;
+  if (json.includes('"loQueSeVio"')) v37.conLoQueSeVio++;
+  if (json.includes("camposSinDato")) falla("llega camposSinDato");
+  for (const r of ahora.perfilDelModelo.RUTAS_QUE_NO_LLEGAN) if (llegaLaRuta(m, r.split("."))) falla(`llega ${r}`);
+  // Los parciales de la marca también traen nombres de empleadores.
+  const nombres = new Set([perfil.identidad?.nombreCompleto, perfil.cumplimiento?.detallePep?.empresa,
+    ...[perfil.laboral, perfil.laboral?.camposSinDato].flatMap((l) => (l?.empleosActuales ?? []).map((e) => e?.empleador)),
+    ...[perfil.fuentesIngreso, perfil.fuentesIngreso?.camposSinDato].flatMap((x) => (x?.fuentes ?? []).map((e) => e?.empleador)),
+  ].filter((n) => typeof n === "string" && n.trim()).map((n) => n.trim().toUpperCase()));
+  const textos = textosDe(m);
+  if (textos.some((x) => nombres.has(x))) falla("llega un nombre");
+  if (textos.some((x) => /\d{10}/.test(x))) falla("llega un número de 10 dígitos");
+}
+
 for (let i = 0; i < candidatos.length; i += 50) {
   const lote = candidatos.slice(i, i + 50);
   const crudos = await Promise.all(lote.map((c) => c.leer().catch((e) => ({ error: e.message }))));
@@ -258,6 +293,7 @@ for (let i = 0; i < candidatos.length; i += 50) {
     medidas.ms.push(performance.now() - t0);
 
     const perfilDelModelo = JSON.parse(m1).perfilDelModelo;
+    medirLaV37(perfilAhora, lecturas, perfilDelModelo, capturadoEl, ref);
     let caracteres = 0;
     let tokens = 0;
     let activas = 0;
@@ -325,5 +361,11 @@ console.log(`  derivar las lecturas, ms por persona: ${JSON.stringify(estadistic
 console.log(`  lecturas que llegarían al modelo por persona: ${JSON.stringify(estadistica(medidas.activas))}`);
 console.log(`  su peso, caracteres: ${JSON.stringify(estadistica(medidas.caracteres))}; tokens: ${JSON.stringify(estadistica(medidas.tokens))}`);
 console.log(`  marco-v36 sin buró: ${marco.length} caracteres (~${Math.round(marco.length / CARACTERES_POR_TOKEN_MARCO)} tokens); la v37 sacaría ${sacado} (~${Math.round(sacado / CARACTERES_POR_TOKEN_MARCO)} tokens) en ${tramos.length} tramos y devolvería ${queda} de criterio (~${Math.round(queda / CARACTERES_POR_TOKEN_MARCO)} tokens).`);
+
+console.log("\n5. El perfil del modelo de la v37 (sin conectar):");
+console.log(`  caracteres, v36: ${JSON.stringify(estadistica(v37.v36))}; v37 con las lecturas: ${JSON.stringify(estadistica(v37.v37))}`);
+console.log(`  con un campo sin respuesta: ${v37.conSinRespuesta}; con algo que vio otra fuente: ${v37.conLoQueSeVio}`);
+console.log(`  fallas: ${Object.entries(v37.fallas).map(([q, n]) => `${q} ${n}`).join(" · ") || "ninguna"}${v37.refs.length ? ` (${v37.refs.join(", ")})` : ""}`);
+if (Object.keys(v37.fallas).length) fallo = true;
 
 process.exit(fallo ? 1 : 0);
