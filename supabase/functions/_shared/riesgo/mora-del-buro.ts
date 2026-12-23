@@ -1,12 +1,14 @@
 // La mora que muestra el buró de la institución (Equifax) y que Proveedor_Info_1 no trae (negocio, 2026-12-23): si es grave, la IA
 // puede bajar hasta Negar citándola, aunque la salida base sea Aprobar. NO cambia la salida base ni el nivel de riesgo, que se
-// calculan sin buró (V6): `c-3cec8b5f` sale Aprobar sin él, y con un solo escalón la IA no llegaba a Negar.
+// calculan sin buró (V6).
 //
 // «Grave» es una de dos, siempre con más de 30 días de atraso hoy:
 // - `por_el_monto`: el tramo Negar de R2, con los umbrales en dólares del estándar por sector sobre lo vencido a más de 30 días: lo que
 //   ya sería mal comportamiento si el riesgo se calculara con buró;
-// - `reincidente`: algún mes de los últimos 24 con más de 90 días. Sólo con el monto, `c-3cec8b5f` no entraba: debe USD 95 a 31 días, y
-//   lo que el negocio leyó es que está atrasado HOY y viene de 3 meses con más de 90 días (152 el peor).
+// - `reincidente`: algún mes de los últimos 24 con más de 90 días y lo vencido de hoy SOBRE la tolerancia de Aceptar de su sector (R2):
+//   sin eso, 11 de 18 entraban por una deuda comercial de USD 0 a 95 que el negocio tolera, y con ella dejaban de ser tolerables.
+//   La estructura guardada no trae lo vencido de aquellos meses: con R4 completo (lo vencido de entonces, por sector) entraría
+//   `c-3cec8b5f` (hoy USD 95, tolerado; en 2026-02, USD 608 a 152 días). Es una decisión abierta (docs/estandar-de-la-institucion.md, 7.8).
 // Y de un reporte reciente: pasada la primera ventana del decaimiento (R4, 6 meses en la Base) es historial, no mora de hoy.
 //
 // Función pura sobre la estructura guardada de la consulta (`calcularEstructura()`): la fecha del análisis entra como parámetro.
@@ -51,7 +53,8 @@ export function moraGraveDelBuro(estructura: Registro | null, consultadoEl: stri
     const dias = numero(s?.maximoDiasDeMora);
     if (dias <= masDeDias) continue;
     const vencidoUsd = Math.min(numero(s?.saldoVencidoUsd), deMasDeDias);
-    const motivo = vencidoUsd > sectores[sector].revisarHastaUsd ? "por_el_monto" : mesesConMasDe90Dias > 0 ? "reincidente" : null;
+    const { aceptarHastaUsd, revisarHastaUsd } = sectores[sector];
+    const motivo = vencidoUsd > revisarHastaUsd ? "por_el_monto" : vencidoUsd > aceptarHastaUsd && mesesConMasDe90Dias > 0 ? "reincidente" : null;
     if (motivo === null) continue;
     const esPeor = peor === null || (motivo === peor.motivo ? vencidoUsd > peor.vencidoUsd : motivo === "por_el_monto");
     if (esPeor) peor = { motivo, sector, vencidoUsd, diasDeMoraMaxima: dias, mesesConMasDe90Dias, fechaDelReporte: consultadoEl };

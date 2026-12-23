@@ -318,6 +318,15 @@ Deno.test("mora grave del buró: más de 30 días hoy y el tramo Negar en dólar
   // Un monto chico, pero atrasado hoy y con meses de más de 90 días; sin el atraso de hoy es historial.
   assertEquals(moraGraveDelBuro(reporte(31, 95, "vencidoDe1a2MesesUsd", 3), reciente, e, HOY)?.motivo, "reincidente");
   assertEquals(moraGraveDelBuro(reporte(0, 0, "vencidoDe0a1MesUsd", 3), reciente, e, HOY), null);
+  // Lo que el sector tolera (R2) no es grave aunque haya meses viejos: USD 30 en un banco, USD 100 en una casa comercial.
+  const tolerado = e.riesgo.moraVigente.sectores;
+  assertEquals(moraGraveDelBuro(reporte(120, tolerado.sbs.aceptarHastaUsd, "vencidoDe3a6MesesUsd", 9), reciente, e, HOY), null);
+  const comercial = (vencido: number) => ({
+    conductaDePago: { mesesConMoraDeMasDe90Dias: 9 }, moraActual: { vencidoDe1a2MesesUsd: vencido },
+    deudaActualTitular: { bancos: null, cooperativas: null, comercial: { maximoDiasDeMora: 45, saldoVencidoUsd: vencido } },
+  });
+  assertEquals(moraGraveDelBuro(comercial(tolerado.comercial.aceptarHastaUsd), reciente, e, HOY), null);
+  assertEquals(moraGraveDelBuro(comercial(tolerado.comercial.aceptarHastaUsd + 1), reciente, e, HOY)?.motivo, "reincidente");
   assertEquals(moraGraveDelBuro(null, null, e, HOY), null);
 });
 
