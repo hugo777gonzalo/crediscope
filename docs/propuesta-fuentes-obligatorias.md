@@ -375,7 +375,7 @@ Esos 9 de marco-v28 entran al Universo del Laboratorio: conviene marcarlos antes
 
 Hoy hay una sola base y una sola lista. Propongo:
 
-- **Una lista en el código, con versión** (`fuentes-obligatorias-v1`), igual para todas.
+- **Una lista en el código, con versión** (`fuentes-obligatorias-v1`; la v2, del 2026-12-22, saca la renta), igual para todas.
 - **Identidad y bloqueos no se negocian**: cumplimiento no depende de la política comercial de nadie.
 - **Una institución puede sumar, nunca quitar.** Si pide quitar, por ejemplo porque tiene sus propios
   datos de nómina, eso es una decisión del negocio, caso por caso.

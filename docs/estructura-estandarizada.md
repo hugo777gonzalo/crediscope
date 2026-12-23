@@ -966,6 +966,14 @@ interface StandardClientProfile {
 >   (`recalcular-grupos.mjs --grupos=riesgoJudicialCrediticio,riesgoJudicialCivil,riesgoSeguridadCiudadana --bloqueo`),
 >   con el sí del negocio.
 
+> **estructura-v35 (negocio, 2026-12-22: la renta que falla es «sin dato», no «no hay»)**
+> - Con `sriImpuestoRenta` en `error`, la renta y el ISD de `tributario` son `null` y van en `camposSinDato` (hasta la v34 se
+>   escribía «no genera» y «no paga»). Un `faltante` sigue siendo su «no hay». El modelo lee lo de antes en esos campos
+>   (`conLosValoresDeAntes`) y la renta entre los temas sin respuesta.
+> - **El segmento se calcula igual.** Sin la renta cambian 11 de las 2.567 personas del respaldo del 2026-10-03, todas de
+>   independiente a informal: ese motivo dice que la renta no se pudo consultar (`fuentes-v12`).
+> - Los perfiles guardados no cambian al recalcular: su crudo trae `faltante`, sin el motivo.
+
 > **estructura-v34 (2026-12-12: el conteo de siniestros y de pólizas deja de contar aseguradoras)**
 > - `transitoVehicular.numeroSiniestros` y `numeroPolizas` cuentan las pólizas y los siniestros de adentro. `pn_polizas` llega
 >   como aseguradora › `polizas[]` y `pn_siniestros` como aseguradora › `siniestros[]` (una por póliza) › `siniestros[]`; hasta la v33

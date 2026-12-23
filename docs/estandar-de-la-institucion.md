@@ -864,7 +864,7 @@ La otorga sólo el código, cuando se cumplen **todos**. La IA puede quitarla
 (pasa a Aprobar) y nunca otorgarla (decidido).
 
 1. **Controles**: limpio. Ni bloqueo, ni verificación de identidad, ni PEP.
-2. **Consulta**: completa (las 21 obligatorias y las 8 secundarias de peso
+2. **Consulta**: completa (las 20 obligatorias y las 8 secundarias de peso
    contestaron) y con 30 días o menos.
 3. **Riesgo**: Bajo, sin ninguna demanda de cobro como demandado en los
    últimos 5 años y sin operaciones como garante en atraso.

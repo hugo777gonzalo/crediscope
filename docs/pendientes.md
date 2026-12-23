@@ -70,13 +70,18 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
       `comportamientoInterno` en 2.533, y no pasa por ninguna otra fuente.
     - **Para pedir:** la ruta de un servicio con `tiess` y los créditos (sin lo de la institución). Con eso la obligatoria
       `basesInternas` se puede sostener sin la parte de la institución.
-  - **Falla del extractor leída como «no hay» (arreglo en un PR, sin fusionar).** `pn_sri_impuestos_renta` y
+  - **Falla del extractor leída como «no hay» (PR #244, sin fusionar).** `pn_sri_impuestos_renta` y
     `pn_impedimento_cargos_publicos` contestan `E005` y `pn_sercop` «ERROR EN LA EXTRACCION DE DATOS» con HTTP 200: el
     cliente los guardaba como `faltante`, que para esas tres es «no hay». Ya pasaba en octubre (renta 254 de 2.567,
     SERCOP 116). El PR las guarda como `error` y deja el código y el mensaje de cualquier otro estado (E014 es la cédula
-    inválida). **Decisión del negocio:** la renta es obligatoria, así que con el extractor caído ninguna consulta pasa a
-    análisis (`decisionDeLaConsulta` frena) y el impedimento, secundaria de peso, deja la entrega en «parcial» (nunca
-    aprobar).
+    inválida). **Decisión del negocio (2026-12-22):** la renta queda «sin dato» y no frena: pasa a secundaria
+    (fuentes-obligatorias-v2, estructura-v35, y la 157 para la bandeja, que se aplica recién fusionada).
+    **Falta decidir el impedimento:** es secundaria de peso y hoy falla en 40 de 40, así que con este PR toda entrega
+    quedaría «parcial» y nunca «aprobar».
+  - **Medido el 2026-12-22 con 40 personas que en octubre traían renta de 2025** (sin guardar perfiles): la renta llega
+    en error en 36, cortada en 2016 o 2017 en 3 y completa en 1; el impedimento y SERCOP fallan en las 40. El detector
+    `renta-que-retrocede` marca a quien la última consulta le trae un año anterior al que ya tenía. **No reconsultar
+    la cartera hasta que el proveedor lo resuelva.**
   - **Respaldo de los accesos anteriores** en `clientes/proveedor-info-1-anterior.env` (sin la ruta de la pensión, que
     sólo vivía en las secrets): se borra sólo cuando el negocio lo diga.
   - **Conteo de siniestros y pólizas: estructura-v34 en producción (2026-12-12, #245).** `pn_siniestros` y `pn_polizas`
@@ -186,7 +191,7 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   marcando como «INFO» que GitHub Pages no manda las cabeceras de seguridad (las trae la mudanza,
   punto 2.15).
 
-- **Freno por consulta incompleta (2026-10-31, negocio):** el modelo no corre sin las 21 fuentes
+- **Freno por consulta incompleta (2026-10-31, negocio):** el modelo no corre sin las 21 fuentes (20 desde el PR #244: sale la renta)
   obligatorias (`FUENTES`, `calidad-de-la-consulta.ts`). Alcanza a 769 de los 3.765 últimos perfiles
   reales, que hay que reconsultar antes de analizarlos, y 12 personas quedan a revisión manual. La bandeja
   («Consulta incompleta», 145), los lotes de consulta, la API y el vigía ya lo aplican (sesiones 2 a 4 de

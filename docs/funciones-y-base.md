@@ -329,7 +329,7 @@ cambia la regla misma.
     tiene copia en SQL: lee el índice de Storage.
     `docs/propuesta-dias-de-mora-con-buro.md`; se mide con
     `node scripts/medir-dias-de-mora-con-buro.mjs`.
-  - **El estado de la bandeja juzga las 21 obligatorias en SQL** (145):
+  - **El estado de la bandeja juzga las 20 obligatorias en SQL** (145; la 157 sacó la renta):
     `fuentes_obligatorias_sin_respuesta()` y `fuentes_de_peso_con_error()` son
     la copia de `FUENTES` en `calidad-de-la-consulta.ts`, y una prueba de Deno
     lee la migración y las compara. Con una obligatoria sin respuesta y sin
