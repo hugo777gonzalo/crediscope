@@ -21,7 +21,7 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
     `.env.functions`) y funciones desplegadas con el sello **`6c907a0792df`**, 13 de 13 (`despliegues`). Una consulta de
     la persona autorizada con `consultar-lote.mjs` guardó su perfil en 12 s: 43 de 52 fuentes contestan, como en la
     prueba desde la PC. El vigía cerró el incidente a las 18:15 UTC (fuente de datos «operativo», 521 ms).
-  - **Los aportes del IESS ya no dependen de `nova_bases_internas` (PR sin fusionar, 2026-12-14).** Con la base interna
+  - **Los aportes del IESS ya no dependen de `nova_bases_internas` (#248, en producción desde el 2026-12-14, sello `68a4891d1627`, 13 de 13 funciones).** Con la base interna
     en 500 (sigue igual el 14/12) `conLosAportesDelMecanizado()` (`aportes-del-mecanizado.ts`, llamada al final de
     `consultarTodasLasFuentes`) arma `tiess` con el historial mecanizado y deja `basesInternas` «ok» con `origen`. Medido
     con los 2.567 crudos del 03/10: en 2.203 personas y 151.746 meses el mecanizado y `tiess` coinciden en mes, salario,
@@ -31,8 +31,8 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
     el historial con la institución queda «sin dato» (no «no es cliente») y se pierden los créditos del BIESS que sólo ve
     la base interna (236 personas con otra lista de operaciones: 54 hipotecarios vigentes que `pn_credito/*` no ve, 2,1%).
     El perfil lleva `metaConsulta.baseInternaReconstruida` y el modelo no lee «historial de pago con Proveedor_Info_1»
-    como consultado. Si la base interna vuelve a contestar, manda ella. **Falta:** que el negocio apruebe, y desplegar con
-    el corredor (`--funciones`); no hay migración ni cambio de `FUENTES`. La pregunta al proveedor ya no es por los aportes.
+    como consultado. Si la base interna vuelve a contestar, manda ella. El negocio lo aprobó y se desplegó el mismo día; no hubo migración ni cambio de
+    `FUENTES`. **Falta:** medir en la primera consulta real (`basesInternas.origen`) y, cuando el proveedor arregle la base interna, que vuelva a mandar ella. La pregunta al proveedor ya no es por los aportes.
     **Verificado contra hoy (2026-12-14, 19 personas elegidas entre las que cambian: 13 con un hipotecario, 4 con
     quirografarios y 2 con lo enriquecido; Equifax nuevo en 14, USD 5,60; Proveedor_Info_1 reconsultado):** el empleador
     vigente del mecanizado es el mismo en las 19 (sólo suma 2 meses), así que los ingresos no envejecieron. De los 13
