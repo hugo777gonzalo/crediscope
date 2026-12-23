@@ -30,7 +30,8 @@ leer la sección antes de tocar esa área.** Equifax: `docs/equifax.md`.
   única fórmula de la cuota (`PRODUCTO_CONSUMO`); no se copia ni se invierte.
 - `capacidad-de-pago.ts` → `datosDeCapacidad()`, `evaluarCapacidad()`
   (`CAPACIDAD_VERSION`): una deuda sin cuota nunca cuenta como cero; el BIESS
-  sin buró, como lo informa Equifax; el Ingreso declarado va «sin verificar».
+  sin buró, como lo informa Equifax; Diners sin buró, como tarjeta (9% del
+  saldo); el Ingreso declarado va «sin verificar».
 - `escalera-del-ingreso.ts`, `estandar/` y `riesgo/`: **no están conectados**
   (se miden con `medir-escalera.mjs` y `medir-riesgo.mjs`). Una decisión nueva
   del negocio sobre el estándar o el riesgo es un dato del estándar (forma,
