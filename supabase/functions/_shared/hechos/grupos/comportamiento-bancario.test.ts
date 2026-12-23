@@ -224,7 +224,7 @@ Deno.test("ban.union@1: la misma operación en Super y en Diners cuenta una vez,
   assertEquals(perfilDesdeHechos(enCero, "comportamientoBancario").numeroOperacionesBuroCredito, 2);
 });
 
-// estructura-v34 (negocio, 2026-12-08): la parte de Diners de los totales de bancos, para que la capacidad de pago la cuente
+// estructura-v37 (negocio, 2026-12-08): la parte de Diners de los totales de bancos, para que la capacidad de pago la cuente
 // como una tarjeta cuando no hay buró.
 Deno.test("ban.saldo.diners: la deuda propia de Diners, sin la unida a Super ni la de garante, y dentro de los totales", () => {
   const tarjeta = (saldoVigente: string, extra: Record<string, string> = {}) => fila("A1", { entnombre: "TARJETA FICTICIA", saldoVigente, ...extra });

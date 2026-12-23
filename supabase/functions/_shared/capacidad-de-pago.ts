@@ -59,10 +59,10 @@ import { type LimitesDelCredito, montoMaximoParaCuota, type PedidoDeSimulacion, 
 // un hipotecario o un quirografario (4 sólo por el quirografario y 2 por los dos) y la cuota
 // estimada total del quirografario bajó a 0,62 de la de antes, porque el cálculo de antes la
 // llevaba sobre el saldo de febrero con el plazo de hoy. La escalera, sin conectar, pasó de v7 a v8.
-// v8 (2026-12-08, estructura-v34): la deuda de Diners sin buró se cuenta con la cuota de una tarjeta, el 9% del saldo
+// v8 (2026-12-08, estructura-v37): la deuda de Diners sin buró se cuenta con la cuota de una tarjeta, el 9% del saldo
 // (FACTOR_CUOTA_TARJETA; decisión del negocio, opción A de docs/propuesta-adicional-del-dependiente.md, 11.4), y no con el
 // factor por tramo de cualquier deuda de bancos (2,5% a 6,5%). El resto de la deuda de bancos sigue igual. Cambia el veredicto
-// de quien tiene una deuda de Diners sin buró, pero sólo desde que su perfil trae `deudaEnDiners` (estructura-v34): hasta
+// de quien tiene una deuda de Diners sin buró, pero sólo desde que su perfil trae `deudaEnDiners` (estructura-v37): hasta
 // recalcularlo calcula como la v7. La escalera, sin conectar, pasó de v8 a v9.
 export const CAPACIDAD_VERSION = "capacidad-v8";
 
@@ -690,8 +690,8 @@ export function datosDeCapacidad(perfilGuardado: AnyRecord | null, estructuraEqu
     if (cuotaCoop !== null && cuotaCoop > 0) obligaciones.push({ concepto: "Cooperativas", montoMensual: cuotaCoop, origen: "Proveedor_Info_1" });
     // Sin buró, Proveedor_Info_1 trae el saldo de los bancos pero no la cuota.
     const saldoBancos = (numero(bancario?.saldoTotalVigente) ?? 0) + (numero(bancario?.deudaEnAtraso) ?? numero(bancario?.saldoEnMoraBuroCredito) ?? 0);
-    // La parte de Diners es una tarjeta (estructura-v34; capacidad-v8) y se cuenta con la cuota de una tarjeta. Un perfil
-    // anterior a la v34 no la separa: todo el saldo sigue con el factor por tramo, como antes. Nunca más que el total: una
+    // La parte de Diners es una tarjeta (estructura-v37; capacidad-v8) y se cuenta con la cuota de una tarjeta. Un perfil
+    // anterior a la v37 no la separa: todo el saldo sigue con el factor por tramo, como antes. Nunca más que el total: una
     // lectura que no cierra no inventa una deuda de tarjeta que los bancos no tienen.
     const saldoDiners = Math.min(Math.max(numero(bancario?.deudaEnDiners) ?? 0, 0), saldoBancos);
     // El resto de la deuda de bancos no cambia (la decisión es sólo sobre Diners): conserva el factor que ya tenía, el del

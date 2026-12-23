@@ -167,7 +167,7 @@ export const CAMPOS_DEL_PREDICTOR_QUE_NO_LLEGAN = ["laboral.obligadoALlevarConta
 // totales (saldoPrestamosIessBiess); cambiar eso es versión nueva del marco.
 export const CAMPOS_DE_LA_CAPACIDAD_QUE_NO_LLEGAN = [
   "comportamientoBancario.operacionesIessBiess",
-  // Estructura-v34: la parte de Diners de los totales de bancos, para contarla como tarjeta.
+  // Estructura-v37: la parte de Diners de los totales de bancos, para contarla como tarjeta.
   "comportamientoBancario.deudaEnDiners",
 ];
 // La providencia de certificación (estructura-v23, E12) la resuelve el código:
@@ -347,8 +347,10 @@ export function disponibilidadPorTema(perfil: AnyRecord | null | undefined, cons
   if (![...respondieron].some((f) => conocidas.has(f))) return null;
   const temasConsultados: string[] = [];
   const temasNoConsultados: string[] = [];
+  // La base interna reconstruida con el mecanizado trae los aportes y nada de la institución.
+  const sinLaInstitucion = meta.baseInternaReconstruida === true ? "historial de pago con Proveedor_Info_1" : null;
   for (const [tema, fuentes] of TEMAS_DE_CONSULTA) {
-    (consultadosPorElBuro.includes(tema) || fuentes.every((f) => respondieron.has(f)) ? temasConsultados : temasNoConsultados).push(tema);
+    (consultadosPorElBuro.includes(tema) || (tema !== sinLaInstitucion && fuentes.every((f) => respondieron.has(f))) ? temasConsultados : temasNoConsultados).push(tema);
   }
   return { temasConsultados, temasNoConsultados };
 }
@@ -555,7 +557,7 @@ export const CAMPOS_DEL_BURO_DE_PROVEEDOR_INFO_1 = [
   "numeroOperacionesComoGaranteOCodeudor",
   "deudaComoGaranteOCodeudor",
   "peorCalificacionComoGaranteOCodeudor",
-  // Sólo para la capacidad de pago (estructura-v22 y v34); nunca llegan al modelo.
+  // Sólo para la capacidad de pago (estructura-v22 y v37); nunca llegan al modelo.
   "operacionesIessBiess",
   "deudaEnDiners",
 ] as const;

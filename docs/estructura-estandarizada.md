@@ -966,7 +966,7 @@ interface StandardClientProfile {
 >   (`recalcular-grupos.mjs --grupos=riesgoJudicialCrediticio,riesgoJudicialCivil,riesgoSeguridadCiudadana --bloqueo`),
 >   con el sí del negocio.
 
-> **estructura-v34 (negocio, 2026-12-08: la tarjeta Diners sin buró)**
+> **estructura-v37 (negocio, 2026-12-08: la tarjeta Diners sin buró)**
 > - `comportamientoBancario.deudaEnDiners`: cuánto de `saldoTotalVigente + deudaEnAtraso` es de Diners (saldo por vencer y en
 >   atraso de sus operaciones propias; la que es la misma operación que una de Super se cuenta en Super). Los totales no cambian.
 >   Sólo lo lee la capacidad de pago; no llega al modelo.
@@ -975,7 +975,7 @@ interface StandardClientProfile {
 >   decidió contar Diners con ese 9% (opción A de la propuesta del adicional, 11.4). Es la única tarjeta que se reconoce sin buró: el
 >   buró de Proveedor_Info_1 no dice el tipo de crédito y Diners viene en su lista aparte (`buroCreditoDiners`). El resto de la
 >   deuda de bancos conserva el factor que tenía.
-> - **Qué versión sube:** la estructura (v34) y la capacidad (v8). No sube el marco ni la capa de hechos cambia de forma (suma el
+> - **Qué versión sube:** la estructura (v37) y la capacidad (v8). No sube el marco ni la capa de hechos cambia de forma (suma el
 >   código `ban.saldo.diners`).
 > - **Sin aplicar:** se despliega primero y se recalcula después, con el sí del negocio
 >   (`recalcular-grupos.mjs --grupos=comportamientoBancario`). Hasta recalcularlo, un perfil anterior calcula como antes.
@@ -985,6 +985,17 @@ interface StandardClientProfile {
 >   378 por mes. Con el crédito de referencia (USD 5.000, 36 meses, Tasa máxima, o el de su solicitud) y sin buró **cambian de
 >   veredicto 19 personas**, todas a peor: justo → no alcanza 9, alcanza → justo 7, alcanza → no alcanza 3. Son pocas porque
 >   hoy sólo 166 de las 3.766 quedan en alcanza o justo: 1.813 no tienen ingreso y a 1.787 ya no les alcanza.
+
+> **estructura-v34 (2026-12-12: el conteo de siniestros y de pólizas deja de contar aseguradoras)**
+> - `transitoVehicular.numeroSiniestros` y `numeroPolizas` cuentan las pólizas y los siniestros de adentro. `pn_polizas` llega
+>   como aseguradora › `polizas[]` y `pn_siniestros` como aseguradora › `siniestros[]` (una por póliza) › `siniestros[]`; hasta la v33
+>   se contaban las filas de afuera. Ningún otro campo cambia, y no llegan al modelo ni a la capacidad (el perfil del modelo no
+>   los trae), así que no cambia ningún veredicto: cambia lo que muestra la pantalla y el perfil guardado.
+> - **Por qué no se vio:** la forma se supuso plana con una muestra que venía vacía (16 de 16) y el número era plausible. Medido en
+>   el respaldo del 2026-10-03 (2.567 personas): 8 traen pólizas (el perfil decía 2, 2, 4, 2, 5, 2, 6 y 7; las reales, 2, 5, 19, 4,
+>   40, 8, 9 y 17) y 1 trae siniestros (decía 2, son 7). El catálogo (`proveedor-info-1-fields-catalog.md`) las da por vacías.
+> - **Sin aplicar:** se despliega primero y se recalcula después, con el sí del negocio
+>   (`recalcular-grupos.mjs --grupos=transitoVehicular`, primero en seco). Un perfil anterior sigue mostrando el número de aseguradoras.
 
 > **estructura-v33 (negocio, 2026-11-27: la cuota de un hipotecario del BIESS como la informa Equifax)**
 > - `comportamientoBancario.operacionesIessBiess`: cada préstamo suma `monto`, `fechaConcesion`, `tasaAnual` (fracción; sólo la

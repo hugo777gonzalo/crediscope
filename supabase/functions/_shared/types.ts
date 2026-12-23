@@ -35,6 +35,9 @@ export interface ResultadoFuente<T> {
   // lo traen) y si se cortó por el plazo en vez de contestar.
   duracionMs?: number;
   tiempoAgotado?: boolean;
+  // De dónde salió el contenido cuando no lo contestó la fuente misma: hoy sólo la base interna
+  // reconstruida con el historial mecanizado (aportes-del-mecanizado.ts).
+  origen?: string;
 }
 
 // El estado de cada fuente consultada, una entrada por fuente.
@@ -461,7 +464,7 @@ export interface StandardClientProfile {
       fuenteDelSaldo?: "prestamos" | "base_interna";
       fechaCorte?: string | null;
     }> | null;
-    // Desde estructura-v34: lo que es de Diners dentro de saldoTotalVigente + deudaEnAtraso de arriba (saldo por vencer más
+    // Desde estructura-v37: lo que es de Diners dentro de saldoTotalVigente + deudaEnAtraso de arriba (saldo por vencer más
     // atraso de sus operaciones propias). La capacidad de pago cuenta esa deuda, sin Equifax, con la cuota de una tarjeta.
     // No llega al modelo; un perfil anterior no lo trae.
     deudaEnDiners?: number | null;
@@ -517,11 +520,10 @@ export interface StandardClientProfile {
     puntosLicencia: number | null;
     numeroMultas: number;
     valorAdeudadoTransito: number;
-    // Solo el conteo, a propósito: estos dos recursos vinieron vacíos en
-    // las 16 personas con las que se inspeccionó la forma, así que no se
-    // conoce la estructura de un registro. Contar lo que hay es lo único
-    // que se puede afirmar sin inventar; cuando aparezca uno con datos,
-    // se enriquece. Ver fuentes_que_despertaron.
+    // Solo el conteo, a propósito. Las dos fuentes llegan agrupadas por aseguradora
+    // (aseguradora › pólizas › siniestros): se cuentan las pólizas y los siniestros,
+    // no las aseguradoras (estructura-v34, conteo-de-seguros.ts). Antes de la v34
+    // el número era el de aseguradoras.
     numeroSiniestros: number;
     numeroPolizas: number;
   };
@@ -683,6 +685,8 @@ export interface StandardClientProfile {
     fuentesConDatos: string[];
     fuentesSinDatos: string[];
     fuentesNoMedidas: string[];
+    // Marca de la base interna armada con el mecanizado (aportes-del-mecanizado.ts): sin lo de la institución.
+    baseInternaReconstruida?: boolean;
   };
 }
 

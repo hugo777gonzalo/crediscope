@@ -685,7 +685,7 @@ Deno.test("v8: la deuda de Diners sin buró cuenta el 9% del saldo, y el resto d
   assert(c.avisos.some((a) => a.includes("una tarjeta, el 9%")));
 });
 
-Deno.test("v8: sólo Diners es una sola línea de tarjeta, y un perfil sin la parte de Diners (anterior a la v34) cuenta como antes", () => {
+Deno.test("v8: sólo Diners es una sola línea de tarjeta, y un perfil sin la parte de Diners (anterior a la v37) cuenta como antes", () => {
   const sola = datosDeCapacidad(conDiners({ saldoTotalVigente: 2000, deudaEnAtraso: 0, numeroOperacionesBuroCredito: 1, deudaEnDiners: 2000 }), null);
   assertEquals(sola.obligaciones.map((o) => [o.concepto, o.montoMensual]), [["Tarjeta Diners (cuota estimada)", 180]]);
   assertEquals(sola.deudasSinCuota.map((x) => x.concepto), ["Tarjeta Diners"]);

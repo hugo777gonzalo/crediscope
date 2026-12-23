@@ -1,8 +1,8 @@
-// La medición en seco de la tarjeta Diners sin buró (capacidad-v8 y estructura-v34).
+// La medición en seco de la tarjeta Diners sin buró (capacidad-v8 y estructura-v37).
 //
 // Hoy la deuda de Diners, sin Equifax, entra a la capacidad de pago dentro del saldo de bancos con el factor por tramo de
 // saldo (2,5% a 6,5%). La decisión del negocio del 2026-12-08 (opción A de docs/propuesta-adicional-del-dependiente.md,
-// 11.4) la cuenta como una tarjeta: el 9% del saldo. El perfil guardado no separa Diners (estructura-v34 sí), así que la
+// 11.4) la cuenta como una tarjeta: el 9% del saldo. El perfil guardado no separa Diners (estructura-v37 sí), así que la
 // medición rearma el grupo `comportamientoBancario` desde el crudo de cada persona, igual que recalcular-grupos.mjs, y mide
 // su capacidad dos veces: con el perfil guardado (capacidad-v7) y con el rearmado (capacidad-v8).
 //

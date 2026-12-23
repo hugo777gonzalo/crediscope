@@ -99,7 +99,7 @@ export const CATALOGO: CodigoDelCatalogo[] = [
     esIdentificador: false,
     enElPerfilSinValor: null,
   },
-  // Lo que es de Diners dentro de los totales de bancos (estructura-v34, negocio, 2026-12-08): la capacidad de
+  // Lo que es de Diners dentro de los totales de bancos (estructura-v37, negocio, 2026-12-08): la capacidad de
   // pago cuenta la deuda de una tarjeta con la cuota de una tarjeta y no con el factor por tramo de cualquier
   // deuda de bancos. No llega al modelo (CAMPOS_DE_LA_CAPACIDAD_QUE_NO_LLEGAN), igual que el detalle del BIESS.
   {
@@ -528,7 +528,7 @@ export function emitir(crudoSinTipo: unknown, contexto: Contexto, emisor: Emisor
     suma("ban.saldo.no_devenga", "ban.suma@1", propias, sumaDe(propias, "noDevengaInteres"), [() => "noDevengaInteres"], unidasPropias);
     const camposDeAtraso = [(f: Fila) => campoVencido(f.r), () => "noDevengaInteres", () => "judicial", () => "castigo"];
     suma("ban.saldo.en_atraso", "ban.en_atraso@1", propias, redondear(propias.reduce((s, f) => s + enAtraso(f.r), 0)), camposDeAtraso, [...descartadasPorRol, ...unidasPropias]);
-    // Lo mismo que saldoTotalVigente + deudaEnAtraso, sólo de las filas de Diners (estructura-v34): la parte de
+    // Lo mismo que saldoTotalVigente + deudaEnAtraso, sólo de las filas de Diners (estructura-v37): la parte de
     // esos dos totales que la capacidad de pago cuenta como tarjeta. Una fila de Diners unida a una de Super ya
     // está en Super y no se cuenta acá (ban.union@1).
     const dinersPropias = propias.filter((f) => f.fuente === "buroCreditoDiners");
