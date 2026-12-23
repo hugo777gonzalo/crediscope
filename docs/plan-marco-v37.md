@@ -25,6 +25,10 @@ recomendadas: V1 a V7, V9 a V14 y los textos. Además:
 - **Las fechas de este plan ya no valen** (la v37 no salió el 2026-12-23). El orden de los pasos sigue igual; los
   pasos 1 y 2 van en un solo despliegue con el cambio de Diners (#243).
 
+**Avance al 2026-12-23:** pasos 1 y 2, en producción (falta publicar el modelo del adicional). Paso 3, construido y medido: los resultados y
+los dos huecos que mostraron los casos de oro están en `docs/estandar-de-la-institucion.md`, 7.7. **Antes del paso 4b el negocio decide
+esos dos huecos**: cuánto puede bajar la IA con una mora que sólo ve el buró, y el 3a con margen en quien ya paga demasiado.
+
 ## 0. Resumen
 
 - **Entra:**

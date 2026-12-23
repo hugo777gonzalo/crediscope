@@ -1137,6 +1137,53 @@ confirma o desmiente.
   respuesta del modelo hablan hoy de aprobar, revisar y negar: adaptarlos es
   trabajo aparte, y este documento no lo diseña.
 
+### 7.7 El seco de la salida base (2026-12-23)
+
+`calcularSalidaBase()` (`_shared/estandar/salida-base.ts`, sin conectar) y `node scripts/medir-salida-base.mjs`: sin buró, con el
+crédito de referencia y sin el modelo. Las 444 personas con recomendación; 15 tienen hoy una obligatoria sin respuesta y quedan 429.
+
+| Salida base | Conservadora | Base | Optimista |
+|---|---|---|---|
+| Aprobar | 24 (5,6%) | 119 (27,7%) | 181 (42,2%) |
+| Cambio de Condiciones | 10 (2,3%) | 46 (10,7%) | 20 (4,7%) |
+| Aprobado con Requisitos | 289 (67,4%) | 177 (41,3%) | 161 (37,5%) |
+| Revisar | 43 (10,0%) | 45 (10,5%) | 25 (5,8%) |
+| Negar | 63 (14,7%) | 42 (9,8%) | 42 (9,8%) |
+
+**La cartera entera** (3.766; 2.995 se pueden analizar y a 771 les falta una obligatoria) da lo mismo. Con la Base: Aprobar 857 (28,6%), Cambio
+de Condiciones 291 (9,7%), Aprobado con Requisitos 1.328 (44,3%), Revisar 222 (7,4%) y Negar 297 (9,9%). **En 1.063 (35%) el resultado depende
+de una cuota que estimamos**: es el motivo más común de Aprobado con Requisitos (990), y se resuelve con el buró o el estado de cuenta.
+
+**Las condiciones de 7.3 se cumplen:** todo bloqueo niega; ninguna de las 25 que hoy son negar llega a Aprobar (20 siguen en Negar, 3 en
+Revisar y 2 en Aprobado con Requisitos: `c-14f9ee80`, que es lo que fijó el negocio, y `c-7b3313ad`); Revisar baja del 72,5% a 10,5%;
+cada requisito y cada oferta están. De las 96 que hoy son aprobar, 3 bajan a Revisar o Negar: `c-039e70bb`, `c-18dc74e9` y `c-9b5b569a`.
+
+**La Aprobación Directa** (apagada, V4) le llegaría a 15 personas de la cartera con la Base y a 34 con la Optimista, si pidieran el crédito de referencia.
+
+**Los casos de oro** (los 17 reales): 4 coinciden, a 6 llega la IA con su escalón y a 7 no. De esos 7, dos tienen hoy la consulta
+incompleta (`c-40d771e1` y `c-659ed9c8`). Los otros cinco muestran dos huecos del estándar, no del cálculo:
+
+1. **Lo que sólo ve el buró de la institución.** `c-3cec8b5f` y `c-b9fc9a82` tienen que ser Negar por la mora que trae Equifax. El riesgo se
+   calcula sin buró (V6), así que salen Aprobar y Aprobado con Requisitos, y con un escalón la IA no llega a Negar aunque lea esa mora.
+   `c-9f697868` es parecido: su tensión está en los atrasos con la institución, que no entran al riesgo (P67).
+2. **El 3a con margen en quien ya paga demasiado.** Quien paga al día una cuota mayor que su sueldo «prueba» un ingreso mayor, y siempre
+   queda lugar para algo más. `c-e464c766` (Ingreso Mínimo SBU y una deuda de muchas veces su ingreso) sale Cambio de Condiciones, que
+   equivale a aprobar, y el negocio fijó Negar. En `c-96d58626` la cuota alta tampoco se ve sin buró.
+
+**V13, `c-b03f091d`:** Revisar en la Base y en la Conservadora (la IA puede bajar a Negar); Aprobado con Requisitos en la Optimista (no llega).
+
+**Lo que se resolvió al construirla**, donde el diseño no lo decía o decía dos cosas:
+
+- «No alcanza» con un ingreso sin verificar vale lo mismo que «sin medir» en la matriz: con riesgo deteriorado es Revisar, no un requisito.
+- Pasar los ingresos que permite la celda es Aprobado con Requisitos si el ingreso es inferido (la tabla de 3.3) y Cambio de Condiciones si
+  está verificado (la regla de abajo de la tabla).
+- El resultado depende de una cuota estimada cuando cambia de escalón al quitarla, para mejor o para peor. Si mejora sin ella no se ofrece
+  un monto: saldría de una cuenta sin esa deuda.
+- Lo que hoy bloquea sigue bloqueando entero: la capa de hechos no separa el OFAC sin identificación ni el mal pagador del fraude documental.
+- Las casas comerciales no cuentan para el historial probado (su dato es de julio de 2025).
+- **Sin construir:** `aclaracion_entre_fuentes` (no se mide si una diferencia cambia un veredicto), las multas de tránsito y
+  `certificado_laboral_vigente`, que hoy se pide como sustento de ingreso.
+
 ---
 
 ## 8. Decisiones que quedan para el negocio
