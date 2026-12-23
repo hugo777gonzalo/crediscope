@@ -1,0 +1,62 @@
+{
+  "poblacion": "dependientes y públicos con sueldo verificado en AWS (solicitantes de crédito), entrenado con los comprobables del adicional (A o B)",
+  "medido_el": "2026-11-29",
+  "fuente": "docs/propuesta-adicional-del-dependiente.md, 9.2 y sección 10; scripts/predictor-ingresos/adicional_produccion.py",
+  "diseno": "con buró",
+  "variables": 48,
+  "lleva_el_sexo": true,
+  "lleva_la_clase_y_el_ciiu": true,
+  "entrenamiento": {
+    "casos": 1357,
+    "de_personas": 39016,
+    "desde": "2023-01-20",
+    "hasta": "2026-10-20",
+    "filtro": "2023 a octubre de 2026; SRI de Equifax donde hay bloque, reconstruido con el catastro (8.2) donde no",
+    "por_grado": {
+      "B": 964,
+      "A": 393
+    },
+    "con_bloque_de_equifax_pct": 29.1,
+    "bloques_contradictorios_de_enero_de_2026": 7
+  },
+  "calibracion": {
+    "para": "dependiente con RUC activo: comprobables A o B del adicional, conforme al 90% fuera de muestra",
+    "casos": 1357,
+    "corrimientoLog90": 0.20771407858595836,
+    "corrimientoLog85": 0.1836008993551692,
+    "factor_del_minimo_90": 0.812,
+    "cobertura_sin_calibrar_fuera_de_muestra_90_pct": 83.3,
+    "cobertura_sin_calibrar_fuera_de_muestra_85_pct": 78.0
+  },
+  "paridad_del_sueldo_con_el_codigo_de_produccion": {
+    "personas": 264,
+    "peldano_1_sobre_ver_f_mediana": 1.006,
+    "peldano_1_a_10pct_de_ver_f_pct": 85.6,
+    "minimo_con_peldano_1_sobre_minimo_con_ver_f_mediana": 1.0,
+    "minimo_a_10pct_pct": 96.6,
+    "diferencia_absoluta_mediana_del_minimo_usd": 0.0,
+    "diferencia_absoluta_p90_del_minimo_usd": 17.0
+  },
+  "decision_sin_la_clase_y_el_ciiu": null,
+  "el_minimo_calibrado_en_quien_tiene_ruc_activo": {
+    "personas": 12442,
+    "mediana": 290.0,
+    "p10": 174.0,
+    "p90": 563.0,
+    "debajo_de_medio_sbu_pct": 34.4,
+    "debajo_de_medio_sbu_con_el_piso_sube_en_mediana_usd": 44.0
+  },
+  "hacia_adelante": {
+    "descripcion": "Entrenado hasta junio, probado de julio a octubre de 2026 con RUC activo, con el mínimo calibrado: metricas/adicional-produccion-2026-11.json."
+  },
+  "versiones": {
+    "lightgbm": "4.7.0",
+    "scikit-learn": "1.9.1",
+    "numpy": "2.5.4",
+    "pandas": "3.0.6",
+    "scipy": "1.18.1",
+    "pyarrow": "26.0.0",
+    "duckdb": "2.0.0.dev2610162032",
+    "python": "3.15.0"
+  }
+}

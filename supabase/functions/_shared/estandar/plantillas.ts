@@ -145,6 +145,8 @@ export const PLANTILLA_BASE: EstandarDeLaInstitucion = {
     },
     declaradoCoherenteHastaVeces: 1.5,
     cargaParaLaCotaPorCuotas: 0.75,
+    // Negocio, 2026-11-29: al 75% quien tiene el adicional queda en 0,76 de su total; el 17,8% de todos, sobrestimado en más de 20% (9.4).
+    aceptadoDelAdicionalDelDependiente: 0.75,
   },
 
   capacidad: {
@@ -282,6 +284,8 @@ const CAMBIOS_DE_LA_CONSERVADORA: Cambios = {
   ingreso: {
     aceptadoPorPeldano: { declarado_coherente: 0.5 },
     declaradoCoherenteHastaVeces: 1.25,
+    // Negocio, 2026-11-29: al 50%, el 5,6% de todos queda sobrestimado en más de 20% (9.4).
+    aceptadoDelAdicionalDelDependiente: 0.5,
   },
   capacidad: {
     cargaMaxima: 0.35,
@@ -323,6 +327,8 @@ const CAMBIOS_DE_LA_OPTIMISTA: Cambios = {
   ingreso: {
     aceptadoPorPeldano: { declarado_coherente: 0.85 },
     declaradoCoherenteHastaVeces: 2,
+    // Negocio, 2026-11-29: al 100%, el 31,2% de todos queda sobrestimado en más de 20% (9.4).
+    aceptadoDelAdicionalDelDependiente: 1,
   },
   capacidad: {
     cargaMaxima: 0.45,

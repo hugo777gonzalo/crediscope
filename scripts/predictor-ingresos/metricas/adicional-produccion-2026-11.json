@@ -1,0 +1,753 @@
+{
+  "que_es": "docs/propuesta-adicional-del-dependiente.md, 9.2 sesión 1: la medición de 9.4 con el corte de julio, repetida con el guion de producción, y el sin buró sin la clase y el CIIU. Sólo agregados. Contra el negativo, la sobrestimación es un techo.",
+  "corte": "2026-07-01",
+  "variables": {
+    "con buró": [
+      "edad",
+      "genero",
+      "anio_mes",
+      "sueldo",
+      "carga_cuotas",
+      "cred_mayor",
+      "cred_12m",
+      "cred_24m",
+      "deuda_total",
+      "n_inst",
+      "n_creditos",
+      "valor_creditos",
+      "saldos_vig",
+      "deuda_actual",
+      "deuda_3m",
+      "max_mora",
+      "saldo",
+      "n_oper",
+      "cuota_fin",
+      "h12",
+      "h6",
+      "hact",
+      "g6",
+      "g12",
+      "c_consumo",
+      "c_tarjeta",
+      "c_micro",
+      "c_vivienda",
+      "c_comercial",
+      "c_educativo",
+      "s_consumo",
+      "s_tarjeta",
+      "s_micro",
+      "s_vivienda",
+      "n_consumo",
+      "n_tarjeta",
+      "n_micro",
+      "n_vivienda",
+      "c_codeudor",
+      "max_dias_t",
+      "sri_ruc",
+      "sri_estado",
+      "sri_obligado",
+      "sri_antig",
+      "sri_susp",
+      "sri_clase",
+      "sri_ciiu_secc",
+      "sri_ciiu_div"
+    ],
+    "sin buró": [
+      "edad",
+      "genero",
+      "anio_mes",
+      "sueldo",
+      "sri_ruc",
+      "sri_estado",
+      "sri_obligado",
+      "sri_antig",
+      "sri_susp",
+      "sri_clase",
+      "sri_ciiu_secc",
+      "sri_ciiu_div"
+    ],
+    "sin buró, sin la clase y el CIIU": [
+      "edad",
+      "genero",
+      "anio_mes",
+      "sueldo",
+      "sri_ruc",
+      "sri_estado",
+      "sri_obligado",
+      "sri_antig",
+      "sri_susp"
+    ]
+  },
+  "resultados": {
+    "con buró": {
+      "entrenamiento": {
+        "personas": 33372,
+        "comprobables": 1213
+      },
+      "prueba": {
+        "personas": 5627,
+        "con_ruc_activo": 1740,
+        "A": 59,
+        "A_o_B": 102,
+        "negativos": 1066
+      },
+      "calibracion": {
+        "casos": 1213,
+        "corrimiento_log_90": 0.2067385805388975,
+        "cobertura_sin_calibrar_fuera_de_muestra_90_pct": 82.9,
+        "corrimiento_log_85": 0.17355411751936334,
+        "cobertura_sin_calibrar_fuera_de_muestra_85_pct": 77.8,
+        "factor_del_minimo": 0.813
+      },
+      "cobertura_del_minimo_calibrado_en_A_pct": 89.8,
+      "cobertura_del_minimo_calibrado_en_A_o_B_pct": 88.2,
+      "mediana_del_sueldo": 1335.0,
+      "mediana_del_minimo_calibrado": 273.0,
+      "por_fraccion": {
+        "0%": {
+          "A o B": {
+            "n": 102,
+            "mediana_de_la_razon": 0.628,
+            "a_10pct": 1.0,
+            "a_20pct": 11.8,
+            "sobrestimado_mas_de_10pct": 0.0,
+            "sobrestimado_mas_de_20pct": 0.0,
+            "subestimado_mas_de_10pct": 99.0
+          },
+          "negativos (techo)": {
+            "n": 1066,
+            "mediana_de_la_razon": 1.0,
+            "a_10pct": 99.7,
+            "a_20pct": 99.9,
+            "sobrestimado_mas_de_10pct": 0.0,
+            "sobrestimado_mas_de_20pct": 0.0,
+            "subestimado_mas_de_10pct": 0.3
+          },
+          "todos": {
+            "n": 1740,
+            "mediana_de_la_razon": 1.0,
+            "a_10pct": 62.0,
+            "a_20pct": 66.8,
+            "sobrestimado_mas_de_10pct": 0.0,
+            "sobrestimado_mas_de_20pct": 0.0,
+            "subestimado_mas_de_10pct": 38.0
+          }
+        },
+        "25%": {
+          "A o B": {
+            "n": 102,
+            "mediana_de_la_razon": 0.674,
+            "a_10pct": 3.9,
+            "a_20pct": 18.6,
+            "sobrestimado_mas_de_10pct": 0.0,
+            "sobrestimado_mas_de_20pct": 0.0,
+            "subestimado_mas_de_10pct": 96.1
+          },
+          "negativos (techo)": {
+            "n": 1066,
+            "mediana_de_la_razon": 1.05,
+            "a_10pct": 90.8,
+            "a_20pct": 99.6,
+            "sobrestimado_mas_de_10pct": 9.1,
+            "sobrestimado_mas_de_20pct": 0.4,
+            "subestimado_mas_de_10pct": 0.1
+          },
+          "todos": {
+            "n": 1740,
+            "mediana_de_la_razon": 1.035,
+            "a_10pct": 58.4,
+            "a_20pct": 68.8,
+            "sobrestimado_mas_de_10pct": 5.6,
+            "sobrestimado_mas_de_20pct": 0.2,
+            "subestimado_mas_de_10pct": 35.9
+          }
+        },
+        "50%": {
+          "A o B": {
+            "n": 102,
+            "mediana_de_la_razon": 0.716,
+            "a_10pct": 11.8,
+            "a_20pct": 30.4,
+            "sobrestimado_mas_de_10pct": 0.0,
+            "sobrestimado_mas_de_20pct": 0.0,
+            "subestimado_mas_de_10pct": 88.2
+          },
+          "negativos (techo)": {
+            "n": 1066,
+            "mediana_de_la_razon": 1.101,
+            "a_10pct": 49.4,
+            "a_20pct": 90.9,
+            "sobrestimado_mas_de_10pct": 50.5,
+            "sobrestimado_mas_de_20pct": 9.1,
+            "subestimado_mas_de_10pct": 0.1
+          },
+          "todos": {
+            "n": 1740,
+            "mediana_de_la_razon": 1.07,
+            "a_10pct": 35.3,
+            "a_20pct": 66.8,
+            "sobrestimado_mas_de_10pct": 31.0,
+            "sobrestimado_mas_de_20pct": 5.6,
+            "subestimado_mas_de_10pct": 33.7
+          }
+        },
+        "75%": {
+          "A o B": {
+            "n": 102,
+            "mediana_de_la_razon": 0.76,
+            "a_10pct": 19.6,
+            "a_20pct": 43.1,
+            "sobrestimado_mas_de_10pct": 1.0,
+            "sobrestimado_mas_de_20pct": 0.0,
+            "subestimado_mas_de_10pct": 79.4
+          },
+          "negativos (techo)": {
+            "n": 1066,
+            "mediana_de_la_razon": 1.151,
+            "a_10pct": 15.4,
+            "a_20pct": 71.0,
+            "sobrestimado_mas_de_10pct": 84.6,
+            "sobrestimado_mas_de_20pct": 29.0,
+            "subestimado_mas_de_10pct": 0.0
+          },
+          "todos": {
+            "n": 1740,
+            "mediana_de_la_razon": 1.105,
+            "a_10pct": 16.6,
+            "a_20pct": 58.2,
+            "sobrestimado_mas_de_10pct": 52.1,
+            "sobrestimado_mas_de_20pct": 17.8,
+            "subestimado_mas_de_10pct": 31.3
+          }
+        },
+        "100%": {
+          "A o B": {
+            "n": 102,
+            "mediana_de_la_razon": 0.815,
+            "a_10pct": 31.4,
+            "a_20pct": 52.9,
+            "sobrestimado_mas_de_10pct": 1.0,
+            "sobrestimado_mas_de_20pct": 0.0,
+            "subestimado_mas_de_10pct": 67.6
+          },
+          "negativos (techo)": {
+            "n": 1066,
+            "mediana_de_la_razon": 1.202,
+            "a_10pct": 5.3,
+            "a_20pct": 49.2,
+            "sobrestimado_mas_de_10pct": 94.7,
+            "sobrestimado_mas_de_20pct": 50.8,
+            "subestimado_mas_de_10pct": 0.0
+          },
+          "todos": {
+            "n": 1740,
+            "mediana_de_la_razon": 1.142,
+            "a_10pct": 12.9,
+            "a_20pct": 47.9,
+            "sobrestimado_mas_de_10pct": 59.0,
+            "sobrestimado_mas_de_20pct": 31.2,
+            "subestimado_mas_de_10pct": 28.1
+          }
+        }
+      },
+      "paridad_del_sueldo_con_el_codigo_de_produccion": {
+        "personas": 77,
+        "peldano_1_sobre_ver_f_mediana": 1.006,
+        "peldano_1_a_10pct_de_ver_f_pct": 89.6,
+        "minimo_con_peldano_1_sobre_minimo_con_ver_f_mediana": 1.0,
+        "minimo_a_10pct_pct": 97.4,
+        "diferencia_absoluta_mediana_del_minimo_usd": 0.0,
+        "diferencia_absoluta_p90_del_minimo_usd": 5.0
+      }
+    },
+    "sin buró": {
+      "entrenamiento": {
+        "personas": 33372,
+        "comprobables": 1213
+      },
+      "prueba": {
+        "personas": 5627,
+        "con_ruc_activo": 1740,
+        "A": 59,
+        "A_o_B": 102,
+        "negativos": 1066
+      },
+      "calibracion": {
+        "casos": 1213,
+        "corrimiento_log_90": 0.1720511463342822,
+        "cobertura_sin_calibrar_fuera_de_muestra_90_pct": 84.7,
+        "corrimiento_log_85": 0.1398788844931671,
+        "cobertura_sin_calibrar_fuera_de_muestra_85_pct": 79.5,
+        "factor_del_minimo": 0.842
+      },
+      "cobertura_del_minimo_calibrado_en_A_pct": 84.7,
+      "cobertura_del_minimo_calibrado_en_A_o_B_pct": 86.3,
+      "mediana_del_sueldo": 1335.0,
+      "mediana_del_minimo_calibrado": 295.0,
+      "por_fraccion": {
+        "0%": {
+          "A o B": {
+            "n": 102,
+            "mediana_de_la_razon": 0.628,
+            "a_10pct": 1.0,
+            "a_20pct": 11.8,
+            "sobrestimado_mas_de_10pct": 0.0,
+            "sobrestimado_mas_de_20pct": 0.0,
+            "subestimado_mas_de_10pct": 99.0
+          },
+          "negativos (techo)": {
+            "n": 1066,
+            "mediana_de_la_razon": 1.0,
+            "a_10pct": 99.7,
+            "a_20pct": 99.9,
+            "sobrestimado_mas_de_10pct": 0.0,
+            "sobrestimado_mas_de_20pct": 0.0,
+            "subestimado_mas_de_10pct": 0.3
+          },
+          "todos": {
+            "n": 1740,
+            "mediana_de_la_razon": 1.0,
+            "a_10pct": 62.0,
+            "a_20pct": 66.8,
+            "sobrestimado_mas_de_10pct": 0.0,
+            "sobrestimado_mas_de_20pct": 0.0,
+            "subestimado_mas_de_10pct": 38.0
+          }
+        },
+        "25%": {
+          "A o B": {
+            "n": 102,
+            "mediana_de_la_razon": 0.671,
+            "a_10pct": 5.9,
+            "a_20pct": 20.6,
+            "sobrestimado_mas_de_10pct": 0.0,
+            "sobrestimado_mas_de_20pct": 0.0,
+            "subestimado_mas_de_10pct": 94.1
+          },
+          "negativos (techo)": {
+            "n": 1066,
+            "mediana_de_la_razon": 1.059,
+            "a_10pct": 91.9,
+            "a_20pct": 100.0,
+            "sobrestimado_mas_de_10pct": 8.0,
+            "sobrestimado_mas_de_20pct": 0.0,
+            "subestimado_mas_de_10pct": 0.1
+          },
+          "todos": {
+            "n": 1740,
+            "mediana_de_la_razon": 1.046,
+            "a_10pct": 59.5,
+            "a_20pct": 69.1,
+            "sobrestimado_mas_de_10pct": 4.9,
+            "sobrestimado_mas_de_20pct": 0.0,
+            "subestimado_mas_de_10pct": 35.6
+          }
+        },
+        "50%": {
+          "A o B": {
+            "n": 102,
+            "mediana_de_la_razon": 0.71,
+            "a_10pct": 11.8,
+            "a_20pct": 32.4,
+            "sobrestimado_mas_de_10pct": 0.0,
+            "sobrestimado_mas_de_20pct": 0.0,
+            "subestimado_mas_de_10pct": 88.2
+          },
+          "negativos (techo)": {
+            "n": 1066,
+            "mediana_de_la_razon": 1.117,
+            "a_10pct": 25.6,
+            "a_20pct": 92.0,
+            "sobrestimado_mas_de_10pct": 74.3,
+            "sobrestimado_mas_de_20pct": 8.0,
+            "subestimado_mas_de_10pct": 0.1
+          },
+          "todos": {
+            "n": 1740,
+            "mediana_de_la_razon": 1.093,
+            "a_10pct": 20.8,
+            "a_20pct": 67.4,
+            "sobrestimado_mas_de_10pct": 45.6,
+            "sobrestimado_mas_de_20pct": 4.9,
+            "subestimado_mas_de_10pct": 33.6
+          }
+        },
+        "75%": {
+          "A o B": {
+            "n": 102,
+            "mediana_de_la_razon": 0.754,
+            "a_10pct": 19.6,
+            "a_20pct": 44.1,
+            "sobrestimado_mas_de_10pct": 0.0,
+            "sobrestimado_mas_de_20pct": 0.0,
+            "subestimado_mas_de_10pct": 80.4
+          },
+          "negativos (techo)": {
+            "n": 1066,
+            "mediana_de_la_razon": 1.176,
+            "a_10pct": 5.4,
+            "a_20pct": 70.3,
+            "sobrestimado_mas_de_10pct": 94.5,
+            "sobrestimado_mas_de_20pct": 29.7,
+            "subestimado_mas_de_10pct": 0.1
+          },
+          "todos": {
+            "n": 1740,
+            "mediana_de_la_razon": 1.139,
+            "a_10pct": 10.9,
+            "a_20pct": 57.6,
+            "sobrestimado_mas_de_10pct": 58.2,
+            "sobrestimado_mas_de_20pct": 18.3,
+            "subestimado_mas_de_10pct": 30.9
+          }
+        },
+        "100%": {
+          "A o B": {
+            "n": 102,
+            "mediana_de_la_razon": 0.798,
+            "a_10pct": 28.4,
+            "a_20pct": 50.0,
+            "sobrestimado_mas_de_10pct": 2.9,
+            "sobrestimado_mas_de_20pct": 0.0,
+            "subestimado_mas_de_10pct": 68.6
+          },
+          "negativos (techo)": {
+            "n": 1066,
+            "mediana_de_la_razon": 1.234,
+            "a_10pct": 2.4,
+            "a_20pct": 25.6,
+            "sobrestimado_mas_de_10pct": 97.6,
+            "sobrestimado_mas_de_20pct": 74.4,
+            "subestimado_mas_de_10pct": 0.0
+          },
+          "todos": {
+            "n": 1740,
+            "mediana_de_la_razon": 1.186,
+            "a_10pct": 10.5,
+            "a_20pct": 33.5,
+            "sobrestimado_mas_de_10pct": 61.2,
+            "sobrestimado_mas_de_20pct": 45.7,
+            "subestimado_mas_de_10pct": 28.3
+          }
+        }
+      },
+      "paridad_del_sueldo_con_el_codigo_de_produccion": {
+        "personas": 77,
+        "peldano_1_sobre_ver_f_mediana": 1.006,
+        "peldano_1_a_10pct_de_ver_f_pct": 89.6,
+        "minimo_con_peldano_1_sobre_minimo_con_ver_f_mediana": 1.0,
+        "minimo_a_10pct_pct": 94.8,
+        "diferencia_absoluta_mediana_del_minimo_usd": 0.0,
+        "diferencia_absoluta_p90_del_minimo_usd": 19.0
+      }
+    },
+    "sin buró, sin la clase y el CIIU": {
+      "entrenamiento": {
+        "personas": 33372,
+        "comprobables": 1213
+      },
+      "prueba": {
+        "personas": 5627,
+        "con_ruc_activo": 1740,
+        "A": 59,
+        "A_o_B": 102,
+        "negativos": 1066
+      },
+      "calibracion": {
+        "casos": 1213,
+        "corrimiento_log_90": 0.19249578772603382,
+        "cobertura_sin_calibrar_fuera_de_muestra_90_pct": 84.7,
+        "corrimiento_log_85": 0.12696620373064604,
+        "cobertura_sin_calibrar_fuera_de_muestra_85_pct": 80.5,
+        "factor_del_minimo": 0.825
+      },
+      "cobertura_del_minimo_calibrado_en_A_pct": 84.7,
+      "cobertura_del_minimo_calibrado_en_A_o_B_pct": 87.3,
+      "mediana_del_sueldo": 1335.0,
+      "mediana_del_minimo_calibrado": 285.0,
+      "por_fraccion": {
+        "0%": {
+          "A o B": {
+            "n": 102,
+            "mediana_de_la_razon": 0.628,
+            "a_10pct": 1.0,
+            "a_20pct": 11.8,
+            "sobrestimado_mas_de_10pct": 0.0,
+            "sobrestimado_mas_de_20pct": 0.0,
+            "subestimado_mas_de_10pct": 99.0
+          },
+          "negativos (techo)": {
+            "n": 1066,
+            "mediana_de_la_razon": 1.0,
+            "a_10pct": 99.7,
+            "a_20pct": 99.9,
+            "sobrestimado_mas_de_10pct": 0.0,
+            "sobrestimado_mas_de_20pct": 0.0,
+            "subestimado_mas_de_10pct": 0.3
+          },
+          "todos": {
+            "n": 1740,
+            "mediana_de_la_razon": 1.0,
+            "a_10pct": 62.0,
+            "a_20pct": 66.8,
+            "sobrestimado_mas_de_10pct": 0.0,
+            "sobrestimado_mas_de_20pct": 0.0,
+            "subestimado_mas_de_10pct": 38.0
+          }
+        },
+        "25%": {
+          "A o B": {
+            "n": 102,
+            "mediana_de_la_razon": 0.673,
+            "a_10pct": 4.9,
+            "a_20pct": 19.6,
+            "sobrestimado_mas_de_10pct": 0.0,
+            "sobrestimado_mas_de_20pct": 0.0,
+            "subestimado_mas_de_10pct": 95.1
+          },
+          "negativos (techo)": {
+            "n": 1066,
+            "mediana_de_la_razon": 1.058,
+            "a_10pct": 94.7,
+            "a_20pct": 100.0,
+            "sobrestimado_mas_de_10pct": 5.2,
+            "sobrestimado_mas_de_20pct": 0.0,
+            "subestimado_mas_de_10pct": 0.1
+          },
+          "todos": {
+            "n": 1740,
+            "mediana_de_la_razon": 1.046,
+            "a_10pct": 61.2,
+            "a_20pct": 69.0,
+            "sobrestimado_mas_de_10pct": 3.2,
+            "sobrestimado_mas_de_20pct": 0.0,
+            "subestimado_mas_de_10pct": 35.6
+          }
+        },
+        "50%": {
+          "A o B": {
+            "n": 102,
+            "mediana_de_la_razon": 0.713,
+            "a_10pct": 11.8,
+            "a_20pct": 31.4,
+            "sobrestimado_mas_de_10pct": 0.0,
+            "sobrestimado_mas_de_20pct": 0.0,
+            "subestimado_mas_de_10pct": 88.2
+          },
+          "negativos (techo)": {
+            "n": 1066,
+            "mediana_de_la_razon": 1.116,
+            "a_10pct": 28.4,
+            "a_20pct": 94.8,
+            "sobrestimado_mas_de_10pct": 71.5,
+            "sobrestimado_mas_de_20pct": 5.2,
+            "subestimado_mas_de_10pct": 0.1
+          },
+          "todos": {
+            "n": 1740,
+            "mediana_de_la_razon": 1.092,
+            "a_10pct": 22.6,
+            "a_20pct": 68.8,
+            "sobrestimado_mas_de_10pct": 43.9,
+            "sobrestimado_mas_de_20pct": 3.2,
+            "subestimado_mas_de_10pct": 33.6
+          }
+        },
+        "75%": {
+          "A o B": {
+            "n": 102,
+            "mediana_de_la_razon": 0.752,
+            "a_10pct": 20.6,
+            "a_20pct": 43.1,
+            "sobrestimado_mas_de_10pct": 0.0,
+            "sobrestimado_mas_de_20pct": 0.0,
+            "subestimado_mas_de_10pct": 79.4
+          },
+          "negativos (techo)": {
+            "n": 1066,
+            "mediana_de_la_razon": 1.174,
+            "a_10pct": 5.0,
+            "a_20pct": 69.5,
+            "sobrestimado_mas_de_10pct": 94.9,
+            "sobrestimado_mas_de_20pct": 30.5,
+            "subestimado_mas_de_10pct": 0.1
+          },
+          "todos": {
+            "n": 1740,
+            "mediana_de_la_razon": 1.138,
+            "a_10pct": 10.3,
+            "a_20pct": 57.1,
+            "sobrestimado_mas_de_10pct": 58.4,
+            "sobrestimado_mas_de_20pct": 18.7,
+            "subestimado_mas_de_10pct": 31.3
+          }
+        },
+        "100%": {
+          "A o B": {
+            "n": 102,
+            "mediana_de_la_razon": 0.789,
+            "a_10pct": 29.4,
+            "a_20pct": 49.0,
+            "sobrestimado_mas_de_10pct": 2.0,
+            "sobrestimado_mas_de_20pct": 0.0,
+            "subestimado_mas_de_10pct": 68.6
+          },
+          "negativos (techo)": {
+            "n": 1066,
+            "mediana_de_la_razon": 1.233,
+            "a_10pct": 2.4,
+            "a_20pct": 28.3,
+            "sobrestimado_mas_de_10pct": 97.5,
+            "sobrestimado_mas_de_20pct": 71.7,
+            "subestimado_mas_de_10pct": 0.1
+          },
+          "todos": {
+            "n": 1740,
+            "mediana_de_la_razon": 1.184,
+            "a_10pct": 10.4,
+            "a_20pct": 34.5,
+            "sobrestimado_mas_de_10pct": 61.3,
+            "sobrestimado_mas_de_20pct": 44.0,
+            "subestimado_mas_de_10pct": 28.3
+          }
+        }
+      },
+      "paridad_del_sueldo_con_el_codigo_de_produccion": {
+        "personas": 77,
+        "peldano_1_sobre_ver_f_mediana": 1.006,
+        "peldano_1_a_10pct_de_ver_f_pct": 89.6,
+        "minimo_con_peldano_1_sobre_minimo_con_ver_f_mediana": 1.0,
+        "minimo_a_10pct_pct": 90.9,
+        "diferencia_absoluta_mediana_del_minimo_usd": 0.0,
+        "diferencia_absoluta_p90_del_minimo_usd": 32.0
+      }
+    }
+  },
+  "reproduccion_de_9_4": {
+    "con buró": {
+      "obtenido": {
+        "razon_ab": [
+          0.63,
+          0.67,
+          0.72,
+          0.76,
+          0.81
+        ],
+        "sobre20_todos": [
+          0.0,
+          0.2,
+          5.6,
+          17.8,
+          31.2
+        ],
+        "sobre20_negativos_75": 29.0,
+        "mediana_minimo": 273.0
+      },
+      "esperado_9_4": {
+        "razon_ab": [
+          0.63,
+          0.67,
+          0.72,
+          0.76,
+          0.82
+        ],
+        "sobre20_todos": [
+          0.0,
+          0.2,
+          5.6,
+          17.8,
+          31.2
+        ],
+        "sobre20_negativos_75": 29.0,
+        "mediana_minimo": 273
+      },
+      "igual_a_9_4": true,
+      "detalle": {
+        "razon_ab": true,
+        "sobre20_todos": true,
+        "sobre20_negativos_75": true
+      },
+      "identico_al_decimal": false
+    },
+    "sin buró": {
+      "obtenido": {
+        "razon_ab": [
+          0.63,
+          0.67,
+          0.71,
+          0.75,
+          0.8
+        ],
+        "sobre20_todos": [
+          0.0,
+          0.0,
+          4.9,
+          18.3,
+          45.7
+        ],
+        "sobre20_negativos_75": 29.7,
+        "mediana_minimo": 295.0
+      },
+      "esperado_9_4": {
+        "razon_ab": [
+          0.63,
+          0.67,
+          0.71,
+          0.75,
+          0.8
+        ],
+        "sobre20_todos": [
+          0.0,
+          0.0,
+          4.9,
+          18.3,
+          45.7
+        ],
+        "sobre20_negativos_75": 29.7,
+        "mediana_minimo": 295
+      },
+      "igual_a_9_4": true,
+      "detalle": {
+        "razon_ab": true,
+        "sobre20_todos": true,
+        "sobre20_negativos_75": true
+      },
+      "identico_al_decimal": true
+    }
+  },
+  "sin_la_clase_y_el_ciiu": {
+    "S1_sobrestimados_mas_de_20_al_75_difieren_a_lo_sumo_1_punto": {
+      "diferencia": 0.4,
+      "pasa": true
+    },
+    "S2_cobertura_en_A_no_baja_mas_de_3_puntos": {
+      "diferencia": 0.0,
+      "pasa": true,
+      "pasa_con_1_punto": true,
+      "piso_de_85_informativo_no_decide": {
+        "sin_la_clase_y_el_ciiu": 84.7,
+        "completo": 84.7,
+        "los_dos_quedan_debajo_de_85": true
+      }
+    },
+    "S3_razon_en_A_o_B_al_75_no_baja_mas_de_0_02": {
+      "diferencia": -0.002,
+      "pasa": true
+    },
+    "sin_la_clase_y_el_ciiu": true
+  },
+  "entradas": {
+    "tabla_de_la_sesion_1_sha256": "bc767e4e2f921bb30322919f975b570ee8f5c18ea491080fc3c2595f890b1188",
+    "catastro_de_la_muestra_sha256": "78e8a4476134351f6f7012e7ea12c0279544ceea82090185bf88c3d1abc1f757"
+  },
+  "versiones": {
+    "lightgbm": "4.7.0",
+    "scikit-learn": "1.9.1",
+    "numpy": "2.5.4",
+    "pandas": "3.0.6",
+    "scipy": "1.18.1",
+    "pyarrow": "26.0.0",
+    "duckdb": "2.0.0.dev2610162032",
+    "python": "3.15.0"
+  }
+}

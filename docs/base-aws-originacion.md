@@ -233,7 +233,75 @@ consulta_equifax ── analisis_credito_sector_financiero, detalle_deuda_actual
 | `equifax_deuda_por_tipo.csv` | 1,3 millones de filas: cuota, saldo y número de operaciones por consulta, tabla de origen, tipo de crédito y tipo de riesgo (incluye las filas de total, `SIN_DATO`) |
 | `datos_por_persona_requerimiento.csv` | 224.887 personas con ingreso: patrimonio, egresos, ingresos recuperados y declarados, conducta interna |
 | `LEEME-predictor-equifax.md` | Diccionario de columnas, cuidados y lo que no se pudo cerrar |
+| `crudo-equifax/` | El respaldo de las consultas crudas de Equifax: 50.620 en JSON (al 2026-11-30) y 21.600 en XML (al 2026-12-22), 62.862 personas entre los dos (ver abajo) |
 | `scripts/` | Los guiones de lectura que las generaron |
+
+### El respaldo crudo de Equifax (`crudo-equifax/`)
+
+Una fila de `consulta_equifax` por línea (`to_jsonb` de la fila completa, con `response_json` o,
+en las viejas, `response` en XML), en `json/*.jsonl.gz` y `xml/*.jsonl.gz`, con
+`manifiesto.jsonl` (ids, filas y huella de cada archivo) y el estado para retomar
+(`estado-json.json`, `estado-xml.json`). Sin consultas repetidas. Lo que hay en JSON, al
+2026-11-30:
+
+| Tanda | Consultas | Ids de `consulta_equifax` |
+|---|---|---|
+| Por lotes, del 2026-10-27 al 2026-11-09 | 20.660 | 400.216 a 420.882 |
+| Dirigidas, 2026-11-09 y 10 (OK FACTURAR y condicionado; `extraer_crudo_dirigido.mjs`) | 2.760 | 314.421 a 400.205, salteadas |
+| Por lotes, 2026-11-24 (autorizadas 30.000; quedó en 14.050) | 14.050 | 385.655 a 400.215 |
+| Por lotes, 2026-11-25 (autorizadas 2.500, lotes de 25 cada 2 min) | 2.500 | 383.055 a 385.654 |
+| Por lotes, 2026-11-26 y 27 (pedidas 3.000 personas; 3.400 consultas) | 3.400 | 379.583 a 383.054 |
+| Por lotes, 2026-11-27 y 28 (pedidas 3.000 personas; dieron 2.854) | 3.550 | 375.880 a 379.582 |
+| Por lotes, 2026-11-29 (pedidas 1.000 personas; dieron 1.060) | 1.250 | 374.581 a 375.879 |
+| Por lotes, 2026-11-30 (pedidas 2.000 personas; dieron 2.089) | 2.450 | 372.004 a 374.580 |
+| **Total** | **50.620** | |
+
+Y en XML, **de enero de 2022 en adelante** (pedido del 2026-12-02: de la id 37.767 hacia arriba),
+en lotes de 25 cada 2 minutos. «Personas nuevas» son las que no estaban en JSON ni en una tanda
+XML anterior:
+
+| Tanda | Consultas | Ids de `consulta_equifax` | Personas nuevas | Fechas de consulta |
+|---|---|---|---|---|
+| 2026-12-02 | 3.400 | 37.767 a 41.166 | 3.126 | 2022-01-01 a 2022-02-13 |
+| 2026-12-03 | 3.200 | 41.167 a 44.366 | 2.892 | 2022-02-13 a 2022-03-17 |
+| 2026-12-09 | 3.200 | 44.367 a 47.566 | 2.843 | 2022-03-17 a 2022-04-14 |
+| 2026-12-14 | 3.200 | 47.567 a 50.766 | 2.795 | 2022-04-14 a 2022-05-18 |
+| 2026-12-16 (pedidas 4.000 personas; 4.600 consultas) | 4.600 | 50.767 a 55.366 | 3.835 | 2022-05-18 a 2022-07-11 |
+| 2026-12-21 y 22 (pedidas 4.000 consultas) | 4.000 | 55.367 a 59.366 | 3.333 | 2022-07-11 a 2022-08-19 |
+| **Total** | **21.600** | | **18.824** | |
+
+La del 2026-12-21 y 22 cortó a las 2.350: la base tardaba de 16 a 23 s por lote de 25 (el tope es 20 s)
+y el guion paró por cinco errores seguidos. Con la base ya normal se retomó con lotes de 15 y siguió
+sin cortes (hubo siete errores sueltos que se reconectaron solos).
+
+La tanda del 2026-12-16 quedó 165 personas corta (83 de cada 100 consultas, no 87): cuanto más
+adelante, más personas que ya estaban.
+
+- **Personas (JSON):** 44.038 distintas por `id_persona` de AWS; 42.877 con `reporteCrediticio`. Las fechas
+  de consulta van del 2025-12-30 al 2026-10-26: lo de los lotes es casi todo de septiembre y octubre
+  de 2026, y las dirigidas van de diciembre de 2025 a agosto. Pesa 380 MB comprimido.
+- **En nuestra base y en Storage:** 3.542 consultas (3.440 personas) migradas a `consultas_equifax`
+  y 20.617 objetos en `crudo-equifax-migrado` (la subida del 2026-11-06 y uno del 2026-11-09). Las
+  30.060 bajadas desde el 2026-11-09 no entraron en esa subida ni en la migración (no se comprobó
+  objeto por objeto): están en la carpeta local.
+- **Lo que falta en AWS:** hay 105.070 respuestas JSON (conteo del 2026-10-21), de la id 308.922 a la
+  419.414. De las 309.346 XML de 2021 a 2025 hay 21.600 bajadas (id siguiente 59.367), y las de 2021 (antes de la id
+  37.767) no se pidieron. Bajar es por pedido explícito del negocio.
+- **Cómo se baja** (`scripts/extraer_crudo_equifax.mjs`): el JSON, de la id más nueva a la más
+  vieja; el XML, de la más vieja a la más nueva
+  (`--extraer --formato=xml --col-xml=response --orden=asc --lote=25 --pausa=120000 --max=N`), lanzado desligado de
+  la sesión porque dura horas. Retoma desde el estado y salta en la consulta las dirigidas ya
+  bajadas. Cada 100 consultas XML dan de 83 a 92 personas nuevas, menos cuanto más adelante. Desde el 2026-11-24
+  se reconecta solo si la conexión se corta (cinco intentos con espera creciente y después para),
+  mantiene despierta la computadora mientras corre y tiene `--diagnostico`, que mira el tramo
+  siguiente sin bajar respuestas (ids, tamaños y el plan).
+- **El ritmo que aguanta la base:** en octubre, 500 filas tardaban de 3 a 6 s. El 2026-11-24, 100
+  filas tardaban de 10 a 23 s y rozaban el `statement_timeout` de 20 s; 50 filas tardaban de 6 a
+  10 s. A las 18:49 y a las 19:31 (hora de Ecuador) la base dejó de contestar en el mismo punto, con
+  los datos y el plan normales: una consulta de 300 ids tardó 3 s. No se sabe si es carga propia de
+  la base a esa hora o el peso de la descarga; por eso se paró. El 2026-11-25 se retomó en ese mismo punto con lotes de 25 cada 2 minutos: 100 lotes de 3 a 5 s en unas 3 h 20 min, con un solo corte de conexión que se reconectó solo. La tanda del 2026-11-26 fue igual (lotes de 1 a 3 s), pero la computadora se suspendió de las 18:05 a las 8:51 (tapa o botón: el pedido del guion a Windows no lo frena) y siguió sola al despertar. La del 27 se cortó otra vez de 21:47 a 0:32: la computadora estaba a batería y Windows la hibernó; siguió sola al volver la red. Cada 100 consultas nuevas dan de 80 a 89 personas nuevas, menos cuanto más atrás se va. Para seguir, lotes chicos
+  (`--lote=25 --pausa=120000` o menos) y antes preguntar a quien administra la base si notó carga y
+  a qué hora conviene.
 
 ## 5. Sin confirmar
 

@@ -1,573 +1,151 @@
 # Funciones, `_shared/` y base
 
-Se carga al trabajar en `supabase/`. Las reglas de migraciones y de
-despliegue están en el CLAUDE.md de la raíz (reglas duras 1, 3, 5, 6, 8 y
-9). Acá está dónde vive cada regla del negocio y lo que costó caro aprender
-en cada tema; el caso, la fecha y los números de cada lección, en
-`docs/lecciones.md` (leer la entrada antes de tocar esa área). Equifax tiene
-su guía: `docs/equifax.md`.
+Se carga al trabajar en `supabase/`. Las reglas de migraciones y despliegue
+están en el CLAUDE.md de la raíz (reglas duras 1, 3, 5, 6, 8 y 9). Acá va
+una línea por módulo y por regla; **el detalle de cada módulo está en
+`docs/funciones-y-base.md` y el caso de cada lección en `docs/lecciones.md`:
+leer la sección antes de tocar esa área.** Equifax: `docs/equifax.md`.
 
-## Dónde está cada cosa
+## Dónde está cada cosa (`supabase/functions/_shared/`)
 
-- `supabase/functions/_shared/` — código compartido entre Deno y el
-  navegador. `identificacion.ts` (qué se escribió en el buscador) y
-  `calidad-de-la-consulta.ts` (¿sirve lo que contestó la fuente?) los
-  importan los dos mundos. **Una sola implementación, nunca una copia**:
-  las copias es como aparecen las diferencias silenciosas.
-- `process.ts` → `buildStandardProfile` arma el perfil estandarizado
-  (~145 campos en 17 grupos).
-- `fuentes-ingreso.ts` — clasifica de qué vive la persona. Tiene su
-  propia versión (`FUENTES_INGRESO_VERSION`).
-- `marco-interpretativo.ts` — el prompt del modelo. `MARCO_VERSION` al
-  final. **Cada versión nueva necesita su fila en
-  `scoring_rules_versions` o falla la clave foránea.**
-- `perfil-del-modelo.ts` — lo ÚNICO que lee el modelo (ver abajo).
-  `nombres-ingresos.ts` — los nombres de ingresos que comparten la
-  pantalla y el modelo.
-- `llm-scoring.ts` → `armarPedidoScoring()` arma el pedido al modelo y
-  `CONFIG_LLM` decide el razonamiento y el tope de salida. Lo usan el
-  análisis, el lote (`scripts/analizar-en-lote.mjs`) y
-  `scripts/comparar-razonamiento.mjs`: un camino nuevo al modelo también.
-  Modelo: `claude-sonnet-5-5` desde marco-v28.
-  - `huellaDelPedido()` (119): con la misma huella, un análisis terminado
-    de esa misma persona se reutiliza en vez de volver a preguntar (E1).
-  - La huella no cuenta `cache_control` ni `max_tokens`.
-  - `puntuarPedido()` llama al modelo con un pedido ya armado.
-  Desde marco-v36 `MARCO_VERSION_CON_BURO` es `MARCO_VERSION`: el texto con
-  la sección de Equifax lo enciende `CONFIG_LLM.buroDeLaInstitucion` (desde el
-  2026-11-04), pero la versión es una sola, tenga o no la persona una consulta
-  de Equifax; lo que leyó cada análisis lo dice su `mensaje_al_modelo`.
-  Hasta v35 eran dos (v34 sin buró, v35 con él).
-  **El análisis lee la última consulta de la persona, vigente o no** (negocio, 2026-11-09, p4):
-  `ultimaConsultaDeEquifax()` (`buro-de-la-institucion.ts`) junta las filas de `consultas_equifax`
-  y el índice por cédula de las consultas de AWS en Storage (`crudo-equifax-migrado.ts`), nunca
-  una posterior al análisis, y deriva la estructura en memoria si no está guardada
-  (`derivarLaConsulta()`, sin escribir). La vigencia del 17 (`consultaVigenteDeEquifax()`) sigue
-  para cobrar, reutilizar y lo que la pantalla muestra como vigente. Medido: en la base de prueba,
-  244 de 244 personas con buró a la fecha de su análisis (antes 0), mediana de 17 días.
-- `marco-por-cliente.ts` → `componerMarco()` — el marco sin las secciones
-  de temas que el perfil no trae (toma el número de versión libre al
-  encenderse; la v29 fue E27). Corta el marco vigente por marcas,
-  sin copiarlo; está APAGADO (`CONFIG_LLM.marcoPorCliente`) hasta validarlo.
-- `fila-del-analisis.ts` → `filaDelAnalisis()` — la fila de
-  `analysis_results`, la única para `analyze-client` y el lote.
-- `simulador-credito.ts` → `simularCredito()` — la cuota de un crédito de
-  consumo con el desgravamen, en centavos enteros, y su tabla. La usan la
-  pantalla `/simulador`, la función `simular-credito`, la capacidad de pago y
-  `evaluar-solicitud`, y la usará la API: no se copia la fórmula. Los parámetros del producto (`PRODUCTO_CONSUMO`: Tasa
-  mínima de 0% y Tasa máxima de 15,6%, desgravamen de 0,6% anual, monto de USD
-  1.000 a 120.000 y plazo de 6 a 120 meses) son del negocio (2026-10-17; las tasas,
-  el monto y el plazo, del 2026-10-19). Sin tasa se evalúa con la máxima; se dice
-  «Tasa máxima» y «Tasa mínima», no «tope». Cada error de las condiciones lleva un
-  código (`erroresDelPedido()`, `ErrorDeCondiciones` en el contrato). El plan de
-  la demo, con lo que falta, en `docs/plan-demo-ifi.md`.
-  `montoMaximoParaCuota()` busca el monto con el mismo simulador, no con la
-  fórmula invertida (con el seguro y el redondeo, invertirla pasaba el tope).
-- `capacidad-de-pago.ts` → `datosDeCapacidad()` y `evaluarCapacidad()` — si la
-  cuota entra en el ingreso neto reportado al IESS, sumada a lo que ya paga.
-  Una deuda sin cuota se lista aparte, nunca como cero: con saldo entra con una cuota
-  estimada con un factor por tramo de saldo (`TRAMOS_FACTOR_CUOTA`, 2,5% a 6,5% del saldo por mes; hipotecario sin plazo, `FACTOR_CUOTA_HIPOTECARIO`; C1, 2026-11-18; capacidad-v5), rotulada
-  como estimada igual que el BIESS por anualidad, y sin saldo queda sin contar. **El hipotecario del BIESS sin buró** se estima como lo informa Equifax
-  (`cuotaHipotecariaComoEquifax()`, estructura-v33, 2026-11-27): el saldo de la fuente de préstamos llevado a hoy con el plan del contrato y la anualidad al 9,0%
-  (`TASA_DE_LA_CUOTA_DE_EQUIFAX`); sólo en la base interna, su cuota estimada tal cual; vencido con saldo, la cuota del contrato sin pasar del saldo; el quirografario sigue al 6,5%. Una respuesta de Equifax
-  sin reporte no es «no debe» (`elBuroTraeDetalle()`): Plus corta al terminar el
-  paso del buró, antes de pagar el modelo. La usan la pantalla
-  `/capacidad/:cedula`, la función `capacidad-de-pago` y `evaluar-solicitud`.
-  El **Ingreso declarado** (lo que dice recibir quien pide el crédito) reemplaza
-  al del IESS en el cálculo y se rotula «sin verificar» (`conIngresoDeclarado()`).
-- `escalera-del-ingreso.ts` y `evaluarEscalera()` (`capacidad-de-pago.ts`, `capacidad-v6`; F10, 2026-11-22) — la escalera de
-  evidencia del ingreso (`docs/escalera-del-ingreso.md`): `armarIngresoDelPerfil()` arma los peldaños 1, 3a, 3c y 5 desde
-  `datosDeCapacidad()` y `evaluarEscalera()` mide la capacidad con cada uno por separado, nunca sumados (sostiene el más
-  fuerte con el que alcanza), con oferta, sensibilidad al 10% y 20% y la capacidad máxima informativa. **No está conectada**:
-  el simulador, la solicitud y el perfil del modelo siguen con `capacidad-v5`. Se mide con `node scripts/medir-escalera.mjs`. Desde F11 la renta entra al peldaño 3 (3b) y el mínimo certificado del predictor es el peldaño 4 (fracción 0%: no sostiene; si no pasa de USD 1.000 baja al 6).
-- `estandar/` (F14, 2026-11-22; **no está conectado**) — el estándar de la institución como dato (`docs/estandar-de-la-institucion.md`, 1.1): `estandar.ts` (forma y listas cerradas), `plantillas.ts` (Base, Conservadora, Optimista), `validar-estandar.ts` (`validarEstandar()` junta todos los errores; lo que pasa queda congelado y registrado, y `exigirEstandarValido()` es lo que piden quienes lo leen), `configurar-estandar.ts` (`configurarEstandar()`: plantilla más cambios en datos; `huellaDelEstandar()`, sha256 del JSON canónico) y `lectura-de-la-escalera.ts`. `evaluarEscalera({ estandar })` toma de ahí carga, margen, aporte, carga extendida y fracciones por peldaño; sin él, las constantes de siempre, y `estandar.test.ts` prueba que dan lo mismo. La tabla es `estandares_de_institucion` (155): una fila por versión, sólo se inserta; la vigente es `estandar_vigente()` (la de mayor `vigente_desde` que ya empezó), no una marca. Un parámetro nuevo va a la forma, a las tres plantillas y al validador, con su prueba.
-- `riesgo/` (E10, 2026-11-23; **no está conectado**) — el veredicto de riesgo (`docs/estandar-de-la-institucion.md`, 2.6): funciones puras sobre la capa de hechos y el estándar. `entradaDeRiesgoDesdeHechos()` arma la entrada (sin buró la historia mensual y la baja del endeudamiento quedan en null: «no medido»); `moraVigente()` da el tramo por sector (R2: dólares sobre lo vencido a más de 30 días, bancos sin buró por la letra, IESS y BIESS por días en SBS; manda el peor) y `salidaPorLaMora()` lo lleva a nivel y salida (R3); `historialDeLaPersona()` el decaimiento y «superado» (R4); `demandaDeCobro()` los tramos de R1 (la de una persona natural decae con las mismas ventanas que la de una entidad y un nivel menos: `deUnaPersonaNatural` y `deUnaPersonaNaturalMientrasPesaMenos`; tres en 5 años siguen siendo mal comportamiento, la ponga quien la ponga); `evaluarAtenuantes()` y `evaluarAgravantes()` el orden decidido; `puedeSubirLaIA()` y `techoDeLaIA()` el margen; `calcularVeredictoDeRiesgo()` lo junta. Se mide con `node scripts/medir-riesgo.mjs` (sólo lee). Una decisión nueva del negocio sobre el riesgo es un dato del estándar (forma, plantillas y validador) y su prueba.
-- `modalidades.ts` y la función `evaluar-solicitud` (133) — la solicitud de
-  crédito (tabla `solicitudes`) y su evaluación en Básico, Pro o Plus. Corre UN
-  paso por llamada (Proveedor_Info_1 y el modelo juntos pasan los 150 s) y llama a las
-  funciones de cada módulo con la sesión de quien pidió; toma el paso con la
-  fila que devolvió la actualización (un paso de Equifax se cobra, y la
-  consulta que falta sólo la hace un admin). El modelo y la capacidad van por
-  separado (negocio, 2026-10-17). En el contrato son `modalidad` y
-  `resultado.capacidadDePago` de `POST /evaluaciones`; lo que el contrato dice y
-  esta función todavía no hace está en `docs/pendientes.md`, sección 1. Una tabla nueva con
-  datos de la persona: `suprimir_titular()` la borra y está en
-  `derechos-del-titular.mjs` y `auditar-seguridad.mjs`.
-  El cuerpo de `crear` usa los nombres de `PedidoDeEvaluacion` de la
-  especificación: las condiciones y el Ingreso declarado van juntos en
-  `solicitudDeCredito`; `autorizacion`, `referencia`, `operador`, `prioridad` y
-  `reemplazaA` son opcionales y se guardan (135, `datos-de-la-solicitud.ts`; de la
-  autorización, la huella y nunca el documento). Un paso fallido guarda su
-  `Fallo.codigo` (`falloDeUnPaso()`). Las condiciones que llegan de afuera pasan
-  por `condicionesDelPedidoExterno()`: el tope de la tasa es del producto, nunca
-  del cuerpo.
-  La decisión de la institución (Aprobado / Rechazado / Desistió) la marca el
-  analista en la solicitud, con motivo (acción `decidir`, `decidir_solicitud()`,
-  134): vale la última y todas quedan en `decisiones`.
-- `estado-de-la-persona.ts` → `estadoDeLaPersona()` — el estado de la persona
-  (Prospecto, En proceso, Preaprobado, Aprobado, No aprobado) calculado desde sus
-  solicitudes, nunca guardado a mano. Manda la última solicitud; Preaprobado es
-  sólo con la evaluación terminada y el modelo en Aprobar. El código de «En
-  proceso» es `con_solicitud`: `en_proceso` ya es un estado de la evaluación en
-  el contrato. Cliente activo y Cliente cerrado esperan a que existan los créditos.
-- **La API para instituciones (núcleo, 2026-10-21; desplegado y apagado para terceros).** Una evaluación
-  de la API es una fila de `solicitudes` con `origen = 'api'` (139): los mismos pasos y
-  módulos que usa la pantalla, y la `modalidad` decide cuáles corren (un flujo nuevo es una
-  entrada más en `MODALIDADES`, no un camino aparte). Quien la hace avanzar es el trabajador,
-  no la pantalla:
-  - `api-v1` (función) valida, guarda y contesta enseguida (202, o 200 con `Prefer: wait=N`);
-    `GET /evaluaciones/{id}` lee el estado y el resultado. Hoy exige la sesión de un
-    administrador (apagada para terceros hasta tener OAuth y el ambiente de prueba).
-  - `procesar-evaluaciones` (función, sin JWT, clave `x-vigia-clave`) reclama con
-    `reclamar_evaluaciones()` (`for update skip locked`, tope de 8 en vuelo) y corre UN paso
-    por invocación; se despierta desde la agenda cada minuto, desde la puerta y desde sí mismo.
-  - Los pasos viven en `pasos-de-evaluacion.ts` y llaman a los módulos directamente
-    (`consulta-de-perfil.ts`, `analisis-de-la-persona.ts`, `equifax-persistencia.ts`), no a
-    las funciones por HTTP: así el trabajador es la única pieza con el poder de cobrar a
-    Equifax y de gastar modelo, sin una puerta más en esas funciones. `structure-client` y
-    `analyze-client` son envolturas de esos módulos; `evaluar-solicitud` (pantalla) sólo
-    comparte `pasoCapacidad` por ahora.
-  - `cola-de-evaluaciones.ts` decide, con funciones puras, qué se anota después de cada paso:
-    un fallo pasajero se reintenta con espera (30 s, 2, 5, 10, 20 min; tope de intentos por paso: perfil 5, buró 3, análisis 5, capacidad 3, contados al TOMAR el paso) y
-    uno definitivo (`identificacion_no_encontrada`, `tope_diario_agotado`) cierra la
-    evaluación. Para la API `fallida` es final: el trabajador nunca la deja ahí si queda algo
-    que reintentar; si el próximo intento caería fuera del plazo (15 min interactiva, 24 h
-    diferida) se cierra ya con el código del último fallo.
-    **La diferida con `fuentes_no_disponibles` no se rinde a los 17,5 minutos** (negocio, 2026-10-31):
-    reintenta hasta el plazo, con una espera de la mitad de lo transcurrido (30 s a 2 h) y sin gastar el
-    tope de intentos (`reintentaHastaElPlazo()`). La interactiva queda igual. Un fallo lleva `temas`
-    (en el registro del paso) y la API los entrega como `Fallo.temasNoConsultados`. El id público es `ev_` + el uuid en base32.
-  - `pedido-de-evaluacion-api.ts` valida el pedido (campos de más = error; persona,
-    autorización, referencia y operador obligatorios; `modalidad` sin decir es `basico`);
-    `evaluacion-de-la-api.ts` arma la `Evaluacion`. Con `completitud: parcial` (faltó una
-    secundaria de peso; ver `FUENTES`) la recomendación nunca es «aprobar» (D6): la regla es
-    de la entrega, el análisis guardado no se toca. El mensaje que leyó el modelo no sale.
-  - En Plus, sin consulta de Equifax vigente, la API consulta y se cobra (negocio,
-    2026-10-21), con el tope diario de siempre. Pruebas de punta a punta: sólo con el
-    sandbox; nunca con personas reales en producción.
-  - Los errores son `application/problem+json` (`problema.ts`); `cuerpo-invalido` lleva el
-    puntero JSON de cada campo. Las funciones que no atiende un navegador usan
-    `cabecerasSinCors()`, que sí lleva el sello del despliegue (el corredor lo confirma con
-    OPTIONS).
-  - **El sandbox** (`sandbox-casos.ts`, `sandbox-simuladores.ts`, `sandbox-pasos.ts`; decisión
-    del negocio, 2026-10-30). Las identificaciones `0000000001` a `0000000008` de la
-    especificación corren por el trabajador con simuladores de Proveedor_Info_1, Equifax y el modelo:
-    `correrPaso()` las desvía antes de todo, y lo demás (perfil, controles, estructura,
-    capacidad, «parcial nunca aprueba») es el código real. Cuatro controles: la identificación
-    (`esIdentificacionSimulada()`, `00` es una provincia que no existe y
-    `clasificarIdentificacion()` la sigue rechazando), el bloqueo en las tres salidas
-    (`impedirLaSalidaDeUnaSimulada()`), el interruptor `API_SANDBOX=activo` de `api-v1`
-    (apagado por defecto: `identificacion-invalida`) y `sandbox.test.ts`, con una trampa en
-    `fetch`. Lo simulado queda sólo en `solicitudes` y `audit_log`: una fila en
-    `consultas_equifax` gastaría el tope diario y parecería un cobro, y una en `clients` entra
-    a los totales. Un total nuevo sobre `solicitudes` filtra el prefijo `00`.
-    **Cuando llegue OAuth, una credencial de sandbox acepta SÓLO estas identificaciones**: hoy
-    la puerta es de administradores, y con una credencial de prueba se consultaría a una
-    persona de verdad.
-- `variables-de-ingreso.ts` — el vector de entrada del predictor de ingresos (niveles 1 y 2)
-  desde el perfil y, el nivel 2, desde la **respuesta cruda** de Equifax (`vectorDeNivel2`; en producción
-  `vectorDeNivel2DeLaConsulta`, que la lee con `leerCrudoDeLaConsulta()`). Una sola implementación: la
-  usan también la matriz de entrenamiento y la prueba de paridad. Lo que no coincide con el extracto de
-  AWS queda en `pendientes` y en `docs/especificacion-predictor-de-ingresos.md`, sección 9, punto 1;
-  se mide con `node scripts/probar-paridad-variables-de-ingreso.mjs` (necesita `research/`).
-  Sin RUC es un dato; sin respuesta de la fuente no lo es. **Las operaciones del nivel 2 salen de las
-  listas de `interconnectResponse`, no de `equifax_operaciones`** (v2, 12.35): de ahí las armó el
-  extracto, y la mora máxima como TEXTO («65» > «259»). Se reproduce, no se corrige: es lo que aprendió
-  el modelo. Para la deuda de la persona sigue `reporteCrediticio`: los dos bloques no se suman nunca.
-- `predictor-ingresos.ts` — el evaluador del predictor de ingresos: lee el modelo exportado
-  (`crediscope-arboles-1`, `scripts/predictor-ingresos/FORMATO.md`), evalúa los doce cuantiles en
-  logaritmo y arma la respuesta (`estimarIngreso()`). El Python `evaluador_referencia.py` es la
-  definición: ante una duda manda él. La prueba de oro usa el modelo real (fuera de git) sólo si
-  existe `PREDICTOR_INGRESOS_MODELOS`; en la integración continua corre un modelo chico inventado.
-  Un modelo nuevo no cambia el formato. En Windows la prueba con el modelo real se corre desde
-  PowerShell: Git Bash cambia las rutas de `--allow-read`.
-- `estimacion-de-ingreso.ts` y la función `estimar-ingreso` (141) — la estimación de una persona desde
-  su último perfil: el selector de la especificación, 3.2 (`decidirEstimacion()`), lo verificado (con
-  `datosDeCapacidad()`, el mismo descuento que la capacidad), y la respuesta y la fila
-  (`armarEstimacion()`). **Sin la identidad, los aportes o el RUC no se estima** (negocio, 2026-11-05):
-  `decidirEstimacion()` recibe `estado_por_fuente` y contesta `consulta_incompleta`. Sin edad ni sexo, el
-  mínimo cambiaba de lado de USD 1.000 en el 39%; las demás obligatorias no frenan.
-  **El reloj es la fecha de la consulta** (`client_profiles.created_at`), no hoy:
-  el mismo perfil y el mismo modelo dan lo mismo. La fila no lleva cédula ni nombre, y los cuantiles
-  quedan en ella, no en la respuesta. El modelo está en el depósito privado `modelos-de-ingreso` de
-  cada base: `crearCargadorDeModelo()` lo baja sólo si cambió la huella de la fila vigente y se niega
-  a servir otro archivo. La calibración va en `modelos_de_ingreso.calibracion` (una base por
-  institución) y manda; sin ella se aplica la que trae el archivo (`ingreso-v2` viene calibrado con OK
-  FACTURAR y condicionado). Hasta el 2026-11-06 el null de la fila tapaba la del archivo. Un modelo
-  nuevo lleva versión nueva y `scripts/publicar-modelo-de-ingreso.mjs`.
-- **Cada módulo tiene su propia puerta** (negocio, 2026-10-17): un módulo nuevo
-  es una función propia que se llama sola (`simular-credito`,
-  `capacidad-de-pago`) y una operación propia en `api/openapi.yaml`, además de
-  lo que use la evaluación entera (`POST /simulaciones` y `POST
-  /capacidades-de-pago`, con sus ejemplos calculados con el código). El marco y
-  el modelo se tocan al final, cuando lo demás esté pulido.
-- `columnas-del-perfil.ts` → `columnasDelPerfil()` — las columnas de
-  `client_profiles` que copian algo del perfil (cómo se recalculan, en
-  `scripts/CLAUDE.md`).
+**Una sola implementación, nunca una copia**: `identificacion.ts` y
+`calidad-de-la-consulta.ts` los importan Deno y el navegador.
+
+- `process.ts` → `buildStandardProfile`: el perfil estandarizado.
+- `fuentes-ingreso.ts`: de qué vive la persona (`FUENTES_INGRESO_VERSION`).
+- `marco-interpretativo.ts`: el prompt (`MARCO_VERSION`). **Cada versión
+  nueva necesita su fila en `scoring_rules_versions`.** Una sola versión con
+  o sin buró desde v36 (`CONFIG_LLM.buroDeLaInstitucion`).
+- `perfil-del-modelo.ts`: lo ÚNICO que lee el modelo. `nombres-ingresos.ts`:
+  nombres compartidos con la pantalla.
+- `llm-scoring.ts` → `armarPedidoScoring()`, `CONFIG_LLM`, `huellaDelPedido()`
+  (misma huella reutiliza el análisis), `puntuarPedido()`. Todo camino nuevo
+  al modelo pasa por acá.
+- `buro-de-la-institucion.ts`: el análisis lee la última consulta de Equifax,
+  vigente o no (`ultimaConsultaDeEquifax()`); cobrar y mostrar usan la
+  vigente (`consultaVigenteDeEquifax()`).
+- `marco-por-cliente.ts` → `componerMarco()`: APAGADO hasta validarlo.
+- `fila-del-analisis.ts` → `filaDelAnalisis()`: la única fila de `analysis_results`.
+- `simulador-credito.ts` → `simularCredito()` y `montoMaximoParaCuota()`: la
+  única fórmula de la cuota (`PRODUCTO_CONSUMO`); no se copia ni se invierte.
+- `capacidad-de-pago.ts` → `datosDeCapacidad()`, `evaluarCapacidad()`
+  (`CAPACIDAD_VERSION`): una deuda sin cuota nunca cuenta como cero; el BIESS
+  sin buró, como lo informa Equifax; el Ingreso declarado va «sin verificar».
+- `escalera-del-ingreso.ts`, `estandar/` y `riesgo/`: **no están conectados**
+  (se miden con `medir-escalera.mjs` y `medir-riesgo.mjs`). Una decisión nueva
+  del negocio sobre el estándar o el riesgo es un dato del estándar (forma,
+  plantillas, validador) con su prueba.
+- `modalidades.ts` y `evaluar-solicitud`: la solicitud en Básico, Pro o Plus,
+  UN paso por llamada; el paso se toma con la fila que devolvió la actualización.
+- `estado-de-la-persona.ts` → `estadoDeLaPersona()`: calculado, nunca guardado.
+- **API para instituciones** (`api-v1`, `procesar-evaluaciones`,
+  `pasos-de-evaluacion.ts`, `cola-de-evaluaciones.ts`, sandbox): una evaluación
+  es una fila de `solicitudes` con `origen = 'api'` y la avanza sólo el
+  trabajador. Una credencial de sandbox, cuando llegue OAuth, acepta SÓLO las
+  identificaciones simuladas.
+- `variables-de-ingreso.ts`, `predictor-ingresos.ts` y `estimacion-de-ingreso.ts`
+  (`estimar-ingreso`): el predictor. La variable de entrenamiento sale de la
+  misma función que la sirve; el reloj es la fecha de la consulta.
+- **Cada módulo tiene su propia puerta**: función propia y operación propia en
+  `api/openapi.yaml`.
+- `columnas-del-perfil.ts` → `columnasDelPerfil()`.
 
 ## Pruebas
 
-- **Pruebas de las funciones**: `supabase/functions/_shared/*.test.ts`. Se
-  corren con:
-  - `npx --yes deno@2.9.6 test --no-lock --node-modules-dir=none --allow-env --allow-read=supabase/functions,supabase/migrations,api supabase/functions/`
-    (`api`: `sandbox.test.ts` valida cada respuesta contra `api/openapi.yaml`).
-
-    `--node-modules-dir=none` hace falta desde que una prueba alcanza los tipos de supabase-js
-    (`import type`): sin ella, `deno test` busca `npm:@types/node` en el `node_modules` de la
-    pantalla y falla antes de correr nada, con o sin esa carpeta. `deno check` no lo ve.
-  - `npx --yes deno@2.9.6 check --no-lock supabase/functions/*/index.ts`
-
-  Las corre también la integración continua. Una regla nueva en `_shared`
-  lleva su prueba.
-- Una prueba con la hora fija (`AHORA`) no mezcla filas con la hora real. La
-  base simulada de Equifax compartía una lista entre dos bases: la prueba del
-  freno pasó hasta las 14:50 UTC del 2026-10-20 y desde ahí falló en todo PR
-  (#73). `baseFalsa()` copia lo que recibe.
+- `npx --yes deno@2.9.6 test --no-lock --node-modules-dir=none --allow-env --allow-read=supabase/functions,supabase/migrations,api supabase/functions/`
+  (sin `--node-modules-dir=none` falla antes de correr).
+- `npx --yes deno@2.9.6 check --no-lock supabase/functions/*/index.ts`
+- Una regla nueva en `_shared` lleva su prueba. Una prueba con la hora fija
+  (`AHORA`) no mezcla filas con la hora real; `baseFalsa()` copia lo que recibe.
 
 ## Lo que costó caro aprender
 
 **Consultas y disponibilidad**
-- Cédula: sólo se valida el dígito verificador. La regla del tercer
-  dígito es falsa (hay personas reales con 6).
-- Una consulta que no contestó ninguna fuente no se guarda: sale una
-  ficha en blanco igual a la de alguien sin historial.
-- **La lista de fuentes es una sola: `FUENTES`** (`calidad-de-la-consulta.ts`,
-  negocio, 2026-10-31): 21 obligatorias, 8 secundarias de peso y el resto, cada una
-  con su forma de «no hay». `decisionDeLaConsulta()` dice qué pasa antes del modelo,
-  y la leen `analizarPersona()`, los pasos de las evaluaciones y «Análisis con IA»;
-  el lote usa `elPerfilSePuedeAnalizar()`.
-  - Un lote de consulta (`procesar-lote`) cuyo perfil queda incompleto vuelve a la cola hasta 3
-    veces (`destinoDeLaConsultaDelLote()`) y después queda en `error` con «Consulta incompleta»;
-    no tiene estado propio para no pedir una migración. Un perfil incompleto no se reutiliza.
-  - Falta una obligatoria: el modelo no corre (`ConsultaIncompleta`). `faltante` no
-    cuenta como respuesta, salvo renta y antecedentes. Los pasos cortan ya en el
-    perfil, antes del buró que se cobra, y no reutilizan un perfil incompleto.
-  - Falta y hay un bloqueo: niega por control, sin modelo (`resultadoSinModelo()`,
-    `llm_model` nulo), y el buró y la capacidad de esa evaluación no corren
-    (`seNiegaPorControl()`).
-  - La falla no se va (`obligatoriasQueNoSeVan()`: el mismo `faltante` un día antes,
-    sin haber contestado en el medio): sin score y a revisión manual, sin un
-    administrador que autorice. Un `error` no cuenta: una caída lo repite en todos.
-  - Falta una secundaria de peso: se analiza, y la entrega es `parcial` y nunca
-    «aprobar» (`recomendacionDeLaEntrega()`: API, solicitud y «Análisis con IA»; el
-    análisis guardado no se toca). `esPrueba` sigue, y sólo lo pide un administrador
-    (`pidioUnaPrueba()`).
-- "La fuente dice que no hay" ≠ "la fuente no contestó".
-  `metaConsulta`: `fuentesConDatos` / `fuentesSinDatos` /
-  `fuentesNoMedidas`. Ver `docs/declaracion-de-disponibilidad.md`.
-- "La fuente trajo datos" ≠ "la persona tiene registros" (antecedentes
-  "NO", SERCOP vacío). Al modelo le llega sólo consultado / sin respuesta,
-  por tema (`temasConsultados`, `temasSinRespuesta`). El contrato de la API
-  sigue diciendo `temasNoConsultados`.
-- Los 9 bloques se retiraron (078); quedan 52 fuentes planas. `ejes_ok`
-  ya no se escribe pero NO se borra. ¿Sirve el perfil? `elPerfilSirve()`.
-- Dos formas conviven: `laboral.empleoActual` (objeto, antes de
-  marco-v20) y `empleosActuales` (arreglo). Leer las dos.
-
-- **Cada fuente de Proveedor_Info_1 espera como mucho 120 s**
-  (`PLAZO_POR_FUENTE_MS`), y la consulta pide un solo token, compartido.
-  Antes eran 52 inicios de sesión simultáneos con el token vencido (E5).
-  - Medido el 2026-10-09: en el uso normal una consulta tarda menos de un
-    minuto, y la cola cerca del corte de 150 s es de las reconsultas
-    masivas.
-  - La duración de cada fuente se guarda en
-    `client_profiles.duracion_por_fuente_ms` (119): el plazo se ajusta con
-    esos números, no a ojo.
-  - La cola asincrónica es de la sesión de la API para IFI; su migración
-    toma el número libre al aplicarse (regla 1).
+- Cédula: sólo el dígito verificador (la regla del tercer dígito es falsa).
+- Una consulta que no contestó ninguna fuente no se guarda.
+- **La lista de fuentes es una sola: `FUENTES`**; `decisionDeLaConsulta()`
+  dice qué pasa antes del modelo. Falta una obligatoria: no corre el modelo;
+  con bloqueo, niega por control; una secundaria de peso: `parcial`, nunca
+  «aprobar».
+- «La fuente dice que no hay» ≠ «la fuente no contestó» ≠ «la persona tiene
+  registros» (`metaConsulta`, `docs/declaracion-de-disponibilidad.md`).
+- `ejes_ok` ya no se escribe pero NO se borra. `laboral.empleoActual` y
+  `empleosActuales` conviven: leer las dos.
+- Cada fuente de Proveedor_Info_1 espera 120 s (`PLAZO_POR_FUENTE_MS`) con
+  un solo token compartido; el plazo se ajusta con `duracion_por_fuente_ms`.
 
 **Base y procesos**
-- **Una tabla nueva de `public` ya no trae permisos de la plataforma** (desde el
-  2026-10-30). La 146 deja `select, insert, update, delete` a `authenticated` y
-  `service_role` por defecto (nunca `anon`); la RLS sigue siendo el control. Una tabla más
-  estricta revoca lo que sobra justo después de crearse (141).
-- **Una agenda nueva lee la clave de Vault**
-  (`vault.decrypted_secrets`, como en la 114), nunca el marcador `<<VIGIA_CLAVE>>` en la
-  tarea: la clave quedaría en `cron.job` y, en cada corrida, en `cron.job_run_details`.
-- **Una cola con un paso que se cobra cuenta el intento al tomarlo**, no al fallar, y un
-  fallo cobrado y no guardado no se reintenta (`noReintentar`). Dos evaluaciones de la
-  misma persona no se ceden a la vez: cede la que empezó después. Una evaluación de la
-  API la hace avanzar sólo su trabajador (`evaluar-solicitud` la rechaza con 409).
-- Reencolar ítems de un lote `terminado` no lo reabre.
-- pg_net está en el esquema `net`. Una tarea programada se verifica en
-  `cron.job_run_details`, no en `cron.job`.
-- Una CTE usada una sola vez dentro de una subconsulta correlacionada se
-  recalcula por cada fila de afuera: `as materialized`. El centro de datos
-  del Laboratorio la recalculaba 52 veces, una por fuente (121).
-- Leer un campo de `standard_profile` descomprime el perfil entero. En una
-  consulta sobre muchos perfiles, se eligen primero las filas sin tocarlo y
-  el JSON se lee sólo de las elegidas, o la condición va a un índice
-  parcial. Así tardaban 3,5 s el corte del IESS (121) y 5,3 s la primera
-  página de la bandeja (123).
-- **La bandeja, Monitoreo y Fuentes de ingreso leen `resumen_por_persona`**
-  (124): una fila por persona con lo que muestran de su último perfil y su
-  último análisis.
-  - La escribe sólo `refrescar_resumen_por_persona()`: una regla nueva de
-    esas pantallas va ahí, no en la vista ni en la función del tablero.
-  - La llaman disparadores por sentencia en `client_profiles`,
-    `analysis_results`, `clients` y `consultas_equifax`, y `proveedores` al
-    cambiar el buró (132). Al insertar o actualizar, un fallo no frena la
-    consulta (queda un aviso); al borrar sí, porque borrar es la supresión de
-    un titular.
-  - Cada noche la reconstruye `reconstruir_resumen_por_persona()` (pg_cron
-    `resumenes-crediscope`, 00:10 de Ecuador), por si un disparador falló.
-    También devuelve a Proveedor_Info_1 a quien se le venció la consulta del buró el
-    18 a las 00:00: la vigencia vence sin que nada cambie en la base.
-  - **Con una consulta vigente del buró de la institución (132), las marcas
-    de Monitoreo salen del buró**: `calificacion_baja` es más de 90 días en
-    bancos (D empieza a los 91) y `tiene_mora`, el monto en atraso de bancos y
-    cooperativas; `consulta_buro_id` dice de qué consulta salieron. La regla
-    de la consulta vigente es `buro_vigente_de_la_persona()`, la copia en SQL
-    de `consultaVigenteDeEquifax()` (`_shared/buro-de-la-institucion.ts`); si
-    cambia una, cambia la otra. La del análisis (la última, vigente o no) no
-    tiene copia en SQL: lee el índice de Storage.
-    `docs/propuesta-dias-de-mora-con-buro.md`; se mide con
-    `node scripts/medir-dias-de-mora-con-buro.mjs`.
-  - **El estado de la bandeja juzga las 21 obligatorias en SQL** (145):
-    `fuentes_obligatorias_sin_respuesta()` y `fuentes_de_peso_con_error()` son
-    la copia de `FUENTES` en `calidad-de-la-consulta.ts`, y una prueba de Deno
-    lee la migración y las compara. Con una obligatoria sin respuesta y sin
-    análisis, `consulta_incompleta` (o `revision_manual`, si la falla no se va).
-    El análisis hecho sobre una consulta así no se toca: `analisis_sobre_consulta_incompleta`
-    se calcula del perfil con que se hizo, y `analisis_parcial` baja «aprobar» a «revisar».
-  - Medido el 2026-10-12: la primera página de la bandeja, de 570 ms a 6 ms;
-    Monitoreo, de 1,3 s a 126 ms; Fuentes de ingreso, de 1,4 s a 179 ms.
-- **El centro de datos suma `consultas_por_dia_y_fuente`** (125), por día de
-  Ecuador y por fuente.
-  - Los días cerrados los rehace `refrescar_consultas_por_dia()` cada noche
-    (pg_cron `resumenes-crediscope-dias`, 00:20 de Ecuador, los últimos 40
-    días); lo que todavía no se resumió, normalmente hoy, se cuenta al
-    momento.
-  - La "última semana" y el "mes anterior" son días de Ecuador, no horas
-    corridas.
-  - Al marcar o desmarcar una persona sintética, o al corregir algo de hace
-    más de 40 días: `select refrescar_consultas_por_dia(null)`.
-  - Medido: de 1,3 s a 28 ms para 120 días.
-- **Se descartó resumir en la primera consulta del día** (decisión del
-  2026-10-12): esa persona espera el cálculo entero, con una cartera grande
-  vuelve el corte de 8 s, y lo que entra en el día no aparece hasta mañana.
+- Una tabla nueva de `public` no trae permisos de la plataforma: la 146 da
+  lo de siempre a `authenticated` y `service_role`, nunca a `anon`.
+- Una agenda nueva lee la clave de Vault, nunca `<<VIGIA_CLAVE>>` en la tarea.
+- Una cola con un paso que se cobra cuenta el intento al tomarlo.
+- Reencolar ítems de un lote `terminado` no lo reabre. pg_net está en `net`;
+  una tarea programada se verifica en `cron.job_run_details`.
+- Una CTE usada una vez en una subconsulta correlacionada: `as materialized`.
+- Leer un campo de `standard_profile` descomprime el perfil entero: elegir
+  las filas primero o usar un índice parcial.
+- La bandeja, Monitoreo y Fuentes de ingreso leen `resumen_por_persona`, que
+  escribe sólo `refrescar_resumen_por_persona()`: una regla nueva de esas
+  pantallas va ahí. `buro_vigente_de_la_persona()` es la copia en SQL de
+  `consultaVigenteDeEquifax()`, y `fuentes_obligatorias_sin_respuesta()` la de
+  `FUENTES`: si cambia una, cambia la otra.
+- El centro de datos suma `consultas_por_dia_y_fuente` por día de Ecuador; al
+  marcar una sintética o corregir algo viejo:
+  `select refrescar_consultas_por_dia(null)`.
 
-**Crudo de Proveedor_Info_1**
-- **Una regla que une, elige o descarta registros de la fuente se mide con un
-  detector sobre el crudo antes de entrar** (`scripts/revisar-crudo.mjs`), nunca
-  con el mismo criterio que la regla ni sólo con coincidencias exactas, y se cuenta
-  cuántas filas trae cada persona. El perfil guardado ya trae la mezcla y ningún
-  control sobre la base la ve: así pasaron el bloqueo por la demanda de otro, el
-  BIESS contado dos veces y la primera operación de la institución (2026-11-06,
-  `docs/lecciones.md`).
-- **Una fuente que no contestó no es una fuente que dice «no hay»**: el campo queda
-  `null` y su grupo lo lista en `camposSinDato` (estructura-v25, grupo 1 de la capa de
-  hechos). Hasta la v24 el perfil escribía el parcial, o 0, como si fuera el total: 672
-  de 3.766 personas. Quien todavía tiene que leer como antes (el modelo, hasta la
-  versión mayor del marco, y la capacidad de pago) pasa por `conLosValoresDeAntes()`
-  (`_shared/campos-sin-dato.ts`); un grupo nuevo en etapa B se suma a
-  `GRUPOS_CON_SIN_DATO` (desde la v27 también los tres judiciales, desde la v28 `riesgoPenal` y
-  `cumplimiento`, desde la v29 `comportamientoInterno` (la base interna caída ya no es «no es cliente»), desde la v30
-  `laboral` y desde la v31 `fuentesIngreso`, con los campos del `detalle` con nombre con punto). **Una función de SQL que lee un campo de un grupo con
-  «sin dato» lo lee con `valor_de_antes(perfil, grupo, campo)` (153)**, la copia en SQL de `conLosValoresDeAntes()`:
-  con un null de JSON, `coalesce` no lo ve y `jsonb_array_length` falla. Pasó con `empleosActuales` en
-  `refrescar_resumen_por_persona()`. Antes de pasar un grupo a «sin dato», buscar a sus lectores en
-  `supabase/migrations` y en la base viva (`pg_proc.prosrc`), no sólo en el código. Para un grupo entero (el resumen copia
-  `fuentesIngreso`) está `grupo_de_antes(grupo)` (154).
-- **El control de bloqueo sale de los mismos hechos que el perfil** (estructura-v27 para seguridad
-  ciudadana, v28 para todo lo demás): `evaluarControlesBloqueo()` toma de `controlesDesdeHechos()`
-  (`hechos/controles.ts`) todos sus hallazgos (fallecido, cédula inconsistente, listas de control, lista
-  negra, homónimos, listas internas, providencias de certificación, PEP y seguridad ciudadana, en ese orden)
-  y ya no lee el crudo. Las reglas viven en `hechos/grupos/cumplimiento.ts` y `riesgo-judicial.ts`. Las
-  listas bloquean por TODAS las listas del proveedor (D7, 2026-11-18). **Una fuente caída no desbloquea ni
-  bloquea a nadie**: el control lee el parcial (lo que dicen las fuentes que contestaron), igual que con las
-  filas que llegaban antes. Un hallazgo con la evidencia en una fuente que contestó sale igual (bloquea si es
-  de los que bloquean); uno cuya única evidencia está en la fuente caída no sale, y la persona no queda
-  «limpia»: demandas, denuncias, listas de control, lista negra, base interna e identidad son obligatorias, así
-  que la consulta queda incompleta y el modelo no corre. `impedimentoCargosPublicos`, `sercop` y
-  `antecedentesPenales` dicen «no hay» con `faltante` (FUENTES): sólo un `error` o `deshabilitado` las deja sin
-  dato. Si el control necesita un hecho que no se emitió, corta con un error: no lo lee como «no hay». El
-  hallazgo sale sin `derivaDe`: lo guarda el análisis y lo lee el modelo.
-- El crudo de Proveedor_Info_1 se guarda desde la 090 en el depósito privado
-  `crudo-proveedor-info-1` de Storage (gzip, ~8 KB), con la ruta en
-  `client_profiles.crudo_ruta` (null = no se guardó). Lo escribe sólo
-  `_shared/crudo-proveedor-info-1.ts`, desde las tres puertas que guardan perfiles.
-  A Storage con supabase-js se suben bytes, no un `Blob`: con un `Blob`
-  ignora `contentType` y el depósito lo rechaza (así no se guardó ningún
-  crudo hasta el 2026-10-04).
-  Lo que leyó el modelo queda en `analysis_results.mensaje_al_modelo`.
-- **El crudo de Equifax migrado de AWS vive en Storage** (148, 2026-11-06; medida TEMPORAL del negocio,
-  sólo para esas consultas): depósito privado `crudo-equifax-migrado`, gzip,
-  `aws/<id_consulta_equifax>.json.gz` (el `response_json` tal cual) y `aws/respaldo/lote-NNNNNN.jsonl.gz`
-  (el resto de cada fila de AWS). La fila guarda la ruta en `consultas_equifax.crudo_ruta` y su
-  `respuesta_cruda` queda en null (hay un check: nunca sin crudo en ningún lado; el disparador sólo deja
-  pasar el paso «de la fila a Storage»). Las consultas que pagamos nosotros siguen con el crudo en la fila.
-  - **Quien necesite el crudo de una consulta lo lee con `leerCrudoDeLaConsulta(db, fila)`**
-    (`_shared/crudo-equifax-migrado.ts`), nunca `fila.respuesta_cruda` a secas; lo mismo los guiones.
-    `guardarTablasDeLaConsulta` y `ordenarConsultaGuardada` ya lo hacen.
-  - Lo escribe sólo `scripts/subir-equifax-migrado-a-storage.mjs` (fases `--seco`, subir, `--verificar`,
-    `--enlazar`, `--vaciar --confirmo`). Una migración nueva de AWS (`migrar-equifax-aws.mjs`) vuelve a
-    meter el crudo en la fila: después se corre ese guion de nuevo.
-  - `suprimir_titular()` devuelve `crudos_equifax` y `derechos-del-titular.mjs` los borra. Un JSON de AWS
-    sin fila en la base se encuentra por cédula sólo en el índice `aws/indice/por-cedula.json.gz`
-    (fase `--indice` de `subir-equifax-migrado-a-storage.mjs`; 19.819 consultas de 18.080 personas,
-    281 KB): la supresión todavía no lo lee. Se rearma después de subir lotes nuevos.
-  - Vaciar la fila no devuelve espacio al sistema operativo: Postgres lo reutiliza, y `pg_database_size` baja
-    sólo con un `VACUUM FULL` (que bloquea la tabla). Medido el 2026-11-06: tras vaciar las 3.542 la base
-    estaba en 534 MB (508 antes: la subida de 20.616 objetos sumó metadatos en `storage.objects`) y bajó a 478 MB con
-    `vacuum full consultas_equifax` (58,4 a 5,3 MB). Va por `db query` sin transacción, con `SUPABASE_YES=1`.
-  - La 149 limpia a diario `cron.job_run_details` (más de 7 días): con dos tareas por minuto crecía 1,6 MB al día
-    y llegó a 82 MB sin que nadie lo mirara. Una agenda nueva que corra seguido suma a esa cuenta.
+**Crudo de Proveedor_Info_1 y de Equifax**
+- Una regla que une, elige o descarta registros de la fuente se mide antes
+  con un detector sobre el crudo (`scripts/revisar-crudo.mjs`).
+- Una fuente que no contestó deja el campo `null` y su grupo lo lista en
+  `camposSinDato`; quien lee como antes pasa por `conLosValoresDeAntes()`, y
+  en SQL por `valor_de_antes()` / `grupo_de_antes()`. Antes de pasar un grupo
+  a «sin dato», buscar a sus lectores también en la base viva (`pg_proc.prosrc`).
+- El control de bloqueo sale de los mismos hechos que el perfil
+  (`controlesDesdeHechos()`); una fuente caída no desbloquea ni bloquea a nadie.
+- El crudo de Proveedor_Info_1 va a Storage sólo por
+  `_shared/crudo-proveedor-info-1.ts`; a Storage se suben bytes, no un `Blob`.
+- El crudo de Equifax de AWS vive en Storage: se lee SIEMPRE con
+  `leerCrudoDeLaConsulta(db, fila)`, nunca `fila.respuesta_cruda`. Vaciar la
+  fila no devuelve espacio sin `VACUUM FULL`. Una agenda que corre seguido
+  engorda `cron.job_run_details` (la 149 lo limpia).
 
 **IESS, ingresos y fuentes de ingreso**
-- El corte del IESS es `corte_iess_vigente()` (083): el mes más reciente
-  con ≥20 clientes en 90 días. Quien trae un mes posterior usa el suyo.
-  Su condición sobre el perfil se repite en el índice parcial
-  `client_profiles_corte_iess` (121): sin él abría el perfil entero de cada
-  consulta de 90 días, 3,5 s antes de cada consulta. Si cambia la
-  condición, cambia el índice.
-- Empleo actual e ingresos leen el mismo registro: el empleo cae a los
-  aportes cuando el mecanizado no trae nada. Y miden la vigencia con el mismo
-  corte (estructura-v19): un mecanizado anterior a `corteIessUsado` no es empleo
-  actual, aunque tenga menos de tres meses (20 personas con cargo o empleo
-  vigente habían dejado de aportar).
-- Meses que Proveedor_Info_1 no publicó para nadie (2018-02, 2019-09..11,
-  2020-01..03, 05, 06, 08, 11) no cortan la continuidad. La antigüedad
-  sale de `fecIng`, no del primer aporte (`continuidadLaboral`).
-- Aportar por cuenta propia cuenta como trabajo sólo en meses con RUC
-  activo; el RISE siempre. La regla es `reglaDeTrabajo()`
-  (`fuentes-ingreso.ts`) y la usan la continuidad y, desde estructura-v14,
-  la antigüedad en el empleo actual: antes contaba cualquier afiliación y
-  salía más larga que la continuidad en 35 personas.
-- "Es su propio patrono": sólo `_shared/patrono.ts` (RUC = cédula +
-  001/002/003; el nombre sólo sin RUC). El dueño en su propia nómina no
-  lo hace empleador.
-- Un RUC dado de baja por depuración del SRI es neutro, sea cual sea la
-  actividad (negocio, 2026-11-04): `rucDepuradoPorElSri()` (`ruc.ts`,
-  estructura-v18; la v17 exigía la actividad en relación de dependencia y
-  alcanzaba a 17 de las 169 depuradas). El motivo viene sólo en
-  `observ_solicitud_suspension`. Una regla sobre un dato que el perfil no guarda
-  no se resuelve con el marco: lleva estructura y recálculo.
-- "RUC activo": sólo `_shared/ruc.ts` (cuenta el cese temporal, exige un
-  establecimiento abierto). Proveedor_Info_1 manda el estado "ABIERTO" o "ABI":
-  `establecimientoAbierto()` es la única comparación (estructura-v13).
-  Inactivo sólo con una fecha que lo respalde (negocio, 2026-10-29,
-  estructura-v15): sin fecha de inscripción es un RUC; un establecimiento que
-  reabrió después de su último cierre está abierto aunque el estado diga
-  cerrado, y uno sin estado, salvo una fecha de cierre. Un «ABIERTO» sin la
-  fecha de reapertura sigue abierto, y un «CERRADO» sin fechas, cerrado.
-- **El historial de empleos y los préstamos del IESS/BIESS se leen de todas sus
-  fuentes** (estructura-v16): el salario más alto y los empleadores registrados, de
-  `trabajoHistoricos`, el mecanizado y los aportes; el cargo vigente, del empleo
-  actual; los datos del empleador, de `trabajoHistoricos` sólo si es el de un empleo
-  actual (RUC); los préstamos, de la base interna y de `creditoQuirografario` /
-  `creditoHipotecario`, sin contar dos veces una operación. Un campo de un perfil que
-  sale de una sola fuente se mide contra las demás antes de dárselo al modelo.
-- Segmento ≠ perfil laboral (`_shared/perfil-laboral.ts`, columna
-  `client_profiles.perfil_laboral`, fuera de `standard_profile`).
-- No se especula sobre el ingreso: un ingreso mayor sólo con
-  `indiciosDeIngresoMayor()`. Nunca se muestra "cómo puede fallar".
-- ISSFAC/ISSPOL listan familiares: militar o policía es sólo el titular
-  (`_shared/fuerzas-armadas-policia.ts`).
-- Parámetros anuales en `fuentes-ingreso.ts`: `SBU_POR_ANIO` y
-  `FRACCION_BASICA_RENTA`. Un año sin renta no da indicio; al agregarlo,
-  correr `calcular-columnas-del-perfil.mjs`.
-- **Predictor de ingresos** (`docs/especificacion-predictor-de-ingresos.md`):
-  una variable de entrenamiento sale de la misma función que la sirve, o se
-  mide su paridad antes de usarla. La actividad y la antigüedad declaradas de
-  AWS coincidían con el SRI en el 58% y el 19%; no se usaron
-  (`docs/lecciones.md`).
+- El corte del IESS es `corte_iess_vigente()`; su condición se repite en el
+  índice `client_profiles_corte_iess`: si cambia una, cambia el otro.
+- Empleo actual e ingresos leen el mismo registro y el mismo corte.
+- Los meses que Proveedor_Info_1 no publicó no cortan la continuidad; la
+  antigüedad sale de `fecIng`.
+- Trabajo por cuenta propia: `reglaDeTrabajo()`. Propio patrono: sólo
+  `patrono.ts`. RUC activo y depurado: sólo `ruc.ts`. Militar o policía: sólo
+  el titular (`fuerzas-armadas-policia.ts`). Segmento ≠ perfil laboral.
+- Un campo que sale de una sola fuente se mide contra las demás antes de
+  dárselo al modelo. Una regla sobre un dato que el perfil no guarda lleva
+  estructura y recálculo, no marco.
+- No se especula sobre el ingreso (`indiciosDeIngresoMayor()`). Parámetros
+  anuales (`SBU_POR_ANIO`, `FRACCION_BASICA_RENTA`): al agregar un año,
+  `calcular-columnas-del-perfil.mjs`.
 
-**Buró, Aval y Función Judicial** (Equifax, en `docs/equifax.md`)
-- **La cuota de Equifax es una anualidad del saldo al 9,0% con los meses que quedan, y es la verdad de la cuota** (negocio,
-  2026-11-27). El hipotecario del BIESS sin buró la reproduce (`cuotaHipotecariaComoEquifax()`): el saldo de la fuente de préstamos
-  es de UN corte (`fechaCorte`) y se lleva a hoy con el plan del contrato; sin tomarle la edad, daba 77%, y con ella, 97% (estructura-v33).
-- Buró de Proveedor_Info_1: `riesgo` T/G/C separa lo propio de lo garantizado;
-  el atraso puede estar en `noDevengaInteres`; los tramos
-  `saldo0_1..mas_36` no son montos; "AL" es al día; no trae días de mora
-  ni cuota (la cuota sólo en cooperativas).
-- Aval mezcla filas de totales (`"-"`, `"TOTAL"`,
-  `sistemaCrediticio: "TOTAL"`): buscarlas antes de sumar un segmento.
-- El ambiente de prueba de Aval contesta por otra persona:
-  `consultas_aval.ambiente = 'prueba'` (derivado del host, default
-  `prueba`) no sirve para calificar a nadie.
-- Aval tarda ~0,9 s por consulta contra ~41 s de Proveedor_Info_1: las cuentas de
-  capacidad de Proveedor_Info_1 no aplican.
-- Aval: las consultas de NOVACREDIT en su lista son nuestro propio tráfico;
-  `consultas12m` y `entidadesDistintas12m` se cuentan sin esa entidad.
-- Denuncias: decide el papel de la persona y sólo cuenta con su cédula
-  (`_shared/denuncias.ts`). Delitos de seguridad: lista única en
-  `_shared/delitos-seguridad.ts`.
-- Demandas por categoría (`_shared/demandas.ts`): normalizar tildes
-  rotas, espacios y artículos; archivo o trámite no penaliza; si el tipo
-  no dice el tema, decide quién demanda (institución financiera = cobro).
-  **`quienDemanda()` no lee como persona natural a una entidad** (estructura-v32, 2026-11-24): marcas
-  de palabra completa («FONDO», «COMITE», «AGENCIA», «COOP.», la S.A. o la C.A. pegada, el banco
-  pegado a otra palabra...), nunca una contenida en un apellido («Fondón», «Banquero», «Cooper»).
-  «Representante legal de» y «procurador judicial de» NO son marca: lo es el nombre de a quien
-  representan. Una marca nueva lleva su caso medido y su prueba (`demandas-quien-demanda.test.ts`), y
-  se mide sobre todos los demandantes de la cartera antes de entrar: en el primer intento «representante
-  legal de» convertía en empresa a la madre de un menor.
-- **Una demanda cuenta sólo si el demandado no es otra persona** (D2, estructura-v24):
-  la fuente las busca por el nombre. `atribuirDemandas()` (`demandas.ts`, con el cotejo de
-  v20) saca de las cuentas a las de «otra persona» y a las de apellidos en otro orden (el negocio,
-  2026-11-19); sin demandado o sin nombre cuentan y se avisan (`numeroDemandasSinCotejo`),
-  nunca como «no es de ella». Los avisos (`numeroDemandasDeOtroDemandado` y `...SinCotejo`, en los dos grupos
-  judiciales) no llegan al modelo. Detector: `demanda-de-cobro-o-civil-de-otro-demandado`.
-- Palabras clave como palabras completas (MORAL contiene MORA); los
-  plurales se agregan a mano, sin S opcional.
+**Buró, Aval y Función Judicial**
+- La cuota de Equifax (anualidad del saldo) es la verdad de la cuota.
+- Buró de Proveedor_Info_1: `riesgo` T/G/C; los tramos `saldo0_1..mas_36` no
+  son montos; no trae días de mora ni cuota.
+- Aval mezcla filas de totales; su ambiente de prueba contesta por otra
+  persona; las consultas de NOVACREDIT son nuestro tráfico.
+- Denuncias (`denuncias.ts`), delitos (`delitos-seguridad.ts`) y demandas
+  (`demandas.ts`): listas únicas. `quienDemanda()`: una marca nueva de entidad
+  lleva su caso, su prueba y la medida sobre todos los demandantes. Una
+  demanda de otro demandado no cuenta (`atribuirDemandas()`).
+- Palabras clave como palabras completas (MORAL contiene MORA).
 
 **El modelo**
-- El modelo lee SOLO el perfil del modelo (`armarPerfilDelModelo()` /
-  `mensajeParaElModelo()`). Todo camino nuevo pasa por ahí; cambiar lo
-  que arma es versión nueva del marco con su fila en
-  `scoring_rules_versions`. De `fuentesIngreso.detalle` va sólo un
-  resumen; la renta nunca.
-- **El perfil del modelo no lleva identificadores y sí los atributos de la
-  persona** (E27, cerrado el 2026-10-20; el detalle está en `auditoria/` y en
-  `docs/cumplimiento/ficha-del-modelo.md`, fuera de git).
-  - marco-v29 saca la cédula, el nombre y los empleadores (cada empleo llega
-    con su tipo). Las listas viven en `perfil-del-modelo.ts`:
-    `IDENTIFICADORES_QUE_NO_LLEGAN` (fijos) y `ATRIBUTOS_PROTEGIDOS` (sexo,
-    estado civil, origen, familia, edad: `true` = llega). **El negocio decidió
-    el 2026-10-20 que llegan** (bloque B): son parte del análisis cualitativo
-    y no tienen conflicto legal. El marco los lee como contexto y dice que no
-    pesan en el score (grupo 12, desde v11); cambiar eso, o pasar uno a
-    `false`, es versión nueva del marco.
-  - Desde marco-v30 cada empleo y cada aporte dicen de quién son
-    (`esSuPropioPatrono`, `posibleNegocioFamiliar`), calculados con el nombre
-    antes de borrarlo con `relacionConEmpleador()` (`patrono.ts`, la misma
-    que usa `process.ts`). El modelo no infiere parentescos de nombres: dejó
-    de hacerlo solo en v8, por eso se calcula en el código desde v17.
-  - Lo que el perfil guarda sólo para el predictor de ingresos no llega
-    (`CAMPOS_DEL_PREDICTOR_QUE_NO_LLEGAN`, dentro de `RUTAS_QUE_NO_LLEGAN`).
-    El obligado a llevar contabilidad (estructura-v15) ya le llega
-    interpretado en `fuentesIngreso` (decisión del negocio del 2026-10-29).
-  - **El nombre de un campo es parte de lo que escribe el modelo**: con
-    `temasNoConsultados` escribía «no se consultaron» y «nadie miró» de lo que
-    se intentó y falló (c-79e1ac23). Se dice «no se pudo obtener información, por
-    lo tanto no tenemos los sustentos suficientes», nunca como «la fuente dice que
-    no hay» (marco-v32).
-  - **A1 es la única de la escala sin atraso**: A2 y A3 casi nunca traen monto
-    (2 de 425 operaciones y 0 de 222), así que `deudaEnAtraso` en 0 no los
-    desmiente. La calificación no se traduce a días: en el comercial no sale
-    sólo de ellos, y el buró de Proveedor_Info_1 no dice el tipo de crédito.
-  - **El retail es de su corte** (`fechaCorteRetail`, julio de 2025 en las 490
-    personas con retail): ni deuda de hoy ni prueba de que no haya una posterior.
-    Sin filas el corte llega `null`, y la advertencia vale igual.
-  - Un número de 10 dígitos o más en cualquier texto se tapa: el filtro por
-    nombre de campo no ve una cédula escrita en el cargo. Y todo número
-    llega entero (v29, decisión del negocio): el modelo copia los números
-    tal cual y en crédito los centavos no deciden nada.
-  - Los documentos afirman sólo lo medido: sin cédula, nombre ni
-    empleadores, y con los atributos de la persona. Antes de v29 siete
-    documentos afirmaban una minimización que no existía.
-  - Una afirmación sobre lo que lee el modelo se mide en
-    `analysis_results.mensaje_al_modelo`, no en el código: lo mide
-    `auditar-seguridad.mjs` (el último mensaje) y, sin llamar al modelo,
-    `scripts/validar-perfil-del-modelo.mjs` (regla 13, todos los perfiles).
-- Escribe Sonnet 5.5 desde marco-v28 (sin cascada con Haiku desde v24).
-  El mismo perfil analizado dos veces mueve el score ~40 puntos y cambia 1
-  de cada 13 recomendaciones: una diferencia menor que eso no se atribuye
-  a un cambio. La respuesta la garantiza un esquema JSON.
-- Para analizar muchos clientes: `scripts/analizar-en-lote.mjs` (API de
-  lotes, mitad de precio, marco cacheado, `llm_llamadas.tarifa = lote`).
-- Lo caro es el razonamiento, no el marco. `max_tokens` es también techo
-  de tiempo: Supabase corta a 150 s y Sonnet escribe ~85-90 tokens/s.
-  Sin caché del marco (nunca se leyó). Comparar configuraciones:
-  `scripts/comparar-razonamiento.mjs`.
+- Lee SOLO el perfil del modelo; cambiar lo que arma es versión nueva del
+  marco. Sin identificadores y con los atributos de la persona (negocio,
+  2026-10-20): las listas en `perfil-del-modelo.ts`.
+- El nombre de un campo es parte de lo que escribe el modelo. Un número de 10
+  dígitos o más en un texto se tapa; los números llegan enteros.
+- Una afirmación sobre lo que lee el modelo se mide en
+  `analysis_results.mensaje_al_modelo` (`validar-perfil-del-modelo.mjs`).
+- El mismo perfil dos veces mueve el score ~40 puntos y cambia 1 de cada 13
+  recomendaciones: una diferencia menor no se atribuye a un cambio.
+- Muchos análisis: `analizar-en-lote.mjs` (mitad de precio). `max_tokens` es
+  también techo de tiempo (Supabase corta a 150 s).

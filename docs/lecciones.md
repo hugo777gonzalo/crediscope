@@ -157,6 +157,34 @@ Las de seguridad y de la auditoría externa del 2026-10-09 están acá; el detal
   19:00 de Ecuador la fecha UTC ya es la del día siguiente. Se corrigieron en
   el PR 83. Al fechar, mirar la hora local de la máquina (`date` sin `-u`).
 
+- **Lo que el CLAUDE.md de la raíz contaba y pasó acá en el recorte del
+  2026-12-12** (el archivo se lee en cada vuelta de cada sesión):
+  - El CLAUDE.md de la raíz llegó a 63 KB y a dar cuatro conteos distintos
+    del mismo control. El 2026-12-12 medía 26,7 KB (~7.500 tokens por vuelta)
+    y `supabase/CLAUDE.md` 48 KB (~13.000): se dejó una o dos líneas por regla
+    y el detalle de las funciones pasó a `docs/funciones-y-base.md`.
+  - Los guiones se reconocían en `structure-client` por el rol
+    `service_role` leído del token sin verificar la firma: con `verify_jwt`
+    apagado, un token armado a mano lo abría (E4, cerrado la noche del
+    2026-10-09). Desde entonces entran con `GUIONES_CLAVE`.
+  - El 2026-09-23 la 078 se aplicó antes de desplegar el código que dejaba
+    de escribir la columna: el trabajador de lotes (cada minuto) y una
+    consulta desde la pantalla fallaban en el insert hasta el despliegue.
+  - Por qué «Ingreso Mínimo SBU»: mucha gente gana el SBU (sube entre 8 y 25
+    dólares por año), y los afiliados voluntarios y unipersonales, que
+    aportan aunque no tengan un trabajo fijo, casi siempre aportan sobre él.
+    «Piso» no se usa en Ecuador.
+  - Los nombres de Fuentes de ingreso se cambiaron el 2026-09-26: los
+    anteriores no se entendían sin haber estado en el diseño.
+  - El repositorio es público desde el 2026-10-04 (decisión del negocio); el
+    árbol se limpió de cédulas el 2026-10-09, el historial no.
+  - Las sesiones extendían a las pantallas la regla de lo que sale y tapaban
+    datos de la persona (la última vez, la cédula de «Solicitudes
+    recientes»): el negocio lo cortó el 2026-10-20.
+  - Las 240 cédulas sintéticas de Aval son datos de prueba de Aval, no
+    números inexistentes: una trajo nombre en Proveedor_Info_1 el 2026-10-09.
+  - Consultar Proveedor_Info_1 no le cuesta al negocio desde el 2026-10-03.
+
 ## Funciones y base
 
 ### Consultas y disponibilidad
@@ -721,8 +749,21 @@ Las de seguridad y de la auditoría externa del 2026-10-09 están acá; el detal
   defined` con el import presente). `touch` del archivo y recargar; el build
   compilaba bien.
 
+- **Las pantallas se escribían para alguien que no conoce de crédito**
+  (negocio, 2026-10-20): el Simulador decía «Cuánto pagaría por mes un
+  crédito de consumo, con el seguro de desgravamen incluido», y unas 30 de 53
+  páginas llevaban una frase así bajo el título. `revisar-textos.mjs` corta
+  desde entonces con un párrafo explicativo bajo un `<h2>`
+  (`subtitulo-de-pagina`).
+
 ## Guiones
 
+- **La revisión del análisis juzgaba con un pedido que el modelo ya no recibe** (2026-12-21). Desde el
+  2026-11-09 el análisis lee la última consulta de Equifax, vigente o no, pero `armar-carpetas.mjs`
+  seguía pidiendo la vigente. Con los 15 casos de la corrida del 2026-11-09, el pedido «de hoy» salía con
+  Equifax en 0; con la función de producción (`buroDeLaPersonaParaElAnalisis()`), en 15. Además buscaba
+  `buroEquifax` en la raíz del mensaje y no en `perfilDelModelo`. Cuando cambia qué lee el análisis, se
+  buscan también los guiones que arman el pedido sin enviarlo.
 - **Un grupo que pasa a la capa de hechos deja a los detectores leyendo un null** (2026-11-27).
   Desde estructura-v31, con una fuente sin contestar, `fuentesIngreso.fuentes` se guarda en null y lo que
   dijeron las demás va en `camposSinDato`. El modelo y la capacidad lo leen con `conLosValoresDeAntes()`,
@@ -811,6 +852,14 @@ Las de seguridad y de la auditoría externa del 2026-10-09 están acá; el detal
   El mismo día, un heredoc de 190 líneas con comillas y acentos no llegó a correr
   en Git Bash. Un archivo se cambia con las herramientas de edición, o con un
   guion que abra el archivo con `encoding="utf-8"` y `newline=""`.
+- **Una descarga de horas se cae si la computadora se suspende** (2026-11-24). La descarga del
+  crudo de Equifax desde AWS se detuvo cerca de la medianoche en el lote 73: la computadora se
+  suspendió en la pausa entre lotes y, al despertar tres horas después, la conexión estaba muerta.
+  `pg` lo avisa con un evento `error` del cliente; sin quien lo escuche, Node cierra el proceso. El
+  pedido de la app para mantener despierta la computadora se suelta a los 5 minutos de sesión quieta
+  y no cubre una tarea de fondo. El guion ahora escucha el evento, se reconecta y le pide a Windows
+  `SetThreadExecutionState` mientras corre (en PowerShell 5.1 el parámetro va como `int`: `0x80000001`
+  no entra en `uint`).
 
 ## Equifax
 
@@ -825,6 +874,19 @@ Las de seguridad y de la auditoría externa del 2026-10-09 están acá; el detal
   tasa del contrato casi no pesa (6,99%, 8,69% o la declarada: 97% las tres) y el 1,064 del seguro sobra: la cuota estimada de la base
   interna (que lo lleva) sólo sirve donde el saldo es una foto vieja y sin fecha. Antes se estimaba con el 2,99% del Credicasa
   (23% por debajo de la real) y, con el fin cerca, la anualidad del saldo entero (en 13 operaciones la cuota sumaba 7,6 veces la de la regla nueva).
+- **La cuota de un quirografario del BIESS en Equifax es una anualidad al 11,0% con meses de calendario y un corte de dos meses atrás, y la fecha de corte de su
+  fuente está un año corrida** (2026-11-28). Sobre 22.585 cuotas de créditos al día del BIESS que no son de vivienda (todos «Consumo» en Equifax) la tasa implícita
+  tiene mediana 10,99% (la del hipotecario es 9,0%); con el saldo y el vencimiento de Equifax se reproduce a ±1% en el 99% a 100% con 7 meses o más. Con los datos de
+  Proveedor_Info_1 la primera medida salió mal por tres causas, las tres descubiertas con los pares: (1) el `fechaCorte` de la fuente de préstamos del quirografario dice
+  2025-02-01 en las 1.621 operaciones y se leyó como «el saldo tiene 21 meses»; al interpolar el saldo en la serie de Equifax de 499 créditos salió el cierre de febrero de
+  2026 (483), igual que el del hipotecario: la fecha está un año atrás. Con la fecha tal cual, la regla sub-estimaba un 30%. (2) El fin de Proveedor_Info_1 (la concesión
+  más el plazo) cae en el día de la concesión y el vencimiento de Equifax, a fin de mes: en días redondeados 91% a ±10%, en meses de calendario 99%. (3) Equifax informa con
+  un corte de uno o dos meses antes de la consulta (dos en el 71% de 8.327 consultas de AWS; uno desde el día 22 en 65% a 75%): sin ese rezago, 90%; con él, 99% de los 379
+  créditos que Equifax sigue listando (la tasa del plan en 11%, igual que la de Equifax). Lo que la foto de febrero no ve: 52 de 431 con el fin posterior se pagaron antes de
+  tiempo y Equifax ya no los lista (el 12%): con ellos y con los 39 vencidos (que cuentan la cuota del contrato, decisión del negocio del 2026-11-29, igual que el hipotecario),
+  «exactos» el 80%; el negocio decidió medir sobre los que Equifax sigue listando. En la cartera el código de hoy contaba el saldo de febrero con el plazo de hoy (la cuota total de
+  los quirografarios queda en 0,62 de la de antes). **El mismo cambio a meses de calendario y al corte de dos meses atrás en el hipotecario no subió su cobertura** (97% y 98%, igual
+  que con días redondeados): con 200 meses o más por delante un mes de diferencia mueve la cuota menos de 1%; el cuidado de los meses sólo importa con pocos por delante.
 - **Una respuesta «completed» de Equifax puede no traer reporte de crédito** (2026-10-30). Al pasar
   por nuestro código 20.560 respuestas de AWS, 585 de otro tipo de consulta (`id_tipo_consulta` 2,
   con `personalInformation` y `VariablesOfertaTotal`) daban «alcanza», sin deudas y sin un aviso:

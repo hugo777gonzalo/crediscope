@@ -25,7 +25,7 @@ export function lecturaDeLaEscalera(estandar: EstandarDeLaInstitucion): LecturaD
   const e = exigirEstandarValido(estandar);
   return {
     parametros: { cargaMaxima: e.capacidad.cargaMaxima, margenJusto: e.capacidad.margenJusto, aportePersonalIess: e.capacidad.aportePersonalIess },
-    fracciones: { ...e.ingreso.aceptadoPorPeldano },
+    fracciones: { ...e.ingreso.aceptadoPorPeldano, adicional_del_dependiente: e.ingreso.aceptadoDelAdicionalDelDependiente },
     cargaExtendida: { habilitada: e.capacidad.cargaExtendida.habilitada, hasta: e.capacidad.cargaExtendida.hasta },
     parametrosDeLaEscalera: { cargaParaLaCotaPorCuotas: e.ingreso.cargaParaLaCotaPorCuotas, declaradoCoherenteHastaVeces: e.ingreso.declaradoCoherenteHastaVeces },
   };

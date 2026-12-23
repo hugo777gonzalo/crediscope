@@ -102,6 +102,8 @@ export type ClaveDeComponente =
   | "aporte_propio"
   | "cupo_de_tarjetas"
   | "predictor"
+  /** El adicional estimado del dependiente con RUC activo: sólo dentro del peldaño 4 compuesto, junto al sueldo neto. */
+  | "adicional_estimado"
   | "declarado"
   | "referencia";
 
@@ -194,6 +196,11 @@ export interface CapacidadDelPeldano {
   montoMaximoAlPlazo: number | null;
   /** El 2 calculado con lo declarado (o el mínimo certificado) como si se documentara. */
   hipotetico: boolean;
+  /**
+   * Sólo en el 4 compuesto: cuánto se acepta de cada componente. El sueldo, entero; el adicional, con la fracción del estándar
+   * (`fraccionAceptada` del peldaño es la del adicional).
+   */
+  componentes?: Array<{ clave: ClaveDeComponente; montoMensual: number; fraccionAceptada: number; ingresoAceptado: number }>;
 }
 
 export interface OfertaDeLaEscalera {
@@ -518,8 +525,10 @@ export function armarIngresoDelPerfil(perfilGuardado: AnyRecord | null, datos: D
     p3.corroboracionDeLaRenta = cuotas3 && cuotas3.montoMensual > p1.ingresoNeto ? "corroborada_por_sus_cuotas" : "sin_corroborar";
   }
 
-  // ---- 4. Mínimo certificado: el predictor (F11) ----
-  const { p4, p6 } = peldanosDelPredictor(opciones.estimacion);
+  // ---- 4. Mínimo certificado: el predictor (F11) o, para el dependiente con RUC activo, el sueldo más el adicional ----
+  const { p4, p6 } = opciones.estimacion?.adicional ? peldanoCompuesto(opciones.estimacion, p1) : peldanosDelPredictor(opciones.estimacion);
+  // En el compuesto no hay central: la mediana del adicional es la de quien SÍ lo tiene (el modelo se entrenó con ellos), y el negocio
+  // eligió la fracción midiendo el mínimo (9.4). La capacidad máxima informativa lo toma por su monto, sueldo más mínimo.
   const estimacionCentral = p4.estado === "con_monto" && opciones.estimacion?.estimado.aplica ? opciones.estimacion.estimado.valorCentral : null;
 
   // ---- 5. Declarado: coherente si no pasa de 1,5 veces el mayor monto de los peldaños 1 a 4 ----
@@ -605,6 +614,61 @@ export function armarIngresoDelPerfil(perfilGuardado: AnyRecord | null, datos: D
     mayorCuotaAlDia: null,
     diferencias,
     estimacionCentral,
+  };
+}
+
+// ---------------------------------------------------------------- el 4 compuesto: el sueldo y el adicional (propuesta del adicional, 9.1)
+
+/** El 4 compuesto: el sueldo neto del 1 (verificado) y el adicional estimado, como dos componentes del mismo peldaño. */
+export function esPeldanoCompuesto(p: PeldanoDelIngreso): boolean {
+  return p.numero === 4 && p.componentes.some((c) => c.clave === "adicional_estimado");
+}
+
+/**
+ * Para el dependiente con sueldo verificado y RUC activo, el 4 es OTRA LECTURA del ingreso total: el sueldo neto del 1 más el mínimo
+ * calibrado del adicional, como dos componentes. No es una suma entre peldaños: el 1 sigue siendo el sueldo solo, y la capacidad mide
+ * cada peldaño por separado. El sueldo cuenta entero y el adicional con la fracción del estándar (`evaluarEscalera()`). El límite de
+ * USD 1.000 del predictor no corre acá: es del ingreso total, y el adicional es una parte (su mínimo tiene una mediana de USD 273).
+ */
+function peldanoCompuesto(estimacion: RespuestaDeEstimacion, p1: PeldanoDelIngreso): { p4: PeldanoDelIngreso; p6: PeldanoDelIngreso } {
+  const p6 = peldanoVacio(6, "referencia_del_tipo_de_persona", "no_medido", "tabla_de_referencia_sin_construir");
+  const adicional = estimacion.adicional!;
+  if (!adicional.aplica) return { p4: peldanoVacio(4, "minimo_certificado", "no_medido", `adicional_${adicional.motivo}`, true), p6 };
+  if (p1.estado !== "con_monto" || p1.ingresoNeto === null || p1.ingresoNeto <= 0) {
+    return { p4: peldanoVacio(4, "minimo_certificado", "no_medido", "adicional_sin_sueldo_verificado", true), p6 };
+  }
+  const sueldoC = centavos(p1.ingresoNeto);
+  const adicionalC = centavos(adicional.minimoCertificado.monto);
+  const aFecha = estimacion.consultadoEl.slice(0, 10);
+  const sueldo = p1.componentes.find((c) => c.clave === "sueldo_iess");
+  return {
+    p4: {
+      ...peldanoVacio(4, "minimo_certificado", "con_monto", null, true),
+      montoMensual: dolares(sueldoC + adicionalC),
+      montoQueCreaEspacio: dolares(sueldoC + adicionalC),
+      ingresoNeto: dolares(sueldoC + adicionalC),
+      componentes: [
+        {
+          clave: "sueldo_iess",
+          montoMensual: dolares(sueldoC),
+          regla: "sueldo_neto_del_peldano_1",
+          creaEspacio: true,
+          aFecha: sueldo?.aFecha ?? null,
+          hechos: ["ing.reportado.por_tercero"],
+          avisos: sueldo?.avisos ?? [],
+        },
+        {
+          clave: "adicional_estimado",
+          montoMensual: dolares(adicionalC),
+          regla: `minimo_del_adicional_al_90/${adicional.modelo}`,
+          creaEspacio: true, // con la fracción del estándar
+          aFecha,
+          hechos: [],
+          avisos: ["estimado", "sin_verificar"],
+        },
+      ],
+    },
+    p6,
   };
 }
 

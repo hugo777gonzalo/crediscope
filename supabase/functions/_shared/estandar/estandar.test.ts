@@ -83,6 +83,8 @@ Deno.test("la conservadora y la optimista cambian lo que dice la sección 5, y n
   assertEquals(x.capacidad.cargaMaxima, 0.45);
   assertEquals(x.capacidad.cargaExtendida.hasta, 0.6);
   assertEquals(x.ingreso.aceptadoPorPeldano.declarado_coherente, 0.85);
+  // El adicional del dependiente con RUC activo (negocio, 2026-11-29): 50%, 75% y 100%.
+  assertEquals([c, d, x].map((e) => e.ingreso.aceptadoDelAdicionalDelDependiente), [0.5, 0.75, 1]);
   assertEquals(x.aprobacionDirecta.montoMaximo, 10000);
   assertEquals(x.aprobacionDirecta.plazoMaximoMeses, 48);
   assertEquals(x.celdas["verificado/corto"].salidaMaxima, "aprobacion_directa");

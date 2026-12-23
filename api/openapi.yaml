@@ -745,7 +745,7 @@ paths:
                   summary: Respuesta al pedido con los datos de la IFI
                   value:
                     capacidad:
-                      version: capacidad-v5
+                      version: capacidad-v7
                       veredicto: alcanza
                       cumple: true
                       ingresoReportado: 1200
@@ -805,7 +805,7 @@ paths:
                   summary: Respuesta al pedido con una persona y su Ingreso declarado (las cuotas, de Equifax)
                   value:
                     capacidad:
-                      version: capacidad-v5
+                      version: capacidad-v7
                       veredicto: alcanza
                       cumple: true
                       ingresoReportado: 1800
@@ -850,7 +850,7 @@ paths:
                       totalPagado: 6289.37
                     montoMaximo: 8531.14
                     capacidadSoloIess:
-                      version: capacidad-v5
+                      version: capacidad-v7
                       veredicto: no_alcanza
                       cumple: false
                       ingresoReportado: 1200
@@ -1927,6 +1927,31 @@ components:
                   porQue:
                     type: string
                     maxLength: 1000
+                  componentes:
+                    type: array
+                    description: |
+                      Sólo en `minimo_certificado` de un dependiente con sueldo verificado y RUC activo. El peldaño
+                      es el sueldo neto verificado más el ingreso adicional estimado: es otra lectura del ingreso
+                      total, no una suma con `verificado_por_tercero`. El sueldo se acepta entero y el adicional
+                      con la fracción que acepta la institución.
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [clave, montoMensual, montoAceptado, avisos]
+                      properties:
+                        clave:
+                          type: string
+                          enum: [sueldo_iess, adicional_estimado]
+                        montoMensual:
+                          $ref: '#/components/schemas/Monto'
+                        montoAceptado:
+                          $ref: '#/components/schemas/Monto'
+                        avisos:
+                          type: array
+                          description: El adicional va con `estimado` y `sin_verificar`; el sueldo, sin avisos.
+                          items:
+                            type: string
+                            enum: [estimado, sin_verificar]
         historialConLaInstitucion:
           type: [object, 'null']
           required: [fueCliente, habitoDePago, contrasta]
@@ -3119,7 +3144,7 @@ components:
             hallazgos: []
           capacidadDePago:
             capacidad:
-              version: capacidad-v5
+              version: capacidad-v7
               veredicto: alcanza
               cumple: true
               ingresoReportado: 1200

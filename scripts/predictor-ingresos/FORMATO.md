@@ -8,7 +8,7 @@ nivel son dos arreglos de números por nodo: 1,9 MB sin comprimir y 0,6 MB compr
 
 ## Archivo
 
-`<versión>-nivel1.json.gz` y `<versión>-nivel2.json.gz` (`ingreso-v1`, `ingreso-v2`): un JSON comprimido con gzip, sin espacios. Quedan fuera de git
+`<versión>-nivel1.json.gz` y `<versión>-nivel2.json.gz` (`ingreso-v1`, `ingreso-v2`; y `adicional-v1-nivel2` y `adicional-v1-sin-buro-nivel1`, el mismo formato con otro `objetivo`: el logaritmo del adicional mensual del dependiente con RUC activo, sin piso de medio salario básico): un JSON comprimido con gzip, sin espacios. Quedan fuera de git
 (`C:\datos\ingresos\modelos\exportado\`), con su huella en `<archivo>.sha256`: el mismo modelo da los mismos bytes. En Deno se lee con
 `new Response(blob.stream().pipeThrough(new DecompressionStream("gzip"))).json()`. Los números son JSON estándar de doble precisión: no hay `NaN` ni infinitos.
 
