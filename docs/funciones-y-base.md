@@ -238,7 +238,7 @@ cambia la regla misma.
 - Una consulta que no contestó ninguna fuente no se guarda: sale una
   ficha en blanco igual a la de alguien sin historial.
 - **La lista de fuentes es una sola: `FUENTES`** (`calidad-de-la-consulta.ts`,
-  negocio, 2026-10-31): 21 obligatorias, 8 secundarias de peso y el resto, cada una
+  negocio, 2026-10-31): 20 obligatorias, 7 secundarias de peso (v2, 2026-12-23) y el resto, cada una
   con su forma de «no hay». `decisionDeLaConsulta()` dice qué pasa antes del modelo,
   y la leen `analizarPersona()`, los pasos de las evaluaciones y «Análisis con IA»;
   el lote usa `elPerfilSePuedeAnalizar()`.
@@ -329,7 +329,7 @@ cambia la regla misma.
     tiene copia en SQL: lee el índice de Storage.
     `docs/propuesta-dias-de-mora-con-buro.md`; se mide con
     `node scripts/medir-dias-de-mora-con-buro.mjs`.
-  - **El estado de la bandeja juzga las 21 obligatorias en SQL** (145):
+  - **El estado de la bandeja juzga las 20 obligatorias en SQL** (145; la 157 sacó la renta):
     `fuentes_obligatorias_sin_respuesta()` y `fuentes_de_peso_con_error()` son
     la copia de `FUENTES` en `calidad-de-la-consulta.ts`, y una prueba de Deno
     lee la migración y las compara. Con una obligatoria sin respuesta y sin

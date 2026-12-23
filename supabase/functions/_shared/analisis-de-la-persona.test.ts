@@ -81,7 +81,7 @@ Deno.test("con la consulta incompleta no se llama al modelo y queda constancia",
     assertEquals(constancia?.fila.action, "client.analyze_frenado");
     const meta = constancia?.fila.meta as { fuentes: string[]; lista: string; revision_manual: boolean };
     assertEquals(meta.fuentes, ["creditoHipotecario"]);
-    assertEquals(meta.lista, "fuentes-obligatorias-v1");
+    assertEquals(meta.lista, "fuentes-obligatorias-v2");
     assertEquals(meta.revision_manual, false);
     assert(!db.escrito.some((e) => e.tabla === "analysis_results"));
   });
@@ -109,7 +109,7 @@ Deno.test("una persona cuya falla no se va queda sin score y a revisión manual"
     assertEquals((error as ConsultaIncompleta).revisionManual, true);
     assertEquals(llamadas(), 0);
     const constancia = db.escrito.find((e) => e.tabla === "audit_log");
-    assertEquals(constancia?.fila.meta, { ingestion_run_id: "corrida", client_profile_id: "perfil", fuentes: ["listaNegra"], lista: "fuentes-obligatorias-v1", revision_manual: true });
+    assertEquals(constancia?.fila.meta, { ingestion_run_id: "corrida", client_profile_id: "perfil", fuentes: ["listaNegra"], lista: "fuentes-obligatorias-v2", revision_manual: true });
     assert(!db.escrito.some((e) => e.tabla === "analysis_results"));
 
     // En la API no se reintenta: la evaluación se cierra con el motivo.
@@ -141,7 +141,7 @@ Deno.test("un bloqueo con la consulta incompleta niega por control, sin modelo",
       control_bloqueado: true,
       sin_modelo: true,
       fuentes: ["denuncias"],
-      lista: "fuentes-obligatorias-v1",
+      lista: "fuentes-obligatorias-v2",
     });
   });
 });

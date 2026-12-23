@@ -175,6 +175,17 @@ Deno.test("sin fuentes caídas el grupo no lleva camposSinDato", () => {
   for (const g of ["comportamientoBancario", "comportamientoCooperativas"]) assertEquals("camposSinDato" in perfilDesdeHechos(doc, g), false, g);
 });
 
+Deno.test("una prima de seguro no es figurar en el registro de deudores; otro motivo, o ninguno, sí", () => {
+  const con = (...motivos: unknown[]) => derivarHechos({ deudores: { status: "ok", data: { deudores: [{ nombreAseguradora: "ASEGURADORA FICTICIA", encabezados: motivos.map((motivoDeudor, i) => ({ nroPoliza: `P${i}`, motivoDeudor })) }] } } }, contexto("2026-12-22T12:00:00-05:00"));
+  const figura = (doc: ReturnType<typeof derivarHechos>) => doc.hechos.find((x) => x.codigo === "ban.registro_deudores.figura")!;
+  const primas = figura(con("POR PRIMAS", "por primas "));
+  assertEquals([primas.valor, primas.descartados?.map((d) => d.motivo)], [false, ["prima_de_seguro"]]);
+  assertEquals(perfilDesdeHechos(con("POR PRIMAS"), "comportamientoBancario").figuraEnRegistroDeudores, false);
+  assertEquals(figura(con("POR PRIMAS", "POR DOCUMENTOS")).valor, true);
+  assertEquals(figura(con(null)).valor, true);
+  assertEquals(figura(con()).valor, true); // una fila sin pólizas no se sabe qué es: cuenta
+});
+
 Deno.test("«la fuente dice que no hay» es un valor con la respuesta como registro", () => {
   const crudo = { ...vacio("buroCreditoCoop", "datosSuper"), ...vacio("retails", "retails"), ...vacio("deudores", "deudores") };
   const doc = derivarHechos(crudo, contexto("2026-10-01T12:00:00-05:00"));

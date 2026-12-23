@@ -131,7 +131,8 @@ export function porQueNoSirve(estado: Record<string, string>): string {
 }
 
 // Con qué lista se juzgó una consulta: va en la constancia de cada freno.
-export const LISTA_DE_FUENTES_VERSION = "fuentes-obligatorias-v1";
+// v2 (negocio, 2026-12-22 y 23): la renta deja de ser obligatoria, y el impedimento para cargos públicos, de peso.
+export const LISTA_DE_FUENTES_VERSION = "fuentes-obligatorias-v2";
 
 export type NivelDeFuente = "obligatoria" | "secundaria_de_peso" | "secundaria";
 
@@ -159,8 +160,8 @@ const SECUNDARIA: FichaDeFuente = { nivel: "secundaria", noHay: "vacio" };
  *
  * - Obligatoria: sin ella el modelo no corre. Al faltar puede esconder un bloqueo,
  *   cambiar el segmento o el ingreso, o esconder una deuda que se tomaría por
- *   cero. Con estas 21 contestando y todas las demás caídas no cambió ningún
- *   bloqueo, segmento, ingreso ni cuota en 2.566 personas. Las 5 que frenaban
+ *   cero. Con 21 contestando (estas 20 y la renta) y todas las demás caídas no
+ *   cambió ningún bloqueo, segmento, ingreso ni cuota en 2.566 personas. Las 5 que frenaban
  *   desde el 2026-10-31 perdían 68 de 73 bloqueos, 38 de ellos de `listaNegra`.
  * - Secundaria de peso: se analiza, pero con `error` la entrega es «parcial» y
  *   nunca «aprobar».
@@ -183,7 +184,6 @@ export const FUENTES: Readonly<Record<string, FichaDeFuente>> = {
   jubilados: { nivel: "obligatoria", noHay: "vacio", tema: "la jubilación" },
   afiliacionIssfacCertMedico: { nivel: "obligatoria", noHay: "vacio", tema: "el seguro social militar" },
   afiliacionSiisspol: { nivel: "obligatoria", noHay: "vacio", tema: "el seguro social policial" },
-  sriImpuestoRenta: { nivel: "obligatoria", noHay: "faltante", tema: "el impuesto a la renta" },
   establecimientoActEconomica: { nivel: "obligatoria", noHay: "vacio", tema: "los establecimientos del RUC" },
   empleados: { nivel: "obligatoria", noHay: "vacio", tema: "los empleados a su cargo" },
   // Deuda
@@ -201,9 +201,16 @@ export const FUENTES: Readonly<Record<string, FichaDeFuente>> = {
   demandasOfendido: { nivel: "secundaria_de_peso", noHay: "vacio", tema: "las demandas que presentó" },
   inversiones: { nivel: "secundaria_de_peso", noHay: "vacio", tema: "las inversiones" },
   cumplimientoPatronal: { nivel: "secundaria_de_peso", noHay: "vacio", tema: "el cumplimiento patronal" },
-  impedimentoCargosPublicos: { nivel: "secundaria_de_peso", noHay: "faltante", tema: "el impedimento para cargos públicos" },
   bienesInmueble: { nivel: "secundaria_de_peso", noHay: "vacio", tema: "los inmuebles" },
 
+  // Obligatoria hasta la v2. Con el extractor del SRI apagado falla en 36 de 40 personas
+  // (2026-12-22): frenar por ella dejaba sin análisis a casi todos. Sin la renta cambia el
+  // segmento de 11 de 2.567 (de independiente a informal); se dice como tema sin respuesta.
+  sriImpuestoRenta: { ...SECUNDARIA, noHay: "faltante", tema: "el impuesto a la renta" },
+  // Secundaria de peso hasta la v2. Falló en 40 de 40 (2026-12-22) y dejaba toda entrega en «parcial»:
+  // nadie llegaba a «aprobar». El negocio lo aceptó el 2026-12-23: puede aprobarse a alguien con un
+  // impedimento que no se vio, y el analista lo ve sin dato.
+  impedimentoCargosPublicos: { ...SECUNDARIA, noHay: "faltante", tema: "el impedimento para cargos públicos" },
   direcciones: SECUNDARIA,
   telefonos: SECUNDARIA,
   correo: SECUNDARIA,
@@ -238,7 +245,7 @@ type EstadoDeLaConsulta = Record<string, string> | null | undefined;
 
 // `faltante` no cuenta como respuesta: ahí caen también errores de la fuente (el
 // 2026-10-03, sin un error marcado, 62 personas figuraban sin denuncias por una
-// falla, y 15 las tenían). Salvo donde es su «no hay»: renta y antecedentes fallan
+// falla, y 15 las tenían). Salvo donde es su «no hay»: los antecedentes fallan
 // siempre en las mismas personas, y frenarlas sería dejarlas afuera para siempre.
 //
 // "deshabilitado" la apagó quien administra la configuración: frenar por eso
