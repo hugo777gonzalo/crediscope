@@ -21,7 +21,7 @@ export const CLAVE_SIN_DATO = "camposSinDato";
 
 // Los grupos del perfil que pueden traer `camposSinDato` (los grupos 1 y 3 de la
 // capa de hechos, más el penal y el de cumplimiento desde la v28, el comportamiento interno —el grupo 2—
-// desde la v29, `laboral` desde la v30 y `fuentesIngreso` desde la v31). Un grupo nuevo en etapa B se suma acá.
+// desde la v29, `laboral` desde la v30, `fuentesIngreso` desde la v31 y `tributario` desde la v35). Un grupo nuevo en etapa B se suma acá.
 export const GRUPOS_CON_SIN_DATO = [
   "comportamientoInterno",
   "comportamientoBancario",
@@ -33,6 +33,7 @@ export const GRUPOS_CON_SIN_DATO = [
   "cumplimiento",
   "laboral",
   "fuentesIngreso",
+  "tributario",
 ] as const;
 
 // Los campos de un grupo que quedaron sin dato, o una lista vacía.

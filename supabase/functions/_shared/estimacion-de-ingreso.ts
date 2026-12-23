@@ -26,8 +26,8 @@
 // sueldo verificado y además RUC activo se le estima lo que gana APARTE del sueldo, con otro modelo (adicional-v1 con buró,
 // adicional-v1-sin-buro sin él). Va en su propio bloque (`adicional`), no en `estimado`: el ingreso total no se estima y lo verificado
 // manda. La suma es una lectura del peldaño 4 de la escalera, no de esta respuesta. Se pide con `conAdicional`: sin él, todo queda como
-// estaba, y así siguen la función `estimar-ingreso` y los guiones hasta que la escalera se conecte (paso 7 del núcleo) y se publique el
-// modelo, que pide la migración 156 (el tipo de modelo).
+// estaba. La función `estimar-ingreso` lo pide siempre desde el paso 2 del plan de marco-v37, y `queHacerConElAdicional()` lo deja fuera
+// mientras su modelo (del tipo «adicional», 156) no esté vigente en la base.
 
 import { obligatoriasSinRespuesta } from "./calidad-de-la-consulta.ts";
 import { conLosValoresDeAntes } from "./campos-sin-dato.ts";
@@ -242,6 +242,19 @@ export function decidirEstimacion(
   }
   // `sin_datos` y `no_clasificado`, o un perfil sin clasificar: es la ausencia de la consulta, no un juicio sobre la persona.
   return { nivel: nivelSinEstimar, motivo: "sin_datos", verificado };
+}
+
+/**
+ * Qué hace `estimar-ingreso` con el adicional según los modelos del tipo «adicional» vigentes en la base (los niveles). El adicional se
+ * pide siempre, pero sin su modelo vigente la respuesta queda como antes de la 156: así activarlo es publicarlo, sin desplegar.
+ *  - «estimar»: le toca un modelo (con buró, nivel 2; sin buró, nivel 1) y ese está vigente.
+ *  - «avisar»: hay un adicional vigente y la consulta está incompleta: la respuesta dice que no se estimó.
+ *  - «quitar»: no hay ninguno vigente, o no el que le toca: lo verificado y nada más.
+ */
+export function queHacerConElAdicional(adicional: DecisionDelAdicional | undefined, nivelesVigentes: ReadonlySet<number>): "estimar" | "avisar" | "quitar" | null {
+  if (!adicional) return null;
+  if (adicional.estima) return nivelesVigentes.has(NIVEL_DEL_ADICIONAL[adicional.modelo]) ? "estimar" : "quitar";
+  return nivelesVigentes.size > 0 ? "avisar" : "quitar";
 }
 
 // ---------------------------------------------------------------- la respuesta y la fila

@@ -1,7 +1,6 @@
 // Los textos que arma la capacidad de pago: sus avisos, las frases de la escalera del ingreso
 // (docs/escalera-del-ingreso.md, 3.2; tabla de V8 del plan de marco-v37) y los nombres de pantalla que
-// eligió el negocio. En un solo lugar porque los finales todavía se están decidiendo
-// (decisiones-v37): cambiar una frase es cambiar una línea de acá.
+// eligió el negocio (V8, 2026-12-22). En un solo lugar: cambiar una frase es cambiar una línea de acá.
 //
 // Sin valores importados: lo usan `capacidad-de-pago.ts`, `escalera-del-ingreso.ts` y las pantallas.
 
@@ -39,6 +38,21 @@ export const NOMBRE_DEL_PELDANO: Record<string, string> = {
   referencia_del_tipo_de_persona: "Referencia del tipo de persona",
 };
 
+/**
+ * De qué peldaño sale el mayor monto que le alcanza (negocio, 2026-12-22): puede no ser el que sostiene el cálculo. Si dos dan el
+ * mismo, el más fuerte. null si no hay escalera (capacidad-v7) o ninguno da monto.
+ */
+export function peldanoDelMontoMaximo(
+  ingreso: { escalera?: Array<{ peldano: string; hipotetico: boolean; veredicto: string; montoMaximoAlPlazo: number | null }> } | null | undefined,
+): string | null {
+  let mejor: { peldano: string; monto: number } | null = null;
+  for (const f of ingreso?.escalera ?? []) {
+    if (f.hipotetico || f.veredicto === "no_sostiene" || !f.montoMaximoAlPlazo) continue;
+    if (mejor === null || f.montoMaximoAlPlazo > mejor.monto) mejor = { peldano: f.peldano, monto: f.montoMaximoAlPlazo };
+  }
+  return mejor?.peldano ?? null;
+}
+
 /** De qué sale una cifra dentro de un peldaño. Nombres por confirmar con los textos de la escalera (decisiones-v37). */
 export const NOMBRE_DEL_COMPONENTE: Record<string, string> = {
   sueldo_iess: "sueldo reportado al IESS",
@@ -54,19 +68,10 @@ export const NOMBRE_DEL_COMPONENTE: Record<string, string> = {
   referencia: "referencia del tipo de persona",
 };
 
-/** El nombre del tope final (negocio, 2026-12-01, V18). */
+/** El nombre del tope final: el mayor ingreso que dan los peldaños, informativo; no cambia el veredicto (negocio, 2026-12-01 y 22, V18). */
 export const INGRESO_ESTIMADO_MAXIMO = "Ingreso Estimado Máximo";
 
 export const textoDelIngresoEstimadoMaximo = (ingreso: number) => `${INGRESO_ESTIMADO_MAXIMO}: ${textoUsd(ingreso)}`;
-
-/**
- * TODO V18 (decisiones-v37): el negocio dijo «el veredicto debería decir validar Ingreso Estimado Máximo» y falta precisar
- * cuándo. Hasta que lo diga no cambia nada: el Ingreso Estimado Máximo se muestra como tope y el veredicto es el de la
- * escalera. Cuando se decida, se cambia sólo acá: lo que devuelva reemplaza al rótulo del veredicto en la pantalla.
- */
-export function rotuloDelVeredictoPorElIngresoEstimadoMaximo(_resultado: { veredicto: string; ingresoSostenido: number | null; ingresoEstimadoMaximo: number | null }): string | null {
-  return null;
-}
 
 // ---------------------------------------------------------------- lo que no se pudo ver (V7, opción a)
 

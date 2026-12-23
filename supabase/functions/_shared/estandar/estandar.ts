@@ -6,7 +6,7 @@
 // cambios (`configurar-estandar.ts`), sin tocar código; `validar-estandar.ts` se niega a cargar un
 // valor fuera de rango o una plantilla incompleta.
 //
-// LO LEE LA CAPACIDAD DE PAGO desde capacidad-v8 (`estandar-vigente.ts` lee la fila vigente y la
+// LO LEE LA CAPACIDAD DE PAGO desde capacidad-v9 (`estandar-vigente.ts` lee la fila vigente y la
 // escalera toma sus parámetros con `lectura-de-la-escalera.ts`). El análisis y el perfil del modelo
 // no lo leen, ni el veredicto de riesgo (E10) está conectado: eso va con la versión mayor del marco.
 //

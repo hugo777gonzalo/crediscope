@@ -1,4 +1,4 @@
-// La capacidad vigente (capacidad-v8) de punta a punta: la escalera armada desde el perfil y medida con
+// La capacidad vigente (capacidad-v9) de punta a punta: la escalera armada desde el perfil y medida con
 // un estándar. Perfiles inventados: el repositorio es público.
 //
 // deno test --allow-env --allow-read=supabase/functions supabase/functions/_shared/
@@ -9,7 +9,7 @@ import { capacidadVigente } from "./capacidad-vigente.ts";
 import { estaAlDia } from "./escalera-del-ingreso.ts";
 import { plantillaCompleta } from "./estandar/configurar-estandar.ts";
 import type { NombreDePlantilla } from "./estandar/estandar.ts";
-import { AVISO_CUOTA_DE_BANCOS_ESTIMADA, AVISO_DECLARADO_SIN_RESPALDO, AVISO_SIN_APORTES, AVISO_SIN_INGRESO } from "./textos-de-la-capacidad.ts";
+import { AVISO_CUOTA_DE_BANCOS_ESTIMADA, AVISO_DECLARADO_SIN_RESPALDO, AVISO_SIN_APORTES, AVISO_SIN_INGRESO, peldanoDelMontoMaximo } from "./textos-de-la-capacidad.ts";
 
 type Perfil = Record<string, any>; // deno-lint-ignore-line no-explicit-any
 
@@ -43,7 +43,7 @@ function calcular(perfil: Perfil | null, extra: { plantilla?: NombreDePlantilla;
 
 Deno.test("las cifras de la cuenta salen del peldaño que sostiene, con la forma de siempre", () => {
   const r = calcular(perfilLimpio("dependiente_privado", [sueldo(1000)]));
-  assertEquals([r.version, r.capacidad.version, CAPACIDAD_VERSION], ["capacidad-v8", "capacidad-v8", "capacidad-v8"]);
+  assertEquals([r.version, r.capacidad.version, CAPACIDAD_VERSION], ["capacidad-v9", "capacidad-v9", "capacidad-v9"]);
   assertEquals([r.veredicto, r.capacidad.veredicto, r.cumple], ["alcanza", "alcanza", true]);
   assertEquals([r.capacidad.ingresoReportado, r.capacidad.aportePersonal, r.capacidad.ingresoNeto], [1000, 94.5, 905.5]);
   assertEquals(r.capacidad.cuotaMaximaAdmisible, 362.2);
@@ -117,4 +117,24 @@ Deno.test("el monto máximo es el más alto que alcanza con algún peldaño, aun
   assertEquals(grande.montoMaximo, 2388.98);
   const dentro = pedir(grande.montoMaximo!);
   assertEquals(dentro.ingreso.sostieneElCalculo?.numero, 3);
+});
+
+Deno.test("la cuota estimada de Diners va en su línea y también cuenta como lo que paga al día (V16)", () => {
+  // Toda la deuda es de Diners: 9% de 10.000 = 900; 900 × 1,2 / 0,40 = 2.700.
+  const sola = calcular(perfilLimpio("independiente", [], { saldoTotalVigente: 10000, deudaEnDiners: 10000, peorCalificacionRiesgo: "A1" }));
+  assertEquals([sola.obligacionesActuales, sola.ingreso.sostieneElCalculo?.numero, sola.capacidad.ingresoNeto], [900, 3, 2700]);
+  assert(sola.capacidad.avisos.includes(AVISO_CUOTA_DE_BANCOS_ESTIMADA));
+  // Repartida, cuentan las dos: 6,2% de 8.000 = 496, más 9% de 2.000 = 180.
+  const mixta = calcular(perfilLimpio("independiente", [], { saldoTotalVigente: 10000, deudaEnDiners: 2000, peorCalificacionRiesgo: "A1" }));
+  assertEquals([mixta.obligacionesActuales, mixta.capacidad.ingresoNeto], [676, 2028]);
+});
+
+Deno.test("cuando no alcanza, la oferta sale del peldaño que da más monto y dice cuál; la cuenta sigue con el más fuerte (negocio, 2026-12-22)", () => {
+  const perfil = perfilLimpio("dependiente_privado", [sueldo(500)], { saldoTotalVigente: 10000, peorCalificacionRiesgo: "A1" });
+  const datos = datosDeCapacidad(perfil, null, HOY, null);
+  const r = capacidadVigente({ perfil, datos, condiciones: { ...CONDICIONES, monto: 20000 }, estandar: plantillaCompleta("base") });
+  assertEquals([r.veredicto, r.ingreso.sostieneElCalculo, r.capacidad.ingresoNeto], ["no_alcanza", null, 452.75]);
+  assertEquals([r.ingreso.oferta?.peldano, r.ingreso.oferta?.cuotaTope], ["cota_por_credito_otorgado", 124]);
+  assertEquals(r.ingreso.oferta?.montoMaximoAlPlazo, r.montoMaximo);
+  assertEquals(peldanoDelMontoMaximo(r.ingreso), "cota_por_credito_otorgado");
 });

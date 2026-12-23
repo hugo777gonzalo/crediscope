@@ -17,6 +17,7 @@ import EstadoDeLaPersona from "../components/persona/EstadoDeLaPersona.jsx";
 import { MODALIDADES, NOMBRE_DEL_PASO } from "../../supabase/functions/_shared/modalidades.ts";
 import { estadoDeLaPersona, hechosDeLaFila } from "../../supabase/functions/_shared/estado-de-la-persona.ts";
 import { simularCredito } from "../../supabase/functions/_shared/simulador-credito.ts";
+import { NOMBRE_DEL_PELDANO, peldanoDelMontoMaximo } from "../../supabase/functions/_shared/textos-de-la-capacidad.ts";
 
 // Una solicitud y su evaluación (133). Mientras está «en evaluación», la
 // pantalla le pide al servidor el paso siguiente hasta que no quede ninguno:
@@ -102,6 +103,7 @@ export default function Solicitud() {
   }
 
   // La tabla mes a mes no se guarda: se rehace con las mismas condiciones y el mismo simulador.
+  const peldanoDelMonto = peldanoDelMontoMaximo(r?.capacidad?.ingreso);
   const simulacion = useMemo(() => {
     if (!s?.monto) return null;
     const r = simularCredito({ monto: Number(s.monto), plazoMeses: s.plazo_meses, tasaNominalAnualPorcentaje: Number(s.tasa_nominal_anual), sistema: s.sistema, desgravamen: s.desgravamen });
@@ -275,11 +277,12 @@ export default function Solicitud() {
           </div>
           {r.capacidad.capacidad.veredicto !== "sin_ingreso" && r.capacidad.montoMaximo ? (
             <p className="crediscope-credito-ayuda">
-              Con el mismo plazo y la misma tasa, le alcanzaría hasta {moneda(Math.floor(r.capacidad.montoMaximo))}.{" "}
+              Con el mismo plazo y la misma tasa, le alcanzaría hasta {moneda(Math.floor(r.capacidad.montoMaximo))}
+              {peldanoDelMonto ? ` (sale de: ${NOMBRE_DEL_PELDANO[peldanoDelMonto] ?? peldanoDelMonto})` : ""}.{" "}
               <Link to={`/capacidad/${s.identificacion}`}>Ver el detalle de la capacidad de pago</Link>
             </p>
           ) : null}
-          {/* La escalera va desde capacidad-v8; lo calculado antes se lee como se guardó. */}
+          {/* La escalera va desde capacidad-v9; lo calculado antes se lee como se guardó. */}
           {r.capacidad.ingreso ? (
             <>
               <DiferenciasDelIngreso ingreso={r.capacidad.ingreso} />

@@ -479,7 +479,7 @@ y C; «garantías», las de G o C.
 
 | Campo del perfil | Código | Registros que cita | Regla | Lo que queda explícito |
 |---|---|---|---|---|
-| `figuraEnRegistroDeudores` | `ban.registro_deudores.figura` | las filas de `deudores` | `deu.figura@1`: hay al menos una | sin filas es `false` con la respuesta como registro; sin respuesta, `no_disponible` |
+| `figuraEnRegistroDeudores` | `ban.registro_deudores.figura` | las filas de `deudores` | `deu.figura@2`: hay al menos una que no sea sólo por primas de seguro | sin filas es `false` con la respuesta como registro; las primas van en `descartados` con `prima_de_seguro`; sin respuesta, `no_disponible` |
 | `numeroOperacionesBuroCredito` | `ban.operaciones.cantidad` | las propias | `ban.propias@1`: Super ++ Diners, sin G ni C | las garantías van en `descartados` con `rol_garante_o_codeudor`; nuevo: `ban.operaciones.sin_rol.cantidad`, las filas sin la columna `riesgo` que se leen como titular |
 | `peorCalificacionRiesgo` | `ban.calificacion.peor` | la operación con la peor | `ban.calificacion@1`: máximo en A1..E; «AL» no cuenta | cita UNA operación; si la única es «AL», el valor es «AL» |
 | `mejorCalificacionRiesgo` | `ban.calificacion.mejor` | la operación con la mejor | igual, mínimo | |
@@ -490,6 +490,7 @@ y C; «garantías», las de G o C.
 | `saldoNoDevengaIntereses` | `ban.saldo.no_devenga` | `noDevengaInteres` de cada propia | `ban.suma@1` | |
 | `deudaEnAtraso` | `ban.saldo.en_atraso` | no cita registros: sale de cuatro hechos | `ban.en_atraso@1`: vencido + no devenga + en demanda + castigado | es el único del grupo que es suma de hechos; `derivaDe` en vez de registros |
 | `operacionesEnAtrasoSinMonto` | `ban.operaciones.en_atraso_sin_monto` | las propias con calificación en atraso y deuda 0 | `ban.sin_monto@1` | de acá sale `lec.deuda_vencida_sin_monto` |
+| `deudaEnDiners` | `ban.saldo.diners` | las propias que vienen en la lista de Diners | `ban.suma@1` sobre por vencer + en atraso | estructura-v37: la parte de Diners de los totales, sólo para la capacidad de pago; no llega al modelo |
 | `numeroOperacionesComoGaranteOCodeudor` | `ban.garante.operaciones.cantidad` | las garantías | `ban.garantias@1` | |
 | `deudaComoGaranteOCodeudor` | `ban.garante.deuda` | las garantías | `ban.suma@1` sobre por vencer + en atraso | |
 | `peorCalificacionComoGaranteOCodeudor` | `ban.garante.calificacion.peor` | la garantía con la peor | `ban.calificacion@1` | |

@@ -1,0 +1,44 @@
+{
+  "descripcion": "Con el código vigente la prima queda descartada",
+  "cedula": "0000000000",
+  "capturadoEl": "2026-12-22T12:00:00-05:00",
+  "raw": {
+    "general": {
+      "status": "ok",
+      "data": {
+        "personaNatural": {
+          "nombre": "PRUEBA FICTICIO UNO"
+        }
+      }
+    },
+    "deudores": {
+      "status": "ok",
+      "data": {
+        "deudores": [
+          {
+            "nombreAseguradora": "ASEGURADORA FICTICIA",
+            "encabezados": [
+              {
+                "nroPoliza": "P1",
+                "tipoPoliza": "INDIVIDUAL",
+                "tipoDeudor": "TITULAR",
+                "motivoDeudor": "POR PRIMAS"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "esperado": {
+    "prima-de-seguro-leida-como-deuda": "no-dispara"
+  },
+  "hechos": {
+    "ban.registro_deudores.figura": {
+      "valor": false,
+      "descartados": [
+        "deudores.deudores#0:prima_de_seguro"
+      ]
+    }
+  }
+}

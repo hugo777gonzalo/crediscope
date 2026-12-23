@@ -1,6 +1,6 @@
 # Escalera de evidencia del ingreso: diseño
 
-> **Es la capacidad vigente desde capacidad-v8** (2026-12-02, paso 1 del plan de marco-v37). Dos
+> **Es la capacidad vigente desde capacidad-v9** (2026-12-02, paso 1 del plan de marco-v37). Dos
 > cambios respecto de este diseño, decididos por el negocio: lo que la persona paga al día entra al
 > peldaño 3 **con un margen** y crea espacio (V15 a V18, 2026-12-01), y una fuente que no contestó
 > no tira lo que sí se vio: se calcula con eso y se nombra (V7). Lo que sigue es el diseño como se

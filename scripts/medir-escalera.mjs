@@ -3,7 +3,7 @@
 // Por cada persona real (sin las sintéticas de Aval), con su ÚLTIMO perfil guardado y SIN buró (el
 // escenario que se diseña primero; con buró no se mide acá):
 //   1. cuántas tienen cada peldaño, por tipo de persona;
-//   0. la capacidad de pago vigente (capacidad-v8, la escalera) contra capacidad-v7, con cada plantilla del estándar:
+//   0. la capacidad de pago vigente (capacidad-v9, la escalera) contra capacidad-v7, con cada plantilla del estándar:
 //      cuántos veredictos cambian, hacia dónde y por qué (el 3a con margen, lo que se vio cuando los aportes no
 //      contestaron, o lo que ya cambiaba la escalera sin margen);
 //   2. la escalera sin margen (la de --contra) contra capacidad-v7: la medición del plan de marco-v37 (152 de 3.766),
@@ -26,7 +26,7 @@
 // ninguna capacidad con su fracción en 0%, y la capacidad máxima con la estimación central y, de comparación, con el mínimo certificado.
 //
 // Uso: node scripts/medir-escalera.mjs [--limite=N] [--contra=fbb78d6]
-// --contra: el commit con capacidad-v7 y la escalera sin margen. Por omisión el último de main antes de capacidad-v8:
+// --contra: el commit con capacidad-v7 y la escalera sin margen. Por omisión el último de main con capacidad-v7:
 // con origin/main, después de fusionar ya no habría contra qué comparar.
 //
 // AVISO: este archivo no pasa por lint ni build. Después de tocarlo, correrlo con --limite=50 antes de confiar en los números.
@@ -111,7 +111,7 @@ const delAntes = (archivo) => import(pathToFileURL(path.join(destino, "supabase/
 const antesEstimacion = await delAntes("estimacion-de-ingreso.ts");
 const antesCapacidad = await delAntes("capacidad-de-pago.ts");
 const antesEscalera = await delAntes("escalera-del-ingreso.ts");
-if (!antesCapacidad.conIngresoDeclarado) throw new Error(`${CONTRA} no tiene capacidad-v7: pasá con --contra= un commit anterior a capacidad-v8.`);
+if (!antesCapacidad.conIngresoDeclarado) throw new Error(`${CONTRA} no tiene capacidad-v7: pasá con --contra= un commit anterior a capacidad-v9.`);
 const [filaModelo] = await pedir("modelos_de_ingreso?select=id,version,nivel,huella_sha256,ruta_archivo,poblacion,calibracion&nivel=eq.1&estado=eq.vigente");
 let vigente = null;
 if (filaModelo) {
@@ -175,7 +175,7 @@ for (let i = 0; i < elegidos.length; i += 50) {
       const sinAportes = Object.keys(perfil?.fuentesIngreso?.camposSinDato ?? {}).some((c) => c === "fuentes" || c === "segmento");
       const vHoy = hoy.veredicto === "sin_ingreso" ? "sin_medir" : hoy.veredicto;
 
-      // La capacidad vigente (capacidad-v8) con cada plantilla, como la calculan la función y la pantalla (sin estimación
+      // La capacidad vigente (capacidad-v9) con cada plantilla, como la calculan la función y la pantalla (sin estimación
       // guardada del predictor: la tabla está vacía).
       for (const plantilla of PLANTILLAS_A_MEDIR) {
         const m = vigentePorPlantilla[plantilla];
@@ -341,7 +341,7 @@ for (let i = 0; i < elegidos.length; i += 50) {
 console.log(`\nMedidas: ${miles(medidas)}; no se pudieron medir: ${fallaron}. Sin buró; «antes» es capacidad-v7 (${CONTRA}).`);
 const lista = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]);
 const total = (o) => Object.values(o).reduce((a, n) => a + n, 0);
-console.log("\n0. La capacidad vigente (capacidad-v8) por plantilla");
+console.log("\n0. La capacidad vigente (capacidad-v9) por plantilla");
 for (const [plantilla, m] of Object.entries(vigentePorPlantilla)) {
   console.log(`\n  ${plantilla}: ${lista(m.veredictos).map(([k, v]) => `${k} ${miles(v)}`).join(", ")}`);
   console.log(`    sostiene: ${Object.entries(m.sostiene).sort().map(([k, v]) => `${k}:${miles(v)}`).join(" ")} · por lo que paga al día con margen: ${lista(m.porElMargen).map(([k, v]) => `${k} ${miles(v)}`).join(", ") || "nadie"}`);

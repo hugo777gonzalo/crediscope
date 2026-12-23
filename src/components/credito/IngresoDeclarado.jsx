@@ -2,7 +2,7 @@ import { UserRound } from "lucide-react";
 import EntradaDeMonto from "./EntradaDeMonto.jsx";
 
 // «Ingreso declarado» (nombre del negocio, 2026-10-17): lo que la persona que
-// pide el crédito dice que recibe por mes. Es opcional. Desde capacidad-v8 es un
+// pide el crédito dice que recibe por mes. Es opcional. Desde capacidad-v9 es un
 // peldaño más de la escalera: no reemplaza a nada y sólo sostiene el cálculo sin
 // un ingreso verificado. No es una estimación: es una declaración, sin verificar.
 export default function IngresoDeclarado({ valor, alCambiar }) {

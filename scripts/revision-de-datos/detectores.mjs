@@ -120,6 +120,23 @@ equifax as (
 export const DETECTORES = [
   // ── 1. Fuente ────────────────────────────────────────────────────────────
   {
+    id: "renta-que-retrocede",
+    capa: "fuente",
+    tipo: "revisar",
+    titulo: "La última consulta trae la renta cortada en un año anterior al que ya se había visto",
+    // Se compara con lo que esa persona ya tenía y no con un año fijo: en el respaldo del
+    // 2026-10-03, 154 de 898 personas con renta la traían sólo hasta 2017 o antes.
+    caso: "c-5837b8d9, 2026-12-22: la fuente contestó OK con renta hasta 2016 y en octubre la traía hasta 2025 (3 de 40 medidas)",
+    poblacion: `select count(*) from ultimo where sp->'tributario'->>'fechaMasRecienteImpuestoRenta' is not null`,
+    casos: `
+      select u.client_id, jsonb_build_object('anioHoy', (u.sp->'tributario'->>'fechaMasRecienteImpuestoRenta')::int,
+             'anioAntes', a.anio) as detalle
+      from ultimo u
+      join lateral (select max((p.standard_profile->'tributario'->>'fechaMasRecienteImpuestoRenta')::int) as anio
+                      from client_profiles p where p.client_id = u.client_id and p.created_at < u.created_at) a on true
+      where (u.sp->'tributario'->>'fechaMasRecienteImpuestoRenta')::int < a.anio`,
+  },
+  {
     id: "analisis-con-obligatoria-sin-respuesta",
     capa: "fuente",
     tipo: "regresion",
@@ -648,6 +665,21 @@ export const DETECTORES_DEL_CRUDO = [
         return campos.reduce((a, c) => ((Number(v[c]) || 0) > (Number(v[a]) || 0) ? c : a), "valorAvaluo");
       });
       return { vehiculos: vehiculos.length, colateral: Math.round(colateral), referencia: Math.round(referencia), razon: Math.round((colateral / referencia) * 100) / 100, campoMasAlto: deDonde };
+    },
+  },
+  {
+    id: "prima-de-seguro-leida-como-deuda",
+    capa: "estructura",
+    tipo: "regresion",
+    titulo: "Figura en el registro de deudores sólo por primas de seguro",
+    caso: "c-5837b8d9, 2026-12-22: la fuente es de las aseguradoras y trae a 38 de 40 personas, casi todas «POR PRIMAS»; el modelo lo leía en contra",
+    conocido: "hasta estructura-v34 contaba cualquier póliza: se corrige con el recálculo de estructura-v36 (recalcular-grupos.mjs --grupos=comportamientoBancario)",
+    aplica: ({ raw, perfil }) => !!perfil?.comportamientoBancario && (raw?.deudores?.data?.deudores ?? []).length > 0,
+    detectar: ({ raw, perfil }) => {
+      if (perfil.comportamientoBancario.figuraEnRegistroDeudores !== true) return null;
+      const aseguradoras = raw.deudores.data.deudores;
+      const motivos = aseguradoras.flatMap((d) => (d.encabezados?.length ? d.encabezados.map((p) => String(p?.motivoDeudor ?? "")) : [""]));
+      return motivos.every((m) => /^\s*por primas\s*$/i.test(m)) ? { polizas: motivos.length } : null;
     },
   },
   {

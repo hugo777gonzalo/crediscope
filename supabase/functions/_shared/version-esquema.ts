@@ -38,7 +38,9 @@
 // 154: grupo_de_antes() y el resumen por persona que lo usa. Desde estructura-v31 un perfil nuevo puede traer
 //      `fuentesIngreso` con campos en null (la fuente no contestó), y con la función vieja de la base el resumen
 //      (bandeja, Monitoreo y Fuentes de ingreso) mostraría el segmento null. El número se toma al aplicarla.
-export const ESQUEMA_MINIMO = 154;
+// 156: `modelos_de_ingreso.tipo`. `estimar-ingreso` lee el modelo vigente por tipo y nivel: sin la columna, la consulta falla
+//      y nadie recibe estimación. (La 155, el estándar de la institución, todavía no la lee ninguna función.)
+export const ESQUEMA_MINIMO = 156;
 
 let verificada: number | null = null;
 

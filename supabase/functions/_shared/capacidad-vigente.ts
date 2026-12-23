@@ -1,4 +1,4 @@
-// La capacidad de pago de una persona (capacidad-v8): la escalera del ingreso armada desde su perfil y
+// La capacidad de pago de una persona (capacidad-v9): la escalera del ingreso armada desde su perfil y
 // medida con el estándar vigente. La usan la función `capacidad-de-pago` (la pantalla), el paso de la
 // solicitud y de la API, y el sandbox: una sola manera de armarla.
 //

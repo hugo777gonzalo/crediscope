@@ -22,6 +22,7 @@
 // 746 más de una (371 con dos vigentes o más, 278 con dos canceladas o más).
 
 import { ayudanteDelGrupo, type Emisor } from "../emisor.ts";
+import { esUnaBaseInternaReconstruida } from "../../aportes-del-mecanizado.ts";
 import { type AnyRecord, deudaDe, esGarantia, fechaIsoDe, type Fila, filasDe, num, redondear, refDeFila, refDeRespuesta, respuestaDe, textoDe } from "../lectura-del-crudo.ts";
 import type { CodigoDelCatalogo, Contexto, Descarte, DiferenciaEsperada, Entidad, OperacionDeCredito, RefDeRegistro } from "../tipos.ts";
 
@@ -176,7 +177,9 @@ export function emitir(crudoSinTipo: unknown, contexto: Contexto, emisor: Emisor
     });
   }
 
-  const sinRespuesta = respuestaDe(crudo, "basesInternas");
+  // Una base interna reconstruida con el mecanizado trae los aportes y nada de la institución: no es «no es
+  // cliente», es que no se la pudo mirar (aportes-del-mecanizado.ts).
+  const sinRespuesta = esUnaBaseInternaReconstruida(crudo.basesInternas) ? "fuente_sin_respuesta" : respuestaDe(crudo, "basesInternas");
   if (sinRespuesta !== "contesto") {
     for (const c of CATALOGO) h.sinValor(c.codigo, "inst.operacion@1", FUENTES, sinRespuesta);
     return;

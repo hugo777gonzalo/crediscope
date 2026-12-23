@@ -175,6 +175,17 @@ Deno.test("sin fuentes caídas el grupo no lleva camposSinDato", () => {
   for (const g of ["comportamientoBancario", "comportamientoCooperativas"]) assertEquals("camposSinDato" in perfilDesdeHechos(doc, g), false, g);
 });
 
+Deno.test("una prima de seguro no es figurar en el registro de deudores; otro motivo, o ninguno, sí", () => {
+  const con = (...motivos: unknown[]) => derivarHechos({ deudores: { status: "ok", data: { deudores: [{ nombreAseguradora: "ASEGURADORA FICTICIA", encabezados: motivos.map((motivoDeudor, i) => ({ nroPoliza: `P${i}`, motivoDeudor })) }] } } }, contexto("2026-12-22T12:00:00-05:00"));
+  const figura = (doc: ReturnType<typeof derivarHechos>) => doc.hechos.find((x) => x.codigo === "ban.registro_deudores.figura")!;
+  const primas = figura(con("POR PRIMAS", "por primas "));
+  assertEquals([primas.valor, primas.descartados?.map((d) => d.motivo)], [false, ["prima_de_seguro"]]);
+  assertEquals(perfilDesdeHechos(con("POR PRIMAS"), "comportamientoBancario").figuraEnRegistroDeudores, false);
+  assertEquals(figura(con("POR PRIMAS", "POR DOCUMENTOS")).valor, true);
+  assertEquals(figura(con(null)).valor, true);
+  assertEquals(figura(con()).valor, true); // una fila sin pólizas no se sabe qué es: cuenta
+});
+
 Deno.test("«la fuente dice que no hay» es un valor con la respuesta como registro", () => {
   const crudo = { ...vacio("buroCreditoCoop", "datosSuper"), ...vacio("retails", "retails"), ...vacio("deudores", "deudores") };
   const doc = derivarHechos(crudo, contexto("2026-10-01T12:00:00-05:00"));
@@ -222,6 +233,36 @@ Deno.test("ban.union@1: la misma operación en Super y en Diners cuenta una vez,
     contexto("2026-10-01T12:00:00-05:00"),
   );
   assertEquals(perfilDesdeHechos(enCero, "comportamientoBancario").numeroOperacionesBuroCredito, 2);
+});
+
+// estructura-v37 (negocio, 2026-12-08): la parte de Diners de los totales de bancos, para que la capacidad de pago la cuente
+// como una tarjeta cuando no hay buró.
+Deno.test("ban.saldo.diners: la deuda propia de Diners, sin la unida a Super ni la de garante, y dentro de los totales", () => {
+  const tarjeta = (saldoVigente: string, extra: Record<string, string> = {}) => fila("A1", { entnombre: "TARJETA FICTICIA", saldoVigente, ...extra });
+  const crudo = {
+    buroCreditoSuper: { status: "ok", data: { datosSuper: [fila("A1", { saldoVigente: "5000.00" })] } },
+    buroCreditoDiners: {
+      status: "ok",
+      data: { datosSuper: [tarjeta("800.00"), tarjeta("200.00", { mora: "50.00" }), tarjeta("300.00", { riesgo: "G" }), fila("A1", { saldoVigente: "5000.00" })] },
+    },
+  };
+  const doc = derivarHechos(crudo, contexto("2026-10-01T12:00:00-05:00"));
+  const banco = perfilDesdeHechos(doc, "comportamientoBancario");
+  // La fila de 5.000 de Diners es la misma operación que la de Super (monto y corte): se cuenta una vez y no es de Diners. La de garante no es propia.
+  assertEquals(banco.deudaEnDiners, 1050);
+  assertEquals([banco.saldoTotalVigente, banco.deudaEnAtraso, banco.numeroOperacionesBuroCredito], [6000, 50, 3]);
+  // Es la parte de los totales: no los cambia, y bancos + Diners cierran.
+  assertEquals((banco.saldoTotalVigente as number) + (banco.deudaEnAtraso as number) - (banco.deudaEnDiners as number), 5000);
+  const hecho = doc.hechos.find((h) => h.codigo === "ban.saldo.diners")!;
+  assertEquals([hecho.valor, hecho.calidad, hecho.registros.every((r) => r.fuente === "buroCreditoDiners")], [1050, "confirmado_por_tercero", true]);
+  // Sin Diners no hay deuda de Diners: la fuente dice que no hay.
+  const sinDiners = derivarHechos({ buroCreditoSuper: { status: "ok", data: { datosSuper: [fila("A1", { saldoVigente: "900.00" })] } }, ...vacio("buroCreditoDiners", "datosSuper") }, contexto("2026-10-01T12:00:00-05:00"));
+  const b0 = perfilDesdeHechos(sinDiners, "comportamientoBancario");
+  assertEquals(b0.deudaEnDiners, 0);
+  // Con Diners caída, el campo no tiene valor y su parcial es lo de las fuentes que contestaron (estructura-v25).
+  const caida = derivarHechos({ buroCreditoSuper: { status: "ok", data: { datosSuper: [fila("A1", { saldoVigente: "900.00" })] } }, buroCreditoDiners: { status: "error", data: null } }, contexto("2026-10-01T12:00:00-05:00"));
+  const bc = perfilDesdeHechos(caida, "comportamientoBancario");
+  assertEquals([bc.deudaEnDiners, (bc.camposSinDato as Record<string, unknown>).deudaEnDiners], [null, 0]);
 });
 
 Deno.test("dif.biess.cantidad (E9): cuántos préstamos ve cada camino, por tipo, sin cambiar la cuenta unida", () => {

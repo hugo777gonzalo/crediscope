@@ -29,13 +29,15 @@
 //   node scripts/comparar-razonamiento.mjs [--cedulas=research/cedulas_validacion_marco_v23.txt]
 //        [--configs=hoy,sin,medio] [--solo=N] [--concurrencia=3]
 //        [--hoy-de-la-base=marco-v28]
-//        [--salida=research/comparacion-razonamiento-AAAA-MM-DD] [--solo-excel]
+//        [--salida=research/comparacion-razonamiento-AAAA-MM-DD] [--solo-excel] [--confirmo-costo]
+// Sin --confirmo-costo dice cuántas llamadas haría y cuánto costarían, y no llama al modelo.
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { createClient } from "@supabase/supabase-js";
 import * as XLSX from "xlsx";
 import { abrirEjecucion } from "./_comun/ejecucion.mjs";
+import { CONFIRMO_COSTO, exigirConfirmoCosto } from "./_comun/costo-del-modelo.mjs";
 
 XLSX.set_fs(fs);
 
@@ -119,7 +121,7 @@ const CLAVES = arg("configs", "hoy,sin,medio").split(",").filter((c) => CONFIGUR
 
 const supabase = createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 // Constancia de la corrida (ejecuciones_operativas, 117): sin ella no se toca la base.
-await abrirEjecucion({ url: env.SUPABASE_URL, clave: env.SUPABASE_SERVICE_ROLE_KEY, guion: "comparar-razonamiento", seco: false });
+await abrirEjecucion({ url: env.SUPABASE_URL, clave: env.SUPABASE_SERVICE_ROLE_KEY, guion: "comparar-razonamiento", seco: !SOLO_EXCEL && !CONFIRMO_COSTO });
 
 const modeloDe = (clave) => CONFIGURACIONES[clave].config.modelo ?? MODELO;
 const precios = new Map();
@@ -201,6 +203,11 @@ if (!SOLO_EXCEL) {
   const tareas = CLAVES.flatMap((clave) => [...perfiles.keys()].map((cedula) => ({ cedula, clave })))
     .filter(({ cedula, clave }) => !fs.existsSync(archivoDe(cedula, clave)));
   console.log(`${perfiles.size} clientes, ${tareas.length} llamadas por hacer (${MARCO_VERSION}, ${MODELO})`);
+
+  await exigirConfirmoCosto(supabase, tareas.map(({ cedula, clave }) => {
+    const p = perfiles.get(cedula);
+    return armarPedidoScoring(p.standard_profile, p.control_bloqueo ?? { hallazgos: [] }, camposDeshabilitados, CONFIGURACIONES[clave].config);
+  }));
 
   let costoTotal = 0;
   const trabajar = async () => {

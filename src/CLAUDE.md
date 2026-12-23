@@ -1,10 +1,51 @@
 # Pantalla
 
-Se carga al trabajar en `src/`. Cómo se escribe lo que ve el analista está
-en el CLAUDE.md de la raíz («Lo que ve el analista pasa por la revisión de
-UX»); acá, las piezas y lo que costó caro aprender. La pestaña y el botón de
-Equifax: `docs/equifax.md`. El Laboratorio: `docs/laboratorio-guia.md`,
-«Cómo está construido».
+Se carga al trabajar en `src/`: cómo se escribe lo que ve el analista, las
+piezas y lo que costó caro aprender. La pestaña y el botón de Equifax:
+`docs/equifax.md`. El Laboratorio: `docs/laboratorio-guia.md`, «Cómo está
+construido».
+
+## Lo que ve el analista pasa por la revisión de UX
+
+Habilidad `revision-ux` (`.claude/skills/revision-ux/`); el porqué de cada
+regla, `docs/revision-ux.md`.
+- Números, moneda, porcentajes y duraciones sólo con `src/lib/formatos.js`
+  ("2.812", "37,0 s", "$1.784") y las fechas con `fechas.js`. Nunca `${n}`
+  ni `.toFixed()` en un texto: la misma cifra salía de cuatro maneras.
+- Tres puntos ("Cargando..."), plurales con `plural()` (no "cliente(s)").
+- Nombres comerciales en Title Case y el resto como oración. Un nombre que
+  eligió el negocio no se cambia por gusto: se propone con opciones
+  (`terminologia.md` de la habilidad). Los de Fuentes de ingreso salen de
+  `src/lib/fuentesIngresoConsolidado.js` (`quienDeclara()`, `ETIQUETA_ESTADO`,
+  `ETIQUETA_SENAL`, `DOCUMENTOS_DE_CONFIRMACION`): no inventar otros.
+  «Empleador externo» es sólo para organismos internacionales: el código 29
+  del IESS junta embajadas y organismos, y se separan por el nombre del
+  empleador (`ES_MISION_DIPLOMATICA`). «Cómo puede fallar» no va en ninguna pantalla ni
+  en la exportación.
+- Piezas compartidas antes que copias: `src/components/ui/` (`Kpi`, `Barra`,
+  `Cargando`, `Aviso`, `AvisoDeError`, `LimiteDeError`). Un error nunca se
+  muestra con `error.message` crudo.
+- Una versión (`marco-v28`), un código o un JSON no van en una tarjeta
+  principal.
+- **Las pantallas son para personal de crédito capacitado** (negocio,
+  2026-10-20). El título nombra la pantalla, sin una frase que diga qué hace,
+  y no se explican conceptos de crédito. Lo propio de CrediScope que un
+  analista no puede saber (de dónde sale una cifra, que está sin verificar,
+  que una consulta se cobra, el Ingreso Mínimo SBU) va en una etiqueta corta
+  junto al dato o en una ayuda ⓘ. Los estados vacíos, los errores y la
+  confirmación de lo que se cobra siguen diciendo qué pasa y qué hacer.
+  `revisar-textos.mjs --explicativos --archivo=` lista lo que explica algo en
+  una pantalla.
+- La identificación y los datos de la persona van completos en pantalla: no
+  se tapan ni se propone taparlos.
+- Un nombre que cambia el negocio se cambia con
+  `node scripts/renombrar-textos.mjs` (primero en seco) y con una regla nueva
+  en el control, para que el nombre viejo no vuelva.
+- `node scripts/probar-formatos.mjs` después de tocar `formatos.js`,
+  `mensajesDeError.js`, `navegacion.js` o `destinoDeIngreso.js`.
+- Una pantalla tocada se revisa con la habilidad: el control de textos, el
+  verificador en el navegador de QA y una captura a 1280 (y a 768 y 414 si
+  tiene tablas). Lint y build no prueban una pantalla.
 
 ## Dónde está cada cosa
 

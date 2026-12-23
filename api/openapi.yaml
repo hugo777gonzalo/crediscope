@@ -676,7 +676,7 @@ paths:
           ingreso, el veredicto es `sin_ingreso`: no es un rechazo, es que no
           hay con qué medir.
 
-        Desde `capacidad-v8` el ingreso se mide por peldaños de evidencia (la
+        Desde `capacidad-v9` el ingreso se mide por peldaños de evidencia (la
         escalera, en `ingreso`), del más fuerte al más débil: el sueldo reportado
         al IESS neto del aporte personal, lo que prueba lo que la persona paga al
         día (con el margen del estándar), el impuesto a la renta o el aporte
@@ -694,7 +694,7 @@ paths:
 
         Una deuda sin cuota informada no se cuenta como cero: se devuelve en
         `datos.deudasSinCuota` y `obligacionesIncompletas` es `true`. Si tiene
-        saldo, su cuota se estima con un porcentaje del saldo por mes (de 2,5% a 6,5% según el tramo de saldo por operación; 1,07% si es hipotecario) y entra en
+        saldo, su cuota se estima con un porcentaje del saldo por mes (de 2,5% a 6,5% según el tramo de saldo por operación; 1,07% si es hipotecario; 9% si es una tarjeta) y entra en
         `datos.obligaciones` con `estimada: true`; sin saldo, no se cuenta. `datos`
         dice con qué ingresos y cuotas se midió, y qué fuentes no contestaron:
         el cálculo sigue con lo que se vio y los avisos las nombran.
@@ -751,7 +751,7 @@ paths:
                   summary: Respuesta al pedido con los datos de la IFI
                   value:
                     capacidad:
-                      version: capacidad-v8
+                      version: capacidad-v9
                       veredicto: alcanza
                       cumple: true
                       ingresoReportado: 1200
@@ -880,7 +880,7 @@ paths:
                   summary: Con una persona y su Ingreso declarado (las cuotas, de Equifax); no alcanza, con lo que lo haría alcanzar
                   value:
                     capacidad:
-                      version: capacidad-v8
+                      version: capacidad-v9
                       veredicto: no_alcanza
                       cumple: false
                       ingresoReportado: 1200
@@ -2708,7 +2708,7 @@ components:
           enum: [anualidad, factor_saldo]
           description: >-
             `anualidad`: el saldo y el plazo que queda. `factor_saldo`: un porcentaje
-            del saldo por mes según su tramo, para una deuda sin cuota informada y sin plazo.
+            del saldo por mes según su tramo (una tarjeta, el 9%), para una deuda sin cuota informada y sin plazo.
 
     DeudaSinCuota:
       type: object
@@ -2778,7 +2778,7 @@ components:
           type: number
         ingresoNeto:
           type: number
-          description: Desde `capacidad-v8`, el ingreso que se acepta del peldaño con que se hizo la cuenta.
+          description: Desde `capacidad-v9`, el ingreso que se acepta del peldaño con que se hizo la cuenta.
         obligacionesActuales:
           type: number
         cuotaNueva:
@@ -2884,13 +2884,13 @@ components:
           type: [number, 'null']
           description: El monto más alto que alcanza con el mismo plazo y la misma tasa, con alguno de los peldaños que pueden sostener. `0` si no queda margen para ninguna cuota.
         capacidadSoloIess:
-          description: Desde `capacidad-v8` es siempre `null`, porque lo declarado ya no reemplaza al sueldo. En una evaluación calculada con `capacidad-v7` puede traer el resultado con sólo el ingreso reportado al IESS.
+          description: Desde `capacidad-v9` es siempre `null`, porque lo declarado ya no reemplaza al sueldo. En una evaluación calculada con `capacidad-v7` puede traer el resultado con sólo el ingreso reportado al IESS.
           oneOf:
             - $ref: '#/components/schemas/Capacidad'
             - type: 'null'
         ingreso:
           $ref: '#/components/schemas/IngresoDeLaEscalera'
-          description: La escalera de evidencia del ingreso. Va desde `capacidad-v8`.
+          description: La escalera de evidencia del ingreso. Va desde `capacidad-v9`.
         estandar:
           $ref: '#/components/schemas/EstandarAplicado'
         datos:
@@ -3039,7 +3039,7 @@ components:
                 additionalProperties:
                   type: number
         oferta:
-          description: Calculada con el peldaño que sostiene o, si ninguno alcanza, con el más fuerte.
+          description: Calculada con el peldaño que sostiene o, si ninguno alcanza, con el que da más monto (`peldano` dice cuál).
           oneOf:
             - type: object
               required: [peldano, ingresoAceptado, cuotaTope, montoMaximoAlPlazo, plazoMinimoMeses]
@@ -3524,7 +3524,7 @@ components:
             hallazgos: []
           capacidadDePago:
             capacidad:
-              version: capacidad-v8
+              version: capacidad-v9
               veredicto: no_alcanza
               cumple: false
               ingresoReportado: 1200

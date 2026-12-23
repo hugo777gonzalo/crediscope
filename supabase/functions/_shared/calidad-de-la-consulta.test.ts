@@ -23,15 +23,15 @@ const completa = (): Record<string, string> => Object.fromEntries(Object.keys(FU
 
 Deno.test("la tabla clasifica todas las fuentes que se consultan, y son 21, 8 y el resto", () => {
   assertEquals(Object.keys(FUENTES).sort(), Object.keys(RUTAS_POR_FUENTE).sort());
-  assertEquals([OBLIGATORIAS.length, delNivel("secundaria_de_peso").length, delNivel("secundaria").length], [21, 8, 23]);
+  assertEquals([OBLIGATORIAS.length, delNivel("secundaria_de_peso").length, delNivel("secundaria").length], [20, 7, 25]);
 });
 
 Deno.test("una obligatoria y una secundaria de peso se pueden nombrar ante el analista", () => {
   for (const f of [...OBLIGATORIAS, ...delNivel("secundaria_de_peso")]) assert(FUENTES[f].tema, f);
 });
 
-Deno.test("entre las obligatorias, sólo renta y antecedentes dicen «no hay» con faltante", () => {
-  assertEquals(OBLIGATORIAS.filter((f) => FUENTES[f].noHay === "faltante").sort(), ["antecedentesPenales", "sriImpuestoRenta"]);
+Deno.test("entre las obligatorias, sólo antecedentes dice «no hay» con faltante", () => {
+  assertEquals(OBLIGATORIAS.filter((f) => FUENTES[f].noHay === "faltante").sort(), ["antecedentesPenales"]);
 });
 
 Deno.test("con las obligatorias contestadas se analiza, también si contestaron vacío", () => {
@@ -44,9 +44,9 @@ Deno.test("una obligatoria con error frena, sea la que sea", () => {
   for (const fuente of OBLIGATORIAS) assertEquals(obligatoriasSinRespuesta({ ...completa(), [fuente]: "error" }), [fuente]);
 });
 
-Deno.test("faltante frena en las obligatorias, salvo renta y antecedentes", () => {
+Deno.test("faltante frena en las obligatorias, salvo antecedentes", () => {
   for (const fuente of OBLIGATORIAS) {
-    const esperado = fuente === "sriImpuestoRenta" || fuente === "antecedentesPenales" ? [] : [fuente];
+    const esperado = fuente === "antecedentesPenales" ? [] : [fuente];
     assertEquals(obligatoriasSinRespuesta({ ...completa(), [fuente]: "faltante" }), esperado);
   }
 });
@@ -56,6 +56,12 @@ Deno.test("una secundaria no frena con nada", () => {
     assert(elPerfilSePuedeAnalizar({ ...completa(), [fuente]: "error" }), fuente);
     assertEquals(completitudDeLaConsulta({ ...completa(), [fuente]: "error" }), "completa");
   }
+});
+
+Deno.test("la renta y el impedimento con el extractor caído no frenan ni dejan la entrega en parcial (negocio, 2026-12-22 y 23)", () => {
+  const estado = { ...completa(), sriImpuestoRenta: "error", impedimentoCargosPublicos: "error" };
+  assertEquals(decisionDeLaConsulta(estado, { bloqueado: false }), "analizar");
+  assertEquals(completitudDeLaConsulta(estado), "completa");
 });
 
 Deno.test("una obligatoria que no figura en un estado con detalle también frena", () => {
@@ -119,7 +125,7 @@ Deno.test("la falla se fue: contestó en el medio, o todavía no pasó un día",
 
 Deno.test("un error repetido es una caída del proveedor, no una falla de la persona", () => {
   assertEquals(obligatoriasQueNoSeVan([consulta("10-31", { general: "error" }), consulta("10-28", { general: "error" })]), []);
-  // La excepción de renta y antecedentes tampoco cuenta: su faltante no frena.
+  // La excepción de antecedentes tampoco cuenta (su faltante no frena), ni la renta, que es secundaria.
   assertEquals(obligatoriasQueNoSeVan([consulta("10-03", { sriImpuestoRenta: "faltante" }), consulta("09-25", { sriImpuestoRenta: "faltante" })]), []);
 });
 
@@ -152,9 +158,9 @@ Deno.test("el mensaje nombra cada tema una vez, sin los nombres de las fuentes",
 Deno.test("en una caída el mensaje nombra seis temas y cuenta los demás", () => {
   const estado = Object.fromEntries(Object.keys(FUENTES).map((f) => [f, "error"]));
   const mensaje = porQueNoSePuedeAnalizar(estado);
-  // Los dos préstamos del BIESS son un solo tema: 20 temas, 14 sin nombrar.
-  assertEquals(temasSinRespuesta(estado).length, 20);
-  assertStringIncludes(mensaje, "y 14 temas más.");
+  // Los dos préstamos del BIESS son un solo tema: 19 temas, 13 sin nombrar.
+  assertEquals(temasSinRespuesta(estado).length, 19);
+  assertStringIncludes(mensaje, "y 13 temas más.");
   assert(mensaje.length < 240, mensaje);
 });
 
@@ -178,18 +184,19 @@ Deno.test("un análisis sobre una consulta incompleta se marca, y uno completo o
   assertEquals(porQueElAnalisisSeMarca(null), "");
 });
 
-// La bandeja juzga en SQL (145) con la misma lista. Si una de las dos cambia sola,
+// La bandeja juzga en SQL (157) con las mismas listas. Si una de las dos cambia sola,
 // la bandeja diría «Consulta incompleta» por una regla que el freno ya no tiene.
-Deno.test("la lista de la migración 145 es la de FUENTES", async () => {
-  const sql = await Deno.readTextFile(new URL("../../migrations/145_consulta_incompleta_en_la_bandeja.sql", import.meta.url));
-  const deLaFuncion = (nombre: string) => {
+Deno.test("las listas de la migración 157 son las de FUENTES", async () => {
+  const leer = (archivo: string) => Deno.readTextFile(new URL(`../../migrations/${archivo}`, import.meta.url));
+  const listas = await leer("157_la_renta_deja_de_ser_obligatoria.sql");
+  const deLaFuncion = (sql: string, nombre: string) => {
     const cuerpo = sql.split(`function ${nombre}(`)[1].split("unnest(array[")[1].split("]) f")[0];
     return [...cuerpo.matchAll(/'(\w+)'/g)].map((m) => m[1]).sort();
   };
-  assertEquals(deLaFuncion("fuentes_obligatorias_sin_respuesta"), [...OBLIGATORIAS].sort());
-  assertEquals(deLaFuncion("fuentes_de_peso_con_error"), delNivel("secundaria_de_peso").sort());
+  assertEquals(deLaFuncion(listas, "fuentes_obligatorias_sin_respuesta"), [...OBLIGATORIAS].sort());
+  assertEquals(deLaFuncion(listas, "fuentes_de_peso_con_error"), delNivel("secundaria_de_peso").sort());
   const conFaltante = OBLIGATORIAS.filter((f) => FUENTES[f].noHay === "faltante").sort();
-  assertStringIncludes(sql, `f in (${conFaltante.map((f) => `'${f}'`).join(", ")})`);
+  assertStringIncludes(listas, `f in (${conFaltante.map((f) => `'${f}'`).join(", ")})`);
 });
 
 Deno.test("lote: una consulta incompleta vuelve a la cola hasta 3 veces y después queda incompleta, nunca ok", () => {

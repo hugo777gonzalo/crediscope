@@ -113,10 +113,12 @@ const JUBILADOS: [string, string] = ["jubilados", "trabajos"];
 
 // Las fuentes que el segmento lee y que son obligatorias (calidad-de-la-consulta.ts). Las
 // secundarias (la pensión de otra fuente, la afiliación de ISSFAC por otro camino) no cuentan
-// como caídas: la ausencia de una secundaria no cambia lo que dice una obligatoria.
+// como caídas: la ausencia de una secundaria no cambia lo que dice una obligatoria. La renta
+// tampoco (secundaria desde el 2026-12-22): con su extractor apagado dejaría sin segmento a casi
+// todos, y sólo puede cambiar el de quien queda en «informal», cuyo motivo dice que no se consultó.
 const FUENTES_DEL_SEGMENTO = [
   "basesInternas", "jubilados", "contribuyente", "establecimientoActEconomica", "empleados",
-  "afiliacionIssfacCertMedico", "afiliacionSiisspol", "pensionAlimenticiaProveedorInfo1", "sriImpuestoRenta",
+  "afiliacionIssfacCertMedico", "afiliacionSiisspol", "pensionAlimenticiaProveedorInfo1",
 ];
 const FUENTES_DE_LA_CONTINUIDAD = ["basesInternas", "contribuyente", "establecimientoActEconomica"];
 

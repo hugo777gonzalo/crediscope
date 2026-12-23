@@ -24,10 +24,10 @@
 // - El «Ingreso declarado» (nombre del negocio, 2026-10-17) es lo que la
 //   persona que pide el crédito dice que recibe por mes. Hizo falta porque, con
 //   sólo el IESS, 55 de las 62 personas con Equifax ya pagaban más que su
-//   ingreso neto (medido el 2026-10-17). Desde capacidad-v8 no reemplaza al del
+//   ingreso neto (medido el 2026-10-17). Desde capacidad-v9 no reemplaza al del
 //   IESS (D4): es el peldaño 5 de la escalera, sólo sostiene si no hay un sueldo
 //   reportado ni un documento, y se rotula como no verificado.
-// - Desde capacidad-v8 la capacidad es la escalera del ingreso: evaluarEscalera()
+// - Desde capacidad-v9 la capacidad es la escalera del ingreso: evaluarEscalera()
 //   llama a evaluarCapacidad() una vez por peldaño, nunca sumados, y sostiene el
 //   más fuerte con el que alcanza (capacidad-vigente.ts la arma desde el perfil).
 
@@ -68,13 +68,18 @@ import { type LimitesDelCredito, montoMaximoParaCuota, type PedidoDeSimulacion, 
 // un hipotecario o un quirografario (4 sólo por el quirografario y 2 por los dos) y la cuota
 // estimada total del quirografario bajó a 0,62 de la de antes, porque el cálculo de antes la
 // llevaba sobre el saldo de febrero con el plazo de hoy. La escalera, sin conectar, pasó de v7 a v8.
-// v8 (2026-12-02): la capacidad es la escalera del ingreso (paso 1 del plan de marco-v37). Cada peldaño
+// v8 (2026-12-08, estructura-v37): la deuda de Diners sin buró se cuenta con la cuota de una tarjeta, el 9% del saldo
+// (FACTOR_CUOTA_TARJETA; decisión del negocio, opción A de docs/propuesta-adicional-del-dependiente.md, 11.4), y no con el
+// factor por tramo de cualquier deuda de bancos (2,5% a 6,5%). El resto de la deuda de bancos sigue igual. Cambia el veredicto
+// de quien tiene una deuda de Diners sin buró, pero sólo desde que su perfil trae `deudaEnDiners` (estructura-v37): hasta
+// recalcularlo calcula como la v7.
+// v9 (2026-12-02; fusionada el 2026-12-23, después de Diners): la capacidad es la escalera del ingreso (paso 1 del plan de marco-v37). Cada peldaño
 // por separado, nunca sumados; el declarado ya no reemplaza al sueldo (D4) ni el aporte propio se suma a
 // él (D3); la renta (3b), lo que paga al día con un margen (3a, V15 a V18) y el 4 compuesto del
 // dependiente con RUC activo (#233, con la fracción del estándar sólo sobre el adicional) crean espacio; y
-// las fuentes que no contestaron se nombran todas, error o faltante (V7). El número lo llevaba la escalera
-// desde el 2026-11-29 sin haberse desplegado. Las solicitudes ya evaluadas quedan con su capacidad-v7.
-export const CAPACIDAD_VERSION = "capacidad-v8";
+// las fuentes que no contestaron se nombran todas, error o faltante (V7). Las cuotas estimadas de bancos y de Diners
+// cuentan las dos como lo que paga al día (V16). La oferta de quien no alcanza sale del peldaño que da más monto (2026-12-22). Las solicitudes ya evaluadas quedan con su capacidad-v7.
+export const CAPACIDAD_VERSION = "capacidad-v9";
 
 export interface ParametrosCapacidad {
   /** Fracción: 0.40 quiere decir que las cuotas no pasan del 40% del ingreso neto. */
@@ -264,7 +269,7 @@ export function evaluarCapacidad(e: EntradaDeCapacidad): Capacidad {
     avisos.push("Hay cuotas estimadas desde el saldo y el plazo que queda, no informadas por la fuente: la cuota real puede ser distinta.");
   }
   if (estimadas.some((x) => x.metodoDeEstimacion === "factor_saldo")) {
-    avisos.push("Hay deudas sin cuota informada con cuotas estimadas con un porcentaje del saldo por mes, según el tramo de saldo: la cuota real puede ser distinta.");
+    avisos.push("Hay deudas sin cuota informada con cuotas estimadas con un porcentaje del saldo por mes (según el tramo de saldo; una tarjeta, el 9%): la cuota real puede ser distinta.");
   }
   if (obligacionesSinMonto > 0) {
     avisos.push("Hay cuotas sin un monto válido: no se contaron, y lo que paga por mes es más de lo que se cuenta acá.");
@@ -416,17 +421,31 @@ export const TRAMOS_FACTOR_CUOTA: ReadonlyArray<{ hastaSaldoPorOperacion: number
 // cooperativas (n = 289). Se usa 1,07%. Con el plazo se usa la anualidad.
 export const FACTOR_CUOTA_HIPOTECARIO = 0.0107;
 
+// La deuda de una tarjeta sin buró: la cuota es el 9% del saldo por mes (negocio, 2026-12-08, opción A de la propuesta
+// del adicional, 11.4). Es la mediana de cuota sobre saldo de las tarjetas en Equifax (p25 5%, p75 20%). Los tramos de
+// arriba son de cualquier deuda de bancos y dejaban a una tarjeta en 2,5% a 6,5%: una tarjeta paga más por mes por cada
+// dólar que debe, porque el mínimo es un porcentaje del saldo y no una cuota de plazo fijo. Diners es la única tarjeta que
+// se reconoce sin buró: el buró de Proveedor_Info_1 no dice el tipo de crédito y Diners viene en su lista aparte.
+export const FACTOR_CUOTA_TARJETA = 0.09;
+
+export interface OpcionesDelFactor {
+  operaciones?: number | null;
+  hipotecario?: boolean;
+  tarjeta?: boolean;
+  /** El saldo con el que se elige el tramo, cuando lo que se estima es sólo una parte de él. */
+  saldoDelTramo?: number;
+}
+
 /** null sin saldo: sin saldo no hay con qué estimar, y la deuda queda como hueco. */
-export function cuotaPorFactorDeSaldo(
-  saldo: number | null | undefined,
-  opciones: { operaciones?: number | null; hipotecario?: boolean } = {},
-): number | null {
+export function cuotaPorFactorDeSaldo(saldo: number | null | undefined, opciones: OpcionesDelFactor = {}): number | null {
   if (typeof saldo !== "number" || !Number.isFinite(saldo) || saldo <= 0) return null;
+  if (opciones.tarjeta) return Math.round(saldo * FACTOR_CUOTA_TARJETA * 100) / 100;
   let factor = FACTOR_CUOTA_HIPOTECARIO;
   if (!opciones.hipotecario) {
     // El tramo es por saldo por operación; sin el número de operaciones, el saldo entero.
     const n = typeof opciones.operaciones === "number" && opciones.operaciones >= 1 ? opciones.operaciones : 1;
-    factor = TRAMOS_FACTOR_CUOTA.find((t) => saldo / n <= t.hastaSaldoPorOperacion)!.factor;
+    const delTramo = opciones.saldoDelTramo ?? saldo;
+    factor = TRAMOS_FACTOR_CUOTA.find((t) => delTramo / n <= t.hastaSaldoPorOperacion)!.factor;
   }
   return Math.round(saldo * factor * 100) / 100;
 }
@@ -621,8 +640,11 @@ export function elBuroTraeDetalle(estructuraEquifax: AnyRecord | null): boolean 
   return ["bancos", "cooperativas", "comercial"].some((sistema) => comoObjeto(titular?.[sistema]) !== null);
 }
 
-/** El concepto de la cuota de bancos estimada sobre el saldo: el 3a con margen sin buró la reconoce por él (V16). */
-export const CONCEPTO_DE_LA_CUOTA_ESTIMADA_DE_BANCOS = "Bancos (cuota estimada)";
+/**
+ * Los conceptos de la cuota de bancos estimada sobre el saldo: el 3a con margen sin buró las reconoce por ellos (V16). Diners va
+ * en su propia línea desde capacidad-v8, y sin nombrarla acá quien está al día con ella dejaba de probar ese pago.
+ */
+export const CONCEPTOS_DE_LA_CUOTA_ESTIMADA_DE_BANCOS: ReadonlySet<string> = new Set(["Bancos (cuota estimada)", "Tarjeta Diners (cuota estimada)"]);
 
 // De dónde sale el ingreso: la fuente, cómo se la nombra y el campo del perfil que queda «sin dato» sólo si ella no
 // contestó (para quien no trae el detalle por fuente).
@@ -689,7 +711,7 @@ export function datosDeCapacidad(
   // La deuda sigue en la lista de las que no informan cuota, con la que se le
   // estimó, y la misma cuota entra en las obligaciones con el rótulo de estimada
   // (el mecanismo del BIESS por anualidad): la lista sólo la muestra.
-  const sinCuota = (concepto: string, saldo: number | null, origen: string, rotulo = concepto, opciones: { operaciones?: number | null; hipotecario?: boolean } = {}) => {
+  const sinCuota = (concepto: string, saldo: number | null, origen: string, rotulo = concepto, opciones: OpcionesDelFactor = {}) => {
     const cuotaEstimada = cuotaPorFactorDeSaldo(saldo, opciones);
     if (cuotaEstimada === null) {
       deudasSinCuota.push({ concepto, saldo, origen });
@@ -717,7 +739,18 @@ export function datosDeCapacidad(
     if (cuotaCoop !== null && cuotaCoop > 0) obligaciones.push({ concepto: "Cooperativas", montoMensual: cuotaCoop, origen: "Proveedor_Info_1" });
     // Sin buró, Proveedor_Info_1 trae el saldo de los bancos pero no la cuota.
     const saldoBancos = (numero(bancario?.saldoTotalVigente) ?? 0) + (numero(bancario?.deudaEnAtraso) ?? numero(bancario?.saldoEnMoraBuroCredito) ?? 0);
-    if (saldoBancos > 0) sinCuota("Bancos", Math.round(saldoBancos * 100) / 100, "Proveedor_Info_1", "Bancos", { operaciones: numero(bancario?.numeroOperacionesBuroCredito) });
+    // La parte de Diners es una tarjeta (estructura-v37; capacidad-v8) y se cuenta con la cuota de una tarjeta. Un perfil
+    // anterior a la v37 no la separa: todo el saldo sigue con el factor por tramo, como antes. Nunca más que el total: una
+    // lectura que no cierra no inventa una deuda de tarjeta que los bancos no tienen.
+    const saldoDiners = Math.min(Math.max(numero(bancario?.deudaEnDiners) ?? 0, 0), saldoBancos);
+    // El resto de la deuda de bancos no cambia (la decisión es sólo sobre Diners): conserva el factor que ya tenía, el del
+    // saldo por operación de toda la deuda. Eligiéndolo sobre el resto solo, la medición mostró cuotas que BAJABAN al sacar
+    // una tarjeta chica, porque subía el saldo por operación de lo que quedaba.
+    const saldoResto = Math.round((saldoBancos - saldoDiners) * 100) / 100;
+    if (saldoResto > 0) {
+      sinCuota("Bancos", saldoResto, "Proveedor_Info_1", "Bancos", { operaciones: numero(bancario?.numeroOperacionesBuroCredito), saldoDelTramo: saldoBancos });
+    }
+    if (saldoDiners > 0) sinCuota("Tarjeta Diners", Math.round(saldoDiners * 100) / 100, "Proveedor_Info_1", "Tarjeta Diners", { tarjeta: true });
   }
 
   // Una fuente que no contestó no es una fuente sin deuda: el perfil trae ceros
@@ -804,7 +837,7 @@ export function datosDeCapacidad(
 // ---------------------------------------------------------------------------
 //
 // Cada peldaño con monto se mide por separado (evaluarCapacidad() una vez por peldaño), nunca sumados, y el
-// veredicto sale del más fuerte con el que alcanza. Desde capacidad-v8 es la capacidad de pago.
+// veredicto sale del más fuerte con el que alcanza. Desde capacidad-v9 es la capacidad de pago.
 
 /** Lo que el estándar de la institución acepta de cada peldaño (PROPUESTA sin medir: docs/estandar-de-la-institucion.md, 3.1). */
 export interface FraccionesAceptadas {
@@ -958,6 +991,9 @@ export function evaluarEscalera(e: EntradaDeEscalera): ResultadoDeEscalera {
   const habilitadas = filas.filter((f) => f.habilitado && f.res !== null);
   const quienSostiene = habilitadas.find((f) => ["alcanza", "justo", "extendida"].includes(f.res!.veredicto)) ?? null;
   const quienDecide = quienSostiene ?? habilitadas[0] ?? null;
+  // Cuando ninguno alcanza, la oferta sale del que da más monto, diciendo cuál (negocio, 2026-12-22): con las mismas obligaciones y
+  // la misma carga, el de mayor ingreso aceptado. Las cifras de la cuenta siguen siendo las del más fuerte.
+  const quienOfrece = quienSostiene ?? habilitadas.reduce<typeof habilitadas[number] | null>((a, f) => (a === null || (f.ingresoAceptadoC as number) > (a.ingresoAceptadoC as number) ? f : a), null);
   const veredicto: ResultadoDeEscalera["veredicto"] = quienSostiene
     ? (quienSostiene.res!.veredicto as "alcanza" | "justo" | "extendida")
     : quienDecide ? "no_alcanza" : "sin_medir";
@@ -974,7 +1010,8 @@ export function evaluarEscalera(e: EntradaDeEscalera): ResultadoDeEscalera {
     peldano(5).estado === "con_monto" ? centavos(peldano(5).montoMensual as number) : 0,
     peldano(4).estado === "con_monto" ? centavos(peldano(4).montoMensual as number) : 0,
   );
-  const ingresoDeReferenciaC = quienDecide?.ingresoAceptadoC ?? 0;
+  // Contra lo que ya se ofrece: un documento que prueba menos no mejora nada.
+  const ingresoDeReferenciaC = quienOfrece?.ingresoAceptadoC ?? 0;
   let mejora: IngresoDeLaRespuesta["mejora"] = null;
   if (sinDocumento && montoSinDocumento > ingresoDeReferenciaC) {
     const h = medir(montoSinDocumento, "verificado_con_documento", true);
@@ -986,11 +1023,11 @@ export function evaluarEscalera(e: EntradaDeEscalera): ResultadoDeEscalera {
     mejora = { peldano: "verificado_con_documento", evidencia: documento.evidencia, montoMaximoAlPlazo: monto };
   }
 
-  // ---- la oferta y la sensibilidad, sobre el peldaño que sostiene o, si ninguno, el más fuerte ----
+  // ---- la oferta y la sensibilidad, sobre el peldaño que sostiene o, si ninguno, el que da más monto ----
   let oferta: OfertaDeLaEscalera | null = null;
   const sensibilidad: SensibilidadDelIngreso[] = [];
-  if (quienDecide) {
-    const c = quienDecide.res!.capacidad;
+  if (quienOfrece) {
+    const c = quienOfrece.res!.capacidad;
     const topeC = centavos(c.cuotaMaximaAdmisible);
     // El plazo más corto con que el monto PEDIDO cabe en la cuota tope: la cuota baja al alargar el plazo.
     const cabe = (plazo: number) => {
@@ -1008,10 +1045,10 @@ export function evaluarEscalera(e: EntradaDeEscalera): ResultadoDeEscalera {
       }
       plazoMinimoMeses = alto;
     }
-    oferta = { peldano: quienDecide.p.peldano, ingresoAceptado: dolares(quienDecide.ingresoAceptadoC as number), cuotaTope: c.cuotaMaximaAdmisible, montoMaximoAlPlazo: alPlazo(c.cuotaMaximaAdmisible), plazoMinimoMeses };
+    oferta = { peldano: quienOfrece.p.peldano, ingresoAceptado: dolares(quienOfrece.ingresoAceptadoC as number), cuotaTope: c.cuotaMaximaAdmisible, montoMaximoAlPlazo: alPlazo(c.cuotaMaximaAdmisible), plazoMinimoMeses };
     for (const menos of e.sensibilidades ?? [0.1, 0.2]) {
-      const ingresoC = Math.round((quienDecide.ingresoAceptadoC as number) * (1 - menos));
-      const m = medir(ingresoC, quienDecide.p.peldano, quienDecide.p.numero <= 2);
+      const ingresoC = Math.round((quienOfrece.ingresoAceptadoC as number) * (1 - menos));
+      const m = medir(ingresoC, quienOfrece.p.peldano, quienOfrece.p.numero <= 2);
       sensibilidad.push({
         menosIngreso: menos, ingresoAceptado: dolares(ingresoC), veredicto: m.veredicto, cargaConElCredito: m.capacidad.cargaConElCredito,
         cuotaMaximaAdmisible: m.capacidad.cuotaMaximaAdmisible, montoMaximoAlPlazo: alPlazo(m.capacidad.cuotaMaximaAdmisible),

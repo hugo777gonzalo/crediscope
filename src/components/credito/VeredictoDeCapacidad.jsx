@@ -4,11 +4,10 @@ import InfoTooltip from "../InfoTooltip.jsx";
 import {
   INGRESO_ESTIMADO_MAXIMO,
   NOMBRE_DEL_COMPONENTE,
-  rotuloDelVeredictoPorElIngresoEstimadoMaximo,
 } from "../../../supabase/functions/_shared/textos-de-la-capacidad.ts";
 
 // El resultado de la capacidad de pago: el veredicto, la frase de lo que lo sostiene, un medidor con lo que ya paga,
-// lo que sumaría este crédito y el tope, y el Ingreso Estimado Máximo. Con `ingreso` (capacidad-v8) la frase sale de
+// lo que sumaría este crédito y el tope, y el Ingreso Estimado Máximo. Con `ingreso` (capacidad-v9) la frase sale de
 // la escalera. Sin él es una solicitud calculada con capacidad-v7, que se sigue leyendo como se calculó.
 
 export const VEREDICTOS = {
@@ -57,13 +56,6 @@ export default function VeredictoDeCapacidad({ capacidad: c, ingreso = null, sol
   const sobreElSueldo = !ingreso || quienDecide === 1;
   const suIngreso = sobreElSueldo ? (c.ingresoDeclarado ? "su ingreso declarado" : "su ingreso neto") : "el ingreso aceptado";
   const deSuIngreso = sobreElSueldo ? `de ${suIngreso}` : "del ingreso aceptado";
-  const rotulo = ingreso
-    ? rotuloDelVeredictoPorElIngresoEstimadoMaximo({
-        veredicto: c.veredicto,
-        ingresoSostenido: ingreso.sostieneElCalculo?.ingresoAceptado ?? null,
-        ingresoEstimadoMaximo: ingreso.capacidadMaxima?.ingreso ?? null,
-      })
-    : null;
   // Lo calculado con capacidad-v7 no trae la escalera: la cifra del ingreso va en la frase.
   const cifraDelIngreso = ingreso ? "" : ` (${moneda(c.ingresoNeto, 2)})`;
   const sinVerificar = c.ingresoDeclarado ? "Con el Ingreso declarado, sin verificar" : quienDecide === 4 ? "Con un ingreso estimado, sin verificar" : null;
@@ -72,7 +64,7 @@ export default function VeredictoDeCapacidad({ capacidad: c, ingreso = null, sol
     <section className={`crediscope-capacidad-veredicto crediscope-capacidad-${c.veredicto}`} aria-live="polite">
       <p className="crediscope-capacidad-titulo">
         <Icono size={26} aria-hidden="true" />
-        {rotulo ?? titulo}
+        {titulo}
       </p>
       {sinVerificar ? (
         <p style={{ margin: "8px 0 0" }}>

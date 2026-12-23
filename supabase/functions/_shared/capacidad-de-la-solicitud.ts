@@ -42,7 +42,7 @@ export function capacidadDeLaSolicitud(s: Fila, perfil: Fila, estructura: Record
         capacidad: r.capacidad,
         ingreso: r.ingreso,
         montoMaximo: r.montoMaximo,
-        // Desde capacidad-v8 el declarado no reemplaza al sueldo: no hay un «sólo con el IESS» que comparar.
+        // Desde capacidad-v9 el declarado no reemplaza al sueldo: no hay un «sólo con el IESS» que comparar.
         capacidadSoloIess: null,
         datos,
         estandar: { origen, plantilla, version, huella },

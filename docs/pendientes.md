@@ -13,11 +13,15 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
 
 ## Estado vigente (cada línea dice cuándo se midió)
 
-- **capacidad-v8 (la escalera del ingreso en la capacidad, paso 1 de marco-v37): construida, sin fusionar ni desplegar (2026-12-02, PR #238).**
-  - **Al fusionar**, la pantalla publica la v8 enseguida y las funciones siguen en la v7: desplegar con `--funciones` justo después. Sin migración.
-  - **Medido en seco** sobre las 3.766 reales: contra la v7 cambian 1.958 con la plantilla Base (52%, casi todo por el 3a con margen), 525 con la Conservadora y 2.131 con la Optimista (`node scripts/medir-escalera.mjs`). Con V17 como se decidió, de los dependientes con RUC activo alcanzan menos que en la propuesta con que se decidió el margen (con 10%, 366 de 742; decía 437 de 715).
-  - **Falta decidir:** cuándo el veredicto dice «validar Ingreso Estimado Máximo» (V18), los textos finales (`textos-de-la-capacidad.ts`), la plantilla de producción (V3; mientras no haya una fila rige la Base) y si la oferta sale del mejor peldaño cuando ninguno alcanza. Con el margen, lo que sostiene el 3a sale casi siempre «justo» en la Base y nunca «alcanza» en la Conservadora.
+- **capacidad-v9 (la escalera del ingreso en la capacidad, paso 1 de marco-v37): al día con `main`, sin fusionar ni desplegar (2026-12-23, PR #238).**
+  - **Al fusionar**, la pantalla publica la v9 enseguida: desplegar con `--funciones` justo después. Sin migración.
+  - **Decidido el 2026-12-22:** plantilla Base (V3; escribir su fila pide su propio sí), el Ingreso Estimado Máximo es informativo (V18), los textos del plan (V8) y la oferta de quien no alcanza sale del peldaño que da más monto.
   - **Falta ver** las pantallas con una sesión real: se revisaron con datos inventados.
+- **La tarjeta Diners sin Equifax: capacidad-v8 y estructura-v37, construidas y sin desplegar (2026-12-09).** Decisión del
+  negocio del 2026-12-08: la deuda de Diners sin buró se cuenta con el 9% del saldo (antes, el factor por tramo de 2,5% a
+  6,5%). En seco: 1.735 de 3.766 tienen deuda de Diners y **cambian de veredicto 19**, todas a peor (justo → no alcanza 9,
+  alcanza → justo 7, alcanza → no alcanza 3). Para que llegue a producción: fusionar, desplegar las funciones y recalcular
+  (`recalcular-grupos.mjs --grupos=comportamientoBancario`, primero con `--seco`). La escalera (PR #238) pasa a capacidad-v9.
 - **Acceso nuevo de Proveedor_Info_1 (2026-12-08).** El proveedor entregó accesos en otra dirección y con otro
   espacio (el realm del login y el segmento de todas las rutas); los anteriores dan 401 desde el **2026-12-01 21:15 UTC**
   (incidente `fuente_datos` abierto: desde ese día no se consulta a nadie). El espacio pasó a un secreto,
@@ -26,6 +30,25 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
     `.env.functions`) y funciones desplegadas con el sello **`6c907a0792df`**, 13 de 13 (`despliegues`). Una consulta de
     la persona autorizada con `consultar-lote.mjs` guardó su perfil en 12 s: 43 de 52 fuentes contestan, como en la
     prueba desde la PC. El vigía cerró el incidente a las 18:15 UTC (fuente de datos «operativo», 521 ms).
+  - **Los aportes del IESS ya no dependen de `nova_bases_internas` (#248, en producción desde el 2026-12-14, sello `68a4891d1627`, 13 de 13 funciones).** Con la base interna
+    en 500 (sigue igual el 14/12) `conLosAportesDelMecanizado()` (`aportes-del-mecanizado.ts`, llamada al final de
+    `consultarTodasLasFuentes`) arma `tiess` con el historial mecanizado y deja `basesInternas` «ok» con `origen`. Medido
+    con los 2.567 crudos del 03/10: en 2.203 personas y 151.746 meses el mecanizado y `tiess` coinciden en mes, salario,
+    RUC y tipo de empleador; armado el perfil con la base caída y reconstruida contra el de la base real, **no cambia nada
+    de los ingresos** (`fuentesIngreso`: piso, promedios, continuidad, segmento) ni de `cumplimiento`. Lo que sí cambia:
+    el cargo sale en mayúsculas (193 personas), 7 con otro conteo de empleadores de 24 meses (nombre escrito distinto),
+    el historial con la institución queda «sin dato» (no «no es cliente») y se pierden los créditos del BIESS que sólo ve
+    la base interna (236 personas con otra lista de operaciones: 54 hipotecarios vigentes que `pn_credito/*` no ve, 2,1%).
+    El perfil lleva `metaConsulta.baseInternaReconstruida` y el modelo no lee «historial de pago con Proveedor_Info_1»
+    como consultado. Si la base interna vuelve a contestar, manda ella. El negocio lo aprobó y se desplegó el mismo día; no hubo migración ni cambio de
+    `FUENTES`. **Falta:** medir en la primera consulta real (`basesInternas.origen`) y, cuando el proveedor arregle la base interna, que vuelva a mandar ella. La pregunta al proveedor ya no es por los aportes.
+    **Verificado contra hoy (2026-12-14, 19 personas elegidas entre las que cambian: 13 con un hipotecario, 4 con
+    quirografarios y 2 con lo enriquecido; Equifax nuevo en 14, USD 5,60; Proveedor_Info_1 reconsultado):** el empleador
+    vigente del mecanizado es el mismo en las 19 (sólo suma 2 meses), así que los ingresos no envejecieron. De los 13
+    hipotecarios, 5 los ven también `pn_credito/hipotecario` y Equifax; **8 sólo la base interna**, y en esos 8 el
+    historial de 24 meses de Equifax no trae nunca un hipotecario del BIESS (el control, que sí lo trae, aparece en los 24
+    meses): es una brecha de cobertura, no un crédito que cambió. Los quirografarios con fin pasada (2021-2022) no
+    aparecen vivos en Equifax. Las 19 consultas de hoy dieron la base interna armada con el mecanizado (19 de 19).
   - **El vigía no ve lo que falta:** su prueba de vida es sólo el login, así que dice «operativo» con `basesInternas`
     caída; lo que la delata es que las consultas quedan incompletas.
   - **Medido con una persona autorizada por el negocio, con los accesos nuevos:** contestan 45 de 52. **`basesInternas`
@@ -34,15 +57,52 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
     institución (`personasIncumplimientos`) no va a venir; el resto del paquete (`tiess`, préstamos del BIESS, listas)
     sí hace falta. `sriImpuestoRenta` contesta «E005 ERROR EN EL SERVIDOR DE LA FUENTE», que el cliente lee como
     `faltante` y `FUENTES` como «no hay renta»: es una falla leída como dato. Pedido al proveedor hecho por el negocio.
+  - **Respuesta del proveedor (2026-12-12) y qué trae `basesInternas`, medido el 2026-12-12.** El proveedor dice que las
+    listas de control están en `pn_listas_control` (contesta bien), que los extractores de SRI renta, impedimento de
+    cargos públicos y SERCOP están apagados mientras los rehacen, y no menciona `nova_bases_internas`: **sigue en 500**.
+    Mandó una muestra de 10.000 personas (`muestra_iess_deudas_2026-12.zip`, cifrada; falta la clave). Con los 2.567
+    crudos del 03/10 se armó cada perfil con la base interna completa, con sólo `tiess` y sin ella
+    (`buildStandardProfile`):
+    - **Listas (`tpeps`, `tofac`, `tconsep*`, `tprovidencias`): ya tienen fuente propia.** `pn_listas_control` trae las
+      mismas personas (PEP 41 y 41, providencias 5 y 5; `tofac` y `tconsep` en 0 mientras `ofacsOpr` tiene 10 y
+      `homonimosOpr` 56): sin las listas internas el grupo `cumplimiento` no cambia en ninguna de las 2.567.
+    - **Aportes del IESS (`tiess`): no tienen otra fuente.** Sin ellos cambian `fuentesIngreso` (continuidad, promedios,
+      aportes por mes, corte) en unas 2.200 personas y `laboral` (empleos actuales, empleadores de 24 meses) en unas
+      1.700. Es lo que hay que pedir al proveedor: la serie mensual con salario, empleador y fechas, aunque venga de otro
+      servicio (la muestra de `aportes_iess.csv` es el mismo dato en lote).
+    - **Créditos del IESS/BIESS (`tcredHipotecarios`, `tcredQuirografarios`):** casi todo lo trae `pn_credito/*`. La base
+      interna suma en 235 personas: en 173 hipotecarios completa la tasa, la cuota y el fin pactado de una operación que
+      la otra fuente ya ve; **en 54 es un hipotecario vigente que la otra fuente no ve** (2,1%); el resto son unas pocas
+      operaciones con fin ya pasado (16 quirografarios). Cambia `tieneCreditoIessBiess` en 19. (Las cuentas son por
+      operación y por persona: 248 operaciones en 235 personas.)
+    - **Lo que no va a venir** (`personasIncumplimientos`, `tclientesNovacredit`: lo de la institución, decidido) cambia
+      `comportamientoInterno` en 2.533, y no pasa por ninguna otra fuente.
+    - **Para pedir:** la ruta de un servicio con `tiess` y los créditos (sin lo de la institución). Con eso la obligatoria
+      `basesInternas` se puede sostener sin la parte de la institución.
+  - **Falla del extractor leída como «no hay» (PR #244, sin fusionar).** `pn_sri_impuestos_renta` y
+    `pn_impedimento_cargos_publicos` contestan `E005` y `pn_sercop` «ERROR EN LA EXTRACCION DE DATOS» con HTTP 200: el
+    cliente los guardaba como `faltante`, que para esas tres es «no hay». Ya pasaba en octubre (renta 254 de 2.567,
+    SERCOP 116). El PR las guarda como `error` y deja el código y el mensaje de cualquier otro estado (E014 es la cédula
+    inválida). **Decisión del negocio (2026-12-22):** la renta queda «sin dato» y no frena: pasa a secundaria
+    (fuentes-obligatorias-v2, estructura-v35, y la 157 para la bandeja, que se aplica recién fusionada).
+    **El impedimento también** (2026-12-23): deja de ser secundaria de peso, porque falla en 40 de 40 y nada habría
+    llegado a «aprobar». Se acepta el riesgo de no ver un impedimento mientras la fuente esté caída.
+  - **Medido el 2026-12-22 con 40 personas que en octubre traían renta de 2025** (sin guardar perfiles): la renta llega
+    en error en 36, cortada en 2016 o 2017 en 3 y completa en 1; el impedimento y SERCOP fallan en las 40. El detector
+    `renta-que-retrocede` marca a quien la última consulta le trae un año anterior al que ya tenía. **No reconsultar
+    la cartera hasta que el proveedor lo resuelva.**
   - **Respaldo de los accesos anteriores** en `clientes/proveedor-info-1-anterior.env` (sin la ruta de la pensión, que
     sólo vivía en las secrets): se borra sólo cuando el negocio lo diga.
-  - **Sin relación con el cambio, visto al validarlo:** `pn_siniestros` llega agrupado (aseguradora › póliza ›
-    siniestro) también en los respaldos de septiembre y octubre (3 personas), y `numeroSiniestros` cuenta aseguradoras.
-    Arreglarlo cambia perfiles guardados: estructura nueva y recálculo. La columna `ruta` de
-    `proveedor_info_1_resource_config` conserva el espacio anterior; nadie la lee.
+  - **Conteo de siniestros y pólizas: estructura-v34 en producción (2026-12-12, #245).** `pn_siniestros` y `pn_polizas`
+    llegan agrupados por aseguradora y los dos conteos contaban aseguradoras. Funciones desplegadas con el sello
+    `c7fe2c3636e0` (13 de 13) y cartera recalculada (`recalcular-grupos.mjs --grupos=transitoVehicular`): 3.765 perfiles
+    suben a v34 y 10 cambian de contenido (9 de pólizas, 1 de siniestros). No cambia ningún veredicto: el modelo no lee
+    esos campos. Queda en v33 el perfil que no reproduce (`fuentesIngreso.camposSinDato.corteIessUsado`, el recálculo de la
+    v31). La columna `ruta` de `proveedor_info_1_resource_config` conserva el espacio anterior; nadie la lee.
 
-- **capacidad-v6 en producción (2026-11-29, #227).** Funciones desplegadas con el sello **`1769091bdfff`**, 13 de 13 (`despliegues`); `auditar-seguridad.mjs` dio 82 controles, «todo cerrado». La capacidad de hoy es capacidad-v6 (el hipotecario del BIESS como la informa Equifax) y la escalera, sin conectar, capacidad-v7.
-  - **Corrección sobre el quirografario del BIESS (2026-11-28):** su `fechaCorte` dice 2025-02-01, pero el saldo es del cierre de febrero de 2026, igual que el del hipotecario (se interpoló en la serie de Equifax de 499 créditos): no es «veintiún meses peor», como se anotó el 27/11 («el mismo problema y peor»). La fecha que trae la fuente está un año atrás de su saldo. El PR #230 (abierto, sin fusionar) lo mide contra la cuota de Equifax y lo lleva a ella (capacidad-v7; ver abajo).
+- **capacidad-v7 en producción (2026-11-30, #230).** Funciones desplegadas con el sello **`65f32cf1641b`**, 13 de 13 (`despliegues`), sobre la migración 156, que ya estaba aplicada. `CAPACIDAD_VERSION` es `capacidad-v7`: la cuota del quirografario del BIESS sin buró como la informa Equifax, y el hipotecario en meses de calendario. La escalera, sin conectar, es `capacidad-v8` (con el peldaño 4 compuesto del #233). Sin estructura nueva: no hizo falta recálculo. `auditar-seguridad.mjs` dio 82 controles, «todo cerrado»; `revisar-datos.mjs`, 0 regresiones.
+- **capacidad-v6 (2026-11-29, #227):** sello `1769091bdfff`, 13 de 13, sobre el esquema 155: el hipotecario del BIESS como la informa Equifax. La reemplazó la v7 al día siguiente.
+  - **Corrección sobre el quirografario del BIESS (2026-11-28):** su `fechaCorte` dice 2025-02-01, pero el saldo es del cierre de febrero de 2026, igual que el del hipotecario (se interpoló en la serie de Equifax de 499 créditos): no es «veintiún meses peor», como se anotó el 27/11 («el mismo problema y peor»). La fecha que trae la fuente está un año atrás de su saldo. El #230 lo midió contra la cuota de Equifax y lo llevó a ella (capacidad-v7, arriba).
 - **estructura-v33 en producción (2026-11-27, #223).** La cuota del hipotecario del BIESS sin buró ahora sale como la informa Equifax.
   - **Funciones:** sello **`7ba20475a343`**, 13 de 13 (`despliegues`), sobre el esquema 155.
   - **Recálculo:** `recalcular-grupos.mjs --grupos=comportamientoBancario`, sobre 3.766 de 3.766 personas, sin ningún perfil que no se reproduzca. A 941 les cambió el comportamiento bancario: 938 por `operacionesIessBiess`, que ahora guarda el monto, la concesión, la tasa, la cuota estimada y el corte, y 3 por `camposSinDato`.
@@ -87,12 +147,12 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   anteriores al 18/10 y los ~86.000 JSON por bajar: no entran en 500 MB. Unas 15.000 personas que
   creó la primera corrida quedaron en `clients` sin datos (`audit_log` impide borrarlas) y entran
   en los totales de personas reales: medirlo antes de dar un total.
-- **Base:** última migración aplicada, la **155** (el corredor, 2026-11-27), con `ESQUEMA_MINIMO` en 154. Lo que sigue es de antes: la **150** (marco-v36, el corredor, 2026-11-17; antes la 149, 2026-11-06; la 149 es la limpieza diaria del registro de
+- **Base:** última migración aplicada, la **156** (el corredor, 2026-11-30: la columna `tipo` de `modelos_de_ingreso`, #233), con `ESQUEMA_MINIMO` en 154. Antes, la **155** (el corredor, 2026-11-27). Lo que sigue es de antes: la **150** (marco-v36, el corredor, 2026-11-17; antes la 149, 2026-11-06; la 149 es la limpieza diaria del registro de
   pg_cron; no hay 137: la del PR 82 pasó a 139), y `ESQUEMA_MINIMO` está en 148 (el crudo en
   Storage). La 146 son los
   permisos por defecto de las tablas nuevas de `public` (PR 127). `auditar-seguridad.mjs` dio 79 de 79
   después de desplegar, «todo cerrado». La 140 sacó de la agenda la clave que la 139 dejó en texto plano.
-- **Funciones:** sello **`7ba20475a343`**, 13 de 13, desplegado el 2026-11-27 sobre el esquema 155: estructura-v33 (la cuota del hipotecario del BIESS como la informa Equifax). Antes, `760b7bd424b0`, el mismo día y sobre el mismo esquema: estructura-v32, hechos-v5 y el veredicto de riesgo sin conectar. Antes, `dd771515bdc0`, 13 de 13, desplegado el 2026-11-17 sobre el esquema 150
+- **Funciones:** sello **`65f32cf1641b`**, 13 de 13, desplegado el 2026-11-30 sobre el esquema 156: capacidad-v7 (#230). Antes, `1769091bdfff`, 13 de 13, el 2026-11-29 sobre el esquema 155: capacidad-v6 (#227). Antes, `7ba20475a343`, 13 de 13, desplegado el 2026-11-27 sobre el esquema 155: estructura-v33 (la cuota del hipotecario del BIESS como la informa Equifax). Antes, `760b7bd424b0`, el mismo día y sobre el mismo esquema: estructura-v32, hechos-v5 y el veredicto de riesgo sin conectar. Antes, `dd771515bdc0`, 13 de 13, desplegado el 2026-11-17 sobre el esquema 150
   (`despliegues`): marco-v36 y estructura-v21. Antes, `661445837c92` (2026-11-06): la lectura del crudo de Equifax
   desde Storage (#138). Antes, `03dc54558780` (el freno del
   predictor, #135; `auditar-seguridad.mjs`, 79 de 79) y `6d30f65ed598`:
@@ -140,7 +200,7 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   marcando como «INFO» que GitHub Pages no manda las cabeceras de seguridad (las trae la mudanza,
   punto 2.15).
 
-- **Freno por consulta incompleta (2026-10-31, negocio):** el modelo no corre sin las 21 fuentes
+- **Freno por consulta incompleta (2026-10-31, negocio):** el modelo no corre sin las 21 fuentes (20 desde el PR #244: sale la renta)
   obligatorias (`FUENTES`, `calidad-de-la-consulta.ts`). Alcanza a 769 de los 3.765 últimos perfiles
   reales, que hay que reconsultar antes de analizarlos, y 12 personas quedan a revisión manual. La bandeja
   («Consulta incompleta», 145), los lotes de consulta, la API y el vigía ya lo aplican (sesiones 2 a 4 de
@@ -166,9 +226,7 @@ La propuesta de reestructuración del núcleo (2026-11-10) y su plan de 61 tarea
 - **Abierto, pide propuesta:** R1 (demanda de cobro: antigüedad más proceso terminado, ¿sale del crudo o de la Función Judicial?); R2 y R3 (umbrales de mora por sector, parametrizados por institución: tarea adicional por institución); R4 (atenuantes y agravantes ordenados, con umbrales de monto y de tiempo); I5 (c de la cota por cuotas: c = 0,75 provisional; el negocio pidió una explicación más larga y quedó en la pestaña «Explicación de c = 0,75» del documento de la propuesta, a la espera de su respuesta). **Confirmado el 19/11:** la lectura de I2 como la opción (b) (ver `docs/escalera-del-ingreso.md`).
 - **Ingreso adicional por corroborar** (pedido del 22/11): diseño en `docs/ingreso-adicional-por-corroborar.md`, sobre la escalera, con su seco (`scripts/medir-ingreso-adicional.mjs`: 1.607 de 3.766 con adicional material). A1 a A13 aceptadas por el negocio el 22/11 como se recomendaron; A14 (el predictor sobre un sueldo) abierta: el negocio pide medir el predictor sobre dependientes con ingreso extra antes de decidir. La construcción (C1 a C9) puede empezar.
 
-**El estándar de la institución como dato (F14, 2026-11-22; PR abierto, sin conectar):** `_shared/estandar/` trae la forma, las tres plantillas (por defecto, conservadora y expansiva), el validador (un valor fuera de rango o una plantilla incompleta no se carga y dice cuál) y la configuración de una institución nueva con datos, sin tocar código. `evaluarEscalera()` puede leer de ahí la carga y las fracciones (`estandar`), con la misma salida de siempre en 252 casos de paridad. La tabla `estandares_de_institucion` es la migración 155, **aplicada el 2026-11-27** con el corredor (nada la lee todavía). Abierto: los porcentajes de C2 por riesgo (60, 50, 40) son propuesta sin medir y no los lee nada, y la prueba de la Aprobación Directa «al 5%» ya no es un estrés con los tramos de C1.
-
-**El estándar de la institución como dato (F14, 2026-11-22; PR abierto, sin conectar):** `_shared/estandar/` trae la forma, las tres plantillas (Base, Conservadora y Optimista), el validador (un valor fuera de rango o una plantilla incompleta no se carga y dice cuál) y la configuración de una institución nueva con datos, sin tocar código. `evaluarEscalera()` puede leer de ahí la carga y las fracciones (`estandar`), con la misma salida de siempre en 252 casos de paridad. La tabla `estandares_de_institucion` es la migración 155, **aplicada el 2026-11-27** con el corredor (nada la lee todavía). El negocio aceptó el 23/11 los porcentajes de C2 por riesgo (nada los lee todavía), la prueba de estrés de la Aprobación Directa al 6,5% del saldo y los nombres de las plantillas: Base, Conservadora y Optimista.
+**El estándar de la institución como dato (F14, 2026-11-22; fusionado en el #211, sin conectar):** `_shared/estandar/` trae la forma, las tres plantillas (Base, Conservadora y Optimista), el validador (un valor fuera de rango o una plantilla incompleta no se carga y dice cuál) y la configuración de una institución nueva con datos, sin tocar código. `evaluarEscalera()` puede leer de ahí la carga y las fracciones (`estandar`), con la misma salida de siempre en 252 casos de paridad. La tabla `estandares_de_institucion` es la migración 155, **aplicada el 2026-11-27** con el corredor (nada la lee todavía). El negocio aceptó el 23/11 los porcentajes de C2 por riesgo (nada los lee todavía), la prueba de estrés de la Aprobación Directa al 6,5% del saldo y los nombres de las plantillas: Base, Conservadora y Optimista.
 
 **El veredicto de riesgo y las señales (E10, 2026-11-23; PR abierto, sin conectar):** `_shared/riesgo/` con las 14 decisiones de R2, R3 y R4 (el negocio las aceptó el 22/11, en `docs/estandar-de-la-institucion.md`, 2.6) como funciones puras sobre la capa de hechos y datos del estándar, con una prueba por decisión. El seco sin modelo está en `scripts/medir-riesgo.mjs` y su informe en el PR. Queda abierto lo que el proveedor no trae (días de bancos sin buró, lo vencido de una B o C y del IESS y el BIESS), las propuestas de 2.6 que el negocio no decidió y conectarlo con la versión mayor del marco.
 
@@ -176,7 +234,7 @@ La propuesta de reestructuración del núcleo (2026-11-10) y su plan de 61 tarea
 
 **La cuota del hipotecario del BIESS sin buró, como la informa Equifax (estructura-v33, 2026-11-27; fusionado en el #223, desplegado con `7ba20475a343` y recalculado ese día):** el negocio decidió que la verdad es la cuota de Equifax (una anualidad del saldo al 9,0%). La fuente de préstamos trae el saldo del cierre de febrero de 2026 (`fechaCorte`, siete meses antes de los perfiles); `cuotaHipotecariaComoEquifax()` lo lleva a hoy y da ±10% en el 97% de 112 hipotecarios de la cartera que están en AWS y en el 98% de 1.845 de AWS. Seco: cambian de veredicto 10 de 270 personas sin buró. Recalculado el 2026-11-27 (`recalcular-grupos.mjs --grupos=comportamientoBancario`): 3.766 de 3.766, 941 con contenido nuevo, 0 que no se reproducen (los recálculos de la v31 y la v32 se aplicaron antes). Queda abierto: (a) [resuelto: la capacidad subió a capacidad-v6 en el #227] si la capacidad sube de versión (`capacidad-v5` seguía; el veredicto cambia en 10); (b) un hipotecario con el fin posterior al corte del saldo y ya vencido (3 de 7 con fin pasado y saldo; probable plan pagado; detector `hipotecario-biess-vencido-con-saldo`); (c) la tabla de tasas del BIESS, por confirmar (casi no pesa); (d) el corte de la fuente de préstamos (siete meses). La nota de que el quirografario es de 2025-02-01 («veintiún meses») era un error de lectura: la fecha que trae está un año atrás del saldo (medido el 2026-11-28, ver el párrafo siguiente).
 
-**La cuota del quirografario del BIESS sin buró, como la informa Equifax (2026-11-29; #230 abierto, sin fusionar, desplegar ni recalcular; sin estructura nueva; capacidad-v7):** `cuotaQuirografariaComoEquifax()` (`capacidad-de-pago.ts`): la cuota de Equifax de un crédito del BIESS que no es de vivienda es la anualidad del saldo al 11,0% con los meses de calendario que quedan (tasa implícita mediana 10,99% en 22.585 cuotas de AWS), a la fecha del corte que informaría hoy (dos meses antes: 71% de 8.327 consultas). El saldo de la fuente de préstamos es del cierre de febrero de 2026 aunque su `fechaCorte` diga 2025-02-01; se le suma un año mientras no pase de hoy (`CORRIMIENTO_DEL_CORTE_DE_QUIROGRAFARIOS_EN_MESES`; el detector `corte-de-la-fuente-de-prestamos-distinto` avisa si la fecha cambia). Contra Equifax: de los 379 quirografarios que sigue listando, ±10% 99% (el negocio aceptó medir sobre ésos: «ok estoy de acuerdo»); con los 91 que ya no lista (52 pagados antes de tiempo, que la foto de febrero no ve, y 39 vencidos), «exactos» el 80%. **Decisiones del negocio del 2026-11-29:** el quirografario vencido con saldo cuenta la cuota del contrato sin pasar del saldo, igual que el hipotecario («ok de acuerdo»; 298 operaciones de 221 personas; la cuota tocó el tope del saldo en 40; ninguna sin monto o concesión), y el hipotecario pasa a meses de calendario y al corte de dos meses atrás («si hazlo asi»): su cobertura no cambia (97% en 112 pares y 98% en 1.845 de AWS, igual que antes) y 4 de 372 operaciones se mueven más de 1%. Seco con las tres cosas juntas (683 personas sin buró y con ingreso, de 938 con un hipotecario o un quirografario; hoy: alcanza 32, justo 13, no alcanza 638): **cambian de veredicto 6** (no alcanza → justo 2, no alcanza → alcanza 1, alcanza → justo 1, alcanza → no alcanza 1, justo → no alcanza 1); 4 por el quirografario solo y 2 por los dos tipos; el hipotecario solo, 0. Después: alcanza 31, justo 15, no alcanza 637. La cuota total de los quirografarios queda en 0,62 de la de antes. Queda abierto: (a) los créditos pagados antes de tiempo, que desde la foto no se ven; (b) la base interna del quirografario (20 operaciones) sigue como antes: sin pares en AWS para medirla; (c) la versión: este cambio es `capacidad-v7` y la escalera, sin conectar, pasa a `capacidad-v8`.
+**La cuota del quirografario del BIESS sin buró, como la informa Equifax (2026-11-29; fusionado en el #230 y desplegado con `65f32cf1641b` el 2026-11-30; sin estructura nueva ni recálculo; capacidad-v7):** `cuotaQuirografariaComoEquifax()` (`capacidad-de-pago.ts`): la cuota de Equifax de un crédito del BIESS que no es de vivienda es la anualidad del saldo al 11,0% con los meses de calendario que quedan (tasa implícita mediana 10,99% en 22.585 cuotas de AWS), a la fecha del corte que informaría hoy (dos meses antes: 71% de 8.327 consultas). El saldo de la fuente de préstamos es del cierre de febrero de 2026 aunque su `fechaCorte` diga 2025-02-01; se le suma un año mientras no pase de hoy (`CORRIMIENTO_DEL_CORTE_DE_QUIROGRAFARIOS_EN_MESES`; el detector `corte-de-la-fuente-de-prestamos-distinto` avisa si la fecha cambia). Contra Equifax: de los 379 quirografarios que sigue listando, ±10% 99% (el negocio aceptó medir sobre ésos: «ok estoy de acuerdo»); con los 91 que ya no lista (52 pagados antes de tiempo, que la foto de febrero no ve, y 39 vencidos), «exactos» el 80%. **Decisiones del negocio del 2026-11-29:** el quirografario vencido con saldo cuenta la cuota del contrato sin pasar del saldo, igual que el hipotecario («ok de acuerdo»; 298 operaciones de 221 personas; la cuota tocó el tope del saldo en 40; ninguna sin monto o concesión), y el hipotecario pasa a meses de calendario y al corte de dos meses atrás («si hazlo asi»): su cobertura no cambia (97% en 112 pares y 98% en 1.845 de AWS, igual que antes) y 4 de 372 operaciones se mueven más de 1%. Seco con las tres cosas juntas (683 personas sin buró y con ingreso, de 938 con un hipotecario o un quirografario; hoy: alcanza 32, justo 13, no alcanza 638): **cambian de veredicto 6** (no alcanza → justo 2, no alcanza → alcanza 1, alcanza → justo 1, alcanza → no alcanza 1, justo → no alcanza 1); 4 por el quirografario solo y 2 por los dos tipos; el hipotecario solo, 0. Después: alcanza 31, justo 15, no alcanza 637. La cuota total de los quirografarios queda en 0,62 de la de antes. Queda abierto: (a) los créditos pagados antes de tiempo, que desde la foto no se ven; (b) la base interna del quirografario (20 operaciones) sigue como antes: sin pares en AWS para medirla; (c) la versión: este cambio es `capacidad-v7` y la escalera, sin conectar, pasa a `capacidad-v8`.
 
 **La demanda de cobro de una persona natural decae con los años (E10, 2026-11-25; fusionado en el #222 y desplegado con `760b7bd424b0` el 2026-11-27; no sube ninguna versión):** el negocio decidió que pierde peso con las mismas ventanas que la de una entidad en cada plantilla y un nivel menos (Base y Conservadora: deteriorado dentro de la ventana, con observaciones hasta «pesa menos», después sólo se menciona; Optimista: con observaciones dentro de la ventana, después sólo se menciona). Antes valía lo mismo hasta `pesaMenosHastaAnios`. Va en el estándar (`deUnaPersonaNaturalMientrasPesaMenos`, en `estandar-forma-v1` sin subir la forma) y en `demandaDeCobro()`. Sin buró, el nivel cambia en 2 personas con la Base, 60 con la Conservadora (37 deteriorado → bajo, 14 mal comportamiento → deteriorado, 7 mal comportamiento → con observaciones, 2 deteriorado → con observaciones; 17 de las 60 tienen análisis del modelo: 16 «revisar» y 1 «negar», el caso de oro c-b03f091d, que en la Conservadora baja de mal comportamiento a deteriorado) y 0 con la Optimista. El veredicto de riesgo no está conectado: no hay nada que desplegar ni recalcular, y el perfil guardado no cambia.
 
@@ -187,7 +245,7 @@ La propuesta de reestructuración del núcleo (2026-11-10) y su plan de 61 tarea
 - El PR 150 bajaría 92 de 95 aprobaciones a «revisar»: se recomienda cerrarlo y llevar la idea a la versión mayor del marco.
 - Cotas del ingreso contra 28.906 ingresos validados de la originación: la cuota pagada al día sobre una carga de 0,75 cubre el 94,5%; el cupo de tarjetas sirve poco; una de cada diez personas aprobadas y sin mora paga en cuotas más del 61% de su ingreso validado.
 - El lote de paridad no alcanza para mejorar el predictor sin buró: es todo de independientes y su crudo es posterior a los ingresos validados. Depende de la base grande pedida al proveedor.
-- El respaldo crudo de Equifax tiene 50.620 respuestas de 44.038 personas (2026-11-30). Las 2.760 dirigidas del 2026-11-10 las confirmó el negocio el 2026-11-13. El estado, en el punto 9 de la sección 1.
+- El respaldo crudo de Equifax tiene 50.620 respuestas JSON y 17.600 XML, de 59.529 personas (2026-12-16). Las 2.760 dirigidas del 2026-11-10 las confirmó el negocio el 2026-11-13. El estado, en el punto 9 de la sección 1.
 
 **PR abiertos de la ola 1 y qué esperan:**
 - #151, marco-v36 mínimo: revisado; espera marcarse listo y el sí a fusionar. Fusionarlo activa v36 y pide la migración 150 antes de desplegar (la secuencia está en su descripción).
@@ -330,16 +388,17 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    revisaron una por una: **no se midió cuáles quedaron hechas**. Falta ese recuento y sacar
    de ahí lo que siga abierto. Lo hace Claude leyendo el informe contra el código y la base.
 9. **Respaldo local de las consultas crudas de Equifax de la base de AWS** (pedido del
-   negocio el 2026-10-22; el negocio ya avisó a quien administra la base). **En pausa desde
-   el 2026-11-30** con **50.620 consultas JSON de 44.038 personas** en
-   `research/ingresos-aws/crudo-equifax/` (fuera de git). El negocio autorizó ese día bajar
+   negocio el 2026-10-22; el negocio ya avisó a quien administra la base). El JSON quedó **en
+   pausa desde el 2026-11-30** con **50.620 consultas de 44.038 personas**; desde el 2026-12-02
+   se baja el XML de 2022 en adelante (**17.600 consultas al 2026-12-16**), todo en `research/ingresos-aws/crudo-equifax/` (fuera de git). El
+   2026-11-24, sobre el JSON, el negocio autorizó bajar
    30.000 más «de a poco»; quedó en 14.050 porque la base de AWS dejó de contestar dos veces
    en el mismo punto (id 385.655), y el negocio decidió parar. El 2026-11-25 autorizó 2.500 más y del 26 al 30, 9.000 personas más (10.650 consultas), que se bajaron sin problema
    en lotes de 25 cada 2 minutos. Cada tanda nueva, con un sí del negocio. Las tandas, lo que está en Storage y en
    la base, el ritmo medido y cómo retomar: `docs/base-aws-originacion.md`, sección 4. Las
-   30.060 bajadas desde el 2026-11-09 no entraron en la subida a Storage ni en la migración. Los XML
-   (`--formato=xml --col-xml=response`) siguen sin probar. Equifax autorizó reutilizar sus
-   consultas pagadas (`docs/equifax.md`).
+   30.060 JSON bajados desde el 2026-11-09 y los XML no entraron en la subida a Storage ni en la
+   migración, y ningún guion lee todavía el XML. Equifax autorizó reutilizar sus consultas pagadas
+   (`docs/equifax.md`).
 10. **El marco y el JSON del modelo, en paralelo a la API** (decisión del 2026-10-21: el
     modelo sigue leyendo solo el perfil en la primera entrega de la API). Se lanzó un
     agente con Opus en su propio worktree (`.claude/worktrees/agent-a2c7577caaf0cb832`, rama
@@ -466,7 +525,9 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    (`comparar-razonamiento.mjs --configs=hoy,porCliente`, 14 casos, ~USD 2): tiene que quedar
    dentro del ruido (±40 de score, 1 de 13 recomendaciones). Después, una versión nueva con
    el número libre y su fila, y guardar qué secciones se omitieron.
-4. **El marco y el modelo, al final** (decisión del negocio). **La próxima versión del marco se
+4. **El marco y el modelo, al final** (decisión del negocio). **El plan de la tanda de marco-v37 (qué entra,
+   los pasos, las decisiones, el costo y las fechas) está en `docs/plan-marco-v37.md`** (2026-12-01, sin
+   construir). **La próxima versión del marco se
    hace con los resultados del predictor de ingresos** (negocio, 2026-10-29): el ingreso estimado y
    su rango (punto 2.18). Que el modelo lea la solicitud,
    la cuota y la capacidad (P3 del plan de la demo) es una versión nueva del marco. Se suman a
@@ -648,9 +709,12 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
       **2026-11-30:** la 156 aplicada con el corredor y los dos modelos publicados como candidatos (no vigentes). La medición en seco
       (`scripts/medir-adicional-del-dependiente.mjs`, propuesta, sección 11): 715 dependientes con RUC activo; el adicional cambia el veredicto
       de 5, 10 y 13 (50, 75 y 100%) porque 94% no alcanza sin él: lo que ya pagan es 1,70 veces el sueldo en mediana (con buró, más), casi
-      siempre un crédito de bancos que domina. Pregunta abierta al negocio sobre cómo contar esa cuota (11.3, fuera de este frente). Falta:
-      que `estimar-ingreso` filtre por tipo y pida el adicional (con la escalera conectada, paso 7 del núcleo) y el seguimiento con las
-      declaraciones del SRI.
+      sobre todo tarjetas (11.4). **Decidido el 2026-12-01** (11.4 y 11.5): el ingreso sale del predictor, no de esperar la declaración; la
+      tarjeta como la informa Equifax; lo que paga al día con un margen, aceptado, con sus cuatro reglas (V15 a V18 del plan de marco-v37);
+      el nombre «Dependiente con Ingresos Adicionales». **Decidido el 2026-12-08**: sin Equifax, Diners con la cuota de una tarjeta, el 9% del
+      saldo (opción A de 11.4; lo construye la sesión de la escalera). Falta:
+      que `estimar-ingreso` filtre por tipo y pida el adicional (paso 2 del plan de marco-v37, autorizado el 2026-12-08; se activa con la
+      escalera conectada) y el seguimiento con las declaraciones del SRI.
 
     **Medido el 2026-11-24 (sesión 2): no pasa ninguna regla de las que deciden, en ninguna variante ni escenario.** Hacia adelante (71 A en la prueba):
     - AUC de A contra el negativo con RUC activo: 0,631 sin SRI y 0,619 con SRI, contra 0,75 (12.36 dio 0,624 con la etiqueta vieja). Sin los
@@ -661,6 +725,11 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
       logaritmo, contra 0,01 en 12.36), pero sin saber quién tiene el adicional no hay a quién mostrárselo.
     - El sueldo movido ±10% no cambia nada (la probabilidad, menos de un punto en la mediana; el mínimo, igual).
     **Se cierra la opción (b) de A14 hasta tener documentos anotados (D8)**; sigue la señal sin monto del RUC activo.
+    **2026-11-28, la fuente del monto real** (`docs/fuente-declaraciones-sri.md`, diseño, sin código): no hay convenio ni proveedor que
+    entregue las declaraciones (reserva del art. 99 del Código Tributario y del 101 de la LRTI); la vía es que la persona baje del SRI en
+    línea su 104 y su renta y se los entregue a la institución, que los valida por el QR y los anota en D8 (peldaño 2, `otro_ingreso`).
+    Esperan al negocio once decisiones (D-SRI-1 a 11): la autorización ampliada con la casilla de medición, la cláusula del contrato de
+    encargo, las cartas al SRI, Proveedor_Info_1 y Equifax, y un piloto de 400 dependientes con RUC activo.
 
     Lo que dejó la sesión 1, con las respuestas del negocio:
     - Los ítems sin el check son casi todos copias automáticas del sueldo y sólo existen desde el 2026-03-08: los rechazos de verdad son el 2,4%

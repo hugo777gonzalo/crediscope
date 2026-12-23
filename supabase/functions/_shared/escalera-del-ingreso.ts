@@ -1,7 +1,7 @@
 // La escalera de evidencia del ingreso (docs/escalera-del-ingreso.md, F10 de la ola 3):
 // qué ingreso prueba cada fuente de la persona y con qué regla, del peldaño más fuerte al
 // más débil. Función pura y sin efectos: lee el perfil estandarizado como lo hace
-// `datosDeCapacidad()` (paso 0 del diseño). Desde capacidad-v8 (2026-12-02) es la capacidad
+// `datosDeCapacidad()` (paso 0 del diseño). Desde capacidad-v9 (2026-12-02) es la capacidad
 // de pago: la usan el simulador, la solicitud y la API (capacidad-vigente.ts). El perfil
 // del modelo todavía no la lee: eso llega con marco-v37.
 //
@@ -31,7 +31,7 @@
 
 import { camposSinDato, conLosValoresDeAntes } from "./campos-sin-dato.ts";
 import {
-  CONCEPTO_DE_LA_CUOTA_ESTIMADA_DE_BANCOS, type DatosDeCapacidad, type ObligacionMensual, PARAMETROS_CAPACIDAD,
+  CONCEPTOS_DE_LA_CUOTA_ESTIMADA_DE_BANCOS, type DatosDeCapacidad, type ObligacionMensual, PARAMETROS_CAPACIDAD,
   REZAGO_DEL_CORTE_DE_EQUIFAX_EN_MESES,
 } from "./capacidad-de-pago.ts";
 import { baseImponibleDesdeRenta } from "./base-imponible-desde-renta.ts";
@@ -529,7 +529,7 @@ export function armarIngresoDelPerfil(perfilGuardado: AnyRecord | null, datos: D
     const informadas = datos.obligaciones.filter((o) => o.origen !== "Función Judicial" && (o.estimada !== true || o.metodoDeEstimacion === "anualidad"));
     // Sin buró la cuota de bancos no consta: la estimada sobre el saldo cuenta como pagada si el estándar lo dice (V16).
     const deBancos: ObligacionMensual[] = !conBuro && parametros.cuotaEstimadaDeBancosCuentaComoPagada
-      ? datos.obligaciones.filter((o) => o.concepto === CONCEPTO_DE_LA_CUOTA_ESTIMADA_DE_BANCOS)
+      ? datos.obligaciones.filter((o) => CONCEPTOS_DE_LA_CUOTA_ESTIMADA_DE_BANCOS.has(o.concepto))
       : [];
     const pagadas = [...informadas, ...deBancos];
     const pagaC = pagadas.reduce((a, o) => a + centavos(o.montoMensual), 0);

@@ -21,6 +21,7 @@ import Cargando from "../components/ui/Cargando.jsx";
 import { PRODUCTO_CONSUMO, simularCredito } from "../../supabase/functions/_shared/simulador-credito.ts";
 import { datosDeCapacidad } from "../../supabase/functions/_shared/capacidad-de-pago.ts";
 import { capacidadVigente } from "../../supabase/functions/_shared/capacidad-vigente.ts";
+import { NOMBRE_DEL_PELDANO, peldanoDelMontoMaximo } from "../../supabase/functions/_shared/textos-de-la-capacidad.ts";
 
 // Capacidad de pago de una persona (docs/plan-demo-ifi.md, paso 3): si la
 // cuota del crédito que pide entra en su ingreso, sumada a lo que ya paga.
@@ -79,6 +80,7 @@ export default function CapacidadDePago() {
   const capacidad = resultado?.capacidad ?? null;
   // El monto máximo puede salir de otro peldaño que las cifras: su cuota se calcula con el mismo simulador.
   const montoMaximo = resultado?.montoMaximo ?? null;
+  const peldanoDelMonto = peldanoDelMontoMaximo(resultado?.ingreso);
   const cuotaDelMontoMaximo = useMemo(() => {
     const r = montoMaximo ? simularCredito({ ...pedido, monto: montoMaximo }) : null;
     return r?.ok ? r.simulacion.cuotaPrimerMes : null;
@@ -132,6 +134,11 @@ export default function CapacidadDePago() {
                             <p className="crediscope-credito-ayuda" style={{ margin: 0 }}>
                               A {plural(pedido.plazoMeses, "mes", "meses")} y la misma tasa{cuotaDelMontoMaximo ? `, con una cuota de ${moneda(cuotaDelMontoMaximo, 2)}` : ""}.
                             </p>
+                            {peldanoDelMonto ? (
+                              <p className="crediscope-credito-ayuda" style={{ margin: "4px 0 0" }}>
+                                Sale de: {NOMBRE_DEL_PELDANO[peldanoDelMonto] ?? peldanoDelMonto}
+                              </p>
+                            ) : null}
                           </>
                         ) : hayEspacio ? (
                           <p style={{ margin: "4px 0 0" }}>Lo que le queda por mes no alcanza para el monto mínimo de {moneda(PRODUCTO_CONSUMO.limites.montoMinimo)}.</p>
