@@ -16,6 +16,15 @@ gastar en el modelo, nombrando la acción.
 
 ---
 
+**Actualización del 2026-12-22: las decisiones de la sección 3 están contestadas.** El negocio aceptó todas las
+recomendadas: V1 a V7, V9 a V14 y los textos. Además:
+- **Margen del 3a en la Base:** 20%, y la cuota de bancos estimada cuenta. Si el veredicto depende de ella, la
+  salida base (paso 3) pide el estado de cuenta de esa deuda.
+- **Oferta cuando no alcanza:** sale del peldaño que da más monto, diciendo cuál.
+- **V18:** el Ingreso Estimado Máximo es el mayor ingreso que dan los peldaños; es informativo.
+- **Las fechas de este plan ya no valen** (la v37 no salió el 2026-12-23). El orden de los pasos sigue igual; los
+  pasos 1 y 2 van en un solo despliegue con el cambio de Diners (#243).
+
 ## 0. Resumen
 
 - **Entra:**

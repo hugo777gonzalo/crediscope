@@ -11,7 +11,7 @@ No se incluyen valores reales de personas — solo nombres de campo, tipos, y ta
 
 ### `general` — Identidad: nombre, fecha nacimiento, género, estado civil, nivel educación, profesión(es), nacionalidad, cónyuge, fallecido.
 
-- **Ruta real:** `data-services/novacredit/pn_inf_basica/{cedula}`
+- **Ruta real:** `data-services/{espacio}/pn_inf_basica/{cedula}` (el espacio es el secreto `PROVEEDOR_INFO_1_ESPACIO`)
 - **Grupo propuesto:** 1. Identidad y perfil personal
 - **Consultas OK:** 25/25
 

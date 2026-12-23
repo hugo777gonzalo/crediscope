@@ -1,9 +1,15 @@
 node_modules
 dist
-.env
-.env.functions
+# Con el comodín entran también .env.local y .env.txt, que es como guarda el
+# Bloc de notas. Los .example no llevan secretos.
+.env*
+!.env.example
+!.env.functions.example
 # Secretos de cada base de cliente (los nombra clientes/directorio.json).
-clientes/*.env
+clientes/*.env*
+# Permisos de cada máquina: "permitir siempre" guarda el comando entero, con las
+# claves que lleve. Los del proyecto van en .claude/settings.json.
+.claude/settings.local.json
 .DS_Store
 supabase/.temp
 

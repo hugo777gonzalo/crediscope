@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Bash(npx *supabase* db push*)",
+      "Bash(supabase *db push*)",
+      "Bash(npx *supabase* functions deploy*)",
+      "Bash(supabase *functions deploy*)",
+      "Bash(git push *--force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * -f*)",
+      "Bash(git -C * push *--force*)",
+      "Bash(git -C * push * -f*)",
+      "PowerShell(npx *supabase* db push*)",
+      "PowerShell(supabase *db push*)",
+      "PowerShell(npx *supabase* functions deploy*)",
+      "PowerShell(supabase *functions deploy*)",
+      "PowerShell(git push *--force*)",
+      "PowerShell(git push -f*)",
+      "PowerShell(git push * -f*)",
+      "PowerShell(git -C * push *--force*)",
+      "PowerShell(git -C * push * -f*)",
+      "Read(//**/.env)",
+      "Read(//**/.env.functions)",
+      "Read(//**/clientes/*.env)"
+    ],
+    "ask": [
+      "Bash(node *--confirmo-costo*)",
+      "PowerShell(node *--confirmo-costo*)"
+    ]
+  }
+}

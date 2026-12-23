@@ -4,8 +4,8 @@
 //
 // Por qué existe: el revisor tiene que juzgar el análisis SIN ver lo que dijo el modelo ni lo
 // que decidió la institución (a ciegas), y para eso necesita lo que leyó el modelo (el marco
-// del análisis, el que sea), lo que leería hoy (el marco vigente, con el buró si hay una
-// consulta vigente de Equifax), el predictor, la capacidad, las demandas y el crudo. Sólo
+// del análisis, el que sea), lo que leería hoy (el marco vigente, con la última consulta de
+// Equifax de la persona, vigente o no), el predictor, la capacidad, las demandas y el crudo. Sólo
 // después se le abre la respuesta del modelo y, al final, la decisión real y cómo se pagó.
 //
 // Qué lee de cada caso (`seleccion.json`, que escribe `elegir-casos.mjs`):
@@ -62,7 +62,7 @@ const acceso = accesoASupabase();
 globalThis.Deno = { env: { get: (k) => process.env[k] } };
 const compartido = (a) => import(pathToFileURL(path.join(RAIZ, "supabase/functions/_shared", a)).href);
 const { armarPedidoScoring, CONFIG_LLM } = await compartido("llm-scoring.ts");
-const { buroDeLaBase, consultaVigenteDeEquifax } = await compartido("buro-de-la-institucion.ts");
+const { buroDeLaBase, buroDeLaPersonaParaElAnalisis } = await compartido("buro-de-la-institucion.ts");
 const { loadDisabledFields } = await compartido("runtime-config.ts");
 const marcoVigente = await compartido("marco-interpretativo.ts");
 const { MARCO_VERSION: MARCO_SIN_BURO, MARCO_VERSION_CON_BURO: MARCO_CON_BURO } = marcoVigente;
@@ -319,8 +319,8 @@ function mdDeDemandas(caso, crudo, dem, perfilId) {
 const opcional = (ruta, lector) => (fs.existsSync(ruta) ? lector(ruta) : null);
 const leerJson = (ruta) => JSON.parse(fs.readFileSync(ruta, "utf8"));
 const seleccion = leerJson(path.join(CORRIDA, "seleccion.json"));
-// De la base de prueba de AWS: sólo existe para sus 244 personas. NO es la consulta vigente que lee el
-// guion de producción; es la referencia de lo que la institución decidió y pidió.
+// De la base de prueba de AWS: sólo existe para sus 244 personas. NO es de donde el análisis saca la
+// consulta de Equifax; es la referencia de lo que la institución decidió y pidió.
 const creditoReal = opcional(path.join(BASE_PRUEBA, "credito-real.json"), leerJson);
 const equifaxDePrueba = opcional(path.join(BASE_PRUEBA, "equifax.json"), leerJson);
 const capacidad = new Map((opcional(path.join(BASE_PRUEBA, "capacidad-pro-plus.csv"), leerCsv) ?? []).map((f) => [f.perfil, f]));
@@ -409,24 +409,27 @@ for (const caso of seleccion) {
 
   // 2. lo que leería hoy el marco vigente (sin enviar nada)
   const control = perfil.control_bloqueo ?? { bloqueado: false, hallazgos: [] };
-  const buro = hayBuro ? await consultaVigenteDeEquifax(supabase, caso.clientId, ahora) : null;
-  // Con el interruptor del buró encendido todas las personas quedan con la versión del buró, tengan o no una consulta vigente.
+  // La misma función que producción: la última consulta, vigente o no (negocio, 2026-11-09). Hasta el
+  // 2026-12-21 acá se pedía la vigente, y a quien la tenía vencida se le armaba un pedido sin buró que
+  // el modelo ya no recibe.
+  const buro = hayBuro ? await buroDeLaPersonaParaElAnalisis(supabase, { id: caso.clientId, cedula: caso.cedula }, ahora) : null;
+  // Con el interruptor del buró encendido todas las personas quedan con la versión del buró, tengan o no una consulta.
   const vigente = abreviar(hayBuro ? MARCO_CON_BURO : MARCO_SIN_BURO);
   // La misma fecha que la consulta del buró: es lo que leería hoy (las demandas de cobro con sus años, marco-v36).
   const params = armarPedidoScoring(perfil.standard_profile, control, camposDeshabilitados, CONFIG_LLM, buro, ahora);
   const leeria = JSON.parse(params.messages[0].content);
   escribirJson(f(`leeria-${vigente}.json`), leeria);
-  const conBuro = Object.hasOwn(leeria, "buroEquifax");
-  if (!buro) notas.push(`Sin consulta vigente de Equifax a hoy (vigencia hasta el 17 del mes): \`leeria-${vigente}.json\` no trae \`buroEquifax\` y le llega el texto de ${vigente} sin la sección de Equifax.`);
-  else if (!conBuro) notas.push(`Hay consulta vigente de Equifax pero \`leeria-${vigente}.json\` no trae \`buroEquifax\`: revisar.`);
-  else notas.push(`Equifax vigente: consulta del ${buro.consultadoEl}.`);
+  const conBuro = Object.hasOwn(leeria.perfilDelModelo ?? {}, "buroEquifax");
+  if (!buro) notas.push(`Sin ninguna consulta de Equifax, ni en consultas_equifax ni entre las migradas de AWS: \`leeria-${vigente}.json\` no trae \`buroEquifax\` y le llega el texto de ${vigente} sin la sección de Equifax.`);
+  else if (!conBuro) notas.push(`Hay consulta de Equifax pero \`leeria-${vigente}.json\` no trae \`buroEquifax\`: revisar.`);
+  else notas.push(`Equifax: consulta del ${buro.consultadoEl}${buro.vigente ? "" : ", vencida (el análisis la lee igual)"}.`);
 
   // 3. diferencias entre lo que leyó y lo que leería hoy
   const difs = leido ? diferencias(leido, leeria) : [];
   fs.writeFileSync(f(`diferencias-${v}-${vigente}.md`), [
     `# Qué cambia entre lo que leyó ${marco} y lo que leería hoy marco-${vigente} (${id})`, "",
     "Mismo perfil guardado en los dos lados; lo que cambia es el código que arma el perfil del modelo y el buró de Equifax.",
-    buro ? `Buró: consulta de Equifax del ${buro.consultadoEl}.` : `Buró: la persona no tiene consulta vigente de Equifax, así que ${vigente} no agrega \`buroEquifax\`.`, "",
+    buro ? `Buró: consulta de Equifax del ${buro.consultadoEl}.` : `Buró: la persona no tiene ninguna consulta de Equifax, así que ${vigente} no agrega \`buroEquifax\`.`, "",
     leido ? tablaDeDiferencias(difs, v, vigente) : `No se pudo comparar: falta \`leido-${v}.json\`.\n`,
   ].join("\n"), "utf8");
 
@@ -515,11 +518,11 @@ for (const caso of seleccion) {
   // 11. control
   escribirJson(f("control.json"), { control_bloqueo: perfil.control_bloqueo, estado_por_fuente: perfil.estado_por_fuente });
 
-  // 11b. Equifax de la base de prueba, como referencia (no lo lee el marco vigente)
+  // 11b. Equifax de la base de prueba, como referencia (lo que lee el marco vigente está en leeria-*.json)
   const eqPrueba = equifaxDePrueba?.[caso.cedula];
   if (eqPrueba) {
-    escribirJson(f("equifax-referencia.json"), { nota: `Consulta de Equifax de la base de prueba (AWS): NO la lee el marco vigente en producción y no está en leeria-${vigente}.json. Es referencia para el revisor.`, fecha: eqPrueba.fecha, estructura: eqPrueba.estructura });
-    if (!buro) notas.push(`Hay una consulta de Equifax de la base de prueba del ${eqPrueba.fecha} (equifax-referencia.json), pero no está en consultas_equifax ni vigente: ${vigente} no la lee.`);
+    escribirJson(f("equifax-referencia.json"), { nota: `Consulta de Equifax de la base de prueba (AWS): referencia para el revisor. La que lee el marco vigente es la de leeria-${vigente}.json, que puede ser otra.`, fecha: eqPrueba.fecha, estructura: eqPrueba.estructura });
+    if (!buro) notas.push(`Hay una consulta de Equifax de la base de prueba del ${eqPrueba.fecha} (equifax-referencia.json), pero no está en consultas_equifax ni entre las migradas: ${vigente} no la lee.`);
   }
 
   // 12. los marcos de este caso, a la carpeta de la corrida (el vigente, los dos textos, siempre)
@@ -539,12 +542,12 @@ for (const caso of seleccion) {
     "## Orden de apertura", "",
     "### FASE 1, a ciegas (no abras nada de las fases 2 y 3 hasta dictaminar)", "",
     fila(`leido-${v}.json`, `lo que leyó el modelo con ${marco}.`),
-    fila(`leeria-${vigente}.json`, `lo que leería hoy marco-${vigente} con el mismo perfil (incluye el buró de Equifax si hay consulta vigente).`),
+    fila(`leeria-${vigente}.json`, `lo que leería hoy marco-${vigente} con el mismo perfil (incluye la última consulta de Equifax, vigente o no, si la persona tiene una).`),
     fila(`diferencias-${v}-${vigente}.md`, "qué claves aparecen, desaparecen o cambian entre las dos; lo que le faltó al marco del análisis."),
     fila("predictor.json", `el predictor de ingresos (estimación sin guardar, ${archivoDelPredictor ?? "sin archivo"}).`),
     fila("capacidad.json", "capacidad de pago Pro y Plus y el cruce de flujos, para un crédito genérico de USD 5.000 a 36 meses (no la solicitud real); sólo existe para la base de prueba."),
     fila("demandas.md", "demandas y procesos judiciales del crudo, por fecha."),
-    ...(existe("equifax-referencia.json") ? [fila("equifax-referencia.json", `Equifax de la base de prueba (no vigente y NO incluido en leeria-${vigente}.json): referencia.`)] : []),
+    ...(existe("equifax-referencia.json") ? [fila("equifax-referencia.json", `Equifax de la base de prueba: referencia; lo que lee el modelo está en leeria-${vigente}.json.`)] : []),
     fila("control.json", "control de bloqueo y estado por fuente del perfil."),
     fila("crudo-proveedor-info-1.json", "el crudo de Proveedor_Info_1 del perfil, si hace falta ir al dato."),
     "", "### FASE 2, después de dictaminar", "",
@@ -556,7 +559,7 @@ for (const caso of seleccion) {
     "", "## Los marcos", "",
     "En la carpeta de la corrida (un nivel arriba), con el texto completo que lee el modelo:",
     `- el que leyó este análisis (${marco}): ${archivoLeido ? `\`${archivoLeido}\`` : "no se encontró"};`,
-    `- el que le llegaría hoy (${vigente}): ${archivoDeHoy ? `\`${archivoDeHoy}\`` : "no se encontró"}${marcoDeHoy?.conEquifax ? (archivoDeHoy === marcoDeHoy.conEquifax ? " (con la sección de Equifax)" : " (sin la sección de Equifax: no tiene una consulta vigente)") : ""}${marcoDelOtro ? `; el del otro marco (${vOtro}): \`${archivoDelMarcoQueLeyo(marcoDelOtro, leidoDelOtro)}\`` : ""}.`,
+    `- el que le llegaría hoy (${vigente}): ${archivoDeHoy ? `\`${archivoDeHoy}\`` : "no se encontró"}${marcoDeHoy?.conEquifax ? (archivoDeHoy === marcoDeHoy.conEquifax ? " (con la sección de Equifax)" : " (sin la sección de Equifax: no tiene ninguna consulta)") : ""}${marcoDelOtro ? `; el del otro marco (${vOtro}): \`${archivoDelMarcoQueLeyo(marcoDelOtro, leidoDelOtro)}\`` : ""}.`,
     "## Qué faltó y por qué", "",
     ...(faltas.length ? faltas.map((x) => `- ${x}`) : ["- Nada: están todos los archivos."]),
     "", "## Lo que hay que saber", "",
