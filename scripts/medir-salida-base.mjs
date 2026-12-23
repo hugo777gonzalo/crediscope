@@ -1,0 +1,212 @@
+// El seco de la salida base del estándar (paso 3 de docs/plan-marco-v37.md; docs/estandar-de-la-institucion.md, 7.1, etapas 1 y 2).
+//
+// Por persona real (sin las sintéticas), con su último perfil guardado y su crudo, el reloj en la fecha de su consulta, SIN buró y
+// con el crédito de referencia del estándar (USD 5.000 a 36 meses con la Tasa máxima), calcula la salida base con las tres plantillas:
+//   1. cuántas personas quedan en cada salida, por qué, en qué celda y con qué requisitos;
+//   2. la recomendación que dio el modelo contra la salida base, y las casillas que importan (7.2);
+//   3. a cuántas llegaría la Aprobación Directa si se encendiera, y qué criterio quita más;
+//   4. los casos de oro reales contra lo que fijó el negocio, con lo que la IA puede mover;
+//   5. las condiciones de 7.3. Sale con 1 si no se cumple una de las duras: un bloqueo que no niega, una Aprobación Directa a quien hoy es
+//      negar, un Aprobado con Requisitos sin requisito o un Cambio de Condiciones sin oferta.
+//
+// SOLO LEE. No llama a Proveedor_Info_1, a Equifax ni al modelo, y no escribe en la base. Por consola, conteos y referencias c-xxxxxxxx.
+//
+// Uso: node scripts/medir-salida-base.mjs [--carpeta=research/...] [--limite=N] [--solo-analizadas] [--salida=archivo.json]
+// `--salida`: la salida base de cada persona con cada plantilla, por su referencia. Va a research/ o a una carpeta temporal, nunca a git.
+//
+// AVISO: este archivo no pasa por lint ni build. Después de tocarlo, correrlo con --limite=20 antes de confiar en los números.
+
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { candidatosDelUltimoPerfil, leerCrudo } from "./_comun/crudo-del-ultimo-perfil.mjs";
+import { cargarEntorno, raizPrincipal } from "./_comun/entorno.mjs";
+
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const args = Object.fromEntries(process.argv.slice(2).map((a) => {
+  const [k, ...v] = a.replace(/^--/, "").split("=");
+  return [k, v.length ? v.join("=") : true];
+}));
+const CARPETA = path.resolve(raizPrincipal(RAIZ), typeof args.carpeta === "string" ? args.carpeta : "research/proveedor-info-1-raw-2026-10-03");
+const LIMITE = args.limite ? Number(args.limite) : Infinity;
+const importar = (ruta) => import(pathToFileURL(path.join(RAIZ, "supabase/functions/_shared", ruta)).href);
+
+const { derivarHechos } = await importar("hechos/indice.ts");
+const { entradaDeRiesgoDesdeHechos } = await importar("riesgo/entrada.ts");
+const { plantillaCompleta } = await importar("estandar/configurar-estandar.ts");
+const { calcularSalidaBase, ESCALON } = await importar("estandar/salida-base.ts");
+const { SALIDAS } = await importar("estandar/estandar.ts");
+const { CORTE_IESS_CONOCIDO } = await importar("fuentes-ingreso.ts");
+const { evaluarControlesBloqueo } = await importar("controles-bloqueo.ts");
+const { datosDeCapacidad } = await importar("capacidad-de-pago.ts");
+const { PRODUCTO_CONSUMO } = await importar("simulador-credito.ts");
+
+const PLANTILLAS = ["base", "conservadora", "optimista"];
+const ESTANDARES = Object.fromEntries(PLANTILLAS.map((p) => [p, plantillaCompleta(p)]));
+const suma = (o, k, n = 1) => { o[k] = (o[k] ?? 0) + n; };
+const pct = (a, b) => (b === 0 ? "0%" : `${Math.round((a / b) * 1000) / 10}%`.replace(".", ","));
+const lista = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(" · ") || "ninguna";
+
+cargarEntorno(RAIZ);
+const cabeceras = { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}` };
+async function pedir(ruta) {
+  const r = await fetch(`${process.env.SUPABASE_URL}/rest/v1/${ruta}`, { headers: cabeceras });
+  const texto = await r.text();
+  if (!r.ok) throw new Error(`HTTP ${r.status}: ${texto.slice(0, 400)}`);
+  return JSON.parse(texto);
+}
+// PostgREST corta en 1.000: se pagina.
+async function paginar(tabla, select, orden, filtro = "") {
+  const filas = [];
+  for (let despues = null; ; ) {
+    const p = await pedir(`${tabla}?select=${select}${filtro}&order=${orden}&limit=1000${despues ? `&${orden}=gt.${despues}` : ""}`);
+    filas.push(...p);
+    if (p.length < 1000) return filas;
+    despues = p.at(-1)[orden];
+  }
+}
+
+const sinteticas = new Set((await paginar("clients", "id", "id", "&es_sintetico=eq.true")).map((c) => c.id));
+const ultimo = new Map();
+for (const p of await paginar("client_profiles", "id,client_id,created_at,crudo_ruta", "id")) {
+  if (sinteticas.has(p.client_id)) continue;
+  const a = ultimo.get(p.client_id);
+  if (!a || p.created_at > a.created_at) ultimo.set(p.client_id, p);
+}
+const recomendacionDe = new Map((await paginar("resumen_por_persona", "client_id,recomendacion", "client_id", "&es_sintetico=eq.false")).map((r) => [r.client_id, r.recomendacion ?? null]));
+const personaDelPerfil = new Map([...ultimo.values()].map((p) => [p.id, p.client_id]));
+const { candidatos: todos, cuenta } = candidatosDelUltimoPerfil(CARPETA, ultimo);
+console.log(`Personas reales: ${ultimo.size}; sin crudo ${cuenta.sinCrudo}.`);
+const candidatos = todos.filter((c) => !args["solo-analizadas"] || recomendacionDe.get(personaDelPerfil.get(c.perfilId))).slice(0, LIMITE);
+
+const casosDeOro = new Map();
+const deLosCasos = path.join(RAIZ, "scripts/banco-de-casos-de-oro/casos");
+for (const a of fs.readdirSync(deLosCasos).filter((x) => /^c-[0-9a-f]{8}\.json$/.test(x))) {
+  const c = JSON.parse(fs.readFileSync(path.join(deLosCasos, a), "utf8"));
+  casosDeOro.set(c.id, c);
+}
+
+const T = Object.fromEntries(PLANTILLAS.map((p) => [p, {
+  salidas: {}, completas: 0, salidasCompletas: {}, motivos: {}, celdas: {}, requisitos: {}, capacidad: {}, cruce: {}, depende: 0, directa: 0, quita: {}, unicoQueQuita: {}, sube: {}, montoDeLaOferta: [], plazoAlMaximo: 0,
+}]));
+const oro = [];
+const porPersona = {};
+const paraMirar = [];
+const fallos = [];
+let sinCrudo = 0;
+let medidas = 0;
+
+async function medir(c, fila) {
+  const crudo = await leerCrudo(c, process.env.SUPABASE_URL, cabeceras);
+  if (!crudo.raw || !crudo.capturadoEl) { sinCrudo++; return; }
+  const { raw, cedula, capturadoEl } = crudo;
+  const cita = `c-${fila.client_id.slice(0, 8)}`;
+  const hechos = derivarHechos(raw, { cedula, consulta: c.perfilId, fechaDeLaConsulta: capturadoEl, corteIess: CORTE_IESS_CONOCIDO, persona: { nombre: null, fechaDeNacimiento: null } }, { estricto: true });
+  const riesgo = entradaDeRiesgoDesdeHechos(hechos, { conBuro: false });
+  const { hallazgos } = evaluarControlesBloqueo(raw, cedula);
+  const perfil = fila.standard_profile;
+  const datos = datosDeCapacidad(perfil, null, new Date(fila.created_at), fila.estado_por_fuente ?? null);
+  const hoy = recomendacionDe.get(fila.client_id) ?? "sin_analisis";
+  const r = {};
+  for (const p of PLANTILLAS) {
+    const ref = ESTANDARES[p].capacidad.creditoDeReferencia;
+    const s = calcularSalidaBase({
+      estandar: ESTANDARES[p], hallazgos, estadoPorFuente: fila.estado_por_fuente, diasDeLaConsulta: 0, riesgo,
+      capacidad: { perfil, datos, condiciones: { monto: ref.monto, plazoMeses: ref.plazoMeses, tasaNominalAnualPorcentaje: PRODUCTO_CONSUMO.tasaNominalMaximaPorcentaje } },
+      esCreditoDeReferencia: true, diferenciasEntreFuentes: hechos.diferencias.map((d) => d.codigo),
+    });
+    r[p] = s;
+    const t = T[p];
+    const salida = s.salida ?? "no_se_analiza";
+    suma(t.salidas, salida);
+    suma(t.motivos, `${salida}: ${s.motivo}`);
+    suma(t.cruce[hoy] ??= {}, salida);
+    if (s.salida !== null) {
+      suma(t.celdas, s.celda);
+      suma(t.capacidad, s.capacidadParaLaMatriz);
+      if (s.dependeDeCuotasEstimadas) t.depende++;
+      for (const q of s.requisitos) suma(t.requisitos, q.codigo);
+      if (s.margen.subeHasta) suma(t.sube, `${salida} -> ${s.margen.subeHasta}`);
+      if (salida === "cambio_de_condiciones" && s.oferta) {
+        t.montoDeLaOferta.push(s.oferta.monto);
+        if (s.oferta.plazoMeses > ref.plazoMeses) t.plazoAlMaximo++;
+      }
+      // Con el crédito de referencia no hay Aprobación Directa: se cuenta a quién sólo le falta la solicitud.
+      const faltan = s.aprobacionDirecta.criterios.filter((x) => !x.cumple && x.codigo !== "hay_una_solicitud").map((x) => x.codigo);
+      if (s.salida === "aprobar" && ESTANDARES[p].aprobacionDirecta.habilitada) {
+        if (faltan.length === 0) {
+          t.directa++;
+          if (hoy === "negar") fallos.push(`${cita}: hoy negar y cumple la Aprobación Directa (${p})`);
+        }
+        for (const f of faltan) suma(t.quita, f);
+        if (faltan.length === 1) suma(t.unicoQueQuita, faltan[0]);
+      }
+      if (hallazgos.some((h) => h.bloqueante) && s.salida !== "negar") fallos.push(`${cita}: con un bloqueo y salida ${s.salida} (${p})`);
+      if (s.salida === "condicionado" && s.requisitos.length === 0) fallos.push(`${cita}: Aprobado con Requisitos sin requisito (${p}, ${s.motivo})`);
+      if (s.salida === "cambio_de_condiciones" && !s.oferta) fallos.push(`${cita}: Cambio de Condiciones sin oferta (${p}, ${s.motivo})`);
+    }
+    if (args.salida) (porPersona[cita] ??= { hoy })[p] = { salida, motivo: s.motivo, celda: s.celda, capacidad: s.capacidadParaLaMatriz, riesgo: s.riesgo.nivel, requisitos: s.requisitos.map((q) => q.codigo), oferta: s.oferta, sube: s.margen.subeHasta, baja: s.margen.bajaHasta };
+  }
+  medidas++;
+  const b = r.base;
+  const porQue = `${b.salida} (${b.motivo}; riesgo ${b.riesgo.nivel}, ${b.capacidadParaLaMatriz}, ${b.celda})`;
+  if ((hoy === "negar" && b.salida && ESCALON[b.salida] >= 2) || (hoy === "aprobar" && b.salida && ESCALON[b.salida] <= 1)) paraMirar.push(`${cita}: hoy ${hoy}, base ${porQue}`);
+  const caso = casosDeOro.get(cita);
+  if (caso) oro.push({ cita, espera: caso.salida_version_mayor, r });
+}
+
+// De a 25: el perfil entero de la base y el crudo de cada uno (la carpeta o el depósito).
+for (let i = 0; i < candidatos.length; i += 25) {
+  const lote = candidatos.slice(i, i + 25);
+  const filas = new Map((await pedir(`client_profiles?select=id,client_id,created_at,standard_profile,estado_por_fuente&id=in.(${lote.map((c) => c.perfilId).join(",")})`)).map((f) => [f.id, f]));
+  await Promise.all(lote.map((c) => medir(c, filas.get(c.perfilId))));
+}
+if (args.salida) fs.writeFileSync(path.resolve(args.salida), JSON.stringify(porPersona));
+
+console.log(`Medidas: ${medidas} (sin crudo que leer: ${sinCrudo}), sin buró, con el crédito de referencia.`);
+const mediana = (v) => v.sort((a, b) => a - b)[Math.floor(v.length / 2)] ?? null;
+for (const p of PLANTILLAS) {
+  const t = T[p];
+  const analizables = medidas - (t.salidas.no_se_analiza ?? 0);
+  console.log(`\n=== Plantilla ${p} === (${analizables} se pueden analizar; ${t.salidas.no_se_analiza ?? 0} con una obligatoria sin respuesta)`);
+  console.log("Salidas:", [...SALIDAS].map((s) => `${s} ${t.salidas[s] ?? 0} (${pct(t.salidas[s] ?? 0, analizables)})`).join(" · "));
+  console.log("Por qué:", lista(t.motivos));
+  console.log("Capacidad para la matriz:", lista(t.capacidad), "· el resultado depende de una cuota estimada:", t.depende);
+  console.log("Celdas:", lista(t.celdas));
+  console.log("Requisitos:", lista(t.requisitos));
+  console.log(`Oferta en Cambio de Condiciones: mediana USD ${mediana(t.montoDeLaOferta) ?? "—"}; ${t.montoDeLaOferta.filter((m) => m < 2000).length} de menos de USD 2.000; ${t.plazoAlMaximo} sólo a un plazo más largo que el pedido.`);
+  console.log("La IA puede subir:", lista(t.sube));
+  console.log(`Aprobación Directa si se encendiera (sólo les falta la solicitud): ${t.directa}. Qué la quita entre los Aprobar:`, lista(t.quita), "· el único que falta:", lista(t.unicoQueQuita));
+  console.log("Lo que recomendó el modelo × salida base:");
+  for (const h of ["aprobar", "revisar", "negar", "sin_analisis"]) {
+    const f = t.cruce[h] ?? {};
+    const n = Object.entries(f).filter(([k]) => k !== "no_se_analiza").reduce((a, [, x]) => a + x, 0);
+    console.log(`  ${h} (${n} analizables): ${[...SALIDAS].filter((s) => f[s]).map((s) => `${s} ${f[s]} (${pct(f[s], n)})`).join(" · ")}${f.no_se_analiza ? ` · no se analiza ${f.no_se_analiza}` : ""}`);
+  }
+}
+
+console.log("\n=== Casos de oro reales: la salida que fijó el negocio contra la base (Base / Conservadora / Optimista) ===");
+let coinciden = 0;
+let alcanzables = 0;
+for (const g of oro.sort((a, b) => a.cita.localeCompare(b.cita))) {
+  const b = g.r.base;
+  const igual = b.salida === g.espera;
+  // ¿La IA llega con su margen? Entre lo más bajo y lo más alto que puede.
+  const e = ESCALON[g.espera];
+  const llega = !igual && b.salida !== null && e >= ESCALON[b.margen.bajaHasta ?? b.salida] && e <= ESCALON[b.margen.subeHasta ?? b.salida];
+  if (igual) coinciden++;
+  if (llega) alcanzables++;
+  console.log(`${g.cita}: espera ${g.espera} · ${PLANTILLAS.map((p) => g.r[p].salida ?? "no_se_analiza").join(" / ")} · ${igual ? "coincide" : llega ? "la IA llega con su margen" : "NO LLEGA"} · ${b.motivo}, riesgo ${PLANTILLAS.map((p) => g.r[p].riesgo.nivel).join("/")}, ${b.capacidadParaLaMatriz}, ${b.celda}${b.oferta ? `, oferta ${b.oferta.monto} a ${b.oferta.plazoMeses}` : ""}`);
+}
+console.log(`${oro.length} de ${casosDeOro.size} con crudo: ${coinciden} coinciden, a ${alcanzables} llega la IA, ${oro.length - coinciden - alcanzables} no.`);
+
+console.log("\n=== Para mirar (Base): hoy negar y sale Aprobar, Cambio de Condiciones o Aprobado con Requisitos; hoy aprobar y sale Revisar o Negar ===");
+for (const l of paraMirar.sort()) console.log(l);
+console.log(`${paraMirar.length} casos.`);
+
+if (fallos.length) {
+  console.error(`\nCONDICIONES QUE NO SE CUMPLEN (${fallos.length}):`);
+  for (const f of fallos.slice(0, 20)) console.error(" -", f);
+  process.exit(1);
+}
+console.log("\nCondiciones duras de 7.3: cumplidas.");

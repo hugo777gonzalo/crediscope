@@ -35,8 +35,8 @@ leer la sección antes de tocar esa área.** Equifax: `docs/equifax.md`.
 - `capacidad-vigente.ts` → `capacidadVigente()`: la única manera de armar la
   capacidad (la escalera del ingreso, cada peldaño por separado, con el estándar
   vigente). El Ingreso declarado es un peldaño, no reemplaza al sueldo.
-- `riesgo/`: **no está conectado**
-  (se miden con `medir-escalera.mjs` y `medir-riesgo.mjs`). Una decisión nueva
+- `riesgo/` y `estandar/salida-base.ts` (`calcularSalidaBase()`): **sin conectar**
+  (se miden con `medir-riesgo.mjs` y `medir-salida-base.mjs`). Una decisión nueva
   del negocio sobre el estándar o el riesgo es un dato del estándar (forma,
   plantillas, validador) con su prueba.
 - `modalidades.ts` y `evaluar-solicitud`: la solicitud en Básico, Pro o Plus,

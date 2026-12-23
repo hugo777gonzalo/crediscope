@@ -8,7 +8,7 @@
 //
 // LO LEE LA CAPACIDAD DE PAGO desde capacidad-v9 (`estandar-vigente.ts` lee la fila vigente y la
 // escalera toma sus parámetros con `lectura-de-la-escalera.ts`). El análisis y el perfil del modelo
-// no lo leen, ni el veredicto de riesgo (E10) está conectado: eso va con la versión mayor del marco.
+// no lo leen, ni el veredicto de riesgo (E10) ni la salida base (`salida-base.ts`) están conectados: eso va con la versión mayor del marco.
 //
 // Las fracciones van como fracción (0,40 es 40%) y los montos en dólares. Las claves van sin tildes
 // (son nombres de código) y los valores son códigos de listas cerradas.
