@@ -147,6 +147,13 @@ export const DIFERENCIAS_ESPERADAS: DiferenciaEsperada[] = [
     cuando: "union",
     regla: "ban.union@1",
   },
+  // estructura-v36: sólo puede cambiar quien tiene el registro de deudores con pólizas (4 perfiles el 2026-12-22).
+  {
+    campo: "comportamientoBancario.figuraEnRegistroDeudores",
+    detector: "prima-de-seguro-leida-como-deuda",
+    aprobadaEl: "2026-12-22",
+    motivo: "una prima de seguro deja de contar como figurar en el registro de deudores",
+  },
 ];
 
 // Campos del perfil que todavía no salen de un hecho, cada uno con su porqué.
@@ -524,11 +531,21 @@ export function emitir(crudoSinTipo: unknown, contexto: Contexto, emisor: Emisor
 
   // ---- Registro de deudores ----
   const sinDeudores = faltaUna(["deudores"]);
-  const filasDeudores = filasDe(crudo, "deudores", "deudores");
-  if (sinDeudores) h.sinValor("ban.registro_deudores.figura", "deu.figura@1", ["deudores"], sinDeudores, filasDeudores.length > 0);
+  // `pn_deudores` es el registro de deudores de las aseguradoras: aseguradora › pólizas, sin monto. Vino vacío
+  // hasta octubre de 2026 (0 de 2.567) y el 2026-12-22 lo traían 38 de 40 personas, con 638 de 639 pólizas «POR
+  // PRIMAS»: es tener un seguro, no una mora, y el modelo lo leía en contra. Una fila cuenta sólo si trae una
+  // póliza por otro motivo, o si no dice por qué (deu.figura@2; hasta la @1, contaba cualquiera).
+  const todosLosDeudores = filasDe(crudo, "deudores", "deudores");
+  const esSoloPrimas = (f: Fila) => {
+    const polizas = Array.isArray(f.r.encabezados) ? (f.r.encabezados as Array<Record<string, unknown> | null>) : [];
+    return polizas.length > 0 && polizas.every((p) => String(p?.motivoDeudor ?? "").trim().toUpperCase() === "POR PRIMAS");
+  };
+  const filasDeudores = todosLosDeudores.filter((f) => !esSoloPrimas(f));
+  const primas: Descarte[] = todosLosDeudores.filter(esSoloPrimas).map((f) => ({ registro: refDeFila(consulta, f, "encabezados"), motivo: "prima_de_seguro" }));
+  if (sinDeudores) h.sinValor("ban.registro_deudores.figura", "deu.figura@2", ["deudores"], sinDeudores, filasDeudores.length > 0);
   else {
     const filas = filasDeudores;
-    h.confirmado("ban.registro_deudores.figura", "deu.figura@1", ["deudores"], filas.length > 0, filas.length ? filasRef(filas) : [respuesta("deudores", "deudores")], null);
+    h.confirmado("ban.registro_deudores.figura", "deu.figura@2", ["deudores"], filas.length > 0, filas.length ? filasRef(filas) : [respuesta("deudores", "deudores")], null, { descartados: primas });
   }
 
   // ---- Casas comerciales ----

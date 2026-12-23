@@ -966,6 +966,13 @@ interface StandardClientProfile {
 >   (`recalcular-grupos.mjs --grupos=riesgoJudicialCrediticio,riesgoJudicialCivil,riesgoSeguridadCiudadana --bloqueo`),
 >   con el sí del negocio.
 
+> **estructura-v36 (negocio, 2026-12-22: una prima de seguro no es una deuda)**
+> - `comportamientoBancario.figuraEnRegistroDeudores` deja de contar las pólizas «POR PRIMAS» de `pn_deudores`, el registro de
+>   deudores de las aseguradoras (aseguradora › `encabezados[]`, sin monto). Otro motivo, o ninguno, sigue contando.
+> - **Por qué:** la fuente vino vacía en las 2.567 personas del 2026-10-03 y con el acceso nuevo trae a 38 de 40, con 638 de 639
+>   pólizas por primas. El modelo leía «figura en el registro de deudores» en contra de quien tiene un seguro.
+> - **Al recalcular** (`--grupos=comportamientoBancario`) cambian a lo sumo 4 perfiles, los que hoy lo tienen en `true`.
+
 > **estructura-v34 (2026-12-12: el conteo de siniestros y de pólizas deja de contar aseguradoras)**
 > - `transitoVehicular.numeroSiniestros` y `numeroPolizas` cuentan las pólizas y los siniestros de adentro. `pn_polizas` llega
 >   como aseguradora › `polizas[]` y `pn_siniestros` como aseguradora › `siniestros[]` (una por póliza) › `siniestros[]`; hasta la v33

@@ -256,7 +256,9 @@ function dentroUltimos12Meses(fecha: unknown): boolean {
 // estructura-v34 (2026-12-12): `transitoVehicular.numeroSiniestros` y `numeroPolizas` contaban aseguradoras: las dos fuentes llegan
 // agrupadas (aseguradora › pólizas › siniestros) y ahora se cuentan las pólizas y los siniestros. Cambian esos dos números y
 // sólo en quien tiene alguna póliza (8 de 2.567 en el respaldo del 2026-10-03; siniestros, 1); no llegan al modelo ni a la capacidad.
-export const PROCESS_VERSION = "estructura-v34"; // ver docs/estructura-estandarizada.md
+// estructura-v36 (negocio, 2026-12-22; la v35 es la renta sin dato, PR #244): `comportamientoBancario.figuraEnRegistroDeudores` deja de
+// contar las primas de seguro (deu.figura@2): la fuente empezó a contestar y trae a casi todo el que tiene una póliza.
+export const PROCESS_VERSION = "estructura-v36"; // ver docs/estructura-estandarizada.md
 
 // corteIess: el corte vigente del registro del IESS. Llega de afuera
 // porque se deduce de los datos ya consultados (ver loadCorteIess) en

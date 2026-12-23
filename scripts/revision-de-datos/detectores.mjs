@@ -651,6 +651,21 @@ export const DETECTORES_DEL_CRUDO = [
     },
   },
   {
+    id: "prima-de-seguro-leida-como-deuda",
+    capa: "estructura",
+    tipo: "regresion",
+    titulo: "Figura en el registro de deudores sólo por primas de seguro",
+    caso: "c-5837b8d9, 2026-12-22: la fuente es de las aseguradoras y trae a 38 de 40 personas, casi todas «POR PRIMAS»; el modelo lo leía en contra",
+    conocido: "hasta estructura-v34 contaba cualquier póliza: se corrige con el recálculo de estructura-v36 (recalcular-grupos.mjs --grupos=comportamientoBancario)",
+    aplica: ({ raw, perfil }) => !!perfil?.comportamientoBancario && (raw?.deudores?.data?.deudores ?? []).length > 0,
+    detectar: ({ raw, perfil }) => {
+      if (perfil.comportamientoBancario.figuraEnRegistroDeudores !== true) return null;
+      const aseguradoras = raw.deudores.data.deudores;
+      const motivos = aseguradoras.flatMap((d) => (d.encabezados?.length ? d.encabezados.map((p) => String(p?.motivoDeudor ?? "")) : [""]));
+      return motivos.every((m) => /^\s*por primas\s*$/i.test(m)) ? { polizas: motivos.length } : null;
+    },
+  },
+  {
     id: "dato-de-fuente-sin-respuesta-escrito-como-total",
     capa: "estructura",
     tipo: "regresion",
