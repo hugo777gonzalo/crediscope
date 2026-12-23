@@ -33,7 +33,7 @@ No reemplaza `npm run lint` ni `npm run build`: **no prueban una pantalla**
    node scripts/revisar-textos.mjs                 # todo src/
    node scripts/revisar-textos.mjs --archivo=src/pages/X.jsx
    node scripts/revisar-textos.mjs --glosario      # las reglas y su porqué
-   node scripts/probar-formatos.mjs                # formatos, errores y navegación (62 casos)
+   node scripts/probar-formatos.mjs                # formatos, errores y navegación
    ```
    Corta con los **errores** (palabras que el negocio retiró) y lista los **avisos**
    (casi siempre mal, con excepciones). Una excepción justificada se marca en el
@@ -111,8 +111,9 @@ procedimiento, en este orden:
 - **Lo que manda un proveedor se adapta al leerlo**, no se guarda reescrito: mayúsculas como
   oración con las siglas a salvo, pares «a / b» en una tabla, y una ayuda cuando su escala
   no se conoce (`criterios.md`, 4 bis).
-- **Sin datos de personas reales en pantallas capturadas, commits, chat ni documentos.**
-  El verificador enmascara los números de 7 dígitos o más; un caso real se cita `c-xxxxxxxx`.
+- **Sin datos de personas reales en commits ni documentos** (el repositorio es público): un
+  caso real se cita `c-xxxxxxxx`. En pantalla, en el chat y en las capturas van completos
+  (`criterios.md`). El verificador enmascara sus muestras porque terminan en `docs/`.
 - **No escribir contraseñas.** Si la sesión de QA caducó, se le pide a la persona que
   ingrese en el panel de vista previa.
 

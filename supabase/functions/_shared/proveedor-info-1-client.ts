@@ -49,6 +49,7 @@
 
 import type { ProveedorInfo1Envelope, RespuestaProveedorInfo1, ResultadoFuente } from "./types.ts";
 import { impedirLaSalidaDeUnaSimulada } from "./identificacion.ts";
+import { conLosAportesDelMecanizado } from "./aportes-del-mecanizado.ts";
 
 // Sin la barra final: las rutas se arman con "/" y una doble barra la
 // rechaza el proveedor. La dirección nueva se entregó con barra.
@@ -380,7 +381,8 @@ export async function consultarTodasLasFuentes(
   fuentes.forEach(([fuente], i) => {
     respuesta[fuente] = resultados[i];
   });
-  return respuesta;
+  // `nova_bases_internas` da 500 desde el 2026-12-08: los aportes se arman con el historial mecanizado.
+  return conLosAportesDelMecanizado(respuesta, cedula);
 }
 
 // Cuánto tardó cada fuente, en milisegundos, para guardar con el perfil
