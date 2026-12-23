@@ -76,8 +76,8 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
     SERCOP 116). El PR las guarda como `error` y deja el código y el mensaje de cualquier otro estado (E014 es la cédula
     inválida). **Decisión del negocio (2026-12-22):** la renta queda «sin dato» y no frena: pasa a secundaria
     (fuentes-obligatorias-v2, estructura-v35, y la 157 para la bandeja, que se aplica recién fusionada).
-    **Falta decidir el impedimento:** es secundaria de peso y hoy falla en 40 de 40, así que con este PR toda entrega
-    quedaría «parcial» y nunca «aprobar».
+    **El impedimento también** (2026-12-23): deja de ser secundaria de peso, porque falla en 40 de 40 y nada habría
+    llegado a «aprobar». Se acepta el riesgo de no ver un impedimento mientras la fuente esté caída.
   - **Medido el 2026-12-22 con 40 personas que en octubre traían renta de 2025** (sin guardar perfiles): la renta llega
     en error en 36, cortada en 2016 o 2017 en 3 y completa en 1; el impedimento y SERCOP fallan en las 40. El detector
     `renta-que-retrocede` marca a quien la última consulta le trae un año anterior al que ya tenía. **No reconsultar

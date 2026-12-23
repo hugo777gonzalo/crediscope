@@ -23,7 +23,7 @@ const completa = (): Record<string, string> => Object.fromEntries(Object.keys(FU
 
 Deno.test("la tabla clasifica todas las fuentes que se consultan, y son 21, 8 y el resto", () => {
   assertEquals(Object.keys(FUENTES).sort(), Object.keys(RUTAS_POR_FUENTE).sort());
-  assertEquals([OBLIGATORIAS.length, delNivel("secundaria_de_peso").length, delNivel("secundaria").length], [20, 8, 24]);
+  assertEquals([OBLIGATORIAS.length, delNivel("secundaria_de_peso").length, delNivel("secundaria").length], [20, 7, 25]);
 });
 
 Deno.test("una obligatoria y una secundaria de peso se pueden nombrar ante el analista", () => {
@@ -58,8 +58,8 @@ Deno.test("una secundaria no frena con nada", () => {
   }
 });
 
-Deno.test("la renta con el extractor caído no frena ni deja la entrega en parcial (negocio, 2026-12-22)", () => {
-  const estado = { ...completa(), sriImpuestoRenta: "error" };
+Deno.test("la renta y el impedimento con el extractor caído no frenan ni dejan la entrega en parcial (negocio, 2026-12-22 y 23)", () => {
+  const estado = { ...completa(), sriImpuestoRenta: "error", impedimentoCargosPublicos: "error" };
   assertEquals(decisionDeLaConsulta(estado, { bloqueado: false }), "analizar");
   assertEquals(completitudDeLaConsulta(estado), "completa");
 });
@@ -184,20 +184,19 @@ Deno.test("un análisis sobre una consulta incompleta se marca, y uno completo o
   assertEquals(porQueElAnalisisSeMarca(null), "");
 });
 
-// La bandeja juzga en SQL (la 157 las obligatorias; la 145 las de peso) con la misma lista. Si una de las dos cambia sola,
+// La bandeja juzga en SQL (157) con las mismas listas. Si una de las dos cambia sola,
 // la bandeja diría «Consulta incompleta» por una regla que el freno ya no tiene.
-Deno.test("las listas de las migraciones 157 y 145 son las de FUENTES", async () => {
+Deno.test("las listas de la migración 157 son las de FUENTES", async () => {
   const leer = (archivo: string) => Deno.readTextFile(new URL(`../../migrations/${archivo}`, import.meta.url));
-  const obligatorias = await leer("157_la_renta_deja_de_ser_obligatoria.sql");
-  const dePeso = await leer("145_consulta_incompleta_en_la_bandeja.sql");
+  const listas = await leer("157_la_renta_deja_de_ser_obligatoria.sql");
   const deLaFuncion = (sql: string, nombre: string) => {
     const cuerpo = sql.split(`function ${nombre}(`)[1].split("unnest(array[")[1].split("]) f")[0];
     return [...cuerpo.matchAll(/'(\w+)'/g)].map((m) => m[1]).sort();
   };
-  assertEquals(deLaFuncion(obligatorias, "fuentes_obligatorias_sin_respuesta"), [...OBLIGATORIAS].sort());
-  assertEquals(deLaFuncion(dePeso, "fuentes_de_peso_con_error"), delNivel("secundaria_de_peso").sort());
+  assertEquals(deLaFuncion(listas, "fuentes_obligatorias_sin_respuesta"), [...OBLIGATORIAS].sort());
+  assertEquals(deLaFuncion(listas, "fuentes_de_peso_con_error"), delNivel("secundaria_de_peso").sort());
   const conFaltante = OBLIGATORIAS.filter((f) => FUENTES[f].noHay === "faltante").sort();
-  assertStringIncludes(obligatorias, `f in (${conFaltante.map((f) => `'${f}'`).join(", ")})`);
+  assertStringIncludes(listas, `f in (${conFaltante.map((f) => `'${f}'`).join(", ")})`);
 });
 
 Deno.test("lote: una consulta incompleta vuelve a la cola hasta 3 veces y después queda incompleta, nunca ok", () => {

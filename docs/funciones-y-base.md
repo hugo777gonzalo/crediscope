@@ -238,7 +238,7 @@ cambia la regla misma.
 - Una consulta que no contestó ninguna fuente no se guarda: sale una
   ficha en blanco igual a la de alguien sin historial.
 - **La lista de fuentes es una sola: `FUENTES`** (`calidad-de-la-consulta.ts`,
-  negocio, 2026-10-31): 21 obligatorias, 8 secundarias de peso y el resto, cada una
+  negocio, 2026-10-31): 20 obligatorias, 7 secundarias de peso (v2, 2026-12-23) y el resto, cada una
   con su forma de «no hay». `decisionDeLaConsulta()` dice qué pasa antes del modelo,
   y la leen `analizarPersona()`, los pasos de las evaluaciones y «Análisis con IA»;
   el lote usa `elPerfilSePuedeAnalizar()`.

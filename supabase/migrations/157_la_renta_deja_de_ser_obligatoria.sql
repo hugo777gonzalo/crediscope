@@ -5,8 +5,11 @@
 -- el análisis (`FUENTES`, fuentes-obligatorias-v2). Si la bandeja siguiera con la
 -- lista de la 145, diría «Consulta incompleta» de personas que ya se analizan.
 --
--- Sólo cambia la lista: 20 obligatorias en vez de 21. Una prueba de Deno compara
--- la función de este archivo con `FUENTES`.
+-- El impedimento para cargos públicos falla en 40 de 40 y deja de ser de peso
+-- (negocio, 2026-12-23): si no, «aprobar» se mostraría siempre como «revisar».
+--
+-- Sólo cambian las listas: 20 obligatorias en vez de 21 y 7 de peso en vez de 8.
+-- Una prueba de Deno compara las funciones de este archivo con `FUENTES`.
 
 create or replace function fuentes_obligatorias_sin_respuesta(p_estado jsonb)
 returns text[]
@@ -32,6 +35,21 @@ as $$
        )
     ), '{}'::text[])
   end;
+$$;
+
+create or replace function fuentes_de_peso_con_error(p_estado jsonb)
+returns text[]
+language sql
+immutable
+as $$
+  select coalesce((
+    select array_agg(f order by f)
+      from unnest(array[
+        'trabajoHistoricosMecanizado', 'trabajoHistoricos', 'vehiculos', 'demandasOfendido',
+        'inversiones', 'cumplimientoPatronal', 'bienesInmueble'
+      ]) f
+     where p_estado ->> f = 'error'
+  ), '{}'::text[]);
 $$;
 
 -- Al día, sólo quien podía estar marcado por esto.
