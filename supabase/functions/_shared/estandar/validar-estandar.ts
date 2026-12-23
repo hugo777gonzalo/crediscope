@@ -415,7 +415,7 @@ function validar(raiz: unknown): string[] {
   }
 
   // ---- ingreso ----
-  const ing = objeto("ingreso", e.ingreso, ["aceptadoPorPeldano", "declaradoCoherenteHastaVeces", "cargaParaLaCotaPorCuotas", "margenSobreLoQuePagaAlDia", "cuotaEstimadaDeBancosCuentaComoPagada", "aceptadoDelAdicionalDelDependiente"]);
+  const ing = objeto("ingreso", e.ingreso, ["aceptadoPorPeldano", "declaradoCoherenteHastaVeces", "cargaParaLaCotaPorCuotas", "margenSobreLoQuePagaAlDia", "margenSinSustentoHastaVecesLoVerificado", "cuotaEstimadaDeBancosCuentaComoPagada", "aceptadoDelAdicionalDelDependiente"]);
   if (ing) {
     const ap = objeto("ingreso.aceptadoPorPeldano", ing.aceptadoPorPeldano, PELDANOS_ACEPTADOS);
     if (ap) {
@@ -433,6 +433,8 @@ function validar(raiz: unknown): string[] {
     numero("ingreso.declaradoCoherenteHastaVeces", ing.declaradoCoherenteHastaVeces, 1, 3);
     fraccion("ingreso.cargaParaLaCotaPorCuotas", ing.cargaParaLaCotaPorCuotas, 0.1, 1);
     fraccion("ingreso.margenSobreLoQuePagaAlDia", ing.margenSobreLoQuePagaAlDia, 0, 0.5);
+    // Más de 2 veces lo verificado deja la regla sin efecto en casi todos; menos de 0,4 (la carga máxima) sería apagar el 3a con margen.
+    numero("ingreso.margenSinSustentoHastaVecesLoVerificado", ing.margenSinSustentoHastaVecesLoVerificado, 0.4, 2);
     booleano("ingreso.cuotaEstimadaDeBancosCuentaComoPagada", ing.cuotaEstimadaDeBancosCuentaComoPagada);
     // Sin buró también: el negocio decidió los dos diseños (2026-11-29), y hasta 75% sobrestiman casi lo mismo (9.4).
     fraccion("ingreso.aceptadoDelAdicionalDelDependiente", ing.aceptadoDelAdicionalDelDependiente, 0, 1);
@@ -628,7 +630,7 @@ function validar(raiz: unknown): string[] {
   }
 
   // ---- margen de la IA ----
-  const mi = objeto("margenDeLaIA", e.margenDeLaIA, ["escalonesHaciaArriba", "escalonesHaciaAbajo", "puedeOtorgarLaAprobacionDirecta", "puedeQuitarLaAprobacionDirecta", "puedeSubirDesdeCambioDeCondiciones", "exigeMotivoConUnHecho"]);
+  const mi = objeto("margenDeLaIA", e.margenDeLaIA, ["escalonesHaciaArriba", "escalonesHaciaAbajo", "puedeOtorgarLaAprobacionDirecta", "puedeQuitarLaAprobacionDirecta", "puedeSubirDesdeCambioDeCondiciones", "conMoraGraveEnElBuroPuedeBajarANegar", "exigeMotivoConUnHecho"]);
   if (mi) {
     // S1 (2026-11-18): un escalón como máximo; la Aprobación Directa queda fuera del alcance de la IA.
     const arriba = numero("margenDeLaIA.escalonesHaciaArriba", mi.escalonesHaciaArriba, 0, 1, { entero: true });
@@ -636,6 +638,7 @@ function validar(raiz: unknown): string[] {
     if (mi.puedeOtorgarLaAprobacionDirecta !== false) error("margenDeLaIA.puedeOtorgarLaAprobacionDirecta", "la IA nunca otorga la Aprobación Directa (decidido, S1): tiene que ser falso.");
     booleano("margenDeLaIA.puedeQuitarLaAprobacionDirecta", mi.puedeQuitarLaAprobacionDirecta);
     const sube = booleano("margenDeLaIA.puedeSubirDesdeCambioDeCondiciones", mi.puedeSubirDesdeCambioDeCondiciones);
+    booleano("margenDeLaIA.conMoraGraveEnElBuroPuedeBajarANegar", mi.conMoraGraveEnElBuroPuedeBajarANegar);
     if (mi.exigeMotivoConUnHecho !== true) error("margenDeLaIA.exigeMotivoConUnHecho", "cada movimiento de la IA lleva un motivo atado a un hecho: tiene que ser verdadero.");
     if (arriba === 0 && sube === true) error("margenDeLaIA.puedeSubirDesdeCambioDeCondiciones", "con cero escalones hacia arriba la IA no puede subir desde ninguna salida.");
     if (arriba === 0 && salidasDeLaIA?.includes("aprobar")) error("malComportamiento.salidasQueLaIAPuedeRecomendar", "con cero escalones hacia arriba la IA no puede recomendar Aprobar a quien tiene mal comportamiento.");

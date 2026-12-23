@@ -148,6 +148,8 @@ export const PLANTILLA_BASE: EstandarDeLaInstitucion = {
     // Negocio, 2026-12-01 (V15 y V16): el 3a con margen. Medido sobre 715 dependientes con RUC activo (carga 40%): sin buró alcanzan
     // 437 con 10% contando la cuota estimada de bancos y 53 sin contarla (propuesta del adicional, 11.5).
     margenSobreLoQuePagaAlDia: 0.2,
+    // Negocio, 2026-12-23: quien paga al día más que todo su sueldo no toma deuda nueva sin sustentar el resto.
+    margenSinSustentoHastaVecesLoVerificado: 1,
     cuotaEstimadaDeBancosCuentaComoPagada: true,
     // Negocio, 2026-11-29: al 75% quien tiene el adicional queda en 0,76 de su total; el 17,8% de todos, sobrestimado en más de 20% (9.4).
     aceptadoDelAdicionalDelDependiente: 0.75,
@@ -223,6 +225,7 @@ export const PLANTILLA_BASE: EstandarDeLaInstitucion = {
     puedeOtorgarLaAprobacionDirecta: false,
     puedeQuitarLaAprobacionDirecta: true,
     puedeSubirDesdeCambioDeCondiciones: false,
+    conMoraGraveEnElBuroPuedeBajarANegar: true,
     exigeMotivoConUnHecho: true,
   },
 

@@ -7,6 +7,7 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import { FUENTES } from "../calidad-de-la-consulta.ts";
 import type { DatosDeCapacidad, ObligacionMensual } from "../capacidad-de-pago.ts";
 import type { EntradaDeRiesgo, OperacionDeRiesgo } from "../riesgo/entrada.ts";
+import { moraGraveDelBuro } from "../riesgo/mora-del-buro.ts";
 import type { HallazgoControlBloqueo } from "../types.ts";
 import { configurarEstandar, plantillaCompleta } from "./configurar-estandar.ts";
 import type { NivelDeRiesgo, Salida } from "./estandar.ts";
@@ -225,7 +226,7 @@ Deno.test("la Aprobación Directa está apagada al lanzar (V4): cumple todo y qu
   const r = calcular(DIRECTA);
   assertEquals([r.salida, r.aprobacionDirecta.encendida, r.aprobacionDirecta.cumpleTodo], ["aprobar", false, true]);
   const on = calcular({ ...DIRECTA, extra: { aprobacionDirectaEncendida: true } });
-  assertEquals([on.salida, on.margen], ["aprobacion_directa", { subeHasta: null, bajaHasta: "aprobar", citaUnAtenuanteDe: [] }]);
+  assertEquals([on.salida, on.margen], ["aprobacion_directa", { subeHasta: null, bajaHasta: "aprobar", citaUnAtenuanteDe: [], paraNegarCita: null }]);
   // La Conservadora la tiene apagada: encenderla de afuera no la abre.
   assertEquals(calcular({ ...DIRECTA, estandar: plantillaCompleta("conservadora"), extra: { aprobacionDirectaEncendida: true } }).salida, "aprobar");
 });
@@ -280,4 +281,56 @@ Deno.test("desde un mal comportamiento: con mora de hoy, hasta Revisar y citando
 
 Deno.test("los escalones: Cambio de Condiciones y Aprobado con Requisitos comparten el suyo", () => {
   assertEquals(ESCALON.cambio_de_condiciones, ESCALON.condicionado);
+});
+
+// ---------------------------------------------------------------- las dos decisiones del 2026-12-23
+
+Deno.test("quien paga al día más que todo su sueldo no toma deuda nueva sin sustento, y tampoco se le niega", () => {
+  const r = calcular({ sueldo: 500, obligaciones: [cuota(600)] });
+  assertEquals([r.yaPagaMasQueLoVerificado, r.salida, r.motivo, r.oferta], [true, "condicionado", "ya_paga_mas_que_lo_verificado", null]);
+  assertEquals(pide(r), ["sustento_de_ingreso"]);
+  // Con el riesgo deteriorado sigue siendo Revisar.
+  assertEquals(calcular({ sueldo: 500, obligaciones: [cuota(600)], operaciones: [alDia(), banco("B1")] }).salida, "revisar");
+  // Con observaciones y lo justo era Revisar: pagar de más no lo mejora.
+  assertEquals(calcular({ sueldo: 500, obligaciones: [cuota(900)], operaciones: [alDia(), banco("A2")] }).salida, "revisar");
+  // Paga menos que el sueldo, o no hay sueldo con qué comparar: el margen vale como siempre.
+  for (const c of [{ sueldo: 700, obligaciones: [cuota(600)] }, { obligaciones: [cuota(600)] }]) {
+    const igual = calcular(c);
+    assertEquals([igual.yaPagaMasQueLoVerificado, igual.salida], [false, "cambio_de_condiciones"]);
+    assert(igual.oferta);
+  }
+});
+
+const reporte = (dias: number, vencido: number, tramo: string, mesesConMoraDeMasDe90Dias = 0) => ({
+  conductaDePago: { mesesConMoraDeMasDe90Dias },
+  moraActual: { [tramo]: vencido },
+  deudaActualTitular: { bancos: { maximoDiasDeMora: dias, saldoVencidoUsd: vencido }, cooperativas: null, comercial: { maximoDiasDeMora: 0, saldoVencidoUsd: 0 } },
+});
+Deno.test("mora grave del buró: más de 30 días hoy y el tramo Negar en dólares o meses con más de 90 días, de un reporte reciente", () => {
+  const e = plantillaCompleta("base");
+  const umbral = e.riesgo.moraVigente.sectores.sbs.revisarHastaUsd;
+  const HOY = "2026-12-20T15:00:00Z";
+  const reciente = "2026-10-01T15:00:00Z";
+  assertEquals(moraGraveDelBuro(reporte(75, umbral + 1, "vencidoDe2a3MesesUsd"), reciente, e, HOY), { motivo: "por_el_monto", sector: "sbs", vencidoUsd: umbral + 1, diasDeMoraMaxima: 75, mesesConMasDe90Dias: 0, fechaDelReporte: reciente });
+  assertEquals(moraGraveDelBuro(reporte(75, umbral, "vencidoDe2a3MesesUsd"), reciente, e, HOY), null);
+  assertEquals(moraGraveDelBuro(reporte(20, umbral + 1, "vencidoDe0a1MesUsd"), reciente, e, HOY), null);
+  assertEquals(moraGraveDelBuro(reporte(75, umbral + 1, "vencidoDe2a3MesesUsd"), "2026-05-01T15:00:00Z", e, HOY), null);
+  // Un monto chico, pero atrasado hoy y con meses de más de 90 días; sin el atraso de hoy es historial.
+  assertEquals(moraGraveDelBuro(reporte(31, 95, "vencidoDe1a2MesesUsd", 3), reciente, e, HOY)?.motivo, "reincidente");
+  assertEquals(moraGraveDelBuro(reporte(0, 0, "vencidoDe0a1MesUsd", 3), reciente, e, HOY), null);
+  assertEquals(moraGraveDelBuro(null, null, e, HOY), null);
+});
+
+Deno.test("con una mora grave en el buró la IA puede bajar hasta Negar citándola; la salida base no cambia", () => {
+  const mora = { motivo: "por_el_monto" as const, sector: "sbs" as const, vencidoUsd: 900, diasDeMoraMaxima: 95, mesesConMasDe90Dias: 1, fechaDelReporte: "2026-10-01" };
+  const sin = calcular({ sueldo: 1500 });
+  assertEquals([sin.salida, sin.margen.bajaHasta, sin.margen.paraNegarCita], ["aprobar", "condicionado", null]);
+  const con = calcular({ sueldo: 1500, extra: { moraGraveEnElBuro: mora } });
+  assertEquals([con.salida, con.margen.bajaHasta, con.margen.paraNegarCita], ["aprobar", "negar", mora]);
+  // Un bloqueo sigue sin margen, y una institución lo puede apagar.
+  const bloqueo = calcular({ sueldo: 1500, hallazgos: [{ code: "fallecido", message: "", bloqueante: true }], extra: { moraGraveEnElBuro: mora } });
+  assertEquals([bloqueo.margen.bajaHasta, bloqueo.margen.paraNegarCita], [null, null]);
+  const apagado = configurarEstandar({ plantilla: "base", cambios: { margenDeLaIA: { conMoraGraveEnElBuroPuedeBajarANegar: false } } });
+  assert(apagado.ok);
+  assertEquals(calcular({ sueldo: 1500, estandar: apagado.estandar, extra: { moraGraveEnElBuro: mora } }).margen.bajaHasta, "condicionado");
 });

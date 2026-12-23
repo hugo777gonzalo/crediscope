@@ -331,6 +331,7 @@ fracciones van como fracción (0,40 es 40%) y los montos en dólares.
     "puedeOtorgarLaAprobacionDirecta": false,
     "puedeQuitarLaAprobacionDirecta": true,
     "puedeSubirDesdeCambioDeCondiciones": false,
+    "conMoraGraveEnElBuroPuedeBajarANegar": true,
     "exigeMotivoConUnHecho": true
   },
 
@@ -907,6 +908,8 @@ En todos los casos:
   de Condiciones.
 - Cada movimiento lleva un motivo atado a un hecho de la capa de hechos. Un
   movimiento sin hecho se descarta y queda la base.
+- **Con una mora grave que sólo ve el buró de la institución, la IA puede bajar hasta Negar** desde cualquier salida, citando esa mora
+  (negocio, 2026-12-23; `margen.paraNegarCita`). Sin citarla, un escalón. La salida base no cambia. Qué es grave, en 7.8.
 - El score que la IA pone fuera de la banda se recorta a la banda y se anota.
 - Se mide por institución qué porcentaje de casos mueve la IA y en qué
   dirección: si mueve casi todos hacia el mismo lado, lo que está mal es la
@@ -1183,6 +1186,42 @@ incompleta (`c-40d771e1` y `c-659ed9c8`). Los otros cinco muestran dos huecos de
 - Las casas comerciales no cuentan para el historial probado (su dato es de julio de 2025).
 - **Sin construir:** `aclaracion_entre_fuentes` (no se mide si una diferencia cambia un veredicto), las multas de tránsito y
   `certificado_laboral_vigente`, que hoy se pide como sustento de ingreso.
+
+### 7.8 Las dos decisiones del 2026-12-23, aplicadas (salida-base-v2)
+
+El negocio aceptó cerrar los dos huecos de 7.7 como se recomendaron. Las dos son datos del estándar, con su prueba, y siguen sin conectar.
+
+**1. La mora que sólo ve el buró** (`riesgo/mora-del-buro.ts`, `margenDeLaIA.conMoraGraveEnElBuroPuedeBajarANegar`). La IA puede bajar hasta
+Negar si la cita. Es grave con más de 30 días de atraso hoy y una de dos: lo vencido pasa el umbral de Negar de R2, o tuvo algún mes con más
+de 90 días en los últimos 24. Sólo vale un reporte de menos de 6 meses. Mirar únicamente el monto no alcanzaba: `c-3cec8b5f`
+debe hoy USD 95 a 31 días, pero viene de 3 meses con más de 90. De las 444, 265 tienen un reporte guardado y en 23 se abre el
+margen (6 en Aprobar, 11 en Aprobado con Requisitos y 6 en Revisar).
+
+**2. Quien ya paga demasiado** (`ingreso.margenSinSustentoHastaVecesLoVerificado`, 1 en las tres plantillas). Si lo que paga por mes supera
+todo su ingreso verificado, el margen del 3a no crea espacio: sale Aprobado con Requisitos con el sustento de ingreso, sin oferta. No se le
+niega por eso, y nunca queda mejor que antes. Sin un ingreso verificado con qué comparar (un independiente) nada cambia.
+
+| 429 personas | Conservadora | Base | Optimista |
+|---|---|---|---|
+| Aprobar | 23 (5,4%) | 81 (18,9%) | 119 (27,7%) |
+| Cambio de Condiciones | 10 (2,3%) | 38 (8,9%) | 18 (4,2%) |
+| Aprobado con Requisitos | 290 (67,6%) | 222 (51,7%) | 225 (52,4%) |
+| Revisar | 43 (10,0%) | 46 (10,7%) | 25 (5,8%) |
+| Negar | 63 (14,7%) | 42 (9,8%) | 42 (9,8%) |
+
+Con la Base cambian 47 personas y todas bajan: 38 de Aprobar y 8 de Cambio de Condiciones pasan a Aprobado con Requisitos, y 1 a Revisar.
+Con un límite más estricto cambia poco más: a 0,6 veces lo verificado quedan 74 en Aprobar, y a 0,4 veces, 68.
+
+<!-- cartera -->
+**Los casos de oro:** 4 coinciden, a 7 llega la IA y a 6 no (`c-3cec8b5f` ahora llega). Dos son consultas incompletas. Los otros cuatro:
+
+- `c-e464c766` ya no sale con una oferta, pero queda en Aprobado con Requisitos: la IA llega a Revisar y no a Negar. Su Equifax muestra 1 día
+  de atraso y, en 24 meses, 27 como máximo.
+- `c-b9fc9a82`: 31 días y USD 141, bajo el umbral de USD 150, y ningún mes de más de 90 días. No es grave con esta definición.
+- `c-96d58626` y `c-9f697868`: Equifax los muestra al día. Lo que pesó fue la cuota real y los atrasos con la institución (P67).
+
+**Para tener en cuenta:** la regla 2 la lee la salida base. La capacidad de pago en producción (`capacidad-v9`) sigue dando espacio con el
+margen, así que al conectar la v37 la pantalla y la recomendación tienen que decir lo mismo.
 
 ---
 
