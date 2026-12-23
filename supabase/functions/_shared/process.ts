@@ -258,7 +258,9 @@ function dentroUltimos12Meses(fecha: unknown): boolean {
 // sólo en quien tiene alguna póliza (8 de 2.567 en el respaldo del 2026-10-03; siniestros, 1); no llegan al modelo ni a la capacidad.
 // estructura-v35 (negocio, 2026-12-22): con la fuente de la renta en error, la renta y el ISD de `tributario` son null y van en
 // camposSinDato (hasta la v34, «no genera»); el segmento se calcula igual (fuentes-v12) y la consulta ya no se frena por ella.
-export const PROCESS_VERSION = "estructura-v35"; // ver docs/estructura-estandarizada.md
+// estructura-v36 (negocio, 2026-12-22; la v35 es la renta sin dato, PR #244): `comportamientoBancario.figuraEnRegistroDeudores` deja de
+// contar las primas de seguro (deu.figura@2): la fuente empezó a contestar y trae a casi todo el que tiene una póliza.
+export const PROCESS_VERSION = "estructura-v36"; // ver docs/estructura-estandarizada.md
 
 // corteIess: el corte vigente del registro del IESS. Llega de afuera
 // porque se deduce de los datos ya consultados (ver loadCorteIess) en

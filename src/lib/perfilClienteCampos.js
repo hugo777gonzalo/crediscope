@@ -245,8 +245,8 @@ export const GRUPOS_CONFIG = {
       ["numeroOperacionesComoGaranteOCodeudor", "Operaciones como garante o codeudor", "numero"],
       ["deudaComoGaranteOCodeudor", "Deuda como garante o codeudor", "moneda"],
       ["peorCalificacionComoGaranteOCodeudor", "Peor calificación como garante o codeudor", "texto"],
-      // De pn_deudores. Solo la presencia: el recurso vino vacío en las
-      // 16 personas con las que se inspeccionó.
+      // De pn_deudores, el registro de las aseguradoras. Sólo la presencia, y
+      // desde estructura-v36 sin las primas de seguro.
       ["figuraEnRegistroDeudores", "Figura en registro de deudores", "booleano_si_true"],
       ["numeroDeudasRetail", "Deudas retail (casas comerciales)", "numero"],
       ["totalDeudaRetail", "Total deuda retail", "moneda"],

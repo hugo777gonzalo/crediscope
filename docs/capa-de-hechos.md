@@ -479,7 +479,7 @@ y C; «garantías», las de G o C.
 
 | Campo del perfil | Código | Registros que cita | Regla | Lo que queda explícito |
 |---|---|---|---|---|
-| `figuraEnRegistroDeudores` | `ban.registro_deudores.figura` | las filas de `deudores` | `deu.figura@1`: hay al menos una | sin filas es `false` con la respuesta como registro; sin respuesta, `no_disponible` |
+| `figuraEnRegistroDeudores` | `ban.registro_deudores.figura` | las filas de `deudores` | `deu.figura@2`: hay al menos una que no sea sólo por primas de seguro | sin filas es `false` con la respuesta como registro; las primas van en `descartados` con `prima_de_seguro`; sin respuesta, `no_disponible` |
 | `numeroOperacionesBuroCredito` | `ban.operaciones.cantidad` | las propias | `ban.propias@1`: Super ++ Diners, sin G ni C | las garantías van en `descartados` con `rol_garante_o_codeudor`; nuevo: `ban.operaciones.sin_rol.cantidad`, las filas sin la columna `riesgo` que se leen como titular |
 | `peorCalificacionRiesgo` | `ban.calificacion.peor` | la operación con la peor | `ban.calificacion@1`: máximo en A1..E; «AL» no cuenta | cita UNA operación; si la única es «AL», el valor es «AL» |
 | `mejorCalificacionRiesgo` | `ban.calificacion.mejor` | la operación con la mejor | igual, mínimo | |
