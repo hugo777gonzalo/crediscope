@@ -13,15 +13,16 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
 
 ## Estado vigente (cada línea dice cuándo se midió)
 
-- **capacidad-v9 (la escalera del ingreso en la capacidad, paso 1 de marco-v37): al día con `main`, sin fusionar ni desplegar (2026-12-23, PR #238).**
-  - **Al fusionar**, la pantalla publica la v9 enseguida: desplegar con `--funciones` justo después. Sin migración.
-  - **Decidido el 2026-12-22:** plantilla Base (V3; escribir su fila pide su propio sí), el Ingreso Estimado Máximo es informativo (V18), los textos del plan (V8) y la oferta de quien no alcanza sale del peldaño que da más monto.
-  - **Falta ver** las pantallas con una sesión real: se revisaron con datos inventados.
-- **La tarjeta Diners sin Equifax: capacidad-v8 y estructura-v37, construidas y sin desplegar (2026-12-09).** Decisión del
-  negocio del 2026-12-08: la deuda de Diners sin buró se cuenta con el 9% del saldo (antes, el factor por tramo de 2,5% a
-  6,5%). En seco: 1.735 de 3.766 tienen deuda de Diners y **cambian de veredicto 19**, todas a peor (justo → no alcanza 9,
-  alcanza → justo 7, alcanza → no alcanza 3). Para que llegue a producción: fusionar, desplegar las funciones y recalcular
-  (`recalcular-grupos.mjs --grupos=comportamientoBancario`, primero con `--seco`). La escalera (PR #238) pasa a capacidad-v9.
+- **En producción desde el 2026-12-23: capacidad-v9, estructura-v37, fuentes-v12 y la migración 157** (PR 244, 254, 243, 242 y
+  238). Funciones con el sello **`ed9665444d25`**, 13 de 13. Cartera recalculada: 3.765 de 3.766 perfiles; en uno el crudo no
+  reproduce el perfil (`c-f059ebe9`, `numeroSiniestros`) y sigue en estructura-v33 hasta reconsultarlo. Los segmentos no cambiaron en nadie.
+  - **La escalera del ingreso es la capacidad de pago**, con la plantilla Base. En seco, sobre las 3.766 sin buró: alcanza 280,
+    justo 1.303, no alcanza 1.213, sin medir 970 (con capacidad-v7: 126, 40, 1.787 y 1.813).
+  - **Diners sin buró** se debe al 9% del saldo y prueba ingreso con el factor por tramo (`montoQuePrueba`; negocio,
+    2026-12-23): con el 9% en los dos lados, 74 personas mejoraban por deber más. Así, 455 bajan de veredicto y ninguna sube.
+  - **La renta y el impedimento para cargos públicos** quedan «sin dato» si su extractor falla y no frenan ni topan la entrega.
+  - **Falta:** ver las pantallas de capacidad y solicitud con una sesión real; escribir la fila del estándar en
+    `estandares_de_institucion` (V3, pide su propio sí; mientras tanto rige la Base) y publicar el modelo del adicional.
 - **Acceso nuevo de Proveedor_Info_1 (2026-12-08).** El proveedor entregó accesos en otra dirección y con otro
   espacio (el realm del login y el segmento de todas las rutas); los anteriores dan 401 desde el **2026-12-01 21:15 UTC**
   (incidente `fuente_datos` abierto: desde ese día no se consulta a nadie). El espacio pasó a un secreto,
@@ -79,12 +80,12 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
       `comportamientoInterno` en 2.533, y no pasa por ninguna otra fuente.
     - **Para pedir:** la ruta de un servicio con `tiess` y los créditos (sin lo de la institución). Con eso la obligatoria
       `basesInternas` se puede sostener sin la parte de la institución.
-  - **Falla del extractor leída como «no hay» (PR #244, sin fusionar).** `pn_sri_impuestos_renta` y
+  - **Falla del extractor leída como «no hay» (PR #244, en producción desde el 2026-12-23).** `pn_sri_impuestos_renta` y
     `pn_impedimento_cargos_publicos` contestan `E005` y `pn_sercop` «ERROR EN LA EXTRACCION DE DATOS» con HTTP 200: el
     cliente los guardaba como `faltante`, que para esas tres es «no hay». Ya pasaba en octubre (renta 254 de 2.567,
     SERCOP 116). El PR las guarda como `error` y deja el código y el mensaje de cualquier otro estado (E014 es la cédula
     inválida). **Decisión del negocio (2026-12-22):** la renta queda «sin dato» y no frena: pasa a secundaria
-    (fuentes-obligatorias-v2, estructura-v35, y la 157 para la bandeja, que se aplica recién fusionada).
+    (fuentes-obligatorias-v2, estructura-v35, y la 157 para la bandeja).
     **El impedimento también** (2026-12-23): deja de ser secundaria de peso, porque falla en 40 de 40 y nada habría
     llegado a «aprobar». Se acepta el riesgo de no ver un impedimento mientras la fuente esté caída.
   - **Medido el 2026-12-22 con 40 personas que en octubre traían renta de 2025** (sin guardar perfiles): la renta llega
