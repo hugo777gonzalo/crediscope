@@ -14,9 +14,7 @@ import type { EntradaDeRiesgo } from "./entrada.ts";
 import { demandaDeCobro, historialDeLaPersona, type HistorialDeLaPersona, type ResultadoDeLaDemanda } from "./historial.ts";
 import { moraVigente, type MoraVigenteDeLaPersona, salidaPorLaMora, type SalidaPorLaMora, type Tramo } from "./mora-vigente.ts";
 import { type SenalDeRiesgo, senalesDeRiesgo } from "./senales.ts";
-import type { Agravante, Atenuante } from "../estandar/estandar.ts";
-
-export type AtenuanteDelDeteriorado = "hoy_al_dia" | Extract<Atenuante, "estabilidad" | "endeudamiento_a_la_baja" | "ingreso_al_alza">;
+import type { Agravante, Atenuante, AtenuanteDelDeteriorado } from "../estandar/estandar.ts";
 
 export const RIESGO_VERSION = "riesgo-v1";
 
@@ -57,10 +55,10 @@ export interface VeredictoDeRiesgo {
   atenuantes: Array<FactorEvaluado<Atenuante>> | null;
   agravantes: Array<FactorEvaluado<Agravante>> | null;
   /**
-   * Sólo con riesgo deteriorado: los cuatro atenuantes que fijó el negocio (2026-12-24). Con un problema de pago de hoy y ninguno, la IA
-   * recomienda Negar. No mueven el nivel ni la salida base.
+   * Sólo con riesgo deteriorado: los cuatro atenuantes que fijó el negocio (2026-12-24). Con un problema de pago de hoy y ninguno
+   * que alcance solo, la IA recomienda Negar. No mueven el nivel ni la salida base.
    */
-  atenuantesDelDeteriorado: Array<{ id: AtenuanteDelDeteriorado; estado: EstadoDeUnFactor; valor: number | boolean | null }> | null;
+  atenuantesDelDeteriorado: Array<{ id: AtenuanteDelDeteriorado; estado: EstadoDeUnFactor; valor: number | boolean | null; alcanzaSolo: boolean }> | null;
   ia: { permiso: PermisoParaSubir; techo: Salida | null } | null;
   /** Lo que no se pudo medir: la fuente no contestó. Nunca se cuenta como «no hay». */
   sinMedir: string[];
@@ -133,7 +131,7 @@ export function calcularVeredictoDeRiesgo(entrada: EntradaDeRiesgo, estandar: Es
   const atenuantesDelDeteriorado = nivel !== "deteriorado" ? null : [
     { id: "hoy_al_dia" as const, estado: (alDia === null ? "no_medido" : alDia ? "se_cumple" : "no_se_cumple") as EstadoDeUnFactor, valor: alDia },
     ...evaluarAtenuantes(entrada, e, contexto).flatMap((x) => x.id === "endeudamiento_a_la_baja" || x.id === "estabilidad" || x.id === "ingreso_al_alza" ? [{ id: x.id, estado: x.estado, valor: x.valor }] : []),
-  ];
+  ].map((x) => ({ ...x, alcanzaSolo: e.riesgo.evitanNegarElDeteriorado.includes(x.id) }));
   const atenuantes = conMal ? evaluarAtenuantes(entrada, e, contexto) : null;
   const agravantes = conMal ? evaluarAgravantes(entrada, e, contexto) : null;
   const permiso = atenuantes ? puedeSubirLaIA(atenuantes, e) : null;

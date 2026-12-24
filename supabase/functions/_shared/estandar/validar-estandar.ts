@@ -8,7 +8,7 @@
 // quienes lo calculan (`exigirEstandarValido()`): un objeto armado a mano no pasa de contrabando.
 
 import {
-  AGRAVANTES, ATENUANTES, CALIFICACIONES_DE_BANCOS, CLAVES_DE_CELDA, CONTROLES_CONFIGURABLES, CONTROLES_FIJOS, EFECTOS_DE_UN_CONTROL, EVIDENCIAS_DE_LA_CELDA,
+  AGRAVANTES, ATENUANTES, ATENUANTES_DEL_DETERIORADO, CALIFICACIONES_DE_BANCOS, CLAVES_DE_CELDA, CONTROLES_CONFIGURABLES, CONTROLES_FIJOS, EFECTOS_DE_UN_CONTROL, EVIDENCIAS_DE_LA_CELDA,
   FORMA_DEL_ESTANDAR, HISTORIALES_DE_LA_CELDA, MOMENTOS_DE_UN_REQUISITO, NIVELES_DE_RIESGO, PELDANOS_ACEPTADOS, PLANTILLAS, REQUISITOS_FIJOS,
   SALIDAS, VEREDICTOS_DE_CAPACIDAD, type EstandarDeLaInstitucion, type NivelDeRiesgo, type Salida,
 } from "./estandar.ts";
@@ -196,10 +196,11 @@ function validar(raiz: unknown): string[] {
   }
 
   // ---- riesgo ----
-  const r = objeto("riesgo", e.riesgo, ["bandasDelScore", "scoreMaximoSinHistorial", "senales", "moraVigente", "historial"]);
+  const r = objeto("riesgo", e.riesgo, ["bandasDelScore", "scoreMaximoSinHistorial", "senales", "moraVigente", "historial", "evitanNegarElDeteriorado"]);
   let bandaBajoDesde = 750;
   let bandaDeterioradoHasta = 599;
   if (r) {
+    listaDe("riesgo.evitanNegarElDeteriorado", r.evitanNegarElDeteriorado, ATENUANTES_DEL_DETERIORADO, { vacia: true });
     const b = objeto("riesgo.bandasDelScore", r.bandasDelScore, NIVELES_DE_RIESGO);
     if (b) {
       const bandas = Object.fromEntries(NIVELES_DE_RIESGO.map((n) => [n, par(`riesgo.bandasDelScore.${n}`, b[n], 1, 999)])) as Record<NivelDeRiesgo, [number, number] | null>;

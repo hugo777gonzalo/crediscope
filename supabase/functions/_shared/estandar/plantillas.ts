@@ -93,6 +93,9 @@ export const PLANTILLA_BASE: EstandarDeLaInstitucion = {
       demandaDeCobroSuperadoBajaUnTramo: true,
       atrasoLargoDesdeDias: 90,
     },
+    // Negocio, 2026-12-24: sin la estabilidad, porque tener trabajo no muestra que esté pagando. Con ella, de 160 personas en Revisar con un
+    // problema de pago de hoy la IA negaba a unas 9; sin ella, a unas 131.
+    evitanNegarElDeteriorado: ["hoy_al_dia", "endeudamiento_a_la_baja", "ingreso_al_alza"],
   },
 
   malComportamiento: {

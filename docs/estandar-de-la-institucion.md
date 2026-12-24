@@ -1287,9 +1287,10 @@ las cuotas estimadas: adentro del núcleo, 4 personas cambiaban un requisito por
 (`riesgo.atenuantesDelDeteriorado`): hoy al día, 12 meses de estabilidad, deuda a la baja, ingreso al alza. Quien debe una pensión alimenticia no
 está «al día». Una pensión en mora, un impedimento y un RUC suspendido le llegan ahora como de hoy: antes decían «de antes».
 
-**La estabilidad sola frena casi todos los Negar (por decidir).** Con la Base, de 186 personas en Revisar con riesgo deteriorado, 160 tienen un
+**La estabilidad sola no alcanza (negocio, 2026-12-24; `riesgo.evitanNegarElDeteriorado`).** Le llega a la IA como un punto a favor, con
+`alcanzaSolo=false`. Frenaba casi todos los Negar: con la Base, de 186 personas en Revisar con riesgo deteriorado, 160 tienen un
 problema de pago de hoy (mora, pensión, o demanda de cobro de este año o del anterior; sin contar el Comportamiento Interno). 9 no tienen ningún
-atenuante y 122 tienen sólo la estabilidad. En el mal comportamiento la estabilidad ya no alcanza sola para subir (decisión 14).
+atenuante y 122 tienen sólo la estabilidad: la IA negaría a unas 131. En el mal comportamiento la estabilidad ya no alcanza sola para subir (decisión 14).
 
 ## 8. Decisiones que quedan para el negocio
 

@@ -347,8 +347,9 @@ de los USD 6 autorizados. Ningún movimiento descartado, ningún «USD» y ningu
 - `c-b9fc9a82` pasa a Negar, por la IA: mora de hoy y ningún atenuante. `c-4c815a74` y `c-9f697868` pasan a Aprobado con Requisitos por las reglas.
   `c-5dfb1e00` queda en Aprobar, que es lo que ahora se espera.
 - Cuatro que el negocio fijó en Negar siguen en Revisar (`c-0ec2827c`, `c-40d771e1`, `c-659ed9c8`, `c-b03f091d`): tienen más de 12 meses de
-  estabilidad, y la IA lo dice. **Por decidir** si la estabilidad sola alcanza.
-- `c-0ec2827c` debe una pensión y le llegaba «hoy al día»: corregido después de la corrida, sin volver a correrla.
+  estabilidad, y la IA lo dice. El negocio decidió ese día que la estabilidad sola no alcanza; repetidos con esa regla (USD 0,38; van USD 3,64),
+  **los cuatro salen Negar**, con score de 430 a 450. `c-b03f091d` queda arriba del máximo del caso (350): la banda del deteriorado empieza en 400.
+- `c-0ec2827c` debe una pensión y le llegaba «hoy al día»: corregido, y comprobado en esa repetición.
 - **Antes del paso 7:** cuando un movimiento no vale, la salida vuelve a la base y el texto explica la otra. En esta corrida no pasó.
 
 - **Antes, sin costo**, un PR del banco:
