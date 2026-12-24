@@ -40,13 +40,17 @@ const CUPOS = {
 function preparar() {
   const base = JSON.parse(fs.readFileSync(path.resolve(arg("base")), "utf8"));
   const deOro = new Set(leerCasos().map((x) => x.caso?.id));
+  const grupoDe = (c) => [base[c].base.salida, base[c].base.riesgo, base[c].base.conBuro ? "eq" : "sin"].join("|");
+  // Lo que ya se mandó se conserva al principio y ocupa su cupo: se puede volver a preparar con una medición corregida.
+  const mandados = fs.existsSync(CARPETA) ? fs.readdirSync(CARPETA).filter((f) => /^lote-.+\.json$/.test(f)).flatMap((f) => Object.keys(leer(f).meta)) : [];
   const elegidos = Object.entries(CUPOS).flatMap(([grupo, cupo]) => Object.keys(base)
-    .filter((c) => !deOro.has(c) && [base[c].base.salida, base[c].base.riesgo, base[c].base.conBuro ? "eq" : "sin"].join("|") === grupo)
-    .sort().slice(0, cupo).map((id, i) => ({ id, grupo, orden: (i + 0.5) / cupo })));
+    .filter((c) => !deOro.has(c) && !mandados.includes(c) && grupoDe(c) === grupo)
+    .sort().slice(0, Math.max(0, cupo - mandados.filter((c) => grupoDe(c) === grupo).length)).map((id, i) => ({ id, grupo, orden: (i + 0.5) / cupo })));
   elegidos.sort((a, b) => a.orden - b.orden || a.grupo.localeCompare(b.grupo));
+  const todos = [...mandados.map((id) => ({ id, grupo: grupoDe(id) })), ...elegidos].slice(0, 60);
   fs.mkdirSync(CARPETA, { recursive: true });
-  fs.writeFileSync(archivo("seleccion.json"), JSON.stringify(elegidos, null, 1));
-  console.log(`${elegidos.length} personas elegidas.`);
+  fs.writeFileSync(archivo("seleccion.json"), JSON.stringify(todos, null, 1));
+  console.log(`${todos.length} personas elegidas, ${mandados.length} ya mandadas.`);
 }
 
 // De a cinco: una por una, 40 personas tardaban varios minutos.

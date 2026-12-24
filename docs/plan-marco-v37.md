@@ -350,7 +350,17 @@ de los USD 6 autorizados. Ningún movimiento descartado, ningún «USD» y ningu
   estabilidad, y la IA lo dice. El negocio decidió ese día que la estabilidad sola no alcanza; repetidos con esa regla (USD 0,38; van USD 3,64),
   **los cuatro salen Negar**, con score de 430 a 450. `c-b03f091d` queda arriba del máximo del caso (350): la banda del deteriorado empieza en 400.
 - `c-0ec2827c` debe una pensión y le llegaba «hoy al día»: corregido, y comprobado en esa repetición.
-- **Antes del paso 7:** cuando un movimiento no vale, la salida vuelve a la base y el texto explica la otra. En esta corrida no pasó.
+- Cuando un movimiento no vale, se pregunta una vez más con la salida base como única respuesta (`puntuarV37()`), para que el texto la explique.
+  Probado sin el modelo: desde la primera corrida no volvió a pasar.
+
+**La muestra (2026-12-24),** `scripts/muestra-v37.mjs`: 60 personas repartidas por salida, riesgo y reporte, por la API de lotes, USD 1,93 (0,032 cada una).
+Ningún fallo, ningún movimiento descartado y ningún score fuera de la banda. La IA quedó en la salida de las reglas en 47 y movió 13:
+- **12 de Revisar a Negar,** de 16 en Revisar: deteriorado, con un problema de pago de hoy y sin un atenuante que alcance. En 11, como manda la
+  instrucción; en `c-0da029c8` contó un atraso de 12 días con la institución. Ahora la instrucción pide más de 30 días, como las reglas.
+- **1 de Aprobar a Aprobado con Requisitos** (`c-006b7909`): 13 meses sin aportar y un ingreso que sólo prueba lo que paga.
+- No subió a nadie. La condición de 7.1 («no siempre hacia el mismo lado») no se cumple, y es por la instrucción de negar: es una regla fija que hoy
+  aplica la IA. **Por decidir:** pasarla a las reglas.
+- Las respuestas se leyeron una por una en los 13 que cambian. Falta la revisión a ciegas.
 
 - **Antes, sin costo**, un PR del banco:
   - casos nuevos:
