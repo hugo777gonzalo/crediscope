@@ -34,8 +34,10 @@ capacidad de la pantalla tiene que decir lo mismo que la salida base en quien ya
 **Paso 4a, primera parte (2026-12-23, sin conectar):** `_shared/perfil-del-modelo-v37.ts` arma el perfil de la v37 con el null y su marca, las
 lecturas, P61, V11 y E9-1. Medido sobre las 3.766 con `medir-lecturas.mjs --deposito`: ninguna falla, y el mensaje de la v36 igual en todas. 787
 tienen algún campo sin respuesta, y en 32 lo que vio otra fuente llega aparte (`loQueSeVio`): sin eso se perdía una mora del BIESS de 184 días.
-**Falta de 4a:** el bloque del ingreso, la capacidad, `diasDesdeElReporte`, el riesgo y la salida base. El del ingreso espera el alcance del
-predictor (`docs/especificacion-predictor-de-ingresos.md`, sección 11).
+**Segunda parte (2026-12-23, sin conectar):** `diasDesdeElReporte` y `_shared/veredictos-del-modelo-v37.ts`: la salida base con su margen, el riesgo con
+atenuantes y agravantes, y la capacidad. Sólo códigos y cifras: en 2.995 personas, 949 caracteres de media y ninguna falla
+(`medir-salida-base.mjs`). **Falta de 4a sólo el bloque del ingreso**, que espera la revisión del predictor
+(`docs/especificacion-predictor-de-ingresos.md`, sección 11).
 
 ## 0. Resumen
 

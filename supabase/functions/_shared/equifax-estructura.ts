@@ -51,12 +51,20 @@ import {
 } from "./equifax-tablas.ts";
 import { corteDelReporte, mesDeLaFecha, mesesHastaElCorte } from "./equifax-ventana.ts";
 
-export const EQUIFAX_ESTRUCTURA_VERSION = "equifax-estructura-v2";
+export const EQUIFAX_ESTRUCTURA_VERSION = "equifax-estructura-v3";
 
 export interface ContextoDeLaEstructura {
   consultadoEl: string; // ISO: consultas_equifax.created_at
   ambiente: string; // prueba | produccion
   identidadVerificada: boolean | null; // null: la respuesta no trajo el documento y no se pudo comprobar
+}
+
+/** Un mes en que el titular tuvo más de 30 días de mora en un sistema. */
+export interface MesConMora {
+  mes: string; // aaaa-mm
+  sistema: Sistema;
+  maximoDiasDeMora: number;
+  vencidoUsd: number; // de las operaciones con más de 30 días
 }
 
 export type Conciliacion = "si" | "no" | "sin_resumen" | "sin_detalle";
@@ -207,6 +215,9 @@ export function calcularEstructura(r: ResultadoDeTablas, ctx: ContextoDeLaEstruc
     maximoDiasDeMoraEnLosUltimos24: number | null; fechaDeLaUltimaMora: string | null;
     maximoDeOperacionesEnMoraEnUnMes: number; maximoDeOperacionesConMoraDeMasDe90DiasEnUnMes: number;
   } | null = null;
+  // Los meses con más de 30 días de mora, con lo vencido de entonces y por sistema (desde la v3): R4 compara el monto de cada mes con la
+  // tolerancia de su sector. Va FUERA de `conductaDePago`, que viaja entera al modelo: adentro cambiaría el mensaje de marco-v36.
+  let mesesConMoraPorSistema: MesConMora[] | null = null;
   if (historiaMedida) {
     // La ventana llega al corte del reporte, no a la última fila del detalle (equifax-ventana.ts): la
     // evolución de 24 meses y la deuda histórica por sistema fijan el corte, y sólo para eso.
@@ -224,6 +235,18 @@ export function calcularEstructura(r: ResultadoDeTablas, ctx: ContextoDeLaEstruc
     const conMora = delTitular.filter((h) => (h.dias_morosidad ?? 0) > 0);
     const conMoraDeMasDe90 = delTitular.filter((h) => (h.dias_morosidad ?? 0) > 90);
     const conVencido = delTitular.filter((h) => (h.vencido_usd ?? 0) > 0);
+    const porMesYSistema = new Map<string, MesConMora>();
+    for (const h of delTitular) {
+      // Sólo las operaciones atrasadas: el vencido de otra a 10 días no es mora de más de 30.
+      if ((h.dias_morosidad ?? 0) <= 30) continue;
+      const mes = mesDe(h.fecha_corte ?? "");
+      const sistema = h.sistema as Sistema;
+      const m = porMesYSistema.get(`${mes} ${sistema}`) ?? { mes, sistema, maximoDiasDeMora: 0, vencidoUsd: 0 };
+      m.maximoDiasDeMora = Math.max(m.maximoDiasDeMora, h.dias_morosidad ?? 0);
+      m.vencidoUsd = redondear(m.vencidoUsd + (h.vencido_usd ?? 0));
+      porMesYSistema.set(`${mes} ${sistema}`, m);
+    }
+    mesesConMoraPorSistema = [...porMesYSistema.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, m]) => m);
     const picoPorMes = (filas: FilaHistoria[]): number => {
       const porMes = new Map<string, number>();
       for (const h of filas) porMes.set(mesDe(h.fecha_corte ?? ""), (porMes.get(mesDe(h.fecha_corte ?? "")) ?? 0) + 1);
@@ -390,6 +413,8 @@ export function calcularEstructura(r: ResultadoDeTablas, ctx: ContextoDeLaEstruc
     },
 
     conductaDePago,
+
+    mesesConMoraPorSistema,
 
     evolucion: {
       // Equifax calcula estas series con TODOS los roles (el «actual» es igual al resumen).
