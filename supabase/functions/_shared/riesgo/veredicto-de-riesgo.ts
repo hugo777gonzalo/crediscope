@@ -16,7 +16,7 @@ import { moraVigente, type MoraVigenteDeLaPersona, salidaPorLaMora, type SalidaP
 import { type SenalDeRiesgo, senalesDeRiesgo } from "./senales.ts";
 import type { Agravante, Atenuante, AtenuanteDelDeteriorado } from "../estandar/estandar.ts";
 
-export const RIESGO_VERSION = "riesgo-v1";
+export const RIESGO_VERSION = "riesgo-v2";
 
 const GRAVEDAD: Record<NivelDeRiesgo, number> = { bajo: 0, con_observaciones: 1, deteriorado: 2, mal_comportamiento: 3 };
 const NIVEL_DEL_TRAMO: Record<Tramo, NivelDeRiesgo> = { no_cuenta: "bajo", aceptar: "con_observaciones", revisar: "deteriorado", negar: "mal_comportamiento" };
@@ -25,13 +25,16 @@ export interface MotivoDelNivel {
   /** Qué lo causa: un código estable. */
   codigo:
     | "mora_vigente" | "atraso_corto" | "historial" | "demanda_de_cobro" | "castigo_o_cobro_judicial" | "lista_de_mal_pagador" | "pension_alimenticia_sobre_la_tolerancia"
-    | "impedimento_para_cargos_publicos" | "ruc_suspendido_no_depurado" | "multas_de_transito";
+    | "impedimento_para_cargos_publicos" | "multas_de_transito";
   nivel: NivelDeRiesgo;
   /** El mal comportamiento es de hoy (vigente) o de antes (histórico). Sólo con nivel mal_comportamiento. */
   vigente: boolean;
   detalle: string | null;
   derivaDe: string[];
 }
+
+export type ProblemaDePagoDeHoy = "mora_vigente" | "castigo_o_cobro_judicial" | "lista_de_mal_pagador" | "pension_alimenticia_sobre_la_tolerancia" | "demanda_de_cobro" | "mora_con_la_institucion";
+const SON_PROBLEMAS_DE_PAGO: string[] = ["mora_vigente", "castigo_o_cobro_judicial", "lista_de_mal_pagador", "pension_alimenticia_sobre_la_tolerancia"] satisfies ProblemaDePagoDeHoy[];
 
 export interface VeredictoDeRiesgo {
   version: typeof RIESGO_VERSION;
@@ -59,6 +62,8 @@ export interface VeredictoDeRiesgo {
    * que alcance solo, la IA recomienda Negar. No mueven el nivel ni la salida base.
    */
   atenuantesDelDeteriorado: Array<{ id: AtenuanteDelDeteriorado; estado: EstadoDeUnFactor; valor: number | boolean | null; alcanzaSolo: boolean }> | null;
+  /** Sólo con riesgo deteriorado: qué problemas de pago son de hoy y qué los compensa. Con alguno y sin nada que lo compense, la regla niega. */
+  problemaDePagoDeHoy: { causas: ProblemaDePagoDeHoy[]; loCompensan: AtenuanteDelDeteriorado[] } | null;
   ia: { permiso: PermisoParaSubir; techo: Salida | null } | null;
   /** Lo que no se pudo medir: la fuente no contestó. Nunca se cuenta como «no hay». */
   sinMedir: string[];
@@ -109,7 +114,8 @@ export function calcularVeredictoDeRiesgo(entrada: EntradaDeRiesgo, estandar: Es
     agregar({ codigo: "pension_alimenticia_sobre_la_tolerancia", nivel: s.pensionAlimenticiaEnMora.porEncima === "negar" ? "mal_comportamiento" : "deteriorado", vigente: s.pensionAlimenticiaEnMora.porEncima === "negar", detalle: null, derivaDe: ["jud.pension.deuda"] });
   } else if (p.enMora === true && p.deudaUsd === null) sinMedir.push("pension_alimenticia_sin_monto");
   if (entrada.impedimentoParaCargosPublicos === true) agregar({ codigo: "impedimento_para_cargos_publicos", nivel: s.impedimentoParaCargosPublicos, vigente: false, detalle: null, derivaDe: ["cum.impedimento.existe"] });
-  if (entrada.rucSuspendidoNoDepurado === true) agregar({ codigo: "ruc_suspendido_no_depurado", nivel: s.rucSuspendidoNoDepurado, vigente: false, detalle: null, derivaDe: ["ruc.actividad.estado"] });
+  // Un RUC suspendido no cuenta (negocio, 2026-12-24): cerrar un negocio no muestra que pague mal, y el ingreso que se pierde ya se ve en la
+  // capacidad. La regla anterior buscaba un estado que no existe; arreglada, ponía Con observaciones a 419 personas de la cartera.
   if (entrada.multasDeTransitoEnSalariosBasicos === null) sinMedir.push("multas_de_transito");
   else if (entrada.multasDeTransitoEnSalariosBasicos > s.multasDeTransito.conObservacionesDesdeSalariosBasicos) agregar({ codigo: "multas_de_transito", nivel: "con_observaciones", vigente: false, detalle: null, derivaDe: [] });
 
@@ -132,6 +138,17 @@ export function calcularVeredictoDeRiesgo(entrada: EntradaDeRiesgo, estandar: Es
     { id: "hoy_al_dia" as const, estado: (alDia === null ? "no_medido" : alDia ? "se_cumple" : "no_se_cumple") as EstadoDeUnFactor, valor: alDia },
     ...evaluarAtenuantes(entrada, e, contexto).flatMap((x) => x.id === "endeudamiento_a_la_baja" || x.id === "estabilidad" || x.id === "ingreso_al_alza" ? [{ id: x.id, estado: x.estado, valor: x.valor }] : []),
   ].map((x) => ({ ...x, alcanzaSolo: e.riesgo.evitanNegarElDeteriorado.includes(x.id) }));
+  // Un atraso de hasta 30 días no es un problema de pago de hoy, tampoco con la institución (c-0da029c8).
+  const deterioran = motivos.filter((m) => m.nivel === "deteriorado").map((m) => m.codigo);
+  const anio = new Date(entrada.fechaDeLaConsulta).getUTCFullYear();
+  const problemaDePagoDeHoy = atenuantesDelDeteriorado === null ? null : {
+    causas: [
+      ...deterioran.filter((x): x is ProblemaDePagoDeHoy & typeof x => SON_PROBLEMAS_DE_PAGO.includes(x)),
+      ...(deterioran.includes("demanda_de_cobro") && demanda.anioMasReciente !== null && anio - demanda.anioMasReciente <= e.riesgo.problemaDePagoDeHoy.demandaDeCobroHastaAnios ? ["demanda_de_cobro" as const] : []),
+      ...((entrada.diasDeMoraConLaInstitucion ?? 0) > e.riesgo.moraVigente.masDeDias ? ["mora_con_la_institucion" as const] : []),
+    ],
+    loCompensan: atenuantesDelDeteriorado.filter((x) => x.alcanzaSolo && x.estado === "se_cumple").map((x) => x.id),
+  };
   const atenuantes = conMal ? evaluarAtenuantes(entrada, e, contexto) : null;
   const agravantes = conMal ? evaluarAgravantes(entrada, e, contexto) : null;
   const permiso = atenuantes ? puedeSubirLaIA(atenuantes, e) : null;
@@ -155,6 +172,7 @@ export function calcularVeredictoDeRiesgo(entrada: EntradaDeRiesgo, estandar: Es
     atenuantes,
     agravantes,
     atenuantesDelDeteriorado,
+    problemaDePagoDeHoy,
     ia,
     sinMedir,
   };

@@ -67,7 +67,6 @@ export const PLANTILLA_BASE: EstandarDeLaInstitucion = {
       pensionAlimenticiaEnMora: { toleranciaUsd: 300, porEncima: "revisar" },
       multasDeTransito: { conObservacionesDesdeSalariosBasicos: 1 },
       impedimentoParaCargosPublicos: "con_observaciones",
-      rucSuspendidoNoDepurado: "con_observaciones",
     },
     moraVigente: {
       masDeDias: 30,
@@ -93,6 +92,8 @@ export const PLANTILLA_BASE: EstandarDeLaInstitucion = {
       demandaDeCobroSuperadoBajaUnTramo: true,
       atrasoLargoDesdeDias: 90,
     },
+    // Negocio, 2026-12-24: lo decide la regla y no la IA. Leyéndolo de su instrucción negó a c-0da029c8 por un atraso de 12 días.
+    problemaDePagoDeHoy: { sinAtenuante: "negar", demandaDeCobroHastaAnios: 1 },
     // Negocio, 2026-12-24: sin la estabilidad, porque tener trabajo no muestra que esté pagando. Con ella, de 163 personas en Revisar con un
     // problema de pago de hoy la IA negaba a unas 10; sin ella, a unas 132.
     evitanNegarElDeteriorado: ["hoy_al_dia", "endeudamiento_a_la_baja", "ingreso_al_alza"],

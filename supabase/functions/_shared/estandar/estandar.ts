@@ -192,11 +192,12 @@ export interface RiesgoDelEstandar {
     pensionAlimenticiaEnMora: { toleranciaUsd: number; porEncima: Salida };
     multasDeTransito: { conObservacionesDesdeSalariosBasicos: number };
     impedimentoParaCargosPublicos: NivelDeRiesgo;
-    rucSuspendidoNoDepurado: NivelDeRiesgo;
   };
   moraVigente: MoraVigente;
   historial: HistorialDelEstandar;
-  /** Con riesgo deteriorado y un problema de pago de hoy, uno de éstos alcanza para que la IA no niegue. Los demás se muestran, pero no alcanzan solos. */
+  /** Con riesgo deteriorado y un problema de pago de hoy que nada compensa, la salida que habría sido Revisar. `demandaDeCobroHastaAnios`: hasta cuándo una demanda es de hoy. */
+  problemaDePagoDeHoy: { sinAtenuante: Salida; demandaDeCobroHastaAnios: number };
+  /** Los que compensan un problema de pago de hoy. Los demás se muestran, pero no alcanzan solos. */
   evitanNegarElDeteriorado: AtenuanteDelDeteriorado[];
 }
 

@@ -78,7 +78,8 @@ export interface EntradaDeRiesgo {
   listaDeMalPagador: boolean | null;
   pensionAlimenticia: { enMora: boolean | null; deudaUsd: number | null };
   impedimentoParaCargosPublicos: boolean | null;
-  rucSuspendidoNoDepurado: boolean | null;
+  /** Días de mora vigentes de la operación con la institución (Comportamiento Interno). null o ausente: no es cliente o no se sabe. */
+  diasDeMoraConLaInstitucion?: number | null;
   multasDeTransitoEnSalariosBasicos: number | null;
   /** Saldo total con cooperativas (las operaciones no lo interpretan por tramos): con él se dice si hay una deuda formal al día de cierto monto. */
   saldoTotalCooperativas: number | null;
@@ -164,8 +165,6 @@ export function entradaDeRiesgoDesdeHechos(h: HechosDeLaPersona, opciones: { con
   // Por cuenta propia: con el RUC activo, los meses de la última etapa de la actividad (2.4, estabilidad). Vale el mayor de los dos.
   const mesesDeRuc = valorDe(h, "ruc.activo") === true ? numero(valorDe(h, "ruc.actividad.antiguedad_ultima_etapa_meses")) : null;
   const estabilidadMeses = mesesDeEmpleo === null && mesesDeRuc === null ? null : Math.max(mesesDeEmpleo ?? 0, mesesDeRuc ?? 0);
-  const rucEstado = valorDe(h, "ruc.actividad.estado");
-  const depurado = valorDe(h, "ruc.depurado_por_el_sri");
   const corte = String(valorDe(h, "ing.corte.usado") ?? "");
 
   return {
@@ -181,7 +180,7 @@ export function entradaDeRiesgoDesdeHechos(h: HechosDeLaPersona, opciones: { con
       deudaUsd: numero(valorDe(h, "jud.pension.deuda")),
     },
     impedimentoParaCargosPublicos: typeof valorDe(h, "cum.impedimento.existe") === "boolean" ? (valorDe(h, "cum.impedimento.existe") as boolean) : null,
-    rucSuspendidoNoDepurado: typeof rucEstado === "string" ? /suspend/i.test(rucEstado) && depurado !== true : null,
+    diasDeMoraConLaInstitucion: numero(valorDe(h, "inst.mora.dias_vigente")),
     multasDeTransitoEnSalariosBasicos: null,
     saldoTotalCooperativas: numero(valorDe(h, "coop.saldo.total")),
     estabilidadMeses,

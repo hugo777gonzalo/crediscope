@@ -100,11 +100,13 @@ export const FICHAS_DE_IA = delPaso("ia", [
   },
   {
     ...A, id: "ia.con_riesgo_deteriorado", seccion: MAL, nombre: "Atenuantes con riesgo Deteriorado",
-    queDice: "Con un problema de pago de hoy, la IA no niega si la persona hoy está al día, si su deuda baja o si su ingreso sube. Sin ninguno de los tres, recomienda Negar. La estabilidad se muestra, pero no alcanza sola.",
+    queDice: "Un problema de pago de hoy se compensa si la persona hoy está al día, si su deuda baja o si su ingreso sube. La estabilidad se muestra, pero no alcanza sola.",
     queMide: "Los cuatro hechos, sólo con riesgo Deteriorado.", paraQue: "Separar a quien se está recuperando de quien empeora.",
-    aTenerEnCuenta: ["La estabilidad dejó de alcanzar sola el 2026-12-24: tener trabajo no muestra que esté pagando.", "Sin la estabilidad en la lista, la IA negaría a unas 131 de 160 personas en Revisar con un problema de pago de hoy; con ella, a unas 9."],
+    aTenerEnCuenta: ["La estabilidad dejó de alcanzar sola el 2026-12-24: tener trabajo no muestra que esté pagando.", "Desde el 2026-12-24 lo aplica la regla «Un problema de pago de hoy que nada compensa», no la IA."],
     fuentes: ["basesInternas", "buroCreditoSuper", "buroCreditoCoop", "pensionAlimenticiaProveedorInfo1", "equifax"], riesgo: { nivel: "alto", porque: "Decide entre Negar y dar una oportunidad con un problema de pago vigente." },
-    claves: ["riesgo.evitanNegarElDeteriorado"], codigo: ["riesgo/veredicto-de-riesgo.ts#atenuantesDelDeteriorado"], sinMedida: "Depende de lo que decida la IA.",
+    claves: ["riesgo.evitanNegarElDeteriorado"], codigo: ["riesgo/veredicto-de-riesgo.ts#atenuantesDelDeteriorado"],
+    prueba: { masEstricto: { cambios: { riesgo: { evitanNegarElDeteriorado: ["hoy_al_dia"] } } }, masFlexible: { cambios: { riesgo: { evitanNegarElDeteriorado: ["hoy_al_dia", "estabilidad", "endeudamiento_a_la_baja", "ingreso_al_alza"] } } } },
+    rechaza: { riesgo: { evitanNegarElDeteriorado: ["reincidencia"] } },
   },
   {
     ...A, id: "ia.score_si_sube", seccion: MAL, nombre: "Score cuando la IA sube",

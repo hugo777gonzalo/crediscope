@@ -34,7 +34,7 @@ const coop = (dias: number, vencido: number | null, extra: Partial<OperacionDeRi
 function entrada(operaciones: OperacionDeRiesgo[], extra: Partial<EntradaDeRiesgo> = {}): EntradaDeRiesgo {
   return {
     fechaDeLaConsulta: CONSULTA, conBuro: false, operaciones, fuentesSinRespuesta: [], demandasDeCobro: [], listaDeMalPagador: false,
-    pensionAlimenticia: { enMora: false, deudaUsd: null }, impedimentoParaCargosPublicos: false, rucSuspendidoNoDepurado: false,
+    pensionAlimenticia: { enMora: false, deudaUsd: null }, impedimentoParaCargosPublicos: false,
     multasDeTransitoEnSalariosBasicos: 0, saldoTotalCooperativas: null, estabilidadMeses: 24,
     ingresoReportado: { promedioUltimos6: null, promedioUltimos12: null, ingresoMensual: null }, anioDelCorteDelIess: 2026,
     historialMensual: null, bajaDelEndeudamiento12Meses: null, deudaDeLaConsultaAnterior: null, ...extra,
@@ -498,9 +498,17 @@ Deno.test("el nivel es el de la peor señal, con su banda de score", () => {
   // Una operación castigada o la lista de mal pagador: mal comportamiento vigente.
   assertEquals(nivel([bancoAlDia(), op({ sistema: "cooperativas", diasDeMora: 0, saldoCastigado: 400 })]).malComportamientoVigente, true);
   assertEquals(nivel([bancoAlDia()], { listaDeMalPagador: true }).nivel, "mal_comportamiento");
-  // El impedimento para cargos públicos y el RUC suspendido no alcanzan para negar: con observaciones.
+  // El impedimento para cargos públicos no alcanza para negar: con observaciones.
   assertEquals(nivel([bancoAlDia()], { impedimentoParaCargosPublicos: true }).nivel, "con_observaciones");
-  assertEquals(nivel([bancoAlDia()], { rucSuspendidoNoDepurado: true }).nivel, "con_observaciones");
+  // El problema de pago de hoy: la demanda de este año o del anterior, y la mora con la institución de más de 30 días.
+  // Sin operaciones: con una deuda al día la demanda se da por superada y baja un nivel.
+  const hoy = (extra: Partial<EntradaDeRiesgo>) => nivel([], extra).problemaDePagoDeHoy?.causas;
+  const demandaDe = (anio: number, quienDemanda: "persona" | "empresa" = "persona") => ({ demandasDeCobro: [{ anio, quienDemanda }] });
+  const esteAnio = new Date(CONSULTA).getUTCFullYear();
+  assertEquals(hoy(demandaDe(esteAnio - 1)), ["demanda_de_cobro"]);
+  assertEquals(hoy(demandaDe(esteAnio - 3, "empresa")), []);
+  assertEquals(hoy({ ...demandaDe(esteAnio - 3, "empresa"), diasDeMoraConLaInstitucion: 30 }), []);
+  assertEquals(hoy({ ...demandaDe(esteAnio - 3, "empresa"), diasDeMoraConLaInstitucion: 31 }), ["mora_con_la_institucion"]);
   // La pensión alimenticia: hasta USD 300 es un agravante menor; por encima, Revisar (deteriorado). Ni deteriorado ni mal comportamiento directo hasta ahí.
   assertEquals(nivel([bancoAlDia()], { pensionAlimenticia: { enMora: true, deudaUsd: 300 } }).nivel, "bajo");
   assertEquals(nivel([bancoAlDia()], { pensionAlimenticia: { enMora: true, deudaUsd: 301 } }).nivel, "deteriorado");

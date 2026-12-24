@@ -23,9 +23,9 @@ export const FICHAS_DE_REQUISITOS = delPaso("requisitos", [
   },
   {
     ...Q, ...requisito("ruc_activo_y_declaraciones"), id: "req.ruc_activo", seccion: "Sobre el ingreso", nombre: "RUC activo y declaraciones",
-    queDice: "Se pide el RUC activo y sus últimas declaraciones.", queMide: "Aparece con un RUC suspendido y sin ingreso con qué medir.", paraQue: "Confirmar que el negocio sigue abierto.",
+    queDice: "Se pide el RUC activo y sus últimas declaraciones.", queMide: "Ninguna regla lo pide: lo puede pedir la IA.", paraQue: "Confirmar que el negocio sigue abierto.",
     aTenerEnCuenta: ["Se suma al sustento de ingreso."], fuentes: ["contribuyente", "documento"], riesgo: { nivel: "bajo", porque: REFERENTE },
-    codigo: ["estandar/salida-base.ts#ruc_activo_y_declaraciones"], prueba: { masFlexible: pasar("ruc_activo_y_declaraciones") },
+    codigo: ["textos-de-la-salida.ts#ruc_activo_y_declaraciones"], sinMedida: "Depende de lo que decida la IA.",
   },
   {
     ...Q, ...requisito("certificado_laboral_vigente"), id: "req.certificado_laboral", seccion: "Sobre el ingreso", nombre: "Certificado laboral",

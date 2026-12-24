@@ -468,9 +468,9 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    día siguiente y sólo para análisis nuevos; estructura por producto; el texto del marco, el margen y los
    parámetros de la IA los ajusta sólo CrediScope. Orden: b) pantalla para ver y comparar plantillas; c) editar,
    simular y aprobar, con marco-v37 en producción. Falta decidir:
-   - **Los 16 parámetros que no hacen nada**, uno por uno: conectar o quitar (la lista, en el levantamiento). Los
-     que importan: la carga máxima según el riesgo (60/50/40), la coincidencia de OFAC sólo por nombre, que hoy
-     bloquea, y el RUC suspendido, que lee un estado que nunca dice «suspendido».
+   - **Los 15 parámetros que no hacen nada**, uno por uno: conectar o quitar (la lista, en el levantamiento). Los
+     que importan: la carga máxima según el riesgo (60/50/40) y la coincidencia de OFAC sólo por nombre, que hoy
+     bloquea. El RUC suspendido se quitó el 2026-12-24.
    - **La pantalla de Fuentes**: pasar al módulo el nivel y el encendido de cada fuente, con versión y simulación;
      los campos que lee la IA, sólo CrediScope; lo que ve el analista queda donde está.
    - **Enviar al modelo sólo la parte del marco que le toca a la persona** (`componerMarco()`): falta llevarla a

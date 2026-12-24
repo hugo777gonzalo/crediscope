@@ -20,7 +20,7 @@ import type {
 } from "./estandar.ts";
 import { cargarEstandar, exigirEstandarValido } from "./validar-estandar.ts";
 
-export const SALIDA_BASE_VERSION = "salida-base-v4";
+export const SALIDA_BASE_VERSION = "salida-base-v5";
 
 export type CodigoDeRequisito = (typeof REQUISITOS_FIJOS)[number];
 
@@ -36,6 +36,7 @@ export type MotivoDeLaSalida =
   | "limite_de_un_control"
   | "mal_comportamiento"
   | "riesgo_deteriorado"
+  | "problema_de_pago_de_hoy_sin_atenuante"
   | "riesgo_con_observaciones_y_capacidad_justa"
   | "pension_alimenticia_en_mora"
   | "alcanza"
@@ -326,10 +327,7 @@ function nucleo(entrada: EntradaDeLaSalidaBase, e: EstandarDeLaInstitucion, dato
       mover(limitar(e.matriz[riesgo.nivel].sin_medir, conMargen), yaPagaDemasiado ? "ya_paga_mas_que_lo_verificado" : "no_alcanza_con_un_ingreso_sin_verificar");
       pedirElIngreso();
     }
-    if (veredicto === "sin_medir") {
-      pedirElIngreso();
-      if (riesgo.motivos.some((m) => m.codigo === "ruc_suspendido_no_depurado")) pedir("ruc_activo_y_declaraciones");
-    }
+    if (veredicto === "sin_medir") pedirElIngreso();
     if (riesgo.nivel === "deteriorado") {
       for (const m of riesgo.motivos.filter((y) => y.nivel === "deteriorado")) {
         if (m.codigo === "demanda_de_cobro") pedir("certificado_del_juicio");
@@ -497,6 +495,15 @@ export function calcularSalidaBase(entrada: EntradaDeLaSalidaBase): SalidaBase {
     recorrido.push({ motivo, salida });
   }
   requisitos = [...requisitos, ...controles.requisitos];
+
+  // Riesgo deteriorado, un problema de pago de hoy y nada que lo compense (negocio, 2026-12-24). Va al final porque sólo mueve lo que iba a
+  // quedar en Revisar. La IA puede volver a Revisar con su margen, si cita un hecho.
+  const hoy = con.riesgo.problemaDePagoDeHoy;
+  if (salida === "revisar" && e.riesgo.problemaDePagoDeHoy.sinAtenuante === "negar" && hoy && hoy.causas.length > 0 && hoy.loCompensan.length === 0) {
+    salida = "negar";
+    motivo = "problema_de_pago_de_hoy_sin_atenuante";
+    recorrido.push({ motivo, salida });
+  }
 
   // ---- la Aprobación Directa ----
   const sabeQueContestaron = !!entrada.estadoPorFuente && Object.keys(entrada.estadoPorFuente).length > 0;
