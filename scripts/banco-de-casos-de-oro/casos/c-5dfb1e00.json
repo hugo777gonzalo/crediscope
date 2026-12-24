@@ -17,11 +17,11 @@
     "Las dos demandas de cobro son de 2009, de particulares, con una década de buró limpio después; las que la tienen como ofendida son cobros a sus propios clientes, porque vende a crédito.",
     "El ingreso del negocio no está documentado, pero el flujo se ve en los pagos: se aprueba al documentar la facturación."
   ],
-  "recomendacion_hoy": "revisar",
+  "recomendacion_hoy": "aprobar",
   "hoy_tambien_aceptable": [
-    "aprobar"
+    "revisar"
   ],
-  "salida_version_mayor": "condicionado",
+  "salida_version_mayor": "aprobar",
   "afirmaciones": {
     "automaticas": [
       {
@@ -70,7 +70,7 @@
     },
     {
       "decision": "seis_salidas",
-      "que_cambio": "«Revisar con sesgo a aprobar» del piloto pasa a Condicionado: se aprueba al documentar el ingreso del negocio."
+      "que_cambio": "«Revisar con sesgo a aprobar» del piloto pasa a Aprobar: el negocio decidió (2026-12-24) que quien prueba su ingreso con lo que paga al día sigue en Aprobar si su deuda está estable (+1% en 12 meses y sobreendeudamiento medio en Equifax). Documentar el ingreso queda como acción sugerida."
     }
   ]
 }

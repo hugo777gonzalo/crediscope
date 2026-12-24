@@ -92,6 +92,10 @@ export interface EntradaDeRiesgo {
   historialMensual: MesDeHistoria[] | null;
   /** Cuánto bajó la deuda total en los últimos 12 meses, sin operaciones nuevas (fracción: 0,10 es 10%); null sin buró. */
   bajaDelEndeudamiento12Meses: number | null;
+  /** La deuda total de Equifax hoy y hace 12 meses; sin reporte, o sin la serie, no está. No mueve el nivel de riesgo: la lee la salida base. */
+  deudaDelBuro?: { hoyUsd: number; hace12MesesUsd: number } | null;
+  /** Equifax da un nivel de sobreendeudamiento «alto»; sin reporte, o sin ese score, no está. */
+  sobreendeudamientoAlto?: boolean | null;
   /** La deuda total de la consulta anterior de la persona (para la tendencia); null sin una consulta anterior. */
   deudaDeLaConsultaAnterior: number | null;
 }

@@ -212,6 +212,23 @@ Deno.test("ingreso inferido con historial probado: aprueba el reemplazo de cuota
   assertEquals([pasa.salida, pasa.motivo, pide(pasa)], ["condicionado", "supera_la_mayor_cuota_que_ya_paga", ["sustento_de_ingreso"]]);
 });
 
+Deno.test("aprobar con un ingreso inferido pide confirmarlo si la deuda subió mucho o hay sobreendeudamiento alto (negocio, 2026-12-24)", () => {
+  // Sin sueldo: el ingreso lo prueba lo que paga al día.
+  const con = (riesgo: Partial<EntradaDeRiesgo>, extra: Partial<Caso> = {}) => calcular({ obligaciones: [cuota(600)], operaciones: [alDia(20000, 600)], monto: 2000, riesgo, ...extra });
+  const estable = con({ deudaDelBuro: { hoyUsd: 20000, hace12MesesUsd: 19000 }, sobreendeudamientoAlto: false });
+  assertEquals([estable.salida, estable.celda], ["aprobar", "inferido/probado"]);
+  // Sin reporte no se sabe, y no es un punto en contra.
+  assertEquals(con({}).salida, "aprobar");
+  for (const riesgo of [{ deudaDelBuro: { hoyUsd: 20000, hace12MesesUsd: 10000 } }, { deudaDelBuro: { hoyUsd: 20000, hace12MesesUsd: 0 } }, { sobreendeudamientoAlto: true }]) {
+    const r = con(riesgo);
+    assertEquals([r.salida, r.motivo, pide(r)], ["condicionado", "la_deuda_crece_sin_un_ingreso_verificado", ["confirmacion_del_ingreso"]]);
+  }
+  // Se duplicó, pero de 300 a 600.
+  assertEquals(con({ deudaDelBuro: { hoyUsd: 600, hace12MesesUsd: 300 } }).salida, "aprobar");
+  // Con un sueldo que alcanza solo, no.
+  assertEquals(con({ sobreendeudamientoAlto: true }, { sueldo: 4000 }).salida, "aprobar");
+});
+
 Deno.test("sin ingreso ni historial: sustento de ingreso hasta USD 3.000; en la Conservadora, revisar", () => {
   const r = calcular({ operaciones: [] });
   assertEquals([r.celda, r.salida, r.oferta], ["sin_evidencia/sin_historial", "condicionado", { monto: 3000, plazoMeses: 36 }]);
@@ -340,6 +357,13 @@ Deno.test("el ingreso lleva lo verificado y lo estimado con su rango, nunca suma
   assertEquals([bloqueDelIngreso(0, total).verificado, bloqueDelIngreso(0, total).otrosIngresosEstimados], [null, null]);
   assertEquals(bloqueDelIngreso(450, total).otrosIngresosEstimados, 0);
   assertThrows(() => bloqueDelIngreso(450, { total: 400, desde: 500, hasta: 800 }), Error, "no es coherente");
+});
+
+Deno.test("una pensión en mora le llega a la IA como de hoy, con los atenuantes del deteriorado", () => {
+  const v = leeria(calcular({ sueldo: 1500, riesgo: { pensionAlimenticia: { enMora: true, deudaUsd: 900 } } }))! as { riesgo: { motivos: Array<{ codigo: string; vigente: boolean }>; atenuantesDelDeteriorado?: unknown[] } };
+  assertEquals(v.riesgo.motivos.map((m) => [m.codigo, m.vigente]), [["pension_alimenticia_sobre_la_tolerancia", true]]);
+  assertEquals(v.riesgo.atenuantesDelDeteriorado?.length, 4);
+  assertEquals("atenuantesDelDeteriorado" in (leeria(calcular({ sueldo: 1500 }))! as { riesgo: object }).riesgo, false);
 });
 
 Deno.test("sin ingreso no hay carga ni ingreso en cero, y una consulta incompleta no lleva veredictos", () => {

@@ -150,6 +150,8 @@ export const PLANTILLA_BASE: EstandarDeLaInstitucion = {
     margenSobreLoQuePagaAlDia: 0.2,
     // Negocio, 2026-12-23: quien paga al día más que todo su sueldo no toma deuda nueva sin sustentar el resto.
     margenSinSustentoHastaVecesLoVerificado: 1,
+    // Negocio, 2026-12-24: el criterio es suyo; el 50% y los USD 2.000 los puso CrediScope (una deuda que pasa de 300 a 600 no es «mucho»).
+    confirmarSiLaDeudaCrece: { subaMinima: 0.5, subaMinimaUsd: 2000, conSobreendeudamientoAlto: true },
     cuotaEstimadaDeBancosCuentaComoPagada: true,
     // Negocio, 2026-11-29: al 75% quien tiene el adicional queda en 0,76 de su total; el 17,8% de todos, sobrestimado en más de 20% (9.4).
     aceptadoDelAdicionalDelDependiente: 0.75,

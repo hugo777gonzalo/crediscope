@@ -1274,6 +1274,23 @@ Condiciones 261 (8,7%), Aprobado con Requisitos 1.638 (54,7%), Revisar 216 (7,2%
 **Los casos de oro:** 5 coinciden (entra `c-3cec8b5f`), a 6 llega la IA y a 6 no. `c-b9fc9a82` pasa a riesgo deteriorado por USD 141 a 31 días, que R2
 manda a Revisar y no a Negar; con su capacidad sale Aprobado con Requisitos y la IA llega hasta Revisar.
 
+### 7.10 Las dos decisiones del 2026-12-24 (salida-base-v4; sin conectar)
+
+**1. Una deuda que crece sin un ingreso verificado** (`ingreso.confirmarSiLaDeudaCrece`). Quien sale Aprobar con un ingreso que sólo prueba lo que
+paga al día pasa a Aprobado con Requisitos (`confirmacion_del_ingreso`) si su deuda subió en 12 meses 50% o más y USD 2.000 o más, o si Equifax da un
+sobreendeudamiento alto. El criterio es del negocio; los dos números los puso CrediScope y cada institución los cambia. Sin reporte no se mide y no
+cuenta en contra. La cartera, contra la medición anterior: 40 personas con la Base, 54 con la Optimista y 4 con la Conservadora pasan de Aprobar a
+Aprobado con Requisitos, y no cambia nadie más. Con la Base, de las 560 en Aprobar sólo 56 tenían reporte y un ingreso inferido. La regla va después de resolver
+las cuotas estimadas: adentro del núcleo, 4 personas cambiaban un requisito por una oferta.
+
+**2. Deteriorado con un problema de pago de hoy.** La IA niega si no se cumple ninguno de cuatro atenuantes, que le llegan calculados
+(`riesgo.atenuantesDelDeteriorado`): hoy al día, 12 meses de estabilidad, deuda a la baja, ingreso al alza. Quien debe una pensión alimenticia no
+está «al día». Una pensión en mora, un impedimento y un RUC suspendido le llegan ahora como de hoy: antes decían «de antes».
+
+**La estabilidad sola frena casi todos los Negar (por decidir).** Con la Base, de 186 personas en Revisar con riesgo deteriorado, 160 tienen un
+problema de pago de hoy (mora, pensión, o demanda de cobro de este año o del anterior; sin contar el Comportamiento Interno). 9 no tienen ningún
+atenuante y 122 tienen sólo la estabilidad. En el mal comportamiento la estabilidad ya no alcanza sola para subir (decisión 14).
+
 ## 8. Decisiones que quedan para el negocio
 
 Cada una con la recomendación de este diseño y, en **Decisión**, lo que

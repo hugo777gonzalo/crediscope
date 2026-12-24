@@ -89,6 +89,15 @@ Deno.test("el endeudamiento a la baja no cuenta si en el año tomó otro crédit
   assertEquals([baja("2024-05-10"), baja("2026-03-10")], [0.25, 0]);
 });
 
+Deno.test("la deuda de hoy y la de hace 12 meses, y el sobreendeudamiento, pasan como los da Equifax; lo que no trae queda en null", () => {
+  const con = (extra: Record<string, unknown>) => conElBuro(entrada([]), buro([eq()], extra), BASE);
+  const r = con({ evolucion: { deudaActualUsd: 9000, deudaHace12MesesUsd: 0 }, scores: { nivelDeSobreendeudamiento: "alto" } });
+  assertEquals([r.deudaDelBuro, r.sobreendeudamientoAlto], [{ hoyUsd: 9000, hace12MesesUsd: 0 }, true]);
+  assertEquals(con({ scores: { nivelDeSobreendeudamiento: "medio" } }).sobreendeudamientoAlto, false);
+  const nada = con({ evolucion: { deudaActualUsd: 9000, deudaHace12MesesUsd: null }, scores: {} });
+  assertEquals([nada.deudaDelBuro, nada.sobreendeudamientoAlto], [null, null]);
+});
+
 Deno.test("sin reporte, o con uno de seis meses o más, la entrada no cambia; una estructura vieja corta", () => {
   const e = entrada([op({ sistema: "bancos", calificacion: "A1" })]);
   assertEquals(conElBuro(e, null, BASE), e);
