@@ -39,6 +39,9 @@ const { entradaDeRiesgoDesdeHechos } = await importar("riesgo/entrada.ts");
 const { configurarEstandar } = await importar("estandar/configurar-estandar.ts");
 const { calcularSalidaBase, ESCALON } = await importar("estandar/salida-base.ts");
 const { moraGraveDelBuro } = await importar("riesgo/mora-del-buro.ts");
+const { veredictosParaElModelo } = await importar("veredictos-del-modelo-v37.ts");
+const { derivarLaConsulta } = await importar("equifax-persistencia.ts");
+const { leerCrudoDeLaConsulta } = await importar("crudo-equifax-migrado.ts");
 const { ultimaConsultaDeEquifax } = await importar("buro-de-la-institucion.ts");
 const { SALIDAS } = await importar("estandar/estandar.ts");
 const { CORTE_IESS_CONOCIDO } = await importar("fuentes-ingreso.ts");
@@ -103,6 +106,7 @@ const T = Object.fromEntries(PLANTILLAS.map((p) => [p, {
 const oro = [];
 const porPersona = {};
 const paraMirar = [];
+const pesoDeLosVeredictos = [];
 const fallos = [];
 let sinCrudo = 0;
 let medidas = 0;
@@ -121,6 +125,12 @@ async function medir(c, fila) {
   const hoy = recomendacionDe.get(fila.client_id) ?? "sin_analisis";
   const buro = args["con-buro"] ? await ultimaConsultaDeEquifax(db, { id: fila.client_id, cedula }, AHORA) : null;
   if (buro) conReporte++;
+  // Las estructuras guardadas antes de equifax-estructura-v3 no traen los meses con mora: se rehacen en memoria desde el crudo.
+  if (buro?.consultaId && buro.estructura.mesesConMoraPorSistema === undefined) {
+    const { data, error } = await db.from("consultas_equifax").select("respuesta_cruda, crudo_ruta").eq("id", buro.consultaId).single();
+    if (error) throw new Error(error.message);
+    buro.estructura = derivarLaConsulta(await leerCrudoDeLaConsulta(db, data), { identificacion: cedula, created_at: buro.consultadoEl, ambiente: "produccion" }).estructura;
+  }
   const r = {};
   for (const p of PLANTILLAS) {
     const ref = ESTANDARES[p].capacidad.creditoDeReferencia;
@@ -131,6 +141,18 @@ async function medir(c, fila) {
       moraGraveEnElBuro: moraGraveDelBuro(buro?.estructura ?? null, buro?.consultadoEl ?? null, ESTANDARES[p], AHORA.toISOString()),
     });
     r[p] = s;
+    // Lo que leería la IA en la v37: sólo códigos y cifras. Una mayúscula, un espacio o diez dígitos serían un nombre o una identificación.
+    const v = veredictosParaElModelo({
+      salidaBase: s, condiciones: { monto: ref.monto, plazoMeses: ref.plazoMeses, tasaNominalAnualPorcentaje: PRODUCTO_CONSUMO.tasaNominalMaximaPorcentaje },
+      esCreditoDeReferencia: true, cuotasEstimadas: datos.obligaciones.filter((o) => o.estimada).reduce((a, o) => a + o.montoMensual, 0),
+    });
+    if ((v === null) !== (s.salida === null)) fallos.push(`${cita}: veredictos sin salida, o al revés (${p})`);
+    if (v && p === "base") pesoDeLosVeredictos.push(JSON.stringify(v).length);
+    JSON.stringify(v, (k, x) => {
+      if (typeof x === "string" && !/^(?:[a-z0-9_:]+|\d{4}-\d{2})$/.test(x) || /\d{10,}/.test(String(typeof x === "object" ? "" : x)) && typeof x === "string") fallos.push(`${cita}: un texto que no es un código en ${k} (${p})`);
+      if (typeof x === "number" && !Number.isFinite(x)) fallos.push(`${cita}: un número que no es finito en ${k} (${p})`);
+      return x;
+    });
     const t = T[p];
     const salida = s.salida ?? "no_se_analiza";
     suma(t.salidas, salida);
@@ -228,4 +250,5 @@ if (fallos.length) {
   for (const f of fallos.slice(0, 20)) console.error(" -", f);
   process.exit(1);
 }
+console.log(`Lo que leería la IA de los veredictos (Base): ${pesoDeLosVeredictos.length} personas, media ${Math.round(pesoDeLosVeredictos.reduce((a, x) => a + x, 0) / Math.max(1, pesoDeLosVeredictos.length))} caracteres, máximo ${Math.max(0, ...pesoDeLosVeredictos)}.`);
 console.log("\nCondiciones duras de 7.3: cumplidas.");

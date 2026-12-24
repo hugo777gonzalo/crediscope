@@ -10,11 +10,14 @@
 //   3. **P61 y V11**: del valor de los vehículos llega sólo el colateral.
 // E9-1 (la operación con la institución ya está en la deuda de bancos) llega como lectura: `lec.inst.ya_en_bancos`.
 //
-// Falta de 4a: el bloque del ingreso con su escalera, la capacidad, `diasDesdeElReporte`, el riesgo y la salida base con su margen.
+//   4. **Los días desde el reporte de Equifax**, y los veredictos de las reglas (veredictos-del-modelo-v37.ts) si se pasan.
+//
+// Falta de 4a: el bloque del ingreso con su escalera, que espera la revisión del predictor.
 
 import { camposSinDato, GRUPOS_CON_SIN_DATO } from "./campos-sin-dato.ts";
 import { catalogoCompleto } from "./hechos/indice.ts";
 import { CATALOGO_DE_LECTURAS } from "./hechos/senales/lecturas.ts";
+import { fechaEnEcuador } from "./equifax-estructura.ts";
 import type { Senal } from "./hechos/tipos.ts";
 import { armarPerfilDelModelo, type BuroDeLaInstitucion, limpiarValores, RUTAS_QUE_NO_LLEGAN } from "./perfil-del-modelo.ts";
 
@@ -135,6 +138,16 @@ export interface EntradaDelPerfilV37 {
   camposDeshabilitados?: Set<string>;
   buro?: BuroDeLaInstitucion | null;
   ahora?: Date | null;
+  /** De `veredictosParaElModelo()`. */
+  veredictos?: Registro | null;
+}
+
+const DIA = 86_400_000;
+/** Días de calendario de Ecuador entre el reporte y el análisis: el modelo no sabe qué día es hoy y no puede restar. */
+function diasDesdeElReporte(fechaDelReporte: unknown, ahora: Date | null | undefined): number | null {
+  if (typeof fechaDelReporte !== "string" || !ahora) return null;
+  const dias = Math.round((Date.parse(fechaEnEcuador(ahora.toISOString())) - Date.parse(fechaDelReporte)) / DIA);
+  return Number.isFinite(dias) && dias >= 0 ? dias : null;
 }
 
 export function armarPerfilDelModeloV37(e: EntradaDelPerfilV37): Registro {
@@ -144,7 +157,13 @@ export function armarPerfilDelModeloV37(e: EntradaDelPerfilV37): Registro {
   conLaMarca(modelo, e.perfil, conBuro);
   const patrimonio = objeto(modelo.patrimonio);
   if (patrimonio) for (const c of VALORES_DE_VEHICULOS_QUE_NO_LLEGAN) delete patrimonio[c];
-  // Después de la disponibilidad y antes de los datos: dicen cómo se leen.
-  return { disponibilidad, ...(limpiarValores(lecturasParaElModelo(e.lecturas, apagados, conBuro)) as Registro), ...modelo };
+  const reporte = objeto(modelo.buroEquifax);
+  if (reporte) {
+    const { fechaDelReporte, ...resto } = reporte;
+    modelo.buroEquifax = { fechaDelReporte, diasDesdeElReporte: diasDesdeElReporte(fechaDelReporte, e.ahora), ...resto };
+  }
+  const veredictos = e.veredictos ? (limpiarValores(e.veredictos) as Registro) : {};
+  // Los veredictos primero: la IA parte de ahí. Las lecturas, después de la disponibilidad y antes de los datos: dicen cómo se leen.
+  return { ...veredictos, disponibilidad, ...(limpiarValores(lecturasParaElModelo(e.lecturas, apagados, conBuro)) as Registro), ...modelo };
 }
 

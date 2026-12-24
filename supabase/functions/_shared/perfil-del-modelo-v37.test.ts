@@ -4,6 +4,7 @@ import type { Senal } from "./hechos/tipos.ts";
 import { armarPerfilDelModelo } from "./perfil-del-modelo.ts";
 import { armarPerfilDelModeloV37, LECTURAS_QUE_SE_DICEN_SIN_CUMPLIRSE, lecturasParaElModelo, VALORES_DE_VEHICULOS_QUE_NO_LLEGAN } from "./perfil-del-modelo-v37.ts";
 import { CATALOGO_DE_LECTURAS } from "./hechos/senales/lecturas.ts";
+import type { calcularEstructura } from "./equifax-estructura.ts";
 import { perfilDePrueba } from "./perfil-de-prueba.ts";
 
 type R = Record<string, unknown>;
@@ -87,4 +88,19 @@ Deno.test("una lectura no contradice al buró de la institución ni devuelve un 
   assertEquals(lecturasParaElModelo(todas, new Set(["comportamientoCooperativas.diasMoraMaxima"])).lecturas.map((l) => l.codigo), ["lec.jud.pension.estado"]);
   const catalogo = new Set(CATALOGO_DE_LECTURAS.map((c) => c.codigo));
   for (const c of LECTURAS_QUE_SE_DICEN_SIN_CUMPLIRSE) assert(catalogo.has(c), c);
+});
+
+Deno.test("los días desde el reporte se cuentan en días de Ecuador, y sin la fecha del análisis no se inventan", () => {
+  const estructura = { consulta: { consultadoEl: "2026-12-02T02:00:00Z" } } as unknown as ReturnType<typeof calcularEstructura>;
+  // deno-lint-ignore no-explicit-any
+  const buro = { proveedor: "equifax", consultadoEl: "2026-12-02T02:00:00Z", estructura } as any;
+  const dias = (ahora: Date | null) => g(armarPerfilDelModeloV37({ perfil: perfilDePrueba(), lecturas: [], buro, ahora }), "buroEquifax").diasDesdeElReporte;
+  // Las 02:00 UTC del 2 son las 21:00 del 1 en Ecuador.
+  assertEquals([dias(new Date("2026-12-11T15:00:00Z")), dias(null)], [10, null]);
+});
+
+Deno.test("los veredictos de las reglas van primero, y sin ellos el mensaje no los nombra", () => {
+  const con = armarPerfilDelModeloV37({ perfil: perfilDePrueba(), lecturas: [], veredictos: { salidaBase: { salida: "aprobar" } } });
+  assertEquals(Object.keys(con)[0], "salidaBase");
+  assertEquals("salidaBase" in armarPerfilDelModeloV37({ perfil: perfilDePrueba(), lecturas: [] }), false);
 });
