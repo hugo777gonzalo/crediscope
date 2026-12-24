@@ -104,6 +104,10 @@ Deno.test("un movimiento vale con motivo, dato y requisito; si le falta algo que
   assertEquals(porque("condicionado", { requisito, dato: "laboral.inventado" }), "sin_un_dato_del_perfil");
   assertEquals(porque("condicionado", { requisito, dato: "laboral.vacio" }), "sin_un_dato_del_perfil");
   assertEquals(porque("negar", {}), "fuera_del_margen");
+  // Varios datos juntos (c-9f697868): valen los que existen, y se guardan sólo ésos.
+  const varios = contesta(aprobar, "condicionado", { requisito, dato: "laboral.inventado; perfilDelModelo.demandas[0].anio; laboral.numero" });
+  assertEquals([varios.salida, varios.movimiento?.dato], ["condicionado", "perfilDelModelo.demandas[0].anio; laboral.numero"]);
+  assertEquals(porque("condicionado", { requisito, dato: "laboral.inventado; laboral.vacio" }), "sin_un_dato_del_perfil");
   assertEquals(porque("aprobacion_directa", {}), "fuera_del_margen");
   assertEquals(porque("observar", {}), "salida_fuera_de_la_lista");
 });

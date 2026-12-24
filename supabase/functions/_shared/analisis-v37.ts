@@ -126,6 +126,15 @@ export function existeEnElMensaje(dato: string, mensaje: Registro): boolean {
   return v !== null && v !== undefined;
 }
 
+/**
+ * De lo que citó, lo que existe; null si nada. El modelo cita a veces varios datos juntos: en la primera corrida del banco (2026-12-24)
+ * citó tres reales separados con «;», se buscó la frase entera como una sola ruta y el movimiento se descartó.
+ */
+function loQueExiste(dato: string | null, mensaje: Registro): string | null {
+  const partes = (dato ?? "").split(/[;,\n]|\s+y\s+/).map((x) => x.trim()).filter((x) => x && existeEnElMensaje(x, mensaje));
+  return partes.length > 0 ? partes.join("; ") : null;
+}
+
 function resolver(crudo: Registro, base: Salida, s: SalidaBase, mensaje: Registro): { movimiento: MovimientoDeLaIA | null; requisito: CodigoDeRequisito | null } {
   const propuso = (SALIDAS as readonly string[]).includes(String(crudo.salida)) ? (crudo.salida as Salida) : null;
   if (propuso === base) return { movimiento: null, requisito: null };
@@ -142,12 +151,13 @@ function resolver(crudo: Registro, base: Salida, s: SalidaBase, mensaje: Registr
   if (propuso === null) return no("salida_fuera_de_la_lista");
   if (!salidasPosibles(s).includes(propuso)) return no("fuera_del_margen");
   if (!movimiento.motivo) return no("sin_motivo");
-  if (!movimiento.dato || !existeEnElMensaje(movimiento.dato, mensaje)) return no("sin_un_dato_del_perfil");
+  const dato = loQueExiste(movimiento.dato, mensaje);
+  if (!dato) return no("sin_un_dato_del_perfil");
   const citables = s.margen.citaUnAtenuanteDe;
   if (ESCALON[propuso] > ESCALON[base] && citables.length > 0 && !(atenuante && citables.includes(atenuante))) return no("sin_el_atenuante");
   // Sin citarla queda la base y no el escalón del medio: ésa no la propuso nadie.
   if (propuso === "condicionado" && !requisito) return no("sin_un_requisito");
-  return { movimiento: { ...movimiento, hasta: propuso }, requisito };
+  return { movimiento: { ...movimiento, dato, hasta: propuso }, requisito };
 }
 
 /**
