@@ -21,10 +21,7 @@
 // que ninguna fuente lo afirme (una actividad propia por tener RUC activo), son `calculado`.
 //
 // Lo que queda dicho por primera vez: cuánto de lo reportado lo confirma un tercero y cuánto lo
-// elige la propia persona (`ing.reportado.por_tercero` y `.autodeclarado`), y una diferencia que
-// ya existía y no se veía: «obligado a llevar contabilidad» se lee distinto en ruc.ts («SI», «S»,
-// «NO», «N») y en fuentes-ingreso.ts (sólo «SI»); `dif.ing.obligado` la cuenta, sin corregirla
-// (riesgo 3: cambiarla es una versión mayor del marco, F16).
+// elige la propia persona (`ing.reportado.por_tercero` y `.autodeclarado`).
 
 import { ayudanteDelGrupo, type Emisor } from "../emisor.ts";
 import { type AnyRecord, type Fila, filasDe, refDeFila, refDeRespuesta, respuestaDe } from "../lectura-del-crudo.ts";
@@ -85,7 +82,6 @@ export const CATALOGO: CodigoDelCatalogo[] = [
   // Lo nuevo: no llega a ninguna parte.
   codigo("ing.reportado.por_tercero", "usd", "Parte del ingreso reportado que paga un empleador", null, { recuento: "suma" }),
   codigo("ing.reportado.autodeclarado", "usd", "Parte del ingreso reportado cuya base elige la propia persona", null, { recuento: "suma" }),
-  codigo("dif.ing.obligado", "texto", "«Obligado a llevar contabilidad» según ruc.ts contra según fuentes-ingreso.ts", null),
 ];
 
 // Las que unen, eligen o descartan registros: cada una con un crudo inventado en que
@@ -261,7 +257,7 @@ export function emitir(crudoSinTipo: unknown, contexto: Contexto, emisor: Emisor
   sumarPor("ing.reportado.autodeclarado", (e) => e === "autodeclarada_en_minimo" || e === "autodeclarada_sobre_minimo");
 
   // ---- El tamaño de la actividad: la nómina la declara ella como empleadora; el RUC lo informa el SRI ----
-  const conObligado = contribuyentes.filter((f) => esRegistroDeRuc(f.r) && String(f.r.obligado).toUpperCase() === "SI");
+  const conObligado = contribuyentes.filter((f) => obligadoALlevarContabilidad(f.r) === true);
   const senalesDeNomina = A.senalesDeEscala.some((s) => s.senal === "nómina que paga");
   const deLasSenales: RefDeRegistro[] = [
     ...(senalesDeNomina ? citas(nominaDelMes) : []),
@@ -301,21 +297,6 @@ export function emitir(crudoSinTipo: unknown, contexto: Contexto, emisor: Emisor
   // La renta es lo que la persona declaró al SRI, año por año.
   const filasDeRenta = filasDe(crudo, ...RENTA).filter((f) => Array.isArray(f.r.impuestosRenta) && (f.r.impuestosRenta as unknown[]).length > 0);
   emitirHecho("ing.impuesto_renta.por_anio", ["sriImpuestoRenta"], lista(d.impuestoRentaPorAnio), citas(filasDeRenta), [RENTA], { calidad: "declarado" });
-
-  // ---- Los dos lectores de «obligado» ----
-  // fuentes-ingreso.ts compara sólo «SI»; ruc.ts también «S». Con «S», uno dice obligado y el otro no.
-  for (const f of contribuyentes) {
-    if (!esRegistroDeRuc(f.r) || obligadoALlevarContabilidad(f.r) !== true || String(f.r.obligado).toUpperCase() === "SI") continue;
-    emisor.diferencia({
-      codigo: "dif.ing.obligado",
-      regla: "ing.obligado@1",
-      sobre: "ing.senales_de_escala",
-      manda: { fuente: "contribuyente", valor: "no_obligado_segun_fuentes_ingreso", registro: refDeFila(consulta, f, "obligado") },
-      cede: [{ fuente: "contribuyente", valor: "obligado_segun_ruc", registro: refDeFila(consulta, f, "obligado") }],
-      magnitud: { absoluta: null, relativa: null },
-      lectura: "revisar",
-    });
-  }
 }
 
 // Todas las listas de `establecimientoActEconomica`, como las lee fuentes-ingreso.ts, con su

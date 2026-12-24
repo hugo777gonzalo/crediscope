@@ -118,7 +118,7 @@ atenuantes y agravantes, y la capacidad. Sólo códigos y cifras: en 2.995 perso
 | Null y marca de los grupos bancario, cooperativas, judiciales, penal, cumplimiento, institución, laboral e ingresos | `pendientes.md` (capa de hechos, etapas B de v25 a v31) | Sacar `conLosValoresDeAntes()` de `armarPerfilDelModelo()`. El marco dice «no se pudo obtener información» y nunca «no tiene» (la regla de marco-v32) | Sí |
 | P61: el avalúo de los vehículos | `capa-de-hechos.md`, 4.5 | `valorAvaluoVehiculos` no llega y el marco pierde su oración (264 caracteres); queda «no tener patrimonio no es negativo». Medido: difieren del colateral en 1.464 de 2.196 personas con vehículos | Sí; las tres sumas de precios, decisión V11 |
 | E9, punto 1: la operación con la institución ya está en la deuda de bancos | `capa-de-hechos.md`, 10.5 (decidido el 2026-11-22) | El modelo lo lee cuando aparece `dif.inst.posible_en_bancos` (1.606 personas) | Sí |
-| F16 / E9, punto 2: «S» como obligado a llevar contabilidad | `pendientes.md`, 18.3; `capa-de-hechos.md`, 10.5 | `fuentes-ingreso.ts` usa `obligadoALlevarContabilidad()` de `ruc.ts` (una sola regla). Es fuentes-v12, con el recálculo de 19 personas | Sí, en un PR chico (paso 4c) |
+| F16 / E9, punto 2: «S» como obligado a llevar contabilidad | `pendientes.md`, 18.3; `capa-de-hechos.md`, 10.5 | `fuentes-ingreso.ts` usa `obligadoALlevarContabilidad()` de `ruc.ts` (una sola regla). Es fuentes-v13, con el recálculo de 19 personas | Sí, en un PR chico (paso 4c) |
 | p3 y P67: la cartera de la institución es referencia cualitativa | `marco-interpretativo.ts`; `pendientes.md`, 2.20 | El marco deja de decir que el Comportamiento Interno «pesa como el buró o más». Se resalta y se contrasta, sin entrar al riesgo ni a la capacidad | Sí |
 | Lo que el #151 dejó para la versión mayor (el borrador está en `cd61f36`) | `marco-interpretativo.ts`, comentario de la v36 | Al perfil del modelo llegan el lugar del ingreso estimado (p7), el tramo de carga, `diasDesdeElReporte` (la antigüedad de la consulta de Equifax) y la capacidad | Sí, como el bloque `ingreso` de la escalera |
 | C4: garante y colateral | `estandar-de-la-institucion.md`, 8 | El modelo sólo menciona el patrimonio que podría apalancar | Sí (texto) |
@@ -295,7 +295,7 @@ anota el estado en `pendientes.md`.
     - columnas al final de `analysis_results`: la salida, la salida base, la versión y la huella del
       estándar, los tres veredictos y el movimiento de la IA;
     - `ESQUEMA_MINIMO` a ese número.
-- **4c, F16** (`fuentes-ingreso.ts`): fuentes-v12, con el recálculo de las 19 personas después de desplegar
+- **4c, F16** (`fuentes-ingreso.ts`): **construido el 2026-12-23** como fuentes-v13 (la v12 salió antes, con la renta), con el recálculo después de desplegar
   (`recalcular-fuentes-ingreso.mjs`).
 - **Lo prueba:**
   - `deno check` y `deno test`;

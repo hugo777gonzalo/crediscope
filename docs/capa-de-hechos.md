@@ -811,7 +811,7 @@ unifican en esta etapa, cada uno es una diferencia que el negocio no ha decidido
   `empleo` (RUC comparable o nombre normalizado, más la fecha de ingreso) es una cuarta y no
   reemplaza a ninguna: las reglas conservan la suya, con nombre.
 - «Obligado a llevar contabilidad»: `ruc.ts` entiende «SI», «S», «NO» y «N»; el indicio de ingreso mayor y el
-  tamaño del negocio de `fuentes-ingreso.ts` sólo «SI» (riesgo 3: va con la versión mayor del marco, F16).
+  tamaño del negocio de `fuentes-ingreso.ts`, sólo «SI» hasta fuentes-v12. Desde la v13 (F16, 2026-12-23) usan la misma función.
 
 **El reloj.** En `laboral` mandan seis lugares: `ahoraActividad` (antigüedad de la actividad y del empleo),
 `dentroUltimos3Meses` (el empleo actual confiable), `mesesDesdeUltimaEvidenciaActiva`, `aniosDesdeMs` (con
@@ -983,7 +983,7 @@ archivo y borra la llamada de `process.ts`. `process.ts` y `fuentes-ingreso.ts` 
   monto; `ing.reportado.por_tercero` y `.autodeclarado` lo parten según la evidencia de cada fuente.
 - **Una diferencia que ya existía y no se veía.** `dif.ing.obligado`: el registro del RUC con «S» es obligado a
   contabilidad para `ruc.ts` y no para `fuentes-ingreso.ts` (que compara sólo «SI»). Se reproduce tal cual (riesgo 3: va con
-  la versión mayor del marco, F16) y ahora se cuenta.
+  la versión mayor del marco, F16) y ahora se cuenta. **Resuelta en fuentes-v13 (2026-12-23):** las dos leen igual y la diferencia se retiró.
 - **Paridad (2026-11-20, 3.766 personas reales, reloj en su captura).** 48.958 campos iguales de 48.958 (13 por persona,
   con `detalle` como uno); 0 sin procedencia; 1.054.503 registros citados, 0 que no resuelven; 159.241 recuentos
   independientes, 0 que no cuadran; contra `origin/main` (estructura-v27) 0 cambios. Con otros cortes del IESS (2026-05,
@@ -1715,7 +1715,7 @@ regla; las demás son «esperada».
 | 4 | Empleo actual: mecanizado o aportes | hecho (paridad con v19) | `grupos/empleo.ts` | `lab.empleo_actual.fuente` (hecho) y `dif.lab.salario_del_mes` | 0 (ver 10.6) |
 | 5 | Empleadores y salario más alto, de tres fuentes | hecho (paridad con v16) | `grupos/empleo.ts` | `dif.lab.salario_del_mes` | 0 |
 | 6 | Datos del empleador vigente | hecho (paridad) | `grupos/empleo.ts` | no aplica | — |
-| 7 | RUC activo, y «obligado a llevar contabilidad» | hecho (paridad); unificar `obligado`, **propuesta medida** | `grupos/actividad-con-ruc.ts`, `grupos/ingresos.ts` | `dif.ruc.estado`, `dif.ing.obligado` | 139 (11 revisar) y 19 |
+| 7 | RUC activo, y «obligado a llevar contabilidad» | hecho (paridad); `obligado` unificado en fuentes-v13 (F16) | `grupos/actividad-con-ruc.ts`, `grupos/ingresos.ts` | `dif.ruc.estado` | 139 (11 revisar); 19 tenían «S» |
 | 8 | Pensión alimenticia, dos fuentes | hecho (paridad); «el más reciente», **propuesta medida: no aplica** | `grupos/riesgo-judicial.ts` | `dif.jud.pension.deuda` | 1 |
 | 9 | Demandas atribuidas por nombre | hecho: penales en v20, cobro y civiles en v24 (D2) | `grupos/riesgo-judicial.ts`, `demandas.ts` | no aplica (la atribución va en la entidad) | — |
 | 10 | PEP, dos fuentes | hecho (estructura-v28, grupo de cumplimiento); «la fecha como fecha», **propuesta medida: no cambia a nadie** | `grupos/cumplimiento.ts` | `dif.cum.pep.repetido` | 29 de 46 con PEP |

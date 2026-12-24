@@ -134,9 +134,8 @@ export function rucDepuradoPorElSri(c: AnyRecord | null | undefined): boolean | 
 // Sin RUC no hay dato: null, no false (los 252 cascarones lo traen vacío). Un
 // valor que no es ninguno de los cuatro también es null: no se adivina.
 //
-// OJO: fuentes-ingreso.ts compara sólo «SI» para el indicio de ingreso mayor y
-// el tamaño del negocio, y no ve la «S». Pasarlo a esta función cambia lo que
-// lee el modelo (fuentes-v nueva y marco nuevo): queda pendiente.
+// Es la única lectura: desde fuentes-v13 también la usa fuentes-ingreso.ts, que
+// comparaba sólo «SI» y no veía la «S».
 const OBLIGADO_SI = new Set(["SI", "S"]);
 const OBLIGADO_NO = new Set(["NO", "N"]);
 
