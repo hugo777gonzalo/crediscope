@@ -358,8 +358,8 @@ Ningún fallo, ningún movimiento descartado y ningún score fuera de la banda. 
 - **12 de Revisar a Negar,** de 16 en Revisar: deteriorado, con un problema de pago de hoy y sin un atenuante que alcance. En 11, como manda la
   instrucción; en `c-0da029c8` contó un atraso de 12 días con la institución. Ahora la instrucción pide más de 30 días, como las reglas.
 - **1 de Aprobar a Aprobado con Requisitos** (`c-006b7909`): 13 meses sin aportar y un ingreso que sólo prueba lo que paga.
-- No subió a nadie. La condición de 7.1 («no siempre hacia el mismo lado») no se cumple, y es por la instrucción de negar: es una regla fija que hoy
-  aplica la IA. **Por decidir:** pasarla a las reglas.
+- No subió a nadie. La condición de 7.1 («no siempre hacia el mismo lado») no se cumple, y es por la instrucción de negar. Desde el
+  2026-12-24 la aplica la regla (`salida-base-v5`, 7.10 del estándar): 132 personas con la Base. La IA todavía no se probó con esa instrucción nueva.
 - Las respuestas se leyeron una por una en los 13 que cambian. Falta la revisión a ciegas.
 
 - **Antes, sin costo**, un PR del banco:
