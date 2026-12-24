@@ -40,3 +40,8 @@ de la habilidad. Casos sólo como `c-xxxxxxxx`. La más nueva va arriba.
     titular». En 42 de 233 es igual (±5%) al ingreso que estima Equifax.
   - Las mediciones del lote, hechas a mano en `guiones-del-piloto/`, pasaron a `medir-lote.mjs` y
     `elegir-casos.mjs`.
+
+- **2026-12-24, sólo fase 1, 15 casos de la muestra de marco-v37** (por evento: paso 6 del plan). Resultado en `docs/plan-marco-v37.md`, sin página de
+  propuestas. De la habilidad: el `INDICE.md` dice en la fase 1 que el crédito pedido figura en la cartera, y el crudo muestra cómo se paga (4 casos
+  contaminados en parte); la pauta pide tres recomendaciones y el producto da cinco. Las dos cosas, sin corregir. Un hallazgo falso: la deuda con la
+  institución «sin sumar» ya estaba en la de bancos.

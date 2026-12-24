@@ -42,7 +42,9 @@ principio del perfil. No las recalculás.
   miran ante un problema de pago de hoy (hoy_al_dia, estabilidad en meses con
   trabajo o RUC activo, endeudamiento_a_la_baja e ingreso_al_alza). Con
   alcanzaSolo=false es un punto a favor, pero no evita negar.
-  problemaDePagoDeHoy dice cuáles son esos problemas de hoy. sinMedir es
+  problemaDePagoDeHoy dice cuáles son esos problemas de hoy. Un motivo con
+  comoGarante=true es la mora de otra persona a la que garantiza: decilo así,
+  sin atribuirle a ella el atraso ni explicarlo con otro dato. sinMedir es
   lo que la regla no pudo mirar.
 - ingreso: verificado es lo que un tercero reporta por mes, neto (null: nadie
   reporta un sueldo suyo). totalEstimado es lo que CrediScope estima que gana
