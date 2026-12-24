@@ -1200,7 +1200,10 @@ guardado y en 17 se abre el margen (3 en Aprobar, 8 en Aprobado con Requisitos y
   por una deuda con una casa comercial de USD 0 a 95, que R2 tolera hasta USD 100.
 - **Con eso `c-3cec8b5f` deja de ser grave** por lo de hoy (USD 95 a 31 días, casa comercial). Lo grave fue lo de entonces: USD 481, 544 y
   608 en 2025-12, 2026-01 y 2026-02, con hasta 152 días, sobre el umbral de Negar del sector (USD 300).
-- **Decisión abierta:** medir los meses viejos con R4 completo (lo vencido de entonces, por sector, con el decaimiento), en vez de sólo contar meses.
+- **Decidido el 2026-12-23, por construir:** los meses viejos se miden con R4 completo (lo vencido de entonces, por sector, con el decaimiento), en vez de
+  sólo contar meses. Pide guardar esos montos por mes en la estructura de Equifax.
+- **Cambia el mismo día, por construir:** a quien ya paga más que lo verificado no se le exige un documento; la recomendación usa el ingreso estimado y
+  la institución decide cómo validarlo (`docs/especificacion-predictor-de-ingresos.md`, 11.1).
   Haría falta que la estructura de Equifax guarde esos montos por mes; hoy sólo guarda cuántos meses hubo.
 - **Los sectores:** el reporte separa bancos (SBS), cooperativas y mutualistas (SEPS) y comercial (casas comerciales, empresas de cobranza y demás). No
   dice el segmento de la cooperativa: todas usan el umbral SEPS. Entre SBS y SEPS sólo cambia el de Negar (USD 150 y 200).
