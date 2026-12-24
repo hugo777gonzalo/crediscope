@@ -44,6 +44,7 @@ const acceso = accesoASupabase();
 globalThis.Deno = { env: { get: (k) => process.env[k] } };
 const compartido = (a) => import(pathToFileURL(path.join(RAIZ, "supabase/functions/_shared", a)).href);
 const { armarPedidoScoring, CONFIG_LLM, puntuarPedido, MARCO_VERSION } = await compartido("llm-scoring.ts");
+const { puntuarV37 } = await compartido("analisis-v37.ts");
 const { MARCO_VERSION_CON_BURO } = await compartido("marco-interpretativo.ts");
 const { ultimaConsultaDeEquifax } = await compartido("buro-de-la-institucion.ts");
 const { loadDisabledFields } = await compartido("runtime-config.ts");
@@ -247,7 +248,7 @@ if (CON_MODELO) {
     const caso = casos.find((x) => x.id === f.id);
     f.corridas = [];
     for (let i = 0; i < REPETICIONES; i++) {
-      const r = await puntuarPedido(f.pedido, f.leer);
+      const r = await (V37 ? puntuarV37 : puntuarPedido)(f.pedido, f.leer);
       const ev = r.fallo ? { total: 0, fallas: [] } : evaluarCaso(caso, r);
       for (const l of r.llamadas ?? []) if (l.uso) usdReal += precio ? (l.uso.input_tokens * precio.usd_entrada + l.uso.output_tokens * precio.usd_salida) / 1e6 : 0;
       const entregada = f.entrega(r.recomendacion);

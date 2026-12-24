@@ -7,7 +7,7 @@
 
 import { leerCrudo } from "../_comun/crudo-del-ultimo-perfil.mjs";
 
-export async function prepararV37({ compartido, supabase, acceso }) {
+export async function prepararV37({ compartido, supabase, acceso, config }) {
   const { derivarHechos } = await compartido("hechos/indice.ts");
   const { derivarLecturas } = await compartido("hechos/senales/lecturas.ts");
   const { entradaDeRiesgoDesdeHechos } = await compartido("riesgo/entrada.ts");
@@ -58,7 +58,7 @@ export async function prepararV37({ compartido, supabase, acceso }) {
     });
     const pedido = armarPedidoV37({
       perfil: c.perfil, controlBloqueo: { bloqueado: hallazgos.some((h) => h.bloqueante), hallazgos }, camposDeshabilitados,
-      lecturas: derivarLecturas(hechos, { fechaDelAnalisis: capturadoEl }), buro, ahora: new Date(capturadoEl), veredictos,
+      lecturas: derivarLecturas(hechos, { fechaDelAnalisis: capturadoEl }), buro, ahora: new Date(capturadoEl), veredictos, config,
     });
     const mensaje = JSON.parse(pedido.messages[0].content);
     return { pedido, base, posibles: salidasPosibles(base), leer: (data, modelo) => interpretarV37(data, modelo, base, estandar, mensaje) };
