@@ -54,10 +54,10 @@ export const CAPAS = {
 // fuentes del PR 104, que el 2026-11-04 pasaron a ser 21, y contaba 671
 // consultas incompletas en vez de las de verdad.
 const OBLIGATORIAS = Object.entries(FUENTES).filter(([, f]) => f.nivel === "obligatoria");
-// laObligatoriaContesto(): ok, ok_vacio y deshabilitado contestan; faltante,
-// sólo donde es el «no hay» de esa fuente. Un estado vacío no frena.
+// laObligatoriaContesto(): ok y ok_vacio contestan; faltante, sólo donde es el
+// «no hay» de esa fuente; deshabilitado no (v3). Un estado vacío no frena.
 const noContesto = (columna, [fuente, ficha]) => {
-  const contesta = ficha.noHay === "faltante" ? `('ok', 'ok_vacio', 'deshabilitado', 'faltante')` : `('ok', 'ok_vacio', 'deshabilitado')`;
+  const contesta = ficha.noHay === "faltante" ? `('ok', 'ok_vacio', 'faltante')` : `('ok', 'ok_vacio')`;
   return `coalesce(${columna}->>'${fuente}', 'faltante') not in ${contesta}`;
 };
 const algunaClaveCaida = (columna, fuentes = OBLIGATORIAS) =>

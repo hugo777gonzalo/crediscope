@@ -86,7 +86,7 @@ Si una fuente obligatoria no contestó, no hay análisis: la consulta queda inco
 
 - **Qué mide**: Si cada fuente obligatoria respondió. Que responda «no hay registros» cuenta como respuesta.
 - **Para qué**: No decidir sobre una persona sin saber si tiene un bloqueo, una mora o un empleo. Una fuente caída no es una persona limpia.
-- **A tener en cuenta**: Un bloqueo encontrado por otra fuente niega igual, aunque la consulta esté incompleta. Hoy, si alguien apaga una obligatoria en Configuración, el sistema la da por contestada y el análisis sigue sin ese control. Hay que cerrarlo antes de abrir el módulo a una institución.
+- **A tener en cuenta**: Un bloqueo encontrado por otra fuente niega igual, aunque la consulta esté incompleta. Una obligatoria no se puede apagar desde Configuración. Si se apagara por otro camino, cuenta como que falta y nadie se analiza hasta encenderla.
 - **De dónde sale**: la identidad, la lista negra, las demandas, las listas de control, las denuncias, los antecedentes penales, los aportes al IESS, el RUC, la jubilación, el seguro social militar, el seguro social policial, los establecimientos del RUC, los empleados a su cargo, el buró de bancos, los préstamos del BIESS, las cooperativas, las tarjetas Diners, las casas comerciales, las pensiones alimenticias
 - **Impacto**: Alto: a 769 personas (20,4%) les cambia la salida al moverla un paso.
 - **Riesgo**: Alto. Sin una obligatoria se puede aprobar a una persona con un bloqueo o una mora que no se vio.

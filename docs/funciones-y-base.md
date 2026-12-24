@@ -277,7 +277,8 @@ cambia la regla misma.
     veces (`destinoDeLaConsultaDelLote()`) y después queda en `error` con «Consulta incompleta»;
     no tiene estado propio para no pedir una migración. Un perfil incompleto no se reutiliza.
   - Falta una obligatoria: el modelo no corre (`ConsultaIncompleta`). `faltante` no
-    cuenta como respuesta, salvo renta y antecedentes. Los pasos cortan ya en el
+    cuenta como respuesta, salvo renta y antecedentes. Una apagada en Configuración (`deshabilitado`)
+    tampoco (v3, 2026-12-24): la pantalla no deja apagarla y, si se apaga por otro camino, frena. Los pasos cortan ya en el
     perfil, antes del buró que se cobra, y no reutilizan un perfil incompleto.
   - Falta y hay un bloqueo: niega por control, sin modelo (`resultadoSinModelo()`,
     `llm_model` nulo), y el buró y la capacidad de esa evaluación no corren
@@ -360,10 +361,10 @@ cambia la regla misma.
     tiene copia en SQL: lee el índice de Storage.
     `docs/propuesta-dias-de-mora-con-buro.md`; se mide con
     `node scripts/medir-dias-de-mora-con-buro.mjs`.
-  - **El estado de la bandeja juzga las 20 obligatorias en SQL** (145; la 157 sacó la renta):
+  - **El estado de la bandeja juzga las 20 obligatorias en SQL** (145; la 157 sacó la renta; con la 158, una apagada falta):
     `fuentes_obligatorias_sin_respuesta()` y `fuentes_de_peso_con_error()` son
     la copia de `FUENTES` en `calidad-de-la-consulta.ts`, y una prueba de Deno
-    lee la migración y las compara. Con una obligatoria sin respuesta y sin
+    lee las migraciones y las compara. Con una obligatoria sin respuesta y sin
     análisis, `consulta_incompleta` (o `revision_manual`, si la falla no se va).
     El análisis hecho sobre una consulta así no se toca: `analisis_sobre_consulta_incompleta`
     se calcula del perfil con que se hizo, y `analisis_parcial` baja «aprobar» a «revisar».

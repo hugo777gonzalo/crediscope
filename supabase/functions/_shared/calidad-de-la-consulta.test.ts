@@ -4,7 +4,9 @@ import {
   decisionDeLaConsulta,
   destinoDeLaConsultaDelLote,
   elPerfilSePuedeAnalizar,
+  esObligatoria,
   FUENTES,
+  obligatoriasApagadas,
   obligatoriasQueNoSeVan,
   obligatoriasSinRespuesta,
   porQueElAnalisisSeMarca,
@@ -69,8 +71,31 @@ Deno.test("una obligatoria que no figura en un estado con detalle también frena
   assertEquals(obligatoriasSinRespuesta(sinGeneral), ["general"]);
 });
 
-Deno.test("una fuente apagada por configuración no frena", () => {
-  assert(elPerfilSePuedeAnalizar({ ...completa(), creditoQuirografario: "deshabilitado" }));
+Deno.test("una obligatoria apagada por configuración cuenta como que falta, sea la que sea (negocio, 2026-12-24)", () => {
+  for (const fuente of OBLIGATORIAS) {
+    const estado = { ...completa(), [fuente]: "deshabilitado" };
+    assertEquals(obligatoriasSinRespuesta(estado), [fuente]);
+    assertEquals(obligatoriasApagadas(estado), [fuente]);
+    assertEquals(completitudDeLaConsulta(estado), "parcial");
+    assertEquals(decisionDeLaConsulta(estado, { bloqueado: false }), "frenar");
+    assertEquals(decisionDeLaConsulta(estado, { bloqueado: true }), "negar_por_control");
+  }
+});
+
+Deno.test("una fuente apagada que no es obligatoria no frena: hoy son tres secundarias", () => {
+  for (const fuente of Object.keys(FUENTES).filter((f) => !esObligatoria(f))) {
+    const estado = { ...completa(), [fuente]: "deshabilitado" };
+    assertEquals(decisionDeLaConsulta(estado, { bloqueado: false }), "analizar", fuente);
+    assertEquals(completitudDeLaConsulta(estado), "completa", fuente);
+    assertEquals(obligatoriasApagadas(estado), []);
+  }
+});
+
+Deno.test("con una obligatoria apagada el mensaje pide encenderla, no reconsultar en unos minutos", () => {
+  const mensaje = porQueNoSePuedeAnalizar({ ...completa(), listaNegra: "deshabilitado", denuncias: "error" });
+  assertStringIncludes(mensaje, "no se pudo obtener la lista negra y las denuncias.");
+  assertStringIncludes(mensaje, "está apagado lo que trae la lista negra: un administrador");
+  assert(!/en unos minutos/.test(mensaje));
 });
 
 Deno.test("sin detalle por fuente no hay nada que juzgar", () => {
@@ -184,19 +209,24 @@ Deno.test("un análisis sobre una consulta incompleta se marca, y uno completo o
   assertEquals(porQueElAnalisisSeMarca(null), "");
 });
 
-// La bandeja juzga en SQL (157) con las mismas listas. Si una de las dos cambia sola,
+// La bandeja juzga en SQL (las obligatorias en la 158, las de peso en la 157) con las mismas listas. Si una de las dos cambia sola,
 // la bandeja diría «Consulta incompleta» por una regla que el freno ya no tiene.
-Deno.test("las listas de la migración 157 son las de FUENTES", async () => {
+Deno.test("las listas de las migraciones 157 y 158 son las de FUENTES", async () => {
   const leer = (archivo: string) => Deno.readTextFile(new URL(`../../migrations/${archivo}`, import.meta.url));
-  const listas = await leer("157_la_renta_deja_de_ser_obligatoria.sql");
+  const dePeso = await leer("157_la_renta_deja_de_ser_obligatoria.sql");
+  const listas = await leer("158_una_obligatoria_apagada_cuenta_como_que_falta.sql");
   const deLaFuncion = (sql: string, nombre: string) => {
     const cuerpo = sql.split(`function ${nombre}(`)[1].split("unnest(array[")[1].split("]) f")[0];
     return [...cuerpo.matchAll(/'(\w+)'/g)].map((m) => m[1]).sort();
   };
   assertEquals(deLaFuncion(listas, "fuentes_obligatorias_sin_respuesta"), [...OBLIGATORIAS].sort());
-  assertEquals(deLaFuncion(listas, "fuentes_de_peso_con_error"), delNivel("secundaria_de_peso").sort());
+  assertEquals(deLaFuncion(dePeso, "fuentes_de_peso_con_error"), delNivel("secundaria_de_peso").sort());
   const conFaltante = OBLIGATORIAS.filter((f) => FUENTES[f].noHay === "faltante").sort();
   assertStringIncludes(listas, `f in (${conFaltante.map((f) => `'${f}'`).join(", ")})`);
+  // Los estados que cuentan como respuesta también son los mismos: apagada no es una.
+  const estados = [...listas.split("coalesce(p_estado ->> f, '') in (")[1].split(")")[0].matchAll(/'(\w+)'/g)].map((m) => m[1]);
+  const cuentan = ["ok", "ok_vacio", "faltante", "error", "deshabilitado"].filter((e) => elPerfilSePuedeAnalizar({ ...completa(), general: e }));
+  assertEquals(estados, cuentan);
 });
 
 Deno.test("lote: una consulta incompleta vuelve a la cola hasta 3 veces y después queda incompleta, nunca ok", () => {
