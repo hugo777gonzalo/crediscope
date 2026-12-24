@@ -18,7 +18,7 @@
 
 import type { EstandarDeLaInstitucion, NivelDeRiesgo } from "../estandar/estandar.ts";
 import { exigirEstandarValido } from "../estandar/validar-estandar.ts";
-import type { EntradaDeRiesgo, Sector } from "./entrada.ts";
+import { type EntradaDeRiesgo, esDeHoy, type Sector } from "./entrada.ts";
 import type { MoraVigenteDeLaPersona, Tramo } from "./mora-vigente.ts";
 
 export type EfectoDelHistorial = "revisar" | "tramo_de_r2" | "aceptar" | "antecedente" | "no_se_menciona";
@@ -80,7 +80,7 @@ export function eventosHistoricos(entrada: EntradaDeRiesgo, estandar: EstandarDe
   // por debajo del mínimo no es atraso (2.2); sin el monto cuenta.
   if (mv.retailDelProveedor === "historial") {
     for (const o of entrada.operaciones) {
-      if (o.sector !== "comercial" || (o.diasDeMora ?? 0) <= mv.masDeDias || !o.fechaDelDato) continue;
+      if (esDeHoy(o) || (o.diasDeMora ?? 0) <= mv.masDeDias || !o.fechaDelDato) continue;
       if (o.saldoVencido !== null && o.saldoVencido < e.riesgo.senales.retailAlCorte.valorVencidoMinimoUsd) continue;
       eventos.push({
         tipo: "retail_al_corte", sector: "comercial", fecha: o.fechaDelDato, mesesDesde: mesesEntre(o.fechaDelDato, entrada.fechaDeLaConsulta),
