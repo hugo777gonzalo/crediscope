@@ -196,10 +196,15 @@ function validar(raiz: unknown): string[] {
   }
 
   // ---- riesgo ----
-  const r = objeto("riesgo", e.riesgo, ["bandasDelScore", "scoreMaximoSinHistorial", "senales", "moraVigente", "historial", "evitanNegarElDeteriorado"]);
+  const r = objeto("riesgo", e.riesgo, ["bandasDelScore", "scoreMaximoSinHistorial", "senales", "moraVigente", "historial", "problemaDePagoDeHoy", "evitanNegarElDeteriorado"]);
   let bandaBajoDesde = 750;
   let bandaDeterioradoHasta = 599;
   if (r) {
+    const hoy = objeto("riesgo.problemaDePagoDeHoy", r.problemaDePagoDeHoy, ["sinAtenuante", "demandaDeCobroHastaAnios"]);
+    if (hoy) {
+      de("riesgo.problemaDePagoDeHoy.sinAtenuante", hoy.sinAtenuante, ["revisar", "negar"] as const);
+      numero("riesgo.problemaDePagoDeHoy.demandaDeCobroHastaAnios", hoy.demandaDeCobroHastaAnios, 0, 5, { entero: true });
+    }
     listaDe("riesgo.evitanNegarElDeteriorado", r.evitanNegarElDeteriorado, ATENUANTES_DEL_DETERIORADO, { vacia: true });
     const b = objeto("riesgo.bandasDelScore", r.bandasDelScore, NIVELES_DE_RIESGO);
     if (b) {
@@ -221,7 +226,7 @@ function validar(raiz: unknown): string[] {
 
     const s = objeto("riesgo.senales", r.senales, [
       "calificacionEnBancos", "diasDeMoraIessBiess", "retailAlCorte", "operacionCastigadaOEnCobroJudicial", "listaDeMalPagador",
-      "comoGaranteBajaUnNivel", "pensionAlimenticiaEnMora", "multasDeTransito", "impedimentoParaCargosPublicos", "rucSuspendidoNoDepurado",
+      "comoGaranteBajaUnNivel", "pensionAlimenticiaEnMora", "multasDeTransito", "impedimentoParaCargosPublicos",
     ]);
     if (s) {
       const letras = objeto("riesgo.senales.calificacionEnBancos", s.calificacionEnBancos, ["con_observaciones", "deteriorado", "mal_comportamiento"]);
@@ -265,8 +270,8 @@ function validar(raiz: unknown): string[] {
       }
       const mt = objeto("riesgo.senales.multasDeTransito", s.multasDeTransito, ["conObservacionesDesdeSalariosBasicos"]);
       if (mt) numero("riesgo.senales.multasDeTransito.conObservacionesDesdeSalariosBasicos", mt.conObservacionesDesdeSalariosBasicos, 0.5, 20);
-      // Regla vigente del marco: ni el impedimento para cargos públicos ni un RUC suspendido alcanzan para negar.
-      for (const k of ["impedimentoParaCargosPublicos", "rucSuspendidoNoDepurado"] as const) de(`riesgo.senales.${k}`, s[k], ["bajo", "con_observaciones", "deteriorado"] as const);
+      // Regla vigente del marco: el impedimento para cargos públicos no alcanza para negar.
+      de("riesgo.senales.impedimentoParaCargosPublicos", s.impedimentoParaCargosPublicos, ["bajo", "con_observaciones", "deteriorado"] as const);
     }
 
     const m = objeto("riesgo.moraVigente", r.moraVigente, [

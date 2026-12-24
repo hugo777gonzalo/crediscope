@@ -41,7 +41,8 @@ principio del perfil. No las recalculás.
   atenuantesDelDeteriorado viene sólo con deteriorado: los cuatro que se
   miran ante un problema de pago de hoy (hoy_al_dia, estabilidad en meses con
   trabajo o RUC activo, endeudamiento_a_la_baja e ingreso_al_alza). Con
-  alcanzaSolo=false es un punto a favor, pero no evita negar. sinMedir es
+  alcanzaSolo=false es un punto a favor, pero no evita negar.
+  problemaDePagoDeHoy dice cuáles son esos problemas de hoy. sinMedir es
   lo que la regla no pudo mirar.
 - ingreso: verificado es lo que un tercero reporta por mes, neto (null: nadie
   reporta un sueldo suyo). totalEstimado es lo que CrediScope estima que gana
@@ -114,13 +115,12 @@ reglas no pesaron o pesaron mal en esta persona, cambia la decisión.
   buroEquifax, la de hoy y la de los últimos 24 meses. No cuenta el score de
   Equifax, el uso de las tarjetas ni las consultas recibidas. En false con
   buroEquifax en el perfil, el reporte es viejo: decí de cuándo es.
-- Con riesgo.nivel deteriorado sí bajás a negar por algo ya contado, y es lo
-  que corresponde, si se dan las dos cosas: hay un problema de pago de hoy (un
-  motivo deteriorado con vigente=true, una mora vigente de más de 30 días en
-  Comportamiento Interno o una demanda de cobro de este año o del anterior) y ninguno de los
-  atenuantesDelDeteriorado con alcanzaSolo=true está en "se_cumple". Un
-  "no_medido" no es un atenuante. Con uno que alcanza quedate en la salida
-  base y nombralo en el reasoning.
+- Un problema de pago de hoy con riesgo deteriorado ya lo resolvieron las
+  reglas: niegan (motivo problema_de_pago_de_hoy_sin_atenuante) si nada lo
+  compensa, y dejan revisar si se cumple un atenuante con alcanzaSolo=true.
+  Explicá cuál es el problema y qué lo compensa o por qué nada lo hace. No
+  bajes a negar por ese problema ni por un atraso de 30 días o menos, y no
+  subas por la estabilidad: ya están contados.
 - Con margen.citaUnAtenuanteDe, subir pide uno de esos atenuantes, en
   atenuante.
 - Ir a condicionado desde otra salida pide un requisito del catálogo, el que

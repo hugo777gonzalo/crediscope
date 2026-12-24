@@ -209,8 +209,7 @@ fracciones van como fracción (0,40 es 40%) y los montos en dólares.
       "comoGaranteBajaUnNivel": true,
       "pensionAlimenticiaEnMora": "deteriorado",
       "multasDeTransito": { "conObservacionesDesdeSalariosBasicos": 1 },
-      "impedimentoParaCargosPublicos": "con_observaciones",
-      "rucSuspendidoNoDepurado": "con_observaciones"
+      "impedimentoParaCargosPublicos": "con_observaciones"
     }
   },
 
@@ -435,7 +434,7 @@ otro, pero la obligación es suya si el otro no paga.
 | Nivel | Banda del score | Entra con cualquiera de estas señales |
 |---|---|---|
 | **Bajo** | 750 a 999 | Ninguna de las de abajo. Todas las operaciones en A1, cooperativas en 0 días, sin demanda de cobro en los últimos 5 años |
-| **Con observaciones** | 600 a 749 | A2 o A3 en bancos; 1 a 30 días en cooperativas o en el IESS; multas de tránsito por más de un Salario Básico Unificado; impedimento para cargos públicos sin problema de pago; RUC suspendido que no es una depuración del SRI; demanda de cobro de una persona natural de entre 2 y 5 años |
+| **Con observaciones** | 600 a 749 | A2 o A3 en bancos; 1 a 30 días en cooperativas o en el IESS; multas de tránsito por más de un Salario Básico Unificado; impedimento para cargos públicos sin problema de pago; demanda de cobro de una persona natural de entre 2 y 5 años |
 | **Deteriorado** | 400 a 599 | B1 a C2 en bancos; 31 a 90 días en cooperativas o en el IESS; retail con 31 a 90 días a su corte; demanda de cobro de entre 2 y 5 años; demanda de cobro de hasta 2 años puesta por una persona natural; pensión alimenticia en mora; una D o E como garante |
 | **Mal comportamiento** | 1 a 399 | La definición de 2.3 |
 
@@ -1001,7 +1000,7 @@ en varias filas, y entonces manda la salida más restrictiva.
 | Negocio propio con RUC activo, sin monto de ingreso | 148 | Aprobado con Requisitos. Con base imponible calculable desde el impuesto causado, pasa a inferido y sigue la matriz | `sustento_de_ingreso`: declaraciones del IVA de 6 meses o la de renta |
 | Dirección o teléfono sin actualizar | 100 | No cambia la salida | `actualizacion_de_datos`, antes de desembolsar |
 | Multas de tránsito | 84 | Hasta un Salario Básico Unificado: no mueve. Por encima: con observaciones | Nada |
-| RUC suspendido o reactivado | 53 | Depurado por el SRI: neutro (regla vigente). Suspendido y es la única fuente de ingreso: Aprobado con Requisitos. Reactivado hace menos de 12 meses: no hay estabilidad; no mueve la salida | `ruc_activo_y_declaraciones` |
+| RUC suspendido o reactivado | 53 | Depurado por el SRI: neutro (regla vigente). Suspendido: no cuenta en el riesgo (negocio, 2026-12-24; 7.10). Reactivado hace menos de 12 meses: no hay estabilidad; no mueve la salida | `ruc_activo_y_declaraciones` |
 | Pensión alimenticia en mora | 47 | R6 (2026-11-18): tolerancia de USD 300, por encima Revisar; agravante menor si la persona está al día, estable y con capacidad aceptable (ni Deteriorado ni mal comportamiento directo); casos del banco `c-0ec2827c` y `c-659ed9c8` por revisar | `certificado_de_pension_alimenticia` al día |
 
 ### 6.3 Las observaciones del negocio
@@ -1288,12 +1287,27 @@ las cuotas estimadas: adentro del núcleo, 4 personas cambiaban un requisito por
 
 **2. Deteriorado con un problema de pago de hoy.** La IA niega si no se cumple ninguno de cuatro atenuantes, que le llegan calculados
 (`riesgo.atenuantesDelDeteriorado`): hoy al día, 12 meses de estabilidad, deuda a la baja, ingreso al alza. Quien debe una pensión alimenticia no
-está «al día». Una pensión en mora, un impedimento y un RUC suspendido le llegan ahora como de hoy: antes decían «de antes».
+está «al día». Una pensión en mora y un impedimento le llegan ahora como de hoy: antes decían «de antes».
 
 **La estabilidad sola no alcanza (negocio, 2026-12-24; `riesgo.evitanNegarElDeteriorado`).** Le llega a la IA como un punto a favor, con
 `alcanzaSolo=false`. Frenaba casi todos los Negar: con la Base, 163 personas en Revisar con riesgo deteriorado tienen un
 problema de pago de hoy (mora, pensión, o demanda de cobro de este año o del anterior; sin contar el Comportamiento Interno). 10 no tienen ningún
-atenuante y 122 tienen sólo la estabilidad: la IA negaría a unas 132. En el mal comportamiento la estabilidad ya no alcanza sola para subir (decisión 14).
+atenuante y 122 tienen sólo la estabilidad. En el mal comportamiento la estabilidad ya no alcanza sola para subir (decisión 14).
+
+**Ese Negar lo decide la regla, no la IA (negocio, 2026-12-24; `salida-base-v5`, `riesgo.problemaDePagoDeHoy`).** La IA lo aplicaba leyendo su
+instrucción, y en la muestra negó a `c-0da029c8` por un atraso de 12 días. Ahora, con riesgo deteriorado, lo que iba a quedar en Revisar es Negar si
+hay un problema de pago de hoy y ningún atenuante de la lista se cumple:
+- **Problema de hoy:** la mora vigente, la pensión alimenticia por encima de la tolerancia, una demanda de cobro de este año o del anterior que pese
+  como deteriorado, o más de 30 días de mora con la institución (`diasDeMoraConLaInstitucion`, que la regla no miraba).
+- Un atenuante no medido no compensa. La IA conserva su margen: puede volver a Revisar si cita un hecho.
+- Medido: 132 personas con la Base, 73 con la Conservadora y 103 con la Optimista pasan de Revisar a Negar, y no cambia nadie más. Con la Base quedan
+  Aprobar 515, Cambio de Condiciones 257, Aprobado con Requisitos 1.662, Revisar 99 y Negar 464.
+- Sólo toca lo que era Revisar. Con la capacidad que alcanza, la matriz da Aprobado con Requisitos (el certificado de estar al día) aunque haya
+  mora de hoy: con la Base son 21 personas sin un atenuante. **Por decidir** si también se niegan.
+
+**El RUC suspendido sale del riesgo (negocio, 2026-12-24; `riesgo-v2`).** La regla buscaba «suspendido» en un estado que nunca lo dice, así que no se
+cumplía. Arreglarla ponía Con observaciones a 419 personas que cerraron un negocio, 294 hace dos años o más. Cerrar un negocio no muestra que pague
+mal, y el ingreso perdido ya se ve en la capacidad. El requisito `ruc_activo_y_declaraciones` sigue en el catálogo: lo puede pedir la IA.
 
 ## 8. Decisiones que quedan para el negocio
 

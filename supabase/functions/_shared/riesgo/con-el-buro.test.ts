@@ -16,7 +16,7 @@ const op = (p: Partial<OperacionDeRiesgo> & Pick<OperacionDeRiesgo, "sistema">):
 });
 const entrada = (operaciones: OperacionDeRiesgo[], extra: Partial<EntradaDeRiesgo> = {}): EntradaDeRiesgo => ({
   fechaDeLaConsulta: CONSULTA, conBuro: false, operaciones, fuentesSinRespuesta: [], demandasDeCobro: [], listaDeMalPagador: false,
-  pensionAlimenticia: { enMora: false, deudaUsd: null }, impedimentoParaCargosPublicos: false, rucSuspendidoNoDepurado: false, multasDeTransitoEnSalariosBasicos: 0,
+  pensionAlimenticia: { enMora: false, deudaUsd: null }, impedimentoParaCargosPublicos: false, multasDeTransitoEnSalariosBasicos: 0,
   saldoTotalCooperativas: null, estabilidadMeses: 24, ingresoReportado: { promedioUltimos6: null, promedioUltimos12: null, ingresoMensual: null }, anioDelCorteDelIess: 2026,
   historialMensual: null, bajaDelEndeudamiento12Meses: null, deudaDeLaConsultaAnterior: null, ...extra,
 });

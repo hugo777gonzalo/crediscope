@@ -12,6 +12,8 @@
 // SOLO LEE la base. No llama al modelo, a Equifax ni a Proveedor_Info_1. Mide la salida de las reglas, antes de la IA: una regla que sólo
 // actúa sobre la IA da 0 y se ve en «sólo detalle». Cada ficha dice con qué crédito se mide (`escenario`).
 //
+// La línea «Con la Base» tiene que dar lo mismo que medir-salida-base.mjs --con-buro: el 2026-12-24 no daba y faltaba Equifax en la capacidad.
+//
 // AVISO: este archivo no pasa por lint ni build. Después de tocarlo, correrlo sin --escribir antes de confiar en los números.
 
 import { spawn } from "node:child_process";
@@ -109,7 +111,8 @@ async function depositarUnaParte(parte) {
       consultadoEl: fila.created_at, estadoPorFuente: fila.estado_por_fuente, hallazgos: evaluarControlesBloqueo(raw, cedula).hallazgos,
       sinBuro: entradaDeRiesgoDesdeHechos(hechos), buro: buro && { estructura: buro.estructura, consultadoEl: buro.consultadoEl },
       perfil: fila.standard_profile,
-      datos: datosDeCapacidad(fila.standard_profile, null, new Date(fila.created_at), fila.estado_por_fuente ?? null),
+      // Con las cuotas de Equifax y a la fecha del crudo, como el análisis: sin ellas, 104 de 419 personas con reporte daban otra salida.
+      datos: datosDeCapacidad(fila.standard_profile, buro?.estructura ?? null, new Date(capturadoEl), fila.estado_por_fuente ?? null),
       diferencias: hechos.diferencias.map((d) => d.codigo),
     }));
   };
@@ -202,7 +205,7 @@ async function medirEnUnHilo() {
     const ref = ESCENARIOS[escenario];
     return calcularSalidaBase({
       estandar, hallazgos: p.hallazgos, estadoPorFuente: p.estadoPorFuente, diasDeLaConsulta: 0, riesgo: conElBuro(p.sinBuro, p.buro, estandar),
-      capacidad: { perfil: p.perfil, datos: p.datos, condiciones: { monto: ref.monto, plazoMeses: ref.plazoMeses, tasaNominalAnualPorcentaje: PRODUCTO_CONSUMO.tasaNominalMaximaPorcentaje } },
+      capacidad: { perfil: p.perfil, datos: p.datos, estructuraEquifax: p.buro?.estructura ?? null, condiciones: { monto: ref.monto, plazoMeses: ref.plazoMeses, tasaNominalAnualPorcentaje: PRODUCTO_CONSUMO.tasaNominalMaximaPorcentaje } },
       esCreditoDeReferencia: !ref.pedida, aprobacionDirectaEncendida: ref.pedida, diferenciasEntreFuentes: p.diferencias,
     });
   };

@@ -51,7 +51,7 @@ function calcular(c: Caso): SalidaBase {
     diasDeLaConsulta: 3,
     riesgo: {
       fechaDeLaConsulta: CONSULTA, conBuro: false, operaciones: c.operaciones ?? [alDia()], fuentesSinRespuesta: [], demandasDeCobro: [], listaDeMalPagador: false,
-      pensionAlimenticia: { enMora: false, deudaUsd: null }, impedimentoParaCargosPublicos: false, rucSuspendidoNoDepurado: false, multasDeTransitoEnSalariosBasicos: 0,
+      pensionAlimenticia: { enMora: false, deudaUsd: null }, impedimentoParaCargosPublicos: false, multasDeTransitoEnSalariosBasicos: 0,
       saldoTotalCooperativas: null, estabilidadMeses: 24, ingresoReportado: { promedioUltimos6: null, promedioUltimos12: null, ingresoMensual: null }, anioDelCorteDelIess: 2026,
       historialMensual: null, bajaDelEndeudamiento12Meses: null, deudaDeLaConsultaAnterior: null, ...c.riesgo,
     },
@@ -79,6 +79,8 @@ const OPERACION: Record<NivelDeRiesgo, () => OperacionDeRiesgo[]> = {
   deteriorado: () => [alDia(), banco("B1")],
   mal_comportamiento: () => [alDia(), banco("E")],
 };
+// Un ingreso que sube compensa la mora de hoy: así se ve lo que da la matriz, sin la regla que niega.
+const COMPENSADA: Partial<EntradaDeRiesgo> = { ingresoReportado: { promedioUltimos6: 900, promedioUltimos12: 700, ingresoMensual: 900 } };
 const ESPERADO: Record<NivelDeRiesgo, Record<keyof typeof SUELDOS, Salida>> = {
   bajo: { alcanza: "aprobar", justo: "aprobar", alcanza_con_cambio: "cambio_de_condiciones", sin_medir: "condicionado" },
   con_observaciones: { alcanza: "aprobar", justo: "revisar", alcanza_con_cambio: "cambio_de_condiciones", sin_medir: "condicionado" },
@@ -88,11 +90,13 @@ const ESPERADO: Record<NivelDeRiesgo, Record<keyof typeof SUELDOS, Salida>> = {
 for (const [nivel, fila] of Object.entries(ESPERADO) as Array<[NivelDeRiesgo, typeof ESPERADO.bajo]>) {
   for (const [capacidad, salida] of Object.entries(fila) as Array<[keyof typeof SUELDOS, Salida]>) {
     Deno.test(`matriz Base: ${nivel} y ${capacidad} da ${salida}`, () => {
-      const r = calcular({ sueldo: SUELDOS[capacidad], operaciones: OPERACION[nivel]() });
+      const r = calcular({ sueldo: SUELDOS[capacidad], operaciones: OPERACION[nivel](), riesgo: COMPENSADA });
       assertEquals([r.riesgo.nivel, r.capacidadParaLaMatriz, r.salida], [nivel, capacidad, salida]);
       if (salida === "condicionado") assert(r.requisitos.length > 0);
       if (salida === "cambio_de_condiciones") assert(r.oferta && r.oferta.monto >= 1000 && r.oferta.monto < 5000);
       if (salida === "negar" || salida === "revisar") assertEquals([r.requisitos, r.oferta], [[], null]);
+      // Sin nada que compense la mora de hoy, lo que era Revisar es Negar; lo demás no cambia.
+      if (nivel === "deteriorado") assertEquals(calcular({ sueldo: SUELDOS[capacidad], operaciones: OPERACION[nivel]() }).salida, salida === "revisar" ? "negar" : salida);
     });
   }
 }
@@ -111,7 +115,7 @@ Deno.test("no alcanza: con el ingreso verificado, negar y la IA sube a Revisar; 
 });
 
 Deno.test("no alcanza con riesgo deteriorado no queda mejor que sin medir", () => {
-  const r = calcular({ obligaciones: [cuota(10)], operaciones: [alDia(), banco("B1")] });
+  const r = calcular({ obligaciones: [cuota(10)], operaciones: [alDia(), banco("B1")], riesgo: COMPENSADA });
   assertEquals([r.capacidadParaLaMatriz, r.salida], ["no_alcanza", "revisar"]);
 });
 
@@ -152,7 +156,7 @@ Deno.test("deteriorado pide el documento de lo que lo causa", () => {
   const demanda = calcular({ sueldo: 1500, operaciones: [], riesgo: { demandasDeCobro: [{ anio: 2023, quienDemanda: "institucion_financiera" }] } });
   assertEquals([demanda.riesgo.nivel, pide(demanda).includes("certificado_del_juicio")], ["deteriorado", true]);
   // R6: por encima de la tolerancia, Revisar aunque alcance.
-  const pension = calcular({ sueldo: 1500, riesgo: { pensionAlimenticia: { enMora: true, deudaUsd: 900 } } });
+  const pension = calcular({ sueldo: 1500, riesgo: { ...COMPENSADA, pensionAlimenticia: { enMora: true, deudaUsd: 900 } } });
   assertEquals([pension.salida, pension.motivo], ["revisar", "pension_alimenticia_en_mora"]);
 });
 
@@ -229,6 +233,24 @@ Deno.test("aprobar con un ingreso inferido pide confirmarlo si la deuda subió m
   assertEquals(con({ sobreendeudamientoAlto: true }, { sueldo: 4000 }).salida, "aprobar");
 });
 
+Deno.test("un problema de pago de hoy que nada compensa niega, y uno viejo o compensado queda en revisar (negocio, 2026-12-24)", () => {
+  const con = (riesgo: Partial<EntradaDeRiesgo>, extra: Partial<Caso> = {}) => calcular({ sueldo: 1500, riesgo, ...extra });
+  const pension = { pensionAlimenticia: { enMora: true, deudaUsd: 900 } };
+  const niega = con(pension);
+  assertEquals([niega.salida, niega.motivo, niega.margen.subeHasta, niega.riesgo.problemaDePagoDeHoy?.causas], ["negar", "problema_de_pago_de_hoy_sin_atenuante", "revisar", ["pension_alimenticia_sobre_la_tolerancia"]]);
+  assertEquals(niega.recorrido.at(-2)?.salida, "revisar");
+  // La estabilidad de 24 meses que trae el caso no alcanza; la deuda a la baja, sí.
+  const baja = con({ ...pension, conBuro: true, bajaDelEndeudamiento12Meses: 0.5 });
+  assertEquals([baja.salida, baja.riesgo.problemaDePagoDeHoy?.loCompensan], ["revisar", ["endeudamiento_a_la_baja"]]);
+  // Es un dato del estándar.
+  const estandar = configurarEstandar({ plantilla: "base", cambios: { riesgo: { problemaDePagoDeHoy: { sinAtenuante: "revisar" } } } });
+  assert(estandar.ok);
+  assertEquals(con(pension, { estandar: estandar.estandar }).salida, "revisar");
+  // Con riesgo bajo no hay nada que compensar, ni con mora en la institución.
+  const interna = con({ diasDeMoraConLaInstitucion: 90 });
+  assertEquals([interna.salida, interna.riesgo.problemaDePagoDeHoy], ["aprobar", null]);
+});
+
 Deno.test("sin ingreso ni historial: sustento de ingreso hasta USD 3.000; en la Conservadora, revisar", () => {
   const r = calcular({ operaciones: [] });
   assertEquals([r.celda, r.salida, r.oferta], ["sin_evidencia/sin_historial", "condicionado", { monto: 3000, plazoMeses: 36 }]);
@@ -282,7 +304,7 @@ Deno.test("el margen es de un escalón, no sube desde Cambio de Condiciones y nu
   assertEquals(margen({ sueldo: 1500, operaciones: OPERACION.deteriorado() }), ["aprobar", "revisar"]); // condicionado
   assertEquals(margen({ sueldo: 520, operaciones: OPERACION.con_observaciones() }), ["condicionado", "negar"]); // revisar
   assertEquals(margen({}), [null, "revisar"]); // sin evidencia, la celda topa en Aprobado con Requisitos
-  assertEquals(margen({ sueldo: 1500, operaciones: OPERACION.deteriorado(), estandar: plantillaCompleta("conservadora") }), [null, "negar"]);
+  assertEquals(margen({ sueldo: 1500, operaciones: OPERACION.deteriorado(), riesgo: COMPENSADA, estandar: plantillaCompleta("conservadora") }), [null, "negar"]);
 });
 
 Deno.test("desde un mal comportamiento: con mora de hoy, hasta Revisar y citando un atenuante de peso; sin él, no sube", () => {
@@ -309,7 +331,7 @@ Deno.test("quien paga al día más que todo su sueldo no toma deuda nueva sin qu
   assertEquals(pide(r), ["confirmacion_del_ingreso"]);
   assert((r.requisitos[0].ingresoNecesario ?? 0) > 500);
   // Con el riesgo deteriorado sigue siendo Revisar.
-  assertEquals(calcular({ sueldo: 500, obligaciones: [cuota(600)], operaciones: [alDia(), banco("B1")] }).salida, "revisar");
+  assertEquals(calcular({ sueldo: 500, obligaciones: [cuota(600)], operaciones: [alDia(), banco("B1")], riesgo: COMPENSADA }).salida, "revisar");
   // Con observaciones y lo justo era Revisar: pagar de más no lo mejora.
   assertEquals(calcular({ sueldo: 500, obligaciones: [cuota(900)], operaciones: [alDia(), banco("A2")] }).salida, "revisar");
   // Paga menos que el sueldo, o no hay sueldo con qué comparar: el margen vale como siempre.
