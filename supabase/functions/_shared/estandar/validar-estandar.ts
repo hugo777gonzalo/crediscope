@@ -415,7 +415,7 @@ function validar(raiz: unknown): string[] {
   }
 
   // ---- ingreso ----
-  const ing = objeto("ingreso", e.ingreso, ["aceptadoPorPeldano", "declaradoCoherenteHastaVeces", "cargaParaLaCotaPorCuotas", "margenSobreLoQuePagaAlDia", "margenSinSustentoHastaVecesLoVerificado", "cuotaEstimadaDeBancosCuentaComoPagada", "aceptadoDelAdicionalDelDependiente"]);
+  const ing = objeto("ingreso", e.ingreso, ["aceptadoPorPeldano", "declaradoCoherenteHastaVeces", "cargaParaLaCotaPorCuotas", "margenSobreLoQuePagaAlDia", "margenSinSustentoHastaVecesLoVerificado", "confirmarSiLaDeudaCrece", "cuotaEstimadaDeBancosCuentaComoPagada", "aceptadoDelAdicionalDelDependiente"]);
   if (ing) {
     const ap = objeto("ingreso.aceptadoPorPeldano", ing.aceptadoPorPeldano, PELDANOS_ACEPTADOS);
     if (ap) {
@@ -435,6 +435,12 @@ function validar(raiz: unknown): string[] {
     fraccion("ingreso.margenSobreLoQuePagaAlDia", ing.margenSobreLoQuePagaAlDia, 0, 0.5);
     // Más de 2 veces lo verificado deja la regla sin efecto en casi todos; menos de 0,4 (la carga máxima) sería apagar el 3a con margen.
     numero("ingreso.margenSinSustentoHastaVecesLoVerificado", ing.margenSinSustentoHastaVecesLoVerificado, 0.4, 2);
+    const crece = objeto("ingreso.confirmarSiLaDeudaCrece", ing.confirmarSiLaDeudaCrece, ["subaMinima", "subaMinimaUsd", "conSobreendeudamientoAlto"]);
+    if (crece) {
+      numero("ingreso.confirmarSiLaDeudaCrece.subaMinima", crece.subaMinima, 0.1, 5);
+      numero("ingreso.confirmarSiLaDeudaCrece.subaMinimaUsd", crece.subaMinimaUsd, 0, 50000);
+      booleano("ingreso.confirmarSiLaDeudaCrece.conSobreendeudamientoAlto", crece.conSobreendeudamientoAlto);
+    }
     booleano("ingreso.cuotaEstimadaDeBancosCuentaComoPagada", ing.cuotaEstimadaDeBancosCuentaComoPagada);
     // Sin buró también: el negocio decidió los dos diseños (2026-11-29), y hasta 75% sobrestiman casi lo mismo (9.4).
     fraccion("ingreso.aceptadoDelAdicionalDelDependiente", ing.aceptadoDelAdicionalDelDependiente, 0, 1);

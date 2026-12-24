@@ -250,6 +250,11 @@ export interface IngresoDelEstandar {
    */
   margenSinSustentoHastaVecesLoVerificado: number;
   /**
+   * Con un ingreso que sólo prueba lo que paga al día, Aprobar pasa a Aprobado con Requisitos si la deuda subió en 12 meses al menos esta
+   * fracción y estos dólares, o si Equifax da un sobreendeudamiento alto (negocio, 2026-12-24). Sin reporte de Equifax no se mide.
+   */
+  confirmarSiLaDeudaCrece: { subaMinima: number; subaMinimaUsd: number; conSobreendeudamientoAlto: boolean };
+  /**
    * Sin buró de la institución, si la cuota de bancos estimada sobre el saldo cuenta como pagada en el 3a con margen cuando
    * Proveedor_Info_1 no muestra atraso (negocio, 2026-12-01, V16): sí en la Base y la Optimista, con aviso; no en la Conservadora.
    */

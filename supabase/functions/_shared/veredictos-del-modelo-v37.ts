@@ -70,6 +70,10 @@ export function salidasPosibles(s: SalidaBase): Salida[] {
   return [...new Set([s.salida, ...(subeHasta ? [subeHasta] : []), ...(bajaHasta ? [bajaHasta] : []), ...delMedio])].sort((a, b) => ESCALON[b] - ESCALON[a]);
 }
 
+// En el veredicto, `vigente` separa el mal comportamiento de hoy del histórico y éstos van en false. Para la IA «false» es «de antes», y una
+// pensión en mora o un impedimento son la situación de hoy.
+const SON_DE_HOY = new Set(["pension_alimenticia_sobre_la_tolerancia", "impedimento_para_cargos_publicos", "ruc_suspendido_no_depurado"]);
+
 /** null: la consulta está incompleta y no se analiza. */
 export function veredictosParaElModelo(e: EntradaDeLosVeredictos): Registro | null {
   const s = e.salidaBase;
@@ -104,10 +108,11 @@ export function veredictosParaElModelo(e: EntradaDeLosVeredictos): Registro | nu
     riesgo: {
       nivel: riesgo.nivel,
       sinHistorialDeCredito: riesgo.sinHistorialDeCredito,
-      motivos: riesgo.motivos.map((m) => ({ codigo: m.codigo, nivel: m.nivel, vigente: m.vigente, detalle: m.detalle, ...hechoDe(m.codigo) })),
+      motivos: riesgo.motivos.map((m) => ({ codigo: m.codigo, nivel: m.nivel, vigente: m.vigente || SON_DE_HOY.has(m.codigo), detalle: m.detalle, ...hechoDe(m.codigo) })),
       // Sólo se evalúan con mal comportamiento.
       atenuantes: factores(riesgo.atenuantes),
       agravantes: factores(riesgo.agravantes),
+      ...(riesgo.atenuantesDelDeteriorado ? { atenuantesDelDeteriorado: riesgo.atenuantesDelDeteriorado } : {}),
       sinMedir: [...new Set(riesgo.sinMedir)],
       // Un reporte viejo llega en el mensaje y no entra al nivel (`conElBuro()`): la IA tiene que saberlo.
       miraElBuroDeLaInstitucion: riesgo.conBuro,

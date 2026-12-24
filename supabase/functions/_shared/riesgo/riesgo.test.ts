@@ -483,6 +483,10 @@ Deno.test("el nivel es el de la peor señal, con su banda de score", () => {
   const garante = nivel([op({ sistema: "bancos", calificacion: "B2", rol: "garante" })]);
   assertEquals(garante.nivel, "con_observaciones");
   assertEquals(nivel([op({ sistema: "bancos", calificacion: "E", rol: "garante" })]).nivel, "deteriorado");
+  // Con deteriorado van los cuatro atenuantes del negocio (2026-12-24), y con los demás niveles no.
+  assertEquals(nivel([op({ sistema: "bancos", calificacion: "B2" })]).atenuantesDelDeteriorado?.map((x) => x.id), ["hoy_al_dia", "estabilidad", "endeudamiento_a_la_baja", "ingreso_al_alza"]);
+  assertEquals(nivel([bancoAlDia()], { pensionAlimenticia: { enMora: true, deudaUsd: 900 } }).atenuantesDelDeteriorado?.[0], { id: "hoy_al_dia", estado: "no_se_cumple", valor: false });
+  assertEquals([bajo.atenuantesDelDeteriorado, garante.atenuantesDelDeteriorado], [null, null]);
   // Mal comportamiento: D, 1 a 399.
   const mal = nivel([op({ sistema: "bancos", calificacion: "D" })]);
   assertEquals([mal.nivel, mal.banda], ["mal_comportamiento", [1, 399]]);

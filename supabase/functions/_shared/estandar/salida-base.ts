@@ -20,7 +20,7 @@ import type {
 } from "./estandar.ts";
 import { cargarEstandar, exigirEstandarValido } from "./validar-estandar.ts";
 
-export const SALIDA_BASE_VERSION = "salida-base-v3";
+export const SALIDA_BASE_VERSION = "salida-base-v4";
 
 export type CodigoDeRequisito = (typeof REQUISITOS_FIJOS)[number];
 
@@ -43,6 +43,7 @@ export type MotivoDeLaSalida =
   | "no_alcanza"
   | "no_alcanza_con_un_ingreso_sin_verificar"
   | "ya_paga_mas_que_lo_verificado"
+  | "la_deuda_crece_sin_un_ingreso_verificado"
   | "sin_ingreso_con_que_medir"
   | "depende_de_una_cuota_estimada"
   | "supera_la_mayor_cuota_que_ya_paga"
@@ -231,6 +232,15 @@ export function ingresoVerificado(c: CapacidadVigente): number {
 function pagaMasQueLoVerificado(c: CapacidadVigente, e: EstandarDeLaInstitucion): boolean {
   const verificado = ingresoVerificado(c);
   return verificado > 0 && c.obligacionesActuales > verificado * e.ingreso.margenSinSustentoHastaVecesLoVerificado;
+}
+
+// Sin reporte de Equifax no se sabe, y no saberlo no es un punto en contra.
+function laDeudaCrece(r: EntradaDeRiesgo, e: EstandarDeLaInstitucion): boolean {
+  const c = e.ingreso.confirmarSiLaDeudaCrece;
+  if (c.conSobreendeudamientoAlto && r.sobreendeudamientoAlto === true) return true;
+  if (!r.deudaDelBuro) return false;
+  const suba = r.deudaDelBuro.hoyUsd - r.deudaDelBuro.hace12MesesUsd;
+  return suba > 0 && suba >= c.subaMinimaUsd && suba >= r.deudaDelBuro.hace12MesesUsd * c.subaMinima;
 }
 
 function nucleo(entrada: EntradaDeLaSalidaBase, e: EstandarDeLaInstitucion, datos: EntradaDeLaCapacidad["datos"]): Nucleo {
@@ -462,6 +472,15 @@ export function calcularSalidaBase(entrada: EntradaDeLaSalidaBase): SalidaBase {
         recorrido.push({ motivo, salida });
       }
     }
+  }
+
+  // Pagar al día prueba un ingreso, no que alcance para una deuda que crece (negocio, 2026-12-24). La institución lo confirma a su manera.
+  // Va después de las cuotas estimadas: adentro del núcleo empataba las dos cuentas y 4 personas cambiaban un requisito por una oferta.
+  if (salida === "aprobar" && con.evidencia === "inferido" && laDeudaCrece(entrada.riesgo, e)) {
+    salida = "condicionado";
+    motivo = "la_deuda_crece_sin_un_ingreso_verificado";
+    recorrido.push({ motivo, salida });
+    requisitos = [...requisitos, "confirmacion_del_ingreso"];
   }
 
   // ---- los límites por encima de la matriz (4.3) ----

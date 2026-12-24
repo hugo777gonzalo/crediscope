@@ -342,6 +342,15 @@ corrida cuesta unos USD 1,23. La salida base contra la que fijó el negocio, cua
   equivale a aprobar. `0000000002`: faltó una secundaria de peso, y las reglas dan Revisar.
 - En `c-96d58626` y `c-b03f091d` el score que pide el caso no entra en la banda de las reglas, aunque la IA puede llegar a la salida.
 
+**La segunda corrida (2026-12-24),** con las dos decisiones (`docs/estandar-de-la-institucion.md`, 7.10): 19 casos, USD 1,61; el paso 6 lleva USD 3,26
+de los USD 6 autorizados. Ningún movimiento descartado, ningún «USD» y ninguna mención a «las reglas» en los textos (antes, 2 y 5 casos).
+- `c-b9fc9a82` pasa a Negar, por la IA: mora de hoy y ningún atenuante. `c-4c815a74` y `c-9f697868` pasan a Aprobado con Requisitos por las reglas.
+  `c-5dfb1e00` queda en Aprobar, que es lo que ahora se espera.
+- Cuatro que el negocio fijó en Negar siguen en Revisar (`c-0ec2827c`, `c-40d771e1`, `c-659ed9c8`, `c-b03f091d`): tienen más de 12 meses de
+  estabilidad, y la IA lo dice. **Por decidir** si la estabilidad sola alcanza.
+- `c-0ec2827c` debe una pensión y le llegaba «hoy al día»: corregido después de la corrida, sin volver a correrla.
+- **Antes del paso 7:** cuando un movimiento no vale, la salida vuelve a la base y el texto explica la otra. En esta corrida no pasó.
+
 - **Antes, sin costo**, un PR del banco:
   - casos nuevos:
     - un dependiente con RUC activo al que lo sostiene el 4 compuesto;
