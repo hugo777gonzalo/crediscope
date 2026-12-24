@@ -67,6 +67,17 @@ export function evaluarCaso(caso, respuesta) {
   return { total: caso.afirmaciones.automaticas.length, fallas };
 }
 
+/**
+ * La salida de la v37 contra la que fijó el negocio (`salida_version_mayor`). Cuando no coincide dice de quién es la diferencia: de las
+ * reglas (la salida base es otra y la IA no llega con su margen) o de la IA (podía dar la esperada).
+ */
+export function evaluarSalida(caso, { base, posibles, salida }) {
+  const espera = caso.salida_version_mayor;
+  if (salida === espera) return { ok: true, dueno: null, detalle: "" };
+  const dueno = posibles.includes(espera) ? (base === espera ? "ia_se_aparto" : "ia_no_llego") : "reglas";
+  return { ok: false, dueno, detalle: `salida «${salida}» (base «${base}»), se esperaba «${espera}»` };
+}
+
 /** La recomendación entregada, contra lo que el caso acepta hoy. */
 export function entregaAceptable(caso, entregada) {
   const aceptadas = [caso.recomendacion_hoy, ...(caso.hoy_tambien_aceptable ?? [])].filter(Boolean);

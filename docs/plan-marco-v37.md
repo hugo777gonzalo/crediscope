@@ -332,6 +332,16 @@ anota el estado en `pendientes.md`.
 
 **Paso 6. El banco de casos de oro con el modelo.**
 
+**Lo hecho sin costo (2026-12-24):** `node scripts/correr-banco-de-casos.mjs --v37` arma el pedido de la v37 de cada caso y compara la salida
+con `salida_version_mayor`; si no coincide, dice si la diferencia es de las reglas o de la IA. En seco: 17 de 25 casos llegan al modelo y una
+corrida cuesta unos USD 1,23. La salida base contra la que fijó el negocio, cuando la IA no llega con su margen:
+- `c-40d771e1` y `c-659ed9c8`: su última consulta está incompleta; hay que reconsultarlos para que cuenten.
+- `c-9f697868` y `c-e464c766`: conocidos (`docs/estandar-de-la-institucion.md`, 7.8).
+- `c-d7182582`: Cambio de Condiciones y se esperaba Aprobado con Requisitos. **Por mirar.**
+- `sandbox-0000000001` y `0000000007`: sin historial, la matriz da los USD 5.000 a 24 meses y no a 36: Cambio de Condiciones, que
+  equivale a aprobar. `0000000002`: faltó una secundaria de peso, y las reglas dan Revisar.
+- En `c-96d58626` y `c-b03f091d` el score que pide el caso no entra en la banda de las reglas, aunque la IA puede llegar a la salida.
+
 - **Antes, sin costo**, un PR del banco:
   - casos nuevos:
     - un dependiente con RUC activo al que lo sostiene el 4 compuesto;
