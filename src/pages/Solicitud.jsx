@@ -5,6 +5,7 @@ import { evaluarSolicitud, getSolicitud, getSolicitudesDeLaPersona } from "../li
 import { moneda, plural, porcentaje } from "../lib/formatos.js";
 import { formatearFechaHora } from "../lib/fechas.js";
 import { ETIQUETA_SEGMENTO } from "../lib/fuentesIngresoConsolidado.js";
+import DetalleDeLaSalida from "../components/DetalleDeLaSalida.jsx";
 import RecomendacionBadge from "../components/RecomendacionBadge.jsx";
 import CuotaDestacada from "../components/credito/CuotaDestacada.jsx";
 import VeredictoDeCapacidad from "../components/credito/VeredictoDeCapacidad.jsx";
@@ -226,12 +227,13 @@ export default function Solicitud() {
                   <p className="crediscope-muted" style={{ margin: "0 0 6px" }}>
                     Score de 1 a 999
                   </p>
-                  <RecomendacionBadge recomendacion={r.analisis.recomendacion} />
+                  <RecomendacionBadge recomendacion={r.analisis.recomendacion} salida={r.analisis.salida} />
                 </div>
               </div>
             ) : (
               <p style={{ margin: 0 }}>El modelo no dio una recomendación esta vez.</p>
             )}
+            <DetalleDeLaSalida salida={r.analisis.salida} requisitos={r.analisis.requisitos} oferta={r.analisis.oferta} movimiento={r.analisis.movimiento} />
             {r.analisis.veredictoOrigen === "control_bloqueo" ? (
               <p className="crediscope-credito-ayuda">Lo negó un control fijo (por ejemplo, una lista de control), no el modelo.</p>
             ) : r.analisis.completitud === "parcial" ? (

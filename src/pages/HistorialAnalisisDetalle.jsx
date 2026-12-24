@@ -68,6 +68,7 @@ export default function HistorialAnalisisDetalle() {
             cedula={cedula}
             score={result.fallo ? null : result.crediscope_score}
             recomendacion={result.fallo ? null : entregado.recomendacion}
+            salida={result.salida}
             infoTooltip={<InfoTooltip texto={`Análisis con IA generado el ${formatearFechaHora(result.created_at)} (${result.rules_version}) — vista de solo lectura del expediente.`} />}
           />
           {aviso ? <Aviso>{aviso}</Aviso> : null}

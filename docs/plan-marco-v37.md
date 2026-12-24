@@ -49,6 +49,16 @@ atenuantes y agravantes, y la capacidad. Sólo códigos y cifras: en 2.995 perso
 - **Decidido el 2026-12-23:** el nivel de riesgo mira también Equifax (reemplaza a V6), así que la banda del score y la salida base ya
   cuentan esa mora: no hay un Negar con un score alto. Construido y medido en `docs/estandar-de-la-institucion.md`, 7.9.
 
+**Paso 5 (2026-12-24, sin conectar):** el análisis, el historial, el expediente y la solicitud muestran la salida con su nombre, el rango del score,
+el crédito con que se midió, la oferta, los requisitos, el motivo si la IA se movió, y el riesgo, la capacidad, el ingreso y el historial según las
+reglas. Un análisis anterior se ve igual que antes. Los nombres, en `_shared/textos-de-la-salida.ts`.
+- La migración suma dos columnas a las de `columnasDeLaV37()`: `banda_del_score` y `condiciones_medidas` (sin ella se vería una oferta sin decir
+  que se midió con el crédito de referencia).
+- La bandeja, Monitoreo y la línea de tiempo del expediente siguen con la recomendación de tres valores (V14).
+- **Falta:** que la pantalla de capacidad diga lo mismo que la salida base en quien ya paga más que su sueldo, y verlo con una sesión real.
+- **Por confirmar con el negocio:** los nombres nuevos de la capacidad («Alcanza justo», «Con otro monto o plazo»), del ingreso («Sin verificar»,
+  «Sin evidencia») y del historial («Probado», «Corto»).
+
 ## 0. Resumen
 
 - **Entra:**
