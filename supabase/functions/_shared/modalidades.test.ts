@@ -199,6 +199,10 @@ Deno.test("con una consulta parcial la solicitud guarda «revisar»: esa recomen
   assertEquals(resumenDelAnalisis(fila).recomendacion, "revisar");
   assertEquals(resumenDelAnalisis(fila).completitud, "parcial");
   assertEquals(resumenDelAnalisis({ ...fila, completitud: "completa" }).recomendacion, "aprobar");
+  // Las seis salidas sólo si el análisis las trae: el resumen de uno anterior no cambia de forma.
+  assertEquals("salida" in resumenDelAnalisis(fila), false);
+  const conSalida = resumenDelAnalisis({ ...fila, salida: "condicionado", requisitos: [{ codigo: "sustento_de_ingreso", momento: "antes_de_aprobar" }] }) as Record<string, unknown>;
+  assertEquals([conSalida.salida, (conSalida.requisitos as unknown[]).length, conSalida.oferta], ["condicionado", 1, null]);
 });
 
 Deno.test("la función del análisis dice si la persona pasó a revisión manual, y eso no se reintenta", () => {

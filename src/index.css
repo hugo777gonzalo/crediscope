@@ -1048,6 +1048,11 @@ a {
   border-top: 1px solid var(--border);
 }
 
+/* Los cuatro de las reglas (marco-v37): de a dos, porque "Mal comportamiento" no entra en un tercio. */
+.crediscope-indicadores-de-a-dos {
+  grid-template-columns: repeat(2, 1fr);
+}
+
 .crediscope-indicador {
   display: flex;
   align-items: center;
@@ -1246,6 +1251,30 @@ a {
   display: flex;
   align-items: center;
   gap: 16px;
+}
+
+.crediscope-salida-detalle {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.crediscope-salida-detalle > p {
+  margin: 10px 0 0;
+}
+
+.crediscope-salida-detalle ul {
+  margin: 4px 0 0;
+  padding-left: 20px;
+}
+
+.crediscope-salida-subtitulo {
+  font-weight: 600;
+}
+
+.crediscope-rango-del-score {
+  margin: 0;
+  font-size: 13px;
+  text-align: center;
 }
 
 .crediscope-acciones {

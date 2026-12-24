@@ -1,3 +1,5 @@
+import { NOMBRE_DE_LA_SALIDA } from "../../supabase/functions/_shared/textos-de-la-salida.ts";
+
 // Acción sugerida al analista, junto al score (ver marco-v14). El score
 // dice cuánto riesgo hay; esto dice qué hacer con el caso -- y no
 // siempre se deducen uno del otro.
@@ -13,8 +15,24 @@ const ETIQUETAS = {
   negar: { texto: "Negar", color: "var(--bad)", detalle: "Señales graves y confirmadas de riesgo de incumplimiento." },
 };
 
-export default function RecomendacionBadge({ recomendacion, size = "normal" }) {
-  const config = ETIQUETAS[recomendacion];
+// Las seis salidas de marco-v37 (análisis y solicitud). La bandeja y Monitoreo siguen con la recomendación de tres valores, que sale de la
+// salida (V14). El color no alcanza para distinguirlas: el nombre va siempre.
+const COLOR_DE_LA_SALIDA = {
+  aprobacion_directa: "var(--good)",
+  aprobar: "var(--good)",
+  cambio_de_condiciones: "var(--brand)",
+  condicionado: "var(--brand)",
+  revisar: "var(--warn)",
+  negar: "var(--bad)",
+};
+
+/** null si el análisis es anterior a marco-v37. */
+export function etiquetaDeLaSalida(salida) {
+  return salida && Object.hasOwn(COLOR_DE_LA_SALIDA, salida) ? { texto: NOMBRE_DE_LA_SALIDA[salida], color: COLOR_DE_LA_SALIDA[salida] } : null;
+}
+
+export default function RecomendacionBadge({ recomendacion, salida = null, size = "normal" }) {
+  const config = etiquetaDeLaSalida(salida) ?? ETIQUETAS[recomendacion];
   if (!config) return null;
   return (
     <span

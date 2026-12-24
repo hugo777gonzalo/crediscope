@@ -358,5 +358,9 @@ export function resumenDelAnalisis(fila: Record<string, unknown>) {
     indicadorRiesgo: fila.indicador_riesgo ?? null,
     marco: fila.rules_version ?? null,
     ...(fila.completitud ? { completitud: fila.completitud } : {}),
+    // Desde marco-v37: la salida con lo que la acompaña. Antes no hay, y el resumen queda como estaba.
+    ...(fila.salida
+      ? { salida: fila.salida, requisitos: fila.requisitos ?? [], oferta: fila.oferta ?? null, movimiento: fila.movimiento_de_la_ia ?? null }
+      : {}),
   };
 }

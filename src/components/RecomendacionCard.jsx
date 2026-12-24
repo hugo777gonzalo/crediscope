@@ -1,5 +1,5 @@
-import { CheckCircle2, AlertTriangle, Eye, XCircle, ArrowRight } from "lucide-react";
-import { ETIQUETAS_RECOMENDACION } from "./RecomendacionBadge.jsx";
+import { CheckCircle2, AlertTriangle, ClipboardCheck, Eye, SlidersHorizontal, XCircle, ArrowRight } from "lucide-react";
+import { ETIQUETAS_RECOMENDACION, etiquetaDeLaSalida } from "./RecomendacionBadge.jsx";
 
 // La recomendación en grande, como sección propia: es lo que el
 // analista busca primero. El score dice cuánto riesgo hay; esto dice
@@ -23,13 +23,25 @@ const PRESENTACION = {
   negar: { titulo: "Negación", Icono: XCircle, fondo: "#fef2f2" },
 };
 
+// Las seis salidas (marco-v37) van con el nombre que eligió el negocio, no con el sustantivo.
+const PRESENTACION_DE_LA_SALIDA = {
+  aprobacion_directa: { Icono: CheckCircle2, fondo: "#f0fdf4" },
+  aprobar: { Icono: CheckCircle2, fondo: "#f0fdf4" },
+  cambio_de_condiciones: { Icono: SlidersHorizontal, fondo: "#f5f4fb" },
+  condicionado: { Icono: ClipboardCheck, fondo: "#f5f4fb" },
+  revisar: { Icono: AlertTriangle, fondo: "#fffbeb" },
+  negar: { Icono: XCircle, fondo: "#fef2f2" },
+};
+
 // `origen` se usa cuando el dictamen no lo puso el modelo. Decirlo no
 // es un detalle técnico: un "Negación" que salió de una regla de
 // control se sostiene sin el modelo, y quien lo lee tiene derecho a
 // saber que nadie leyó el caso completo.
-export default function RecomendacionCard({ recomendacion, acciones = [], origen = null }) {
-  const base = ETIQUETAS_RECOMENDACION[recomendacion];
-  const extra = PRESENTACION[recomendacion];
+// `children`: lo que acompaña a la salida (DetalleDeLaSalida), entre el dictamen y las acciones.
+export default function RecomendacionCard({ recomendacion, salida = null, acciones = [], origen = null, children = null }) {
+  const deLaSalida = etiquetaDeLaSalida(salida);
+  const base = deLaSalida ?? ETIQUETAS_RECOMENDACION[recomendacion];
+  const extra = deLaSalida ? { titulo: deLaSalida.texto, ...PRESENTACION_DE_LA_SALIDA[salida] } : PRESENTACION[recomendacion];
   if (!base && !acciones.length) return null;
   if (!base || !extra) return null;
   const { Icono } = extra;
@@ -50,6 +62,8 @@ export default function RecomendacionCard({ recomendacion, acciones = [], origen
           ) : null}
         </div>
       </div>
+
+      {children}
 
       {acciones.length > 0 ? (
         <ul className="crediscope-acciones">

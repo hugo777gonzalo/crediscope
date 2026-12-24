@@ -37,6 +37,9 @@ import {
 import { mesLegible } from "../lib/ingresosCampos.js";
 import { formatearFechaHora, haceCuanto } from "../lib/fechas.js";
 import { ETIQUETA_FALLO } from "../lib/consumoLlm.js";
+import { COLOR_DEL_HISTORIAL_DE_LAS_REGLAS, COLOR_DEL_NIVEL } from "../components/IndicadoresAnalisis.jsx";
+import { etiquetaDeLaSalida } from "../components/RecomendacionBadge.jsx";
+import { NOMBRE_DEL_NIVEL_DE_RIESGO, partesDeLaCelda } from "../../supabase/functions/_shared/textos-de-la-salida.ts";
 import { colorScore, colorRecomendacion, textoRecomendacion, ETIQUETA_ESTADO_BANDEJA, COLOR_ESTADO_BANDEJA, etiquetaConsultaPosteriorIncompleta } from "../lib/bandeja.js";
 import { rutaDeRegreso } from "../lib/regresoBandeja.js";
 import SegmentosPerfil from "../components/SegmentosPerfil.jsx";
@@ -241,6 +244,10 @@ export default function Expediente() {
   const recomendacionEntregada = analisis
     ? recomendacionDeLaEntrega(analisis.recomendacion, completitudDeLaConsulta(estadoDelAnalisis))
     : null;
+  // Las seis salidas (marco-v37); un análisis anterior sigue con su recomendación.
+  const salida = analisis?.fallo ? null : etiquetaDeLaSalida(analisis?.salida);
+  const nivelDeRiesgo = NOMBRE_DEL_NIVEL_DE_RIESGO[analisis?.veredicto_riesgo] ?? null;
+  const historialDeLasReglas = partesDeLaCelda(analisis?.veredicto_celda).historial;
   const avisoDelAnalisis = !analisis || analisis.fallo
     ? null
     : porQueElAnalisisSeMarca(estadoDelAnalisis) || (completitudDeLaConsulta(estadoDelAnalisis) === "parcial" ? porQueEsParcial(estadoDelAnalisis) : null);
@@ -285,8 +292,8 @@ export default function Expediente() {
           <Sello etiqueta="Score" valor={analisis && !analisis.fallo ? analisis.crediscope_score : "—"} color={analisis && !analisis.fallo ? colorScore(analisis.crediscope_score) : null} />
           <Sello
             etiqueta="Recomendación"
-            valor={estadoSinScore ? ETIQUETA_ESTADO_BANDEJA[estadoSinScore] : (textoRecomendacion(recomendacionEntregada) ?? "Sin dictamen")}
-            color={estadoSinScore ? COLOR_ESTADO_BANDEJA[estadoSinScore] : recomendacionEntregada ? colorRecomendacion(recomendacionEntregada) : null}
+            valor={estadoSinScore ? ETIQUETA_ESTADO_BANDEJA[estadoSinScore] : (salida?.texto ?? textoRecomendacion(recomendacionEntregada) ?? "Sin dictamen")}
+            color={estadoSinScore ? COLOR_ESTADO_BANDEJA[estadoSinScore] : salida ? salida.color : recomendacionEntregada ? colorRecomendacion(recomendacionEntregada) : null}
           />
           <Sello etiqueta="Segmento" valor={f?.segmento ? (ETIQUETA_SEGMENTO[f.segmento] ?? f.segmento) : "Sin clasificar"} />
           <Sello etiqueta="Ingreso reportado al IESS" valor={textoIngresoReportado(f?.pisoIngresoMensualReportado, f?.corteIessUsado)} />
@@ -325,16 +332,16 @@ export default function Expediente() {
             <div className="crediscope-veredictos">
               <Veredicto
                 rot="Nivel de riesgo"
-                valor={analisis?.indicador_riesgo ? capitalizar(analisis.indicador_riesgo) : "Sin evaluar"}
-                pie={analisis ? "Según el Análisis con IA" : "todavía no se corrió el análisis"}
+                valor={nivelDeRiesgo ?? (analisis?.indicador_riesgo ? capitalizar(analisis.indicador_riesgo) : "Sin evaluar")}
+                pie={nivelDeRiesgo ? "Según las reglas de la institución" : analisis ? "Según el Análisis con IA" : "todavía no se corrió el análisis"}
                 titulo={analisis?.rules_version ? `Criterio usado: ${analisis.rules_version}` : undefined}
-                color={analisis?.indicador_riesgo ? colorRiesgo(analisis.indicador_riesgo) : null}
+                color={nivelDeRiesgo ? COLOR_DEL_NIVEL[analisis.veredicto_riesgo] : analisis?.indicador_riesgo ? colorRiesgo(analisis.indicador_riesgo) : null}
               />
               <Veredicto
                 rot="Historial crediticio"
-                valor={analisis?.indicador_historial ? capitalizar(analisis.indicador_historial) : "Sin evaluar"}
+                valor={historialDeLasReglas ?? (analisis?.indicador_historial ? capitalizar(analisis.indicador_historial) : "Sin evaluar")}
                 pie="Según bancos, cooperativas y BIESS"
-                color={analisis?.indicador_historial ? colorHistorial(analisis.indicador_historial) : null}
+                color={historialDeLasReglas ? COLOR_DEL_HISTORIAL_DE_LAS_REGLAS[historialDeLasReglas] : analisis?.indicador_historial ? colorHistorial(analisis.indicador_historial) : null}
               />
               <Veredicto
                 rot="Evidencia del ingreso"

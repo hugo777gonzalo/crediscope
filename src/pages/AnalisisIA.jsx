@@ -9,6 +9,7 @@ import InfoTooltip from "../components/InfoTooltip.jsx";
 import AnalisisResultado from "../components/AnalisisResultado.jsx";
 import RecomendacionBadge from "../components/RecomendacionBadge.jsx";
 import ScoreGauge from "../components/ScoreGauge.jsx";
+import { RangoDelScore } from "../components/DetalleDeLaSalida.jsx";
 import IndicadoresAnalisis from "../components/IndicadoresAnalisis.jsx";
 import ListaControlPanel from "../components/ListaControlPanel.jsx";
 import Aviso from "../components/ui/Aviso.jsx";
@@ -184,7 +185,7 @@ export default function AnalisisIA() {
                 <p className="crediscope-cliente-cedula">{cedula}</p>
               </div>
               {entregado?.recomendacion && !entregado?.fallo ? (
-                <RecomendacionBadge recomendacion={entregado.recomendacion} size="small" />
+                <RecomendacionBadge recomendacion={entregado.recomendacion} salida={entregado.salida} size="small" />
               ) : null}
             </div>
 
@@ -192,6 +193,7 @@ export default function AnalisisIA() {
                 500 guardado es el valor neutro por defecto, no un
                 puntaje, y dibujarlo lo hacía pasar por resultado. */}
             <ScoreGauge score={result?.fallo ? null : result?.crediscope_score} />
+            {result?.fallo ? null : <RangoDelScore banda={result?.banda_del_score} />}
 
             <div className="crediscope-cliente-acciones">
               {!loading && sePuedeReutilizar ? (
@@ -214,7 +216,7 @@ export default function AnalisisIA() {
               ) : null}
             </div>
 
-            <IndicadoresAnalisis riesgo={result?.indicador_riesgo} historial={result?.indicador_historial} />
+            <IndicadoresAnalisis analisis={result} />
           </div>
 
           <ListaControlPanel controlBloqueo={profile?.control_bloqueo} />

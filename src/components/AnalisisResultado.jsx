@@ -3,6 +3,7 @@ import RecomendacionCard from "./RecomendacionCard.jsx";
 import SeccionDesplegable from "./SeccionDesplegable.jsx";
 import AnalisisFallido from "./AnalisisFallido.jsx";
 import LoQueSiHay from "./LoQueSiHay.jsx";
+import DetalleDeLaSalida from "./DetalleDeLaSalida.jsx";
 
 // Resultado de "Análisis con IA": resumen, recomendación y el detalle
 // en secciones que se despliegan (positivos, negativos, observaciones).
@@ -89,9 +90,18 @@ export default function AnalisisResultado({ result, ocultarListaControl = false,
 
       <RecomendacionCard
         recomendacion={result.recomendacion}
+        salida={result.salida}
         acciones={result.acciones_sugeridas || []}
         origen={result.veredicto_origen === "control_bloqueo" && !result.llm_model ? "Decidido por una regla de control, sin intervención del modelo." : null}
-      />
+      >
+        <DetalleDeLaSalida
+          salida={result.salida}
+          requisitos={result.requisitos}
+          oferta={result.oferta}
+          condiciones={result.condiciones_medidas}
+          movimiento={result.movimiento_de_la_ia}
+        />
+      </RecomendacionCard>
 
       <div className="crediscope-secciones">
         <SeccionDesplegable Icono={CircleCheck} titulo="Puntos positivos" cantidad={positivos.length} color="var(--good)">

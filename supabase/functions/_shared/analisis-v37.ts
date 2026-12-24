@@ -186,7 +186,13 @@ export function interpretarV37(data: Registro, modelo: string, s: SalidaBase, es
 }
 
 /** Lo que la v37 suma a la fila de `filaDelAnalisis()`. Sin conectar: las columnas nacen con la migración del paso 7. */
-export function columnasDeLaV37(r: ResultadoV37, s: SalidaBase, estandar: { version: string; huella: string }): Registro {
+export function columnasDeLaV37(
+  r: ResultadoV37,
+  s: SalidaBase,
+  estandar: { version: string; huella: string },
+  /** Sin él, la pantalla mostraría una oferta sin decir que se midió con un crédito que la persona no pidió. */
+  condiciones: { monto: number; plazoMeses: number; esDeReferencia: boolean },
+): Registro {
   return {
     rules_version: MARCO_V37_VERSION,
     salida: r.salida,
@@ -201,5 +207,7 @@ export function columnasDeLaV37(r: ResultadoV37, s: SalidaBase, estandar: { vers
     veredicto_celda: s.celda,
     movimiento_de_la_ia: r.movimiento,
     score_fuera_de_banda: r.scoreFueraDeBanda,
+    banda_del_score: s.bandaDelScore,
+    condiciones_medidas: { monto: condiciones.monto, plazoMeses: condiciones.plazoMeses, esDeReferencia: condiciones.esDeReferencia },
   };
 }
