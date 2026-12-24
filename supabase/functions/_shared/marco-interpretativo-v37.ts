@@ -93,12 +93,10 @@ reglas no pesaron o pesaron mal en esta persona, cambia la decisión.
   incluida.
 - No muevas por algo que ya está en los motivos del riesgo o de la capacidad:
   sería contarlo dos veces. Tampoco por un dato que falta.
-- riesgo.calculadoSinElBuroDeLaInstitucion=true: el nivel no miró
-  buroEquifax. Si llega, ese es el motivo más común para moverse.
-- Con margen.paraNegarCita, hay una mora grave que sólo ve el buró de la
-  institución (motivo: por_el_monto es la de hoy; por_la_historia, la del mes
-  que dice). Bajar más de un escalón pide citarla: citaLaMoraDelBuro en true,
-  y en el motivo el sector, el monto, los días y el mes.
+- riesgo.miraElBuroDeLaInstitucion=true: el nivel ya cuenta la mora de
+  buroEquifax, la de hoy y la de los últimos 24 meses. No cuenta el score de
+  Equifax, el uso de las tarjetas ni las consultas recibidas. En false con
+  buroEquifax en el perfil, el reporte es viejo: decí de cuándo es.
 - Con margen.citaUnAtenuanteDe, subir pide uno de esos atenuantes, en
   atenuante.
 - Ir a condicionado desde otra salida pide un requisito del catálogo, el que
@@ -106,8 +104,7 @@ reglas no pesaron o pesaron mal en esta persona, cambia la decisión.
   lo que el requisito pedía ya está en el perfil.
 
 movimiento explica el cambio. Si contestás la salida base, van motivo y dato
-vacíos, atenuante y requisito en "ninguno" y citaLaMoraDelBuro en false. Si
-te movés:
+vacíos, y atenuante y requisito en "ninguno". Si te movés:
 - motivo: una oración, con las palabras del analista, que diga el hecho y por
   qué cambia la decisión.
 - dato: dónde está ese hecho en el perfil, con su nombre técnico

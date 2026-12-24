@@ -328,8 +328,6 @@ export interface MargenDeLaIA {
   puedeOtorgarLaAprobacionDirecta: false;
   puedeQuitarLaAprobacionDirecta: boolean;
   puedeSubirDesdeCambioDeCondiciones: boolean;
-  /** Con una mora grave que sólo ve el buró de la institución, la IA puede bajar hasta Negar citándola (negocio, 2026-12-23). */
-  conMoraGraveEnElBuroPuedeBajarANegar: boolean;
   exigeMotivoConUnHecho: true;
 }
 
