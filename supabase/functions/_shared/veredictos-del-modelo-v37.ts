@@ -9,7 +9,8 @@
 // `ingreso-v1` NO va acá: es un mínimo certificado, no un ingreso total.
 
 import type { Salida } from "./estandar/estandar.ts";
-import { ESCALON, ingresoVerificado, type SalidaBase } from "./estandar/salida-base.ts";
+import { ingresoVerificado } from "./capacidad-vigente.ts";
+import { ESCALON, type SalidaBase } from "./estandar/salida-base.ts";
 import type { PedidoDeSimulacion } from "./simulador-credito.ts";
 
 type Registro = Record<string, unknown>;

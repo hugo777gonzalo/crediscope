@@ -89,6 +89,9 @@ cambia la regla misma.
   - El **3a lleva margen** (V15 a V18, 2026-12-01): lo que paga al día × (1 + margen) / carga máxima, y crea
     espacio; el margen es de cada plantilla del estándar. Sin buró la cuota estimada de bancos cuenta como pagada
     si no hay atraso (Base y Optimista, con aviso; Conservadora no). «Al día» lo decide `estaAlDia()`.
+  - **Quien ya paga por mes más que lo verificado no recibe ese margen** (`capacidad-v10`, 2026-12-24): lo decide `capacidadVigente()` con
+    `margenSinSustentoHastaVecesLoVerificado` y lo dice `yaPagaMasQueLoVerificado`. Sin un ingreso verificado, el margen vale.
+    `capacidadConElMargen()` es sólo para la salida base.
   - El **Ingreso declarado** ya no reemplaza al sueldo (D4): es el peldaño 5 y sólo sostiene sin un ingreso
     verificado y si es coherente con las demás evidencias (la coherencia no usa el componente con margen).
   - **V7**: se calcula con lo que se vio aunque una fuente no haya contestado, y el aviso las nombra todas (error

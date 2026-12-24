@@ -44,7 +44,7 @@ Deno.test("Plus calcula la capacidad cuando el buró trae el detalle de un siste
   if (r.ok) {
     // deno-lint-ignore no-explicit-any
     const c = (r.resultado as any).capacidad;
-    assertEquals([c.capacidad.version, c.ingreso.version, c.estandar.origen, c.capacidadSoloIess], ["capacidad-v9", "escalera-v2", "plantilla", null]);
+    assertEquals([c.capacidad.version, c.ingreso.version, c.estandar.origen, c.capacidadSoloIess], ["capacidad-v10", "escalera-v2", "plantilla", null]);
   }
 });
 

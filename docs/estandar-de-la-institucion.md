@@ -1241,8 +1241,10 @@ abre el margen hasta Negar. Pagan más que lo verificado 790; 2 siguen en Aproba
 peldaño 2 (un documento) no está construido. No entran el predictor, el ingreso máximo informativo ni lo declarado. **Estos secos se midieron
 sin el predictor:** `medir-salida-base.mjs` no le pasa la estimación, y en producción `estimaciones_de_ingreso` tiene 0 filas (2026-12-23).
 
-**Para tener en cuenta:** la regla 2 la lee la salida base. La capacidad de pago en producción (`capacidad-v9`) sigue dando espacio con el
-margen, así que al conectar la v37 la pantalla y la recomendación tienen que decir lo mismo.
+**La regla 2 vive en `capacidadVigente()` desde `capacidad-v10`** (2026-12-24, sin desplegar): la pantalla, la solicitud, la API y la salida
+base salen de la misma cuenta. Con el crédito de referencia y sin buró, sobre 3.766 personas: 1.358 tienen un sueldo de un tercero y 806 pagan
+más que él; de esas, 453 pasan a «no alcanza» con la plantilla Base, 2 con la Conservadora y 541 con la Optimista. A nadie le mejora la
+capacidad y a las demás no les cambia nada. La salida base de 800 personas con las tres plantillas quedó idéntica.
 
 ---
 

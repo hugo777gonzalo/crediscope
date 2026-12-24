@@ -692,6 +692,11 @@ paths:
         coherente con la mayor evidencia. En la segunda manera, un ingreso de tipo
         `declarado` es lo mismo.
 
+        Desde `capacidad-v10`, si la persona ya paga por mes más que su ingreso
+        verificado, lo que paga al día no crea espacio para otra cuota:
+        `ingreso.explicacion` dice qué ingreso neto tendría que confirmar la
+        institución.
+
         Una deuda sin cuota informada no se cuenta como cero: se devuelve en
         `datos.deudasSinCuota` y `obligacionesIncompletas` es `true`. Si tiene
         saldo, su cuota se estima con un porcentaje del saldo por mes (de 2,5% a 6,5% según el tramo de saldo por operación; 1,07% si es hipotecario; 9% si es una tarjeta) y entra en
@@ -751,7 +756,7 @@ paths:
                   summary: Respuesta al pedido con los datos de la IFI
                   value:
                     capacidad:
-                      version: capacidad-v9
+                      version: capacidad-v10
                       veredicto: alcanza
                       cumple: true
                       ingresoReportado: 1200
@@ -880,7 +885,7 @@ paths:
                   summary: Con una persona y su Ingreso declarado (las cuotas, de Equifax); no alcanza, con lo que lo haría alcanzar
                   value:
                     capacidad:
-                      version: capacidad-v9
+                      version: capacidad-v10
                       veredicto: no_alcanza
                       cumple: false
                       ingresoReportado: 1200
@@ -3530,7 +3535,7 @@ components:
             hallazgos: []
           capacidadDePago:
             capacidad:
-              version: capacidad-v9
+              version: capacidad-v10
               veredicto: no_alcanza
               cumple: false
               ingresoReportado: 1200
