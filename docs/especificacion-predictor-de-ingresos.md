@@ -487,7 +487,7 @@ extrapole: más allá del último mes entrenado se comporta como en ese mes.
 | Construir la tabla de pensiones por afiliación (3.3) con el mapeo oficial | Claude | Es lo que recibe el pensionista: hoy la respuesta le dice `motivo: jubilado` |
 | La tabla de rentabilidades por giro de AWS (comercio y servicios generales 0,30; fabricación, agricultura, construcción, transporte y telecomunicaciones 0,40; servicios profesionales 0,70; arriendos 1,00): el negocio dice que son valores genéricos que no nacen de una metodología válida | Negocio | Escalan el ingreso calculado de cuentas e IVA, el 32% de lo que se mide: la garantía aguanta que estén infladas hasta un 30%; si lo estuvieran más, la cobertura baja (12.27) |
 
-## 11. Revisión del alcance (2026-12-23, abierta: la decide el negocio)
+## 11. Revisión del alcance (2026-12-23)
 
 El negocio pidió revisar el predictor entero contra lo que quiere de él para la aplicación y el proceso principal. Lo que hay hoy, medido:
 
@@ -511,3 +511,55 @@ y el 2026-12-23, que quien paga más que lo verificado sustente su ingreso. Para
 2. Si el mínimo del independiente puede sostener capacidad, qué fracción y con qué tope. Hoy es 0%.
 3. Si una estimación alcanza como sustento de quien ya paga más que su sueldo, o si hace falta un documento.
 4. En qué paso del proceso se calcula, y si se guarda siempre.
+
+### 11.1 Lo que decidió el negocio (2026-12-23)
+
+1. **El predictor es para toda la población**, dependientes e independientes: el ingreso se infiere con lo que se tiene de la persona (edad,
+   profesión, cuota financiera real o calculada, ingresos del IESS, RUC y lo demás).
+2. **La estimación es de CrediScope; cómo se valida el ingreso lo decide la institución.** CrediScope recomienda con los datos que tiene y con su
+   estimación, y no exige un documento. Reemplaza, en quien ya paga más que su sueldo, el pedido de sustento decidido ese mismo día.
+3. **El dependiente con RUC activo**: el RUC dice que hay otra actividad. Se le calcula un ingreso máximo estimado: el sueldo más el adicional.
+4. **Se calcula en cada consulta completa y se guarda siempre.**
+5. **Sin buró, sirve para contrastar lo declarado e informar al analista.** Queda por confirmar si además cuenta para la capacidad (11.3).
+
+### 11.2 A quién alcanza hoy (`scripts/medir-alcance-del-predictor.mjs`, 3.766 personas, sin buró, sin guardar)
+
+| Tipo de persona | Personas | El predictor | Máximo estimado, mediana (USD) | Sin ningún monto, antes y después |
+|---|---|---|---|---|
+| Sin sueldo de un tercero (independiente, informal) | 1.492 | sí | 3.831 | 243 → 0 |
+| Dependiente con RUC activo | 722 | sí, el adicional (candidato) | 4.747 | 0 → 0 |
+| Dependiente sin RUC activo | 583 | no: manda el sueldo y lo que paga | 3.881 | 0 → 0 |
+| Jubilado | 261 | no | 4.190 | 33 → 33 |
+| Consulta incompleta | 668 | no | (5 personas) | 663 → 663 |
+| Sin datos o sin monto | 40 | no | 4.391 | 1 → 1 |
+
+- **La cuota ya manda.** En 1.935 personas el máximo sale de lo que pagan al día con el margen, no del predictor (860) ni del sueldo (160). La
+  mayoría de esas cuotas son estimadas, y suponen que quien paga al día puede con lo que paga.
+- **El modelo de hoy no usa la cuota sin buró, ni la profesión, ni el cargo.** Sin buró entran la edad, el sexo, la fecha y el SRI. La cuota sólo entra
+  en el modelo con Equifax.
+- **La profesión nunca se midió.** En la cartera hay 279 textos distintos; el más común es «ESTUDIANTE» (441), que suele ser el dato de la cédula de
+  hace años. El cargo del IESS y el nivel de educación parecen mejores candidatos; hay que medirlos los tres.
+- **El freno sigue siendo la muestra**: hace falta el ingreso validado y esos datos de la misma persona. El extracto de AWS que se usa trae el ingreso y
+  no esos datos; Proveedor_Info_1 los tiene. El lote de paridad (542 independientes) alcanza para una primera medida, no para entrenar.
+
+### 11.3 Si la estimación cuenta para la capacidad (por confirmar)
+
+Los 1.492 sin sueldo, con el crédito de referencia (USD 5.000 a 36 meses), según qué parte del mínimo al 90% se acepta:
+
+| Parte aceptada | Alcanza | Justo | No alcanza | Sin medir |
+|---|---|---|---|---|
+| 0% (hoy) | 118 | 597 | 515 | 262 |
+| 50% | 136 | 601 | 658 | 97 |
+| 75% | 156 | 603 | 636 | 97 |
+| 100% | 169 | 607 | 619 | 97 |
+
+Propuesta: 75% del mínimo en la Base, como el adicional; el máximo estimado sigue informativo. El mínimo se calibró para que 9 de cada 10 personas
+ganen al menos eso. Pide cambiar la plantilla y la regla de `validar-estandar.ts` que obliga a 0% sin buró.
+
+### 11.4 Qué se construye, en orden
+
+1. Calcular y guardar la estimación en cada consulta completa, y publicar el adicional como vigente (con su sí).
+2. La salida base deja de pedir sustento a quien ya paga más que su sueldo: muestra lo verificado, lo estimado y la diferencia.
+3. El bloque `ingreso` de la v37 (4a) con las dos cifras y de dónde sale cada una.
+4. Medir profesión, cargo, nivel de educación y cuota sin buró sobre el lote de paridad; si suman, armar la muestra para entrenar.
+5. Pensionistas, rentistas e informales (sección 10).
