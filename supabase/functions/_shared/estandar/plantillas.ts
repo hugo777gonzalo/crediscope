@@ -225,7 +225,6 @@ export const PLANTILLA_BASE: EstandarDeLaInstitucion = {
     puedeOtorgarLaAprobacionDirecta: false,
     puedeQuitarLaAprobacionDirecta: true,
     puedeSubirDesdeCambioDeCondiciones: false,
-    conMoraGraveEnElBuroPuedeBajarANegar: true,
     exigeMotivoConUnHecho: true,
   },
 

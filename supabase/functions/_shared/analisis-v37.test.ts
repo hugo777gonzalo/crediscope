@@ -66,23 +66,22 @@ Deno.test("la forma de la respuesta: la salida primero, sin recomendación, y to
 // ---------------------------------------------------------------- la respuesta
 
 const estandar = plantillaCompleta("base");
-const MORA = { motivo: "por_el_monto" as const, sector: "comercial" as const, vencidoUsd: 700, diasDeMoraMaxima: 120, mes: null, fechaDelReporte: "2026-12-01" };
 function base(p: Partial<SalidaBase> & { salida: Salida | null }): SalidaBase {
   return {
     requisitos: [], oferta: null, ofertaSiSube: null, bandaDelScore: [750, 999],
-    margen: { subeHasta: null, bajaHasta: null, citaUnAtenuanteDe: [], paraNegarCita: null },
+    margen: { subeHasta: null, bajaHasta: null, citaUnAtenuanteDe: [] },
     capacidad: { ingreso: { ingresoNecesario: 900 } },
     ...p,
   } as unknown as SalidaBase;
 }
 const MENSAJE = { perfilDelModelo: { laboral: { numero: 0, vacio: null }, demandas: [{ anio: 2020 }], lecturas: [{ codigo: "lec.jud.cobro.mas_reciente" }] }, hallazgosControlBloqueo: [] };
-const BIEN = { motivo: "La mora es de hoy.", dato: "laboral.numero", atenuante: "ninguno", requisito: "ninguno", citaLaMoraDelBuro: false };
+const BIEN = { motivo: "La mora es de hoy.", dato: "laboral.numero", atenuante: "ninguno", requisito: "ninguno" };
 function contesta(s: SalidaBase, salida: string, movimiento: Record<string, unknown> = {}, score = 800) {
   const text = JSON.stringify({ salida, movimiento: { ...BIEN, ...movimiento }, score, reasoning: "x", positives: [], negatives: [], missingInfo: [], accionesSugeridas: [] });
   return interpretarV37({ content: [{ type: "thinking" }, { type: "text", text }], stop_reason: "end_turn" }, "m", s, estandar, MENSAJE);
 }
 
-const aprobar = base({ salida: "aprobar", margen: { subeHasta: null, bajaHasta: "condicionado", citaUnAtenuanteDe: [], paraNegarCita: null } });
+const aprobar = base({ salida: "aprobar", margen: { subeHasta: null, bajaHasta: "condicionado", citaUnAtenuanteDe: [] } });
 
 Deno.test("si se queda en la salida base no hay movimiento, y la recomendación sale de la equivalencia", () => {
   const r = contesta(aprobar, "aprobar");
@@ -109,17 +108,9 @@ Deno.test("un movimiento vale con motivo, dato y requisito; si le falta algo que
   assertEquals(porque("observar", {}), "salida_fuera_de_la_lista");
 });
 
-Deno.test("bajar más de un escalón pide citar la mora del buró", () => {
-  const conMora = base({ salida: "aprobar", margen: { subeHasta: null, bajaHasta: "negar", citaUnAtenuanteDe: [], paraNegarCita: MORA } });
-  assertEquals(salidasPosibles(conMora), ["aprobar", "condicionado", "revisar", "negar"]);
-  assertEquals([contesta(conMora, "negar").salida, contesta(conMora, "negar").movimiento?.noVale], ["aprobar", "sin_citar_la_mora"]);
-  assertEquals(contesta(conMora, "negar", { citaLaMoraDelBuro: true }).salida, "negar");
-  assertEquals(contesta(conMora, "condicionado", { requisito: "certificado_de_estar_al_dia" }).salida, "condicionado");
-});
-
 Deno.test("subir desde un mal comportamiento pide un atenuante de los que lo sostienen, y la oferta es la de las reglas", () => {
   const oferta = { monto: 2000, plazoMeses: 36 };
-  const mal = base({ salida: "negar", bandaDelScore: [1, 399], ofertaSiSube: oferta, margen: { subeHasta: "cambio_de_condiciones", bajaHasta: null, citaUnAtenuanteDe: ["estabilidad"], paraNegarCita: null } });
+  const mal = base({ salida: "negar", bandaDelScore: [1, 399], ofertaSiSube: oferta, margen: { subeHasta: "cambio_de_condiciones", bajaHasta: null, citaUnAtenuanteDe: ["estabilidad"] } });
   assertEquals(salidasPosibles(mal), ["cambio_de_condiciones", "revisar", "negar"]);
   assertEquals(contesta(mal, "revisar", { atenuante: "ingreso_al_alza" }).movimiento?.noVale, "sin_el_atenuante");
   const r = contesta(mal, "cambio_de_condiciones", { atenuante: "estabilidad" }, 700);
@@ -129,7 +120,7 @@ Deno.test("subir desde un mal comportamiento pide un atenuante de los que lo sos
 
 Deno.test("al subir de Aprobado con Requisitos se van los requisitos, menos la debida diligencia; al bajar se van todos", () => {
   const requisitos = [{ codigo: "sustento_de_ingreso" as const, momento: "antes_de_aprobar" }, { codigo: "debida_diligencia_reforzada" as const, momento: "antes_de_aprobar" }];
-  const s = base({ salida: "condicionado", requisitos, margen: { subeHasta: "aprobar", bajaHasta: "revisar", citaUnAtenuanteDe: [], paraNegarCita: null } });
+  const s = base({ salida: "condicionado", requisitos, margen: { subeHasta: "aprobar", bajaHasta: "revisar", citaUnAtenuanteDe: [] } });
   assertEquals(contesta(s, "aprobar").requisitos.map((r) => r.codigo), ["debida_diligencia_reforzada"]);
   assertEquals(contesta(s, "revisar").requisitos, []);
   assertEquals(contesta(s, "condicionado").requisitos.length, 2);

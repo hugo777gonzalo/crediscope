@@ -7,7 +7,7 @@
 
 import type { EstandarDeLaInstitucion } from "../estandar/estandar.ts";
 import { exigirEstandarValido } from "../estandar/validar-estandar.ts";
-import type { EntradaDeRiesgo } from "./entrada.ts";
+import { type EntradaDeRiesgo, esDeHoy } from "./entrada.ts";
 import type { HistorialDeLaPersona } from "./historial.ts";
 import type { MoraVigenteDeLaPersona } from "./mora-vigente.ts";
 
@@ -32,7 +32,7 @@ export function senalesDeRiesgo(entrada: EntradaDeRiesgo, estandar: EstandarDeLa
   const out: SenalDeRiesgo[] = [];
 
   // sen.recencia.atraso: meses desde el último atraso conocido. Hoy en atraso, 0; sin atraso conocido, no hay recencia que medir.
-  const operacionesEnAtraso = entrada.operaciones.filter((o) => o.sector !== "comercial" && ((o.diasDeMora ?? 0) > 0 || (o.calificacion !== null && !["A1", "AL"].includes(o.calificacion))));
+  const operacionesEnAtraso = entrada.operaciones.filter((o) => esDeHoy(o) && ((o.diasDeMora ?? 0) > 0 || (o.calificacion !== null && !["A1", "AL"].includes(o.calificacion))));
   if (mora.hoyAlDia === false || operacionesEnAtraso.length > 0) out.push(medida("sen.recencia.atraso", "recencia", 0, true, operacionesEnAtraso.map((o) => o.clave)));
   else if (historial.eventos.length > 0) {
     const m = Math.min(...historial.eventos.map((x) => x.mesesDesde));

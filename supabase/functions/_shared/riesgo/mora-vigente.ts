@@ -18,7 +18,7 @@ import type { EstandarDeLaInstitucion, NivelDeRiesgo, Salida } from "../estandar
 import { exigirEstandarValido } from "../estandar/validar-estandar.ts";
 import { ESCALA_CALIFICACION as ESCALA } from "../hechos/calificacion.ts";
 import type { EntradaDeRiesgo, OperacionDeRiesgo, Sector } from "./entrada.ts";
-import { SECTORES } from "./entrada.ts";
+import { esDeHoy, SECTORES } from "./entrada.ts";
 
 export type Tramo = "no_cuenta" | "aceptar" | "revisar" | "negar";
 const RANGO: Record<Tramo, number> = { no_cuenta: 0, aceptar: 1, revisar: 2, negar: 3 };
@@ -99,7 +99,7 @@ export function moraVigente(entrada: EntradaDeRiesgo, estandar: EstandarDeLaInst
     for (const f of fuente) if ((entrada.fuentesSinRespuesta as string[]).includes(f)) m.sinMedir.push(`fuente_sin_respuesta:${f}`);
 
     // El comercial del proveedor es historial salvo que el estándar lo mande como mora de hoy (decisión 6).
-    if (sector === "comercial" && mv.retailDelProveedor === "historial") continue;
+    const cuentaHoy = (o: OperacionDeRiesgo) => mv.retailDelProveedor !== "historial" || esDeHoy(o);
 
     // Los montos de las operaciones con más de `masDeDias` días, por sector, sin garantes (los garantes bajan un tramo aparte).
     let sumaDeVencido = 0;
@@ -110,7 +110,7 @@ export function moraVigente(entrada: EntradaDeRiesgo, estandar: EstandarDeLaInst
     let sinMonto = false;
     let largoTolerable = false;
 
-    for (const o of entrada.operaciones.filter((x) => x.sector === sector)) {
+    for (const o of entrada.operaciones.filter((x) => x.sector === sector && cuentaHoy(x))) {
       if (!enAtraso(o)) continue;
       const d = o.diasDeMora;
       if (d !== null) m.diasMaximos = Math.max(m.diasMaximos ?? 0, d);
@@ -134,8 +134,8 @@ export function moraVigente(entrada: EntradaDeRiesgo, estandar: EstandarDeLaInst
         continue;
       }
 
-      if (o.sistema === "iess_biess") {
-        // IESS y BIESS en el sector SBS, por días (decisión 7): lo vencido no está en el perfil.
+      if (o.sistema === "iess_biess" && !o.delBuro) {
+        // IESS y BIESS en el sector SBS, por días (decisión 7): lo vencido no está en el perfil. Equifax sí lo trae: va en dólares, como un banco.
         if (d === null || d <= 0) continue;
         if (d <= dias.con_observaciones[1]) m.atrasoCorto = true;
         else tramoDeLaOperacion = d >= dias.malComportamientoDesde ? "negar" : "revisar";
@@ -210,7 +210,7 @@ export function moraVigente(entrada: EntradaDeRiesgo, estandar: EstandarDeLaInst
   const garanteDeUnaOperacionEnAtraso = entrada.operaciones.some((o) => o.rol === "garante" && enAtraso(o));
   const fuentesDeCredito = ["bancos", "cooperativas", "biess"] as const;
   const faltaUna = fuentesDeCredito.some((f) => entrada.fuentesSinRespuesta.includes(f));
-  const hayAtraso = entrada.operaciones.some((o) => o.sector !== "comercial" && enAtraso(o));
+  const hayAtraso = entrada.operaciones.some((o) => esDeHoy(o) && enAtraso(o));
   // «Hoy al día» es no tener días de mora vigentes en ninguna operación (negocio, 2026-11-23): un castigo o un cobro judicial de antes con la
   // operación sin días de mora es mora histórica y no la desmiente (antes sí: la persona no podía quedar «hoy al día» ni «superada»).
   // No se afirma con una fuente que no contestó, salvo que ya se vea un atraso.

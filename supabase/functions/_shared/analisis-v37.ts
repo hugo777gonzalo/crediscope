@@ -42,13 +42,12 @@ export const ESQUEMA_RESPUESTA_V37 = {
     movimiento: {
       type: "object",
       additionalProperties: false,
-      required: ["motivo", "dato", "atenuante", "requisito", "citaLaMoraDelBuro"],
+      required: ["motivo", "dato", "atenuante", "requisito"],
       properties: {
         motivo: { type: "string" },
         dato: { type: "string" },
         atenuante: { type: "string", enum: [NINGUNO, ...ATENUANTES] },
         requisito: { type: "string", enum: [NINGUNO, ...REQUISITOS_FIJOS] },
-        citaLaMoraDelBuro: { type: "boolean" },
       },
     },
     score,
@@ -87,7 +86,6 @@ export type PorQueNoVale =
   | "sin_motivo"
   | "sin_un_dato_del_perfil"
   | "sin_el_atenuante"
-  | "sin_citar_la_mora"
   | "sin_un_requisito";
 
 export interface MovimientoDeLaIA {
@@ -99,7 +97,6 @@ export interface MovimientoDeLaIA {
   motivo: string | null;
   dato: string | null;
   atenuante: string | null;
-  citaLaMoraDelBuro: boolean;
   noVale: PorQueNoVale | null;
 }
 
@@ -138,7 +135,7 @@ function resolver(crudo: Registro, base: Salida, s: SalidaBase, mensaje: Registr
   const atenuante = elegido(m.atenuante, ATENUANTES);
   const requisito = elegido(m.requisito, REQUISITOS_FIJOS) as CodigoDeRequisito | null;
   const movimiento: MovimientoDeLaIA = {
-    desde: base, propuso, hasta: base, motivo: texto(m.motivo), dato: texto(m.dato), atenuante, citaLaMoraDelBuro: m.citaLaMoraDelBuro === true, noVale: null,
+    desde: base, propuso, hasta: base, motivo: texto(m.motivo), dato: texto(m.dato), atenuante, noVale: null,
   };
   const no = (noVale: PorQueNoVale) => ({ movimiento: { ...movimiento, noVale }, requisito: null });
 
@@ -149,7 +146,6 @@ function resolver(crudo: Registro, base: Salida, s: SalidaBase, mensaje: Registr
   const citables = s.margen.citaUnAtenuanteDe;
   if (ESCALON[propuso] > ESCALON[base] && citables.length > 0 && !(atenuante && citables.includes(atenuante))) return no("sin_el_atenuante");
   // Sin citarla queda la base y no el escalón del medio: ésa no la propuso nadie.
-  if (ESCALON[base] - ESCALON[propuso] > 1 && !movimiento.citaLaMoraDelBuro) return no("sin_citar_la_mora");
   if (propuso === "condicionado" && !requisito) return no("sin_un_requisito");
   return { movimiento: { ...movimiento, hasta: propuso }, requisito };
 }

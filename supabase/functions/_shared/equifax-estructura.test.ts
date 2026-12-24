@@ -153,6 +153,14 @@ Deno.test("los meses con más de 30 días guardan lo vencido por sistema, fuera 
   assertEquals(JSON.stringify(buroEquifaxDelPerfilDelModelo(e)).includes("mesesConMoraPorSistema"), false, "el mensaje de marco-v36 no cambia");
 });
 
+Deno.test("las operaciones para el riesgo van sin la institución y no llegan al modelo", () => {
+  const e = estructuraDe();
+  const ops = e.operacionesParaElRiesgo!;
+  assertEquals(ops.length, derivarTablas(respuestaDePrueba()).tablas.equifax_operaciones.filter((o) => o.rol !== "otro").length);
+  assert(ops.every((o) => !("institucion" in o)));
+  assertEquals(JSON.stringify(buroEquifaxDelPerfilDelModelo(e)).includes("operacionesParaElRiesgo"), false);
+});
+
 Deno.test("sin historia no hay conducta de pago que inventar", () => {
   const rc = registro(respuestaDePrueba());
   const sinHistoria = { ...rc } as Record<string, unknown>;

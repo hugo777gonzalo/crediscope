@@ -7,7 +7,6 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import { FUENTES } from "../calidad-de-la-consulta.ts";
 import type { DatosDeCapacidad, ObligacionMensual } from "../capacidad-de-pago.ts";
 import type { EntradaDeRiesgo, OperacionDeRiesgo } from "../riesgo/entrada.ts";
-import { moraGraveDelBuro } from "../riesgo/mora-del-buro.ts";
 import type { HallazgoControlBloqueo } from "../types.ts";
 import { configurarEstandar, plantillaCompleta } from "./configurar-estandar.ts";
 import { veredictosParaElModelo } from "../veredictos-del-modelo-v37.ts";
@@ -227,7 +226,7 @@ Deno.test("la Aprobación Directa está apagada al lanzar (V4): cumple todo y qu
   const r = calcular(DIRECTA);
   assertEquals([r.salida, r.aprobacionDirecta.encendida, r.aprobacionDirecta.cumpleTodo], ["aprobar", false, true]);
   const on = calcular({ ...DIRECTA, extra: { aprobacionDirectaEncendida: true } });
-  assertEquals([on.salida, on.margen], ["aprobacion_directa", { subeHasta: null, bajaHasta: "aprobar", citaUnAtenuanteDe: [], paraNegarCita: null }]);
+  assertEquals([on.salida, on.margen], ["aprobacion_directa", { subeHasta: null, bajaHasta: "aprobar", citaUnAtenuanteDe: [] }]);
   // La Conservadora la tiene apagada: encenderla de afuera no la abre.
   assertEquals(calcular({ ...DIRECTA, estandar: plantillaCompleta("conservadora"), extra: { aprobacionDirectaEncendida: true } }).salida, "aprobar");
 });
@@ -302,80 +301,22 @@ Deno.test("quien paga al día más que todo su sueldo no toma deuda nueva sin su
   }
 });
 
-const reporte = (dias: number, vencido: number, tramo: string, mesesConMoraPorSistema?: unknown[]) => ({
-  moraActual: { [tramo]: vencido }, mesesConMoraPorSistema,
-  deudaActualTitular: {
-    bancos: { maximoDiasDeMora: dias, saldoVencidoUsd: vencido, saldoPorVencerUsd: 2000 }, cooperativas: { maximoDiasDeMora: null, saldoVencidoUsd: 0 },
-    comercial: { maximoDiasDeMora: 0, saldoVencidoUsd: 0 },
-  },
-});
-const ELREPORTE = "2026-12-01T15:00:00Z";
-const HOY_DEL_BURO = "2026-12-20T15:00:00Z";
-Deno.test("mora grave del buró, la de hoy: más de 30 días y el tramo Negar de su sector, de un reporte reciente", () => {
-  const e = plantillaCompleta("base");
-  const { sbs } = e.riesgo.moraVigente.sectores;
-  const grave = (dias: number, vencido: number, tramo: string, consultado = ELREPORTE) => moraGraveDelBuro(reporte(dias, vencido, tramo), consultado, e, HOY_DEL_BURO);
-  assertEquals(grave(75, sbs.revisarHastaUsd + 1, "vencidoDe2a3MesesUsd"), {
-    motivo: "por_el_monto", sector: "sbs", vencidoUsd: sbs.revisarHastaUsd + 1, diasDeMoraMaxima: 75, mes: null, fechaDelReporte: ELREPORTE,
-  });
-  assertEquals(grave(75, sbs.revisarHastaUsd, "vencidoDe2a3MesesUsd"), null);
-  assertEquals(grave(20, sbs.revisarHastaUsd + 1, "vencidoDe0a1MesUsd"), null);
-  assertEquals(grave(75, sbs.revisarHastaUsd + 1, "vencidoDe2a3MesesUsd", "2026-05-01T15:00:00Z"), null);
-  assertEquals(moraGraveDelBuro(null, null, e, HOY_DEL_BURO), null);
-});
-
-Deno.test("mora grave del buró, la pasada (R4): lo que se debía entonces, en su sector y con su decaimiento", () => {
-  const e = plantillaCompleta("base");
-  const { sbs, comercial } = e.riesgo.moraVigente.sectores;
-  const mes = (m: string, sistema: string, maximoDiasDeMora: number, vencidoUsd: number) => ({ mes: m, sistema, maximoDiasDeMora, vencidoUsd });
-  // Hoy debe USD 95 a 31 días: tolerable. Lo que decide es lo de entonces.
-  const pasada = (...meses: unknown[]) => moraGraveDelBuro(reporte(31, 95, "vencidoDe1a2MesesUsd", meses), ELREPORTE, e, HOY_DEL_BURO);
-  const larga = pasada(mes("2026-02", "comercial", 152, 608), mes("2026-01", "comercial", 121, 544));
-  assertEquals([larga?.motivo, larga?.sector, larga?.vencidoUsd, larga?.mes], ["por_la_historia", "comercial", 608, "2026-02"]);
-  // El mismo monto pesa distinto según quién lo reporta.
-  assertEquals(pasada(mes("2026-10", "comercial", 60, 200)), null);
-  assertEquals(pasada(mes("2026-10", "bancos", 60, 200))?.sector, "sbs");
-  assertEquals(pasada(mes("2026-10", "comercial", 60, comercial.revisarHastaUsd)), null);
-  // Nueve meses de más de 90 días por un monto tolerable no son una mora grave.
-  assertEquals(pasada(...Array.from({ length: 9 }, (_, i) => mes(`2026-0${i + 1}`, "bancos", 200, sbs.aceptarHastaUsd))), null);
-  // Decae: hasta 6 meses pesa como hoy; más atrás, sólo si pasó de 90 días, y hasta 12.
-  assertEquals(pasada(mes("2026-04", "bancos", 60, 900)), null);
-  assertEquals(pasada(mes("2026-04", "bancos", 120, 900))?.mes, "2026-04");
-  assertEquals(pasada(mes("2025-10", "bancos", 120, 900)), null);
-  // Superado: hoy al día en todo, con una deuda formal al día y seis meses sin mora.
-  const alDia = (m: unknown) => moraGraveDelBuro(reporte(0, 0, "vencidoDe0a1MesUsd", [m]), ELREPORTE, e, HOY_DEL_BURO);
-  assertEquals(alDia(mes("2026-04", "bancos", 120, 900)), null);
-  assertEquals(alDia(mes("2026-10", "bancos", 120, 900))?.motivo, "por_la_historia");
-  // Una estructura anterior a la v3 no trae los meses: no se inventa.
-  assertEquals(moraGraveDelBuro(reporte(31, 95, "vencidoDe1a2MesesUsd"), ELREPORTE, e, HOY_DEL_BURO), null);
-});
-
-Deno.test("con una mora grave en el buró la IA puede bajar hasta Negar citándola; la salida base no cambia", () => {
-  const mora = { motivo: "por_el_monto" as const, sector: "sbs" as const, vencidoUsd: 900, diasDeMoraMaxima: 95, mes: null, fechaDelReporte: "2026-10-01" };
-  const sin = calcular({ sueldo: 1500 });
-  assertEquals([sin.salida, sin.margen.bajaHasta, sin.margen.paraNegarCita], ["aprobar", "condicionado", null]);
-  const con = calcular({ sueldo: 1500, extra: { moraGraveEnElBuro: mora } });
-  assertEquals([con.salida, con.margen.bajaHasta, con.margen.paraNegarCita], ["aprobar", "negar", mora]);
-  // Un bloqueo sigue sin margen, y una institución lo puede apagar.
-  const bloqueo = calcular({ sueldo: 1500, hallazgos: [{ code: "fallecido", message: "", bloqueante: true }], extra: { moraGraveEnElBuro: mora } });
-  assertEquals([bloqueo.margen.bajaHasta, bloqueo.margen.paraNegarCita], [null, null]);
-  const apagado = configurarEstandar({ plantilla: "base", cambios: { margenDeLaIA: { conMoraGraveEnElBuroPuedeBajarANegar: false } } });
-  assert(apagado.ok);
-  assertEquals(calcular({ sueldo: 1500, estandar: apagado.estandar, extra: { moraGraveEnElBuro: mora } }).margen.bajaHasta, "condicionado");
-});
-
 // ---------------------------------------------------------------- lo que leería la IA (marco-v37, 4a)
 
 const condiciones = { monto: 5000, plazoMeses: 36, tasaNominalAnualPorcentaje: 15.6 };
 const leeria = (s: SalidaBase, cuotasEstimadas = 0) => veredictosParaElModelo({ salidaBase: s, condiciones, esCreditoDeReferencia: true, cuotasEstimadas });
-Deno.test("la IA lee la salida base, el margen y la mora que tiene que citar, sin las claves de las operaciones", () => {
-  const mora = { motivo: "por_la_historia" as const, sector: "comercial" as const, vencidoUsd: 608.39, diasDeMoraMaxima: 152, mes: "2026-02", fechaDelReporte: "2026-10-01" };
+Deno.test("la IA lee la salida base, el margen y el hecho detrás del riesgo, sin las claves de las operaciones", () => {
   // deno-lint-ignore no-explicit-any
-  const v = leeria(calcular({ sueldo: 1500, extra: { moraGraveEnElBuro: mora } })) as any;
-  assertEquals([v.salidaBase.salida, v.salidaBase.margen.puedeResponder], ["aprobar", ["aprobar", "condicionado", "revisar", "negar"]]);
-  assertEquals(v.salidaBase.margen.paraNegarCita, { motivo: "por_la_historia", sector: "comercial", vencidoUsd: 608, diasDeMoraMaxima: 152, mes: "2026-02" });
+  const v = leeria(calcular({ sueldo: 1500 })) as any;
+  assertEquals([v.salidaBase.salida, v.salidaBase.margen.puedeResponder, v.riesgo.miraElBuroDeLaInstitucion], ["aprobar", ["aprobar", "condicionado"], false]);
   assertEquals([v.capacidad.veredicto, v.capacidad.loPrueba, v.capacidad.credito.esDeReferencia], ["alcanza", "verificado_por_un_tercero", true]);
-  const conMal = leeria(calcular({ sueldo: 1500, operaciones: OPERACION.mal_comportamiento() }));
+  const mora = op({ sistema: "bancos", diasDeMora: 95, saldoVencido: 900.4, delBuro: true });
+  // deno-lint-ignore no-explicit-any
+  const conMal = leeria(calcular({ sueldo: 1500, operaciones: [mora], riesgo: { conBuro: true, historialMensual: [{ mes: "2026-09", sector: "comercial", diasDeMoraMaxima: 152, vencido: 608.39 }] } })) as any;
+  assertEquals([conMal.salidaBase.salida, conMal.riesgo.miraElBuroDeLaInstitucion], ["negar", true]);
+  assertEquals(conMal.riesgo.motivos.map((m: Record<string, unknown>) => [m.codigo, m.sector, m.vencidoUsd, m.diasDeMoraMaxima, m.mes]), [
+    ["mora_vigente", "sbs", 900, 95, undefined], ["historial", "comercial", 608, 152, "2026-09"],
+  ]);
   assert(!/op-\d/.test(JSON.stringify(conMal)));
 });
 

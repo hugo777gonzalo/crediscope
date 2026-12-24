@@ -42,6 +42,8 @@ export interface OperacionDeRiesgo {
   saldoTotal: number | null;
   /** El corte del dato (el de la fuente): en el retail del proveedor es julio de 2025. */
   fechaDelDato: string | null;
+  /** La trae el reporte de Equifax (`conElBuro()`): con días y dólares, y actual también en el sector comercial. */
+  delBuro?: true;
 }
 
 export type QuienDemanda = "institucion_financiera" | "empresa" | "persona";
@@ -50,6 +52,9 @@ export interface DemandaDeCobro {
   anio: number | null;
   quienDemanda: QuienDemanda | null;
 }
+
+/** El retail del proveedor es una foto de julio de 2025; todo lo demás, también el comercial de Equifax, dice cómo está hoy la persona. */
+export const esDeHoy = (o: OperacionDeRiesgo): boolean => o.sector !== "comercial" || o.delBuro === true;
 
 /** Un mes de la historia del buró de la institución (con buró; sin él no existe). */
 export interface MesDeHistoria {

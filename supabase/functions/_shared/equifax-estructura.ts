@@ -51,7 +51,7 @@ import {
 } from "./equifax-tablas.ts";
 import { corteDelReporte, mesDeLaFecha, mesesHastaElCorte } from "./equifax-ventana.ts";
 
-export const EQUIFAX_ESTRUCTURA_VERSION = "equifax-estructura-v3";
+export const EQUIFAX_ESTRUCTURA_VERSION = "equifax-estructura-v4";
 
 export interface ContextoDeLaEstructura {
   consultadoEl: string; // ISO: consultas_equifax.created_at
@@ -65,6 +65,23 @@ export interface MesConMora {
   sistema: Sistema;
   maximoDiasDeMora: number;
   vencidoUsd: number; // de las operaciones con más de 30 días
+}
+
+/** Una operación vigente como la lee el riesgo (desde la v4): sin el nombre de la institución. */
+export interface OperacionParaElRiesgo {
+  sistema: Sistema;
+  /** Equifax trae el préstamo del BIESS dentro de bancos. */
+  esDelBiess: boolean;
+  rol: "titular" | "codeudor" | "garante";
+  fechaDeCorte: string | null;
+  diasDeMora: number | null;
+  porVencerUsd: number | null;
+  vencidoUsd: number | null;
+  noDevengaInteresesUsd: number | null;
+  demandaJudicialUsd: number | null;
+  carteraCastigadaUsd: number | null;
+  saldoDeudaUsd: number | null;
+  cuotaMensualUsd: number | null;
 }
 
 export type Conciliacion = "si" | "no" | "sin_resumen" | "sin_detalle";
@@ -415,6 +432,16 @@ export function calcularEstructura(r: ResultadoDeTablas, ctx: ContextoDeLaEstruc
     conductaDePago,
 
     mesesConMoraPorSistema,
+
+    // El riesgo compara en dólares sólo lo vencido de las operaciones con más de 30 días, y una castigada trae USD 1 de vencido y el resto
+    // en su columna: con los totales por sistema no se puede. No viaja al modelo. null: Equifax no mandó el detalle de los tres sistemas.
+    operacionesParaElRiesgo: SISTEMAS.every(detalleMedido)
+      ? operaciones.filter((o) => o.rol !== "otro").map((o): OperacionParaElRiesgo => ({
+        sistema: o.sistema as Sistema, esDelBiess: /\bBIESS\b/i.test(o.institucion ?? ""), rol: o.rol as OperacionParaElRiesgo["rol"], fechaDeCorte: o.fecha_corte,
+        diasDeMora: o.dias_morosidad, porVencerUsd: o.por_vencer_usd, vencidoUsd: o.vencido_usd, noDevengaInteresesUsd: o.no_devenga_intereses_usd,
+        demandaJudicialUsd: o.demanda_judicial_usd, carteraCastigadaUsd: o.cartera_castigada_usd, saldoDeudaUsd: o.saldo_deuda_usd, cuotaMensualUsd: o.cuota_mensual_usd,
+      }))
+      : null,
 
     evolucion: {
       // Equifax calcula estas series con TODOS los roles (el «actual» es igual al resumen).

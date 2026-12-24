@@ -44,7 +44,14 @@ export function veredictosParaElModelo(e: EntradaDeLosVeredictos): Registro | nu
   const s = e.salidaBase;
   if (s.salida === null) return null;
   const { riesgo, capacidad, margen } = s;
-  const mora = margen.paraNegarCita;
+  // El hecho detrás del motivo: con él la IA lo explica sin tener que buscarlo entre las dos fuentes.
+  const hechoDe = (codigo: string): Registro => {
+    const hoy = riesgo.mora.mandaElSector ? riesgo.mora.sectores[riesgo.mora.mandaElSector] : null;
+    const antes = riesgo.historial.mandaElEvento;
+    if (codigo === "mora_vigente" && hoy) return { sector: hoy.sector, vencidoUsd: dolares(hoy.montoUsd), diasDeMoraMaxima: hoy.diasMaximos };
+    if (codigo === "historial" && antes) return { sector: antes.sector, vencidoUsd: dolares(antes.vencidoUsd), diasDeMoraMaxima: antes.diasMaximos, mes: antes.fecha.slice(0, 7) };
+    return {};
+  };
   const factores = (lista: typeof riesgo.atenuantes | typeof riesgo.agravantes) =>
     (lista ?? []).filter((f) => f.estado !== "no_se_cumple").map((f) => ({ id: f.id, puesto: f.puesto, estado: f.estado, valor: f.valor }));
   const sostiene = capacidad.ingreso.sostieneElCalculo;
@@ -61,22 +68,18 @@ export function veredictosParaElModelo(e: EntradaDeLosVeredictos): Registro | nu
         // La que calcularon las reglas para el caso de que suba hasta Cambio de Condiciones.
         ...(s.ofertaSiSube ? { ofertaSiSube: s.ofertaSiSube } : {}),
         citaUnAtenuanteDe: margen.citaUnAtenuanteDe,
-        // Sin esta mora citada, bajar más de un escalón no vale.
-        paraNegarCita: mora
-          ? { motivo: mora.motivo, sector: mora.sector, vencidoUsd: dolares(mora.vencidoUsd), diasDeMoraMaxima: mora.diasDeMoraMaxima, mes: mora.mes }
-          : null,
       },
     },
     riesgo: {
       nivel: riesgo.nivel,
       sinHistorialDeCredito: riesgo.sinHistorialDeCredito,
-      motivos: riesgo.motivos.map((m) => ({ codigo: m.codigo, nivel: m.nivel, vigente: m.vigente, detalle: m.detalle })),
+      motivos: riesgo.motivos.map((m) => ({ codigo: m.codigo, nivel: m.nivel, vigente: m.vigente, detalle: m.detalle, ...hechoDe(m.codigo) })),
       // Sólo se evalúan con mal comportamiento.
       atenuantes: factores(riesgo.atenuantes),
       agravantes: factores(riesgo.agravantes),
       sinMedir: [...new Set(riesgo.sinMedir)],
-      // V6: con un reporte de Equifax en el mismo mensaje, la IA tiene que saber que el nivel no lo miró.
-      calculadoSinElBuroDeLaInstitucion: true,
+      // Un reporte viejo llega en el mensaje y no entra al nivel (`conElBuro()`): la IA tiene que saberlo.
+      miraElBuroDeLaInstitucion: riesgo.conBuro,
     },
     capacidad: {
       credito: {
