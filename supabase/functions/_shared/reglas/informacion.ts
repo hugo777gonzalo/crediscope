@@ -15,7 +15,7 @@ export const FICHAS_DE_INFORMACION = delPaso("informacion", [
     paraQue: "No decidir sobre una persona sin saber si tiene un bloqueo, una mora o un empleo. Una fuente caída no es una persona limpia.",
     aTenerEnCuenta: [
       "Un bloqueo encontrado por otra fuente niega igual, aunque la consulta esté incompleta.",
-      "Hoy, si alguien apaga una obligatoria en Configuración, el sistema la da por contestada y el análisis sigue sin ese control. Hay que cerrarlo antes de abrir el módulo a una institución.",
+      "Una obligatoria no se puede apagar desde Configuración. Si se apagara por otro camino, cuenta como que falta y nadie se analiza hasta encenderla.",
     ],
     fuentes: OBLIGATORIAS, flujo: "ambos", alcance: "persona", ajusta: "crediscope",
     riesgo: { nivel: "alto", porque: "Sin una obligatoria se puede aprobar a una persona con un bloqueo o una mora que no se vio." },
