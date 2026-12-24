@@ -27,15 +27,27 @@ recomendadas: V1 a V7, V9 a V14 y los textos. Además:
 
 **Avance al 2026-12-23:** pasos 1 y 2, en producción (falta publicar el modelo del adicional). Paso 3, construido y medido: los resultados y
 los dos huecos que mostraron los casos de oro están en `docs/estandar-de-la-institucion.md`, 7.7. El negocio los
-decidió el 2026-12-23 y están aplicados (7.8): la IA baja hasta Negar citando una mora grave del buró, y quien ya paga más que lo verificado no
-toma deuda nueva sin sustento. **Para el paso 4:** la respuesta del modelo tiene que poder citar esa mora (`margen.paraNegarCita`), y la
-capacidad de la pantalla tiene que decir lo mismo que la salida base en quien ya paga demasiado.
+decidió el 2026-12-23 y están aplicados (7.8): la mora del buró (que después pasó entera al nivel de riesgo, 7.9) y quien ya paga más que lo verificado, que no
+toma deuda nueva sin sustento. **Para el paso 5:** la capacidad de la pantalla tiene que decir lo mismo que la salida base en quien ya paga demasiado.
 
 **Paso 4a, primera parte (2026-12-23, sin conectar):** `_shared/perfil-del-modelo-v37.ts` arma el perfil de la v37 con el null y su marca, las
 lecturas, P61, V11 y E9-1. Medido sobre las 3.766 con `medir-lecturas.mjs --deposito`: ninguna falla, y el mensaje de la v36 igual en todas. 787
 tienen algún campo sin respuesta, y en 32 lo que vio otra fuente llega aparte (`loQueSeVio`): sin eso se perdía una mora del BIESS de 184 días.
-**Falta de 4a:** el bloque del ingreso, la capacidad, `diasDesdeElReporte`, el riesgo y la salida base. El del ingreso espera el alcance del
-predictor (`docs/especificacion-predictor-de-ingresos.md`, sección 11).
+**Segunda parte (2026-12-23, sin conectar):** `diasDesdeElReporte` y `_shared/veredictos-del-modelo-v37.ts`: la salida base con su margen, el riesgo con
+atenuantes y agravantes, y la capacidad. Sólo códigos y cifras: en 2.995 personas, 949 caracteres de media y ninguna falla
+(`medir-salida-base.mjs`). **Falta de 4a sólo el bloque del ingreso**, que espera la revisión del predictor
+(`docs/especificacion-predictor-de-ingresos.md`, sección 11).
+
+**Paso 4b (2026-12-23, sin conectar):**
+- `_shared/marco-interpretativo-v37.ts`: el texto sale de marco-v36 por cortes marcados, con y sin buró. La v36 no cambia.
+- `_shared/analisis-v37.ts`: el pedido, la respuesta y las columnas que se guardarían. La IA contesta una de las seis salidas; el código
+  la acepta sólo dentro del margen y con un dato que exista en lo que leyó. Si no, queda la salida base y se guarda qué propuso y por qué no
+  valió. La recomendación de tres valores sale de la salida, con la equivalencia de `api/openapi.yaml`.
+- Medido sin llamar al modelo (`medir-salida-base.mjs`): 2.995 personas, las tres plantillas y las seis respuestas posibles, ninguna falla.
+  El pedido entero baja de 48.660 a 46.189 caracteres de media, con el mensaje más largo y el marco más corto.
+- **Falta de 4b:** el texto del bloque del ingreso y la migración, que se escribe al desplegar con el número libre de ese día.
+- **Decidido el 2026-12-23:** el nivel de riesgo mira también Equifax (reemplaza a V6), así que la banda del score y la salida base ya
+  cuentan esa mora: no hay un Negar con un score alto. Construido y medido en `docs/estandar-de-la-institucion.md`, 7.9.
 
 ## 0. Resumen
 
@@ -106,7 +118,7 @@ predictor (`docs/especificacion-predictor-de-ingresos.md`, sección 11).
 | Null y marca de los grupos bancario, cooperativas, judiciales, penal, cumplimiento, institución, laboral e ingresos | `pendientes.md` (capa de hechos, etapas B de v25 a v31) | Sacar `conLosValoresDeAntes()` de `armarPerfilDelModelo()`. El marco dice «no se pudo obtener información» y nunca «no tiene» (la regla de marco-v32) | Sí |
 | P61: el avalúo de los vehículos | `capa-de-hechos.md`, 4.5 | `valorAvaluoVehiculos` no llega y el marco pierde su oración (264 caracteres); queda «no tener patrimonio no es negativo». Medido: difieren del colateral en 1.464 de 2.196 personas con vehículos | Sí; las tres sumas de precios, decisión V11 |
 | E9, punto 1: la operación con la institución ya está en la deuda de bancos | `capa-de-hechos.md`, 10.5 (decidido el 2026-11-22) | El modelo lo lee cuando aparece `dif.inst.posible_en_bancos` (1.606 personas) | Sí |
-| F16 / E9, punto 2: «S» como obligado a llevar contabilidad | `pendientes.md`, 18.3; `capa-de-hechos.md`, 10.5 | `fuentes-ingreso.ts` usa `obligadoALlevarContabilidad()` de `ruc.ts` (una sola regla). Es fuentes-v12, con el recálculo de 19 personas | Sí, en un PR chico (paso 4c) |
+| F16 / E9, punto 2: «S» como obligado a llevar contabilidad | `pendientes.md`, 18.3; `capa-de-hechos.md`, 10.5 | `fuentes-ingreso.ts` usa `obligadoALlevarContabilidad()` de `ruc.ts` (una sola regla). Es fuentes-v13, con el recálculo de 19 personas | Sí, en un PR chico (paso 4c) |
 | p3 y P67: la cartera de la institución es referencia cualitativa | `marco-interpretativo.ts`; `pendientes.md`, 2.20 | El marco deja de decir que el Comportamiento Interno «pesa como el buró o más». Se resalta y se contrasta, sin entrar al riesgo ni a la capacidad | Sí |
 | Lo que el #151 dejó para la versión mayor (el borrador está en `cd61f36`) | `marco-interpretativo.ts`, comentario de la v36 | Al perfil del modelo llegan el lugar del ingreso estimado (p7), el tramo de carga, `diasDesdeElReporte` (la antigüedad de la consulta de Equifax) y la capacidad | Sí, como el bloque `ingreso` de la escalera |
 | C4: garante y colateral | `estandar-de-la-institucion.md`, 8 | El modelo sólo menciona el patrimonio que podría apalancar | Sí (texto) |
@@ -283,7 +295,7 @@ anota el estado en `pendientes.md`.
     - columnas al final de `analysis_results`: la salida, la salida base, la versión y la huella del
       estándar, los tres veredictos y el movimiento de la IA;
     - `ESQUEMA_MINIMO` a ese número.
-- **4c, F16** (`fuentes-ingreso.ts`): fuentes-v12, con el recálculo de las 19 personas después de desplegar
+- **4c, F16** (`fuentes-ingreso.ts`): **construido el 2026-12-23** como fuentes-v13 (la v12 salió antes, con la renta), con el recálculo después de desplegar
   (`recalcular-fuentes-ingreso.mjs`).
 - **Lo prueba:**
   - `deno check` y `deno test`;
@@ -378,7 +390,7 @@ el 2026-12-01, con el 3a con margen, y quedaron decididas ese mismo día, igual 
 | V3 | La plantilla del estándar de la base de producción | Base, Conservadora u Optimista | **Base**. Es la primera fila de `estandares_de_institucion` y escribe en producción (con su sí) | Los pasos 1 y 3 |
 | V4 | La Aprobación Directa al lanzar. La plantilla Base la trae habilitada y C3 (2026-11-18) dijo «apagada, activable por institución» | (a) Apagada al lanzar. (b) Encendida angosta (los criterios de 4.4) | **(a)**: 7.3 pide revisar a mano todas las que salgan, y sin análisis nuevos y con el proveedor caído no hay con qué. Se enciende con datos | El paso 3 |
 | V5 | La carga según el riesgo sobre el neto disponible (C2: 60, 50 y 40% en la Base) | (a) Entra con la v37. (b) La v37 mide con la carga de la plantilla sobre el ingreso aceptado, como hoy, y C2 espera | **(b)**: el neto disponible pide el gasto del hogar, que ninguna fuente trae, y cambia todas las capacidades: necesita su propio diseño y su seco | Nada, si es (b) |
-| V6 | El riesgo de quien tiene buró | (a) Se calcula como sin buró, y el modelo lee además el bloque de Equifax como hoy, hasta el contrato neutro. (b) Esperar al contrato neutro para conectar el riesgo | **(a)**: el contrato neutro no está construido, y con (b) la v37 se corre semanas | Los pasos 3 y 4a |
+| V6 (**reemplazada el 2026-12-23**: el riesgo mira Equifax; estándar, 7.9) | El riesgo de quien tiene buró | (a) Se calcula como sin buró, y el modelo lee además el bloque de Equifax como hoy, hasta el contrato neutro. (b) Esperar al contrato neutro para conectar el riesgo | **(a)**: el contrato neutro no está construido, y con (b) la v37 se corre semanas | Los pasos 3 y 4a |
 | V7 | Si la capacidad deja de leer los valores de antes cuando una fuente de deudas no contestó | (a) Calcula con lo que se vio y el aviso nombra toda fuente que no contestó, error o faltante. (b) La capacidad lee el null: con una deuda que no se vio, «alcanza» y «justo» pasan a «sin medir» | **(a)**. Medido el 2026-12-01: 694 personas tienen un dato sin respuesta que la capacidad lee, todas por los aportes al IESS. (a) no cambia veredictos y corrige el aviso de las 694 (a 676 hoy les dice «no hay ingreso»; 74 tienen una deuda faltante que hoy no se nombra). (b) cambia 18, los mismos 18 que ya cambia la escalera por el ingreso; por una deuda sola, 0. Explicación con casos para el negocio: `v7-explicacion-con-casos.md`, en las notas de la coordinación | El paso 1 |
 | V8 | Los textos de la escalera (`escalera-del-ingreso.md`, 3.2) | Los de la tabla de abajo, u otros | Los de la tabla. **El nombre del tipo de persona ya está decidido** (2026-12-01, #236): «Dependiente con Ingresos Adicionales» | Los pasos 1 y 5 |
 | V9 | R2-5, provisional: más de 90 días (o D o E) con monto chico, como mínimo Revisar | (a) Confirmarla. (b) Otra | **(a)**: con la v37 empieza a decidir | El paso 3 |

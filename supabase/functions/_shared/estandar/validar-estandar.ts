@@ -630,7 +630,7 @@ function validar(raiz: unknown): string[] {
   }
 
   // ---- margen de la IA ----
-  const mi = objeto("margenDeLaIA", e.margenDeLaIA, ["escalonesHaciaArriba", "escalonesHaciaAbajo", "puedeOtorgarLaAprobacionDirecta", "puedeQuitarLaAprobacionDirecta", "puedeSubirDesdeCambioDeCondiciones", "conMoraGraveEnElBuroPuedeBajarANegar", "exigeMotivoConUnHecho"]);
+  const mi = objeto("margenDeLaIA", e.margenDeLaIA, ["escalonesHaciaArriba", "escalonesHaciaAbajo", "puedeOtorgarLaAprobacionDirecta", "puedeQuitarLaAprobacionDirecta", "puedeSubirDesdeCambioDeCondiciones", "exigeMotivoConUnHecho"]);
   if (mi) {
     // S1 (2026-11-18): un escalón como máximo; la Aprobación Directa queda fuera del alcance de la IA.
     const arriba = numero("margenDeLaIA.escalonesHaciaArriba", mi.escalonesHaciaArriba, 0, 1, { entero: true });
@@ -638,7 +638,6 @@ function validar(raiz: unknown): string[] {
     if (mi.puedeOtorgarLaAprobacionDirecta !== false) error("margenDeLaIA.puedeOtorgarLaAprobacionDirecta", "la IA nunca otorga la Aprobación Directa (decidido, S1): tiene que ser falso.");
     booleano("margenDeLaIA.puedeQuitarLaAprobacionDirecta", mi.puedeQuitarLaAprobacionDirecta);
     const sube = booleano("margenDeLaIA.puedeSubirDesdeCambioDeCondiciones", mi.puedeSubirDesdeCambioDeCondiciones);
-    booleano("margenDeLaIA.conMoraGraveEnElBuroPuedeBajarANegar", mi.conMoraGraveEnElBuroPuedeBajarANegar);
     if (mi.exigeMotivoConUnHecho !== true) error("margenDeLaIA.exigeMotivoConUnHecho", "cada movimiento de la IA lleva un motivo atado a un hecho: tiene que ser verdadero.");
     if (arriba === 0 && sube === true) error("margenDeLaIA.puedeSubirDesdeCambioDeCondiciones", "con cero escalones hacia arriba la IA no puede subir desde ninguna salida.");
     if (arriba === 0 && salidasDeLaIA?.includes("aprobar")) error("malComportamiento.salidasQueLaIAPuedeRecomendar", "con cero escalones hacia arriba la IA no puede recomendar Aprobar a quien tiene mal comportamiento.");

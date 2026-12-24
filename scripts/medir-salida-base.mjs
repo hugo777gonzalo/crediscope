@@ -1,6 +1,6 @@
 // El seco de la salida base del estándar (paso 3 de docs/plan-marco-v37.md; docs/estandar-de-la-institucion.md, 7.1, etapas 1 y 2).
 //
-// Por persona real (sin las sintéticas), con su último perfil guardado y su crudo, el reloj en la fecha de su consulta, SIN buró y
+// Por persona real (sin las sintéticas), con su último perfil guardado y su crudo, el reloj en la fecha de su consulta y
 // con el crédito de referencia del estándar (USD 5.000 a 36 meses con la Tasa máxima), calcula la salida base con las tres plantillas:
 //   1. cuántas personas quedan en cada salida, por qué, en qué celda y con qué requisitos;
 //   2. la recomendación que dio el modelo contra la salida base, y las casillas que importan (7.2);
@@ -9,7 +9,7 @@
 //   5. las condiciones de 7.3. Sale con 1 si no se cumple una de las duras: un bloqueo que no niega, una Aprobación Directa a quien hoy es
 //      negar, un Aprobado con Requisitos sin requisito o un Cambio de Condiciones sin oferta.
 //
-// El buró sólo ensancha lo que puede bajar la IA: se lee la última consulta ya guardada de Equifax, con `--con-buro` (no se paga nada).
+// `--con-buro`: el riesgo mira también la última consulta ya guardada de Equifax (no se paga nada). Es lo que correría en producción.
 // SOLO LEE. No llama a Proveedor_Info_1, a Equifax ni al modelo, y no escribe en la base. Por consola, conteos y referencias c-xxxxxxxx.
 //
 // Uso: node scripts/medir-salida-base.mjs [--carpeta=research/...] [--limite=N] [--solo-analizadas] [--con-buro] [--veces=1] [--salida=archivo.json]
@@ -36,9 +36,17 @@ const importar = (ruta) => import(pathToFileURL(path.join(RAIZ, "supabase/functi
 
 const { derivarHechos } = await importar("hechos/indice.ts");
 const { entradaDeRiesgoDesdeHechos } = await importar("riesgo/entrada.ts");
+const { conElBuro } = await importar("riesgo/con-el-buro.ts");
 const { configurarEstandar } = await importar("estandar/configurar-estandar.ts");
 const { calcularSalidaBase, ESCALON } = await importar("estandar/salida-base.ts");
-const { moraGraveDelBuro } = await importar("riesgo/mora-del-buro.ts");
+const { veredictosParaElModelo, salidasPosibles } = await importar("veredictos-del-modelo-v37.ts");
+// llm-scoring.ts lee la clave del modelo al importarse: acá no hay ninguna, así que esto no puede llamarlo.
+globalThis.Deno = { env: { get: () => undefined } };
+const { armarPedidoV37, interpretarV37 } = await importar("analisis-v37.ts");
+const { armarPedidoScoring } = await importar("llm-scoring.ts");
+const { derivarLecturas } = await importar("hechos/senales/lecturas.ts");
+const { derivarLaConsulta } = await importar("equifax-persistencia.ts");
+const { leerCrudoDeLaConsulta } = await importar("crudo-equifax-migrado.ts");
 const { ultimaConsultaDeEquifax } = await importar("buro-de-la-institucion.ts");
 const { SALIDAS } = await importar("estandar/estandar.ts");
 const { CORTE_IESS_CONOCIDO } = await importar("fuentes-ingreso.ts");
@@ -98,15 +106,43 @@ for (const a of fs.readdirSync(deLosCasos).filter((x) => /^c-[0-9a-f]{8}\.json$/
 }
 
 const T = Object.fromEntries(PLANTILLAS.map((p) => [p, {
-  salidas: {}, completas: 0, salidasCompletas: {}, motivos: {}, celdas: {}, requisitos: {}, capacidad: {}, cruce: {}, depende: 0, directa: 0, quita: {}, unicoQueQuita: {}, sube: {}, paga: {}, moraGrave: {}, montoDeLaOferta: [], plazoAlMaximo: 0,
+  salidas: {}, completas: 0, salidasCompletas: {}, motivos: {}, celdas: {}, requisitos: {}, capacidad: {}, cruce: {}, depende: 0, directa: 0, quita: {}, unicoQueQuita: {}, sube: {}, paga: {}, montoDeLaOferta: [], plazoAlMaximo: 0,
 }]));
 const oro = [];
 const porPersona = {};
 const paraMirar = [];
+const pesoDeLosVeredictos = [];
 const fallos = [];
 let sinCrudo = 0;
 let medidas = 0;
 let conReporte = 0;
+
+// El pedido de la v37 armado entero, y las seis salidas como si las contestara el modelo: ninguna combinación pasa del margen ni sale
+// sin lo que le toca (requisito u oferta). No llama al modelo.
+const pesoDelPedido = { v36: [], v37: [] };
+function probarElPedido({ cita, plantilla, s, v, perfil, hechos, hallazgos, buro, capturadoEl }) {
+  const control = { bloqueado: hallazgos.some((h) => h.bloqueante), hallazgos };
+  const ahora = new Date(capturadoEl);
+  const largo = (x) => x.system[0].text.length + x.messages[0].content.length;
+  const pedido = armarPedidoV37({ perfil, controlBloqueo: control, lecturas: derivarLecturas(hechos, { fechaDelAnalisis: capturadoEl }), buro, ahora, veredictos: v });
+  if (plantilla === "base") {
+    pesoDelPedido.v37.push(largo(pedido));
+    pesoDelPedido.v36.push(largo(armarPedidoScoring(perfil, control, new Set(), undefined, buro, ahora)));
+  }
+  const mensaje = JSON.parse(pedido.messages[0].content);
+  const puede = salidasPosibles(s);
+  if (!puede.includes(s.salida)) fallos.push(`${cita}: la salida base no está entre las que puede contestar (${plantilla})`);
+  if (control.bloqueado && puede.length !== 1) fallos.push(`${cita}: con un bloqueo la IA puede mover (${plantilla})`);
+  for (const salida of SALIDAS) {
+    const movimiento = { motivo: "prueba", dato: "salidaBase.salida", atenuante: s.margen.citaUnAtenuanteDe[0] ?? "ninguno", requisito: "sustento_de_ingreso" };
+    const texto = JSON.stringify({ salida, movimiento, score: 999, reasoning: "x" });
+    const r = interpretarV37({ content: [{ type: "text", text: texto }] }, "prueba", s, ESTANDARES[plantilla], mensaje);
+    if (r.salida !== (puede.includes(salida) ? salida : s.salida)) fallos.push(`${cita}: contesta ${salida} y queda ${r.salida} (${plantilla}, base ${s.salida})`);
+    if (r.score < s.bandaDelScore[0] || r.score > s.bandaDelScore[1]) fallos.push(`${cita}: score fuera de la banda (${plantilla})`);
+    if (r.salida === "cambio_de_condiciones" && !r.oferta) fallos.push(`${cita}: la IA llega a Cambio de Condiciones sin oferta (${plantilla})`);
+    if (r.salida === "condicionado" && r.requisitos.length === 0) fallos.push(`${cita}: la IA llega a Aprobado con Requisitos sin requisito (${plantilla})`);
+  }
+}
 
 async function medir(c, fila) {
   const crudo = await leerCrudo(c, process.env.SUPABASE_URL, cabeceras);
@@ -114,23 +150,42 @@ async function medir(c, fila) {
   const { raw, cedula, capturadoEl } = crudo;
   const cita = `c-${fila.client_id.slice(0, 8)}`;
   const hechos = derivarHechos(raw, { cedula, consulta: c.perfilId, fechaDeLaConsulta: capturadoEl, corteIess: CORTE_IESS_CONOCIDO, persona: { nombre: null, fechaDeNacimiento: null } }, { estricto: true });
-  const riesgo = entradaDeRiesgoDesdeHechos(hechos, { conBuro: false });
+  const sinBuro = entradaDeRiesgoDesdeHechos(hechos);
   const { hallazgos } = evaluarControlesBloqueo(raw, cedula);
   const perfil = fila.standard_profile;
   const datos = datosDeCapacidad(perfil, null, new Date(fila.created_at), fila.estado_por_fuente ?? null);
   const hoy = recomendacionDe.get(fila.client_id) ?? "sin_analisis";
   const buro = args["con-buro"] ? await ultimaConsultaDeEquifax(db, { id: fila.client_id, cedula }, AHORA) : null;
   if (buro) conReporte++;
+  // Las estructuras guardadas antes de equifax-estructura-v4 no traen las operaciones: se rehacen en memoria desde el crudo.
+  if (buro?.consultaId && buro.estructura.operacionesParaElRiesgo === undefined) {
+    const { data, error } = await db.from("consultas_equifax").select("respuesta_cruda, crudo_ruta").eq("id", buro.consultaId).single();
+    if (error) throw new Error(error.message);
+    buro.estructura = derivarLaConsulta(await leerCrudoDeLaConsulta(db, data), { identificacion: cedula, created_at: buro.consultadoEl, ambiente: "produccion" }).estructura;
+  }
   const r = {};
   for (const p of PLANTILLAS) {
     const ref = ESTANDARES[p].capacidad.creditoDeReferencia;
+    const riesgo = conElBuro(sinBuro, buro, ESTANDARES[p]);
     const s = calcularSalidaBase({
       estandar: ESTANDARES[p], hallazgos, estadoPorFuente: fila.estado_por_fuente, diasDeLaConsulta: 0, riesgo,
       capacidad: { perfil, datos, condiciones: { monto: ref.monto, plazoMeses: ref.plazoMeses, tasaNominalAnualPorcentaje: PRODUCTO_CONSUMO.tasaNominalMaximaPorcentaje } },
       esCreditoDeReferencia: true, diferenciasEntreFuentes: hechos.diferencias.map((d) => d.codigo),
-      moraGraveEnElBuro: moraGraveDelBuro(buro?.estructura ?? null, buro?.consultadoEl ?? null, ESTANDARES[p], AHORA.toISOString()),
     });
     r[p] = s;
+    // Lo que leería la IA en la v37: sólo códigos y cifras. Una mayúscula, un espacio o diez dígitos serían un nombre o una identificación.
+    const v = veredictosParaElModelo({
+      salidaBase: s, condiciones: { monto: ref.monto, plazoMeses: ref.plazoMeses, tasaNominalAnualPorcentaje: PRODUCTO_CONSUMO.tasaNominalMaximaPorcentaje },
+      esCreditoDeReferencia: true, cuotasEstimadas: datos.obligaciones.filter((o) => o.estimada).reduce((a, o) => a + o.montoMensual, 0),
+    });
+    if ((v === null) !== (s.salida === null)) fallos.push(`${cita}: veredictos sin salida, o al revés (${p})`);
+    if (v && p === "base") pesoDeLosVeredictos.push(JSON.stringify(v).length);
+    JSON.stringify(v, (k, x) => {
+      if (typeof x === "string" && !/^(?:[a-z0-9_:]+|\d{4}-\d{2})$/.test(x) || /\d{10,}/.test(String(typeof x === "object" ? "" : x)) && typeof x === "string") fallos.push(`${cita}: un texto que no es un código en ${k} (${p})`);
+      if (typeof x === "number" && !Number.isFinite(x)) fallos.push(`${cita}: un número que no es finito en ${k} (${p})`);
+      return x;
+    });
+    if (v) probarElPedido({ cita, plantilla: p, s, v, perfil, hechos, hallazgos, buro, capturadoEl });
     const t = T[p];
     const salida = s.salida ?? "no_se_analiza";
     suma(t.salidas, salida);
@@ -141,7 +196,6 @@ async function medir(c, fila) {
       suma(t.capacidad, s.capacidadParaLaMatriz);
       if (s.dependeDeCuotasEstimadas) t.depende++;
       if (s.yaPagaMasQueLoVerificado) suma(t.paga, salida);
-      if (s.margen.paraNegarCita) suma(t.moraGrave, salida);
       for (const q of s.requisitos) suma(t.requisitos, q.codigo);
       if (s.margen.subeHasta) suma(t.sube, `${salida} -> ${s.margen.subeHasta}`);
       if (salida === "cambio_de_condiciones" && s.oferta) {
@@ -162,7 +216,7 @@ async function medir(c, fila) {
       if (s.salida === "condicionado" && s.requisitos.length === 0) fallos.push(`${cita}: Aprobado con Requisitos sin requisito (${p}, ${s.motivo})`);
       if (s.salida === "cambio_de_condiciones" && !s.oferta) fallos.push(`${cita}: Cambio de Condiciones sin oferta (${p}, ${s.motivo})`);
     }
-    if (args.salida) (porPersona[cita] ??= { hoy })[p] = { salida, motivo: s.motivo, celda: s.celda, capacidad: s.capacidadParaLaMatriz, riesgo: s.riesgo.nivel, requisitos: s.requisitos.map((q) => q.codigo), oferta: s.oferta, sube: s.margen.subeHasta, baja: s.margen.bajaHasta, moraDelBuro: s.margen.paraNegarCita, pagaDeMas: s.yaPagaMasQueLoVerificado };
+    if (args.salida) (porPersona[cita] ??= { hoy })[p] = { salida, motivo: s.motivo, celda: s.celda, capacidad: s.capacidadParaLaMatriz, riesgo: s.riesgo.nivel, porQueElRiesgo: s.riesgo.motivos.map((m) => `${m.codigo}:${m.nivel}`), conBuro: riesgo.conBuro, score: s.bandaDelScore, requisitos: s.requisitos.map((q) => q.codigo), oferta: s.oferta, sube: s.margen.subeHasta, baja: s.margen.bajaHasta, pagaDeMas: s.yaPagaMasQueLoVerificado };
   }
   medidas++;
   const b = r.base;
@@ -180,7 +234,7 @@ for (let i = 0; i < candidatos.length; i += 25) {
 }
 if (args.salida) fs.writeFileSync(path.resolve(args.salida), JSON.stringify(porPersona));
 
-console.log(`Medidas: ${medidas} (sin crudo que leer: ${sinCrudo}), sin buró, con el crédito de referencia.`);
+console.log(`Medidas: ${medidas} (sin crudo que leer: ${sinCrudo}), ${args["con-buro"] ? `${conReporte} con reporte de Equifax en el riesgo` : "sin buró"}, con el crédito de referencia.`);
 const mediana = (v) => v.sort((a, b) => a - b)[Math.floor(v.length / 2)] ?? null;
 for (const p of PLANTILLAS) {
   const t = T[p];
@@ -193,7 +247,6 @@ for (const p of PLANTILLAS) {
   console.log("Requisitos:", lista(t.requisitos));
   console.log(`Oferta en Cambio de Condiciones: mediana USD ${mediana(t.montoDeLaOferta) ?? "—"}; ${t.montoDeLaOferta.filter((m) => m < 2000).length} de menos de USD 2.000; ${t.plazoAlMaximo} sólo a un plazo más largo que el pedido.`);
   console.log("Pagan al día más que lo verificado, por salida:", lista(t.paga));
-  if (args["con-buro"]) console.log(`Con mora grave en el buró la IA puede bajar hasta Negar (${conReporte} con reporte), por salida:`, lista(t.moraGrave));
   console.log("La IA puede subir:", lista(t.sube));
   console.log(`Aprobación Directa si se encendiera (sólo les falta la solicitud): ${t.directa}. Qué la quita entre los Aprobar:`, lista(t.quita), "· el único que falta:", lista(t.unicoQueQuita));
   console.log("Lo que recomendó el modelo × salida base:");
@@ -228,4 +281,7 @@ if (fallos.length) {
   for (const f of fallos.slice(0, 20)) console.error(" -", f);
   process.exit(1);
 }
+const media = (x) => Math.round(x.reduce((a, y) => a + y, 0) / Math.max(1, x.length));
+console.log(`El pedido entero (marco y mensaje), media de caracteres: v36 ${media(pesoDelPedido.v36)}, v37 ${media(pesoDelPedido.v37)}.`);
+console.log(`Lo que leería la IA de los veredictos (Base): ${pesoDeLosVeredictos.length} personas, media ${Math.round(pesoDeLosVeredictos.reduce((a, x) => a + x, 0) / Math.max(1, pesoDeLosVeredictos.length))} caracteres, máximo ${Math.max(0, ...pesoDeLosVeredictos)}.`);
 console.log("\nCondiciones duras de 7.3: cumplidas.");

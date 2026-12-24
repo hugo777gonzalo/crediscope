@@ -120,7 +120,7 @@ const leame = [
   ...["Consultas", ...Object.keys(ESPECIFICACION_DE_TABLAS), "Estructura"].map((h) => [
     h,
     h === "Consultas" ? "Una fila por persona: cuándo se consultó y con qué versiones"
-      : h === "Estructura" ? "La estructura estandarizada (equifax-estructura-v2), una fila por persona, con los campos aplanados con puntos"
+      : h === "Estructura" ? "La estructura estandarizada (equifax-estructura-v4), una fila por persona, con los campos aplanados con puntos"
       : `${hojas[h].length} filas · de ${DE_DONDE_SALE[h]}`,
   ]),
 ];

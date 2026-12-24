@@ -4,6 +4,7 @@ import type { Senal } from "./hechos/tipos.ts";
 import { armarPerfilDelModelo } from "./perfil-del-modelo.ts";
 import { armarPerfilDelModeloV37, LECTURAS_QUE_SE_DICEN_SIN_CUMPLIRSE, lecturasParaElModelo, VALORES_DE_VEHICULOS_QUE_NO_LLEGAN } from "./perfil-del-modelo-v37.ts";
 import { CATALOGO_DE_LECTURAS } from "./hechos/senales/lecturas.ts";
+import type { calcularEstructura } from "./equifax-estructura.ts";
 import { perfilDePrueba } from "./perfil-de-prueba.ts";
 
 type R = Record<string, unknown>;
@@ -22,13 +23,14 @@ function sinDato(marcas: Record<string, R>): R {
   return p;
 }
 
-Deno.test("sin fuentes caídas ni lecturas, es el perfil de la v36 salvo los valores de los vehículos", () => {
+Deno.test("sin fuentes caídas ni lecturas, es el perfil de la v36 salvo los valores de los vehículos y qué no suma la deuda total", () => {
   const perfil = perfilDePrueba();
   perfil.patrimonio = { numeroVehiculos: 1, valorColateralVehiculos: 9000, ...Object.fromEntries(VALORES_DE_VEHICULOS_QUE_NO_LLEGAN.map((c) => [c, 7000])) };
   const { lecturas, lecturasSinMedir, ...v37 } = armarPerfilDelModeloV37({ perfil, lecturas: [] });
   const v36 = armarPerfilDelModelo(perfil) as R;
   for (const c of VALORES_DE_VEHICULOS_QUE_NO_LLEGAN) delete g(v36, "patrimonio")[c];
   assertEquals([lecturas, lecturasSinMedir], [[], []]);
+  g(v36, "endeudamiento").deudaPropiaTotalNoIncluye = "los préstamos del IESS/BIESS (comportamientoBancario.saldoPrestamosIessBiess): se nombran aparte";
   assertEquals(v37, v36);
   assertEquals(g(v37, "patrimonio"), { numeroVehiculos: 1, valorColateralVehiculos: 9000 });
 });
@@ -87,4 +89,19 @@ Deno.test("una lectura no contradice al buró de la institución ni devuelve un 
   assertEquals(lecturasParaElModelo(todas, new Set(["comportamientoCooperativas.diasMoraMaxima"])).lecturas.map((l) => l.codigo), ["lec.jud.pension.estado"]);
   const catalogo = new Set(CATALOGO_DE_LECTURAS.map((c) => c.codigo));
   for (const c of LECTURAS_QUE_SE_DICEN_SIN_CUMPLIRSE) assert(catalogo.has(c), c);
+});
+
+Deno.test("los días desde el reporte se cuentan en días de Ecuador, y sin la fecha del análisis no se inventan", () => {
+  const estructura = { consulta: { consultadoEl: "2026-12-02T02:00:00Z" } } as unknown as ReturnType<typeof calcularEstructura>;
+  // deno-lint-ignore no-explicit-any
+  const buro = { proveedor: "equifax", consultadoEl: "2026-12-02T02:00:00Z", estructura } as any;
+  const dias = (ahora: Date | null) => g(armarPerfilDelModeloV37({ perfil: perfilDePrueba(), lecturas: [], buro, ahora }), "buroEquifax").diasDesdeElReporte;
+  // Las 02:00 UTC del 2 son las 21:00 del 1 en Ecuador.
+  assertEquals([dias(new Date("2026-12-11T15:00:00Z")), dias(null)], [10, null]);
+});
+
+Deno.test("los veredictos de las reglas van primero, y sin ellos el mensaje no los nombra", () => {
+  const con = armarPerfilDelModeloV37({ perfil: perfilDePrueba(), lecturas: [], veredictos: { salidaBase: { salida: "aprobar" } } });
+  assertEquals(Object.keys(con)[0], "salidaBase");
+  assertEquals("salidaBase" in armarPerfilDelModeloV37({ perfil: perfilDePrueba(), lecturas: [] }), false);
 });

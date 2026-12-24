@@ -9,6 +9,7 @@
 
 import { assert, assertEquals, assertFalse } from "jsr:@std/assert@1";
 import { derivarTablas } from "./equifax-tablas.ts";
+import { buroEquifaxDelPerfilDelModelo } from "./perfil-del-modelo.ts";
 import { calcularEstructura, EQUIFAX_ESTRUCTURA_VERSION, TRAMOS_DE_MORA } from "./equifax-estructura.ts";
 import { PERSONALES_DE_PRUEBA, respuestaDePrueba } from "./equifax-respuesta-de-prueba.ts";
 
@@ -142,6 +143,22 @@ Deno.test("la conducta de pago se cuenta por mes, sólo del titular, y el codeud
   assertEquals(c.fechaDeLaUltimaMora, "2026-08-31");
   assertEquals(c.maximoDeOperacionesEnMoraEnUnMes, 1);
   assertEquals(c.maximoDeOperacionesConMoraDeMasDe90DiasEnUnMes, 0);
+});
+
+Deno.test("los meses con más de 30 días guardan lo vencido por sistema, fuera de la conducta de pago que lee el modelo", () => {
+  const e = estructuraDe();
+  assertEquals(e.mesesConMoraPorSistema!.map((m) => [m.mes, m.sistema, m.maximoDiasDeMora]), [["2026-08", "bancos", 45]], "julio (20 días) no llega a 30 y el codeudor no cuenta");
+  assert(e.mesesConMoraPorSistema![0].vencidoUsd > 0);
+  assertEquals("mesesConMoraPorSistema" in e.conductaDePago!, false);
+  assertEquals(JSON.stringify(buroEquifaxDelPerfilDelModelo(e)).includes("mesesConMoraPorSistema"), false, "el mensaje de marco-v36 no cambia");
+});
+
+Deno.test("las operaciones para el riesgo van sin la institución y no llegan al modelo", () => {
+  const e = estructuraDe();
+  const ops = e.operacionesParaElRiesgo!;
+  assertEquals(ops.length, derivarTablas(respuestaDePrueba()).tablas.equifax_operaciones.filter((o) => o.rol !== "otro").length);
+  assert(ops.every((o) => !("institucion" in o)));
+  assertEquals(JSON.stringify(buroEquifaxDelPerfilDelModelo(e)).includes("operacionesParaElRiesgo"), false);
 });
 
 Deno.test("sin historia no hay conducta de pago que inventar", () => {

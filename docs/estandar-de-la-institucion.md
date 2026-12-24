@@ -331,7 +331,6 @@ fracciones van como fracción (0,40 es 40%) y los montos en dólares.
     "puedeOtorgarLaAprobacionDirecta": false,
     "puedeQuitarLaAprobacionDirecta": true,
     "puedeSubirDesdeCambioDeCondiciones": false,
-    "conMoraGraveEnElBuroPuedeBajarANegar": true,
     "exigeMotivoConUnHecho": true
   },
 
@@ -572,9 +571,9 @@ Reglas:
 - Cuando la IA sube la salida, el score puede llegar hasta 599
   (`bandaDelScoreSiLaIASube`); si mantiene Negar, queda entre 1 y 399.
 
-### 2.5 Con buró (para después)
+### 2.5 Con buró
 
-Se diseña primero sin buró. Con el buró de la institución cambian las señales,
+**Construido el 2026-12-23 (7.9), sin conectar.** Con el buró de la institución cambian las señales,
 no la forma: los bancos pasan a medirse en días (1 a 30, 31 a 90, más de 90,
 como las cooperativas), aparece la cuota de cada operación (desaparece la cuota
 estimada de 4.2), el mal comportamiento histórico se puede medir con la mora
@@ -908,8 +907,7 @@ En todos los casos:
   de Condiciones.
 - Cada movimiento lleva un motivo atado a un hecho de la capa de hechos. Un
   movimiento sin hecho se descarta y queda la base.
-- **Con una mora grave que sólo ve el buró de la institución, la IA puede bajar hasta Negar** desde cualquier salida, citando esa mora
-  (negocio, 2026-12-23; `margen.paraNegarCita`). Sin citarla, un escalón. La salida base no cambia. Qué es grave, en 7.8.
+- La mora que muestra el buró de la institución ya está en el nivel de riesgo (7.9): no hace falta un margen aparte para ella.
 - El score que la IA pone fuera de la banda se recorta a la banda y se anota.
 - Se mide por institución qué porcentaje de casos mueve la IA y en qué
   dirección: si mueve casi todos hacia el mismo lado, lo que está mal es la
@@ -1191,20 +1189,22 @@ incompleta (`c-40d771e1` y `c-659ed9c8`). Los otros cinco muestran dos huecos de
 
 El negocio aceptó cerrar los dos huecos de 7.7 como se recomendaron. Las dos son datos del estándar, con su prueba, y siguen sin conectar.
 
-**1. La mora que sólo ve el buró** (`riesgo/mora-del-buro.ts`, `margenDeLaIA.conMoraGraveEnElBuroPuedeBajarANegar`). La IA puede bajar hasta
-Negar si la cita. Es grave con más de 30 días de atraso hoy y una de dos: lo vencido pasa el umbral de Negar de R2, o pasa la tolerancia de Aceptar de su
-sector y tuvo algún mes con más de 90 días en los últimos 24. Sólo vale un reporte de menos de 6 meses. De las 444, 265 tienen un reporte
-guardado y en 17 se abre el margen (3 en Aprobar, 8 en Aprobado con Requisitos y 6 en Revisar).
+**1. La mora que sólo ve el buró. Reemplazada el mismo día por 7.9:** el nivel de riesgo mira Equifax y esta excepción se retiró del código. Cómo era: La IA puede bajar hasta
+Negar si la cita. Es grave con más de 30 días de atraso y lo vencido sobre el umbral de Negar de R2 para el sector que la reporta, hoy o en un
+mes pasado. El mes pasado se mide con lo que se debía entonces y el decaimiento de R4: pesa como hoy hasta 6 meses atrás, o hasta 12 si pasó de 90
+días, y no cuenta si la persona ya lo superó. Sólo vale un reporte de menos de 6 meses. De las 429 analizables, 265 tienen un reporte y en 16
+se abre el margen (2 en Aprobar, 9 en Aprobado con Requisitos y 5 en Revisar). En la cartera, 24 de 419 con reporte: 15 por la mora de hoy y 9 por la
+pasada.
 
 - **Corregido el mismo día, por la observación del negocio:** la primera versión no miraba la tolerancia en los reincidentes, y 11 de 18 entraban
   por una deuda con una casa comercial de USD 0 a 95, que R2 tolera hasta USD 100.
-- **Con eso `c-3cec8b5f` deja de ser grave** por lo de hoy (USD 95 a 31 días, casa comercial). Lo grave fue lo de entonces: USD 481, 544 y
-  608 en 2025-12, 2026-01 y 2026-02, con hasta 152 días, sobre el umbral de Negar del sector (USD 300).
-- **Decidido el 2026-12-23, por construir:** los meses viejos se miden con R4 completo (lo vencido de entonces, por sector, con el decaimiento), en vez de
-  sólo contar meses. Pide guardar esos montos por mes en la estructura de Equifax.
+- **La mora pasada, con el monto y el sector de entonces (decidido y construido el 2026-12-23):** contar meses dejaba afuera a `c-3cec8b5f`, que hoy debe
+  USD 95 a 31 días a una casa comercial (tolerable) y en 2026-02 debía USD 608 a 152 días. Ahora entra citando ese mes.
+  La estructura de Equifax guarda esos meses en `mesesConMoraPorSistema` (`equifax-estructura-v3`), fuera de `conductaDePago`, que viaja entera al
+  modelo: el mensaje de marco-v36 no cambia. **Al desplegar hay que rehacer las estructuras guardadas** (`cargar-tablas-equifax.mjs`, sin volver a pagar):
+  en una anterior la historia queda sin medir y sólo cuenta la mora de hoy.
 - **Cambia el mismo día, por construir:** a quien ya paga más que lo verificado no se le exige un documento; la recomendación usa el ingreso estimado y
-  la institución decide cómo validarlo (`docs/especificacion-predictor-de-ingresos.md`, 11.1).
-  Haría falta que la estructura de Equifax guarde esos montos por mes; hoy sólo guarda cuántos meses hubo.
+  la institución decide cómo validarlo (`docs/especificacion-predictor-de-ingresos.md`, 11.1). Espera la revisión del predictor.
 - **Los sectores:** el reporte separa bancos (SBS), cooperativas y mutualistas (SEPS) y comercial (casas comerciales, empresas de cobranza y demás). No
   dice el segmento de la cooperativa: todas usan el umbral SEPS. Entre SBS y SEPS sólo cambia el de Negar (USD 150 y 200).
 
@@ -1242,6 +1242,34 @@ sin el predictor:** `medir-salida-base.mjs` no le pasa la estimación, y en prod
 margen, así que al conectar la v37 la pantalla y la recomendación tienen que decir lo mismo.
 
 ---
+
+### 7.9 El riesgo mira Equifax (negocio, 2026-12-23; sin conectar)
+
+«La información es integral»: con un reporte de Equifax, el nivel de riesgo lo cuenta, y con él la banda del score y la salida base. Reemplaza a V6
+y a la excepción de 7.8, que dejaba salir un Negar con un score de hasta 999. Las reglas son las de R2, R3 y R4; `riesgo/con-el-buro.ts` sólo arma
+su entrada. Qué fuente manda, después de contrastarlas en las 419 personas con reporte:
+
+| Qué | Quién manda | Por qué |
+|---|---|---|
+| Bancos, Diners y cooperativas, hoy | El corte más reciente; en el empate, Equifax | Trae días y dólares; el proveedor, una letra. Nunca se suman |
+| BIESS, hoy | Equifax, en dólares | Los días del proveedor son de un corte viejo y no coinciden: a 243 y 549 días en 2025-02, Equifax muestra 0 días en ese mismo mes |
+| Bancos como garante | El proveedor | De 41 personas que son garantes, Equifax no trajo la deuda de ninguna |
+| Sector comercial | Los dos: Equifax como mora de hoy, el retail del proveedor como historial | Son empresas distintas, y el del proveedor es de julio de 2025 |
+| Los últimos 24 meses y el endeudamiento a la baja | Equifax | El proveedor no los tiene |
+
+- **Una operación castigada trae USD 1 de vencido** y el resto en su columna. La regla de 7.8 comparaba sólo lo vencido y no la veía; ahora cuenta
+  como castigo, que es mal comportamiento. Para eso la estructura guarda las operaciones (`operacionesParaElRiesgo`, `equifax-estructura-v4`), sin la
+  institución y sin mandarlas al modelo. **Al desplegar hay que rehacer las guardadas** (`cargar-tablas-equifax.mjs`): con una vieja el riesgo corta.
+- Un reporte de seis meses o más no se usa: no dice cómo está hoy la persona. `riesgo.miraElBuroDeLaInstitucion` le dice a la IA si entró.
+- El motivo del riesgo le llega a la IA con su hecho: sector, dólares, días y mes.
+- **Todas las cooperativas usan el límite de la SEPS** (Negar desde USD 200), también las de segmento 1 (negocio, 2026-12-23): el reporte no dice el segmento.
+
+**La cartera, con la Base.** De las 419, 93 suben de riesgo, 44 bajan y 282 quedan igual. De 401 analizables, 28 pasan a Negar y 5 salen de Negar.
+Las 24 que tenían una mora grave en el buró quedan todas en Negar. Sin reporte no cambia nadie. Total de 2.995: Aprobar 560 (18,7%), Cambio de
+Condiciones 261 (8,7%), Aprobado con Requisitos 1.638 (54,7%), Revisar 216 (7,2%) y Negar 320 (10,7%).
+
+**Los casos de oro:** 5 coinciden (entra `c-3cec8b5f`), a 6 llega la IA y a 6 no. `c-b9fc9a82` pasa a riesgo deteriorado por USD 141 a 31 días, que R2
+manda a Revisar y no a Negar; con su capacidad sale Aprobado con Requisitos y la IA llega hasta Revisar.
 
 ## 8. Decisiones que quedan para el negocio
 

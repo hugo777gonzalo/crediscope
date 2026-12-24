@@ -95,15 +95,10 @@ Deno.test("la calidad: lo que paga un empleador es de un tercero; la base que el
   assertEquals([hecho(conRuc, "ing.fuentes").calidad, hecho(conRuc, "ing.segmento.codigo").valor], ["calculado", "independiente"]);
 });
 
-Deno.test("«obligado» se lee distinto en ruc.ts y en fuentes-ingreso.ts: con «S» hay una diferencia, con «SI» no", () => {
+Deno.test("«obligado a llevar contabilidad»: con «S» se ve la misma señal que con «SI» (F16)", () => {
   const conObligado = (v: string) => derivarHechos(crudoCon({ contribuyente: ok({ datosContribuyente: [{ ruc: "0000000000001", fecha_inicio_actividades: "2024/05/01", obligado: v }] }) }), contexto);
-  const s = conObligado("S").diferencias.filter((d) => d.codigo === "dif.ing.obligado");
-  assertEquals([s.length, s[0].lectura], [1, "revisar"]);
-  assertEquals(conObligado("SI").diferencias.filter((d) => d.codigo === "dif.ing.obligado").length, 0);
-  assertEquals(conObligado("N").diferencias.filter((d) => d.codigo === "dif.ing.obligado").length, 0);
-  // La señal de escala de fuentes-ingreso.ts no la ve con «S»: se reproduce tal cual.
-  assertEquals(JSON.stringify(hecho(conObligado("S"), "ing.senales_de_escala").valor).includes("obligado a llevar contabilidad"), false);
-  assertEquals(JSON.stringify(hecho(conObligado("SI"), "ing.senales_de_escala").valor).includes("obligado a llevar contabilidad"), true);
+  const laVe = (v: string) => JSON.stringify(hecho(conObligado(v), "ing.senales_de_escala").valor ?? null).includes("obligado a llevar contabilidad");
+  assertEquals([laVe("SI"), laVe("S"), laVe("N"), laVe("NO"), laVe("")], [true, true, false, false, false]);
 });
 
 Deno.test("un aporte vigente sin monto queda descartado de la suma", () => {

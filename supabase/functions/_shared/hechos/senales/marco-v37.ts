@@ -38,8 +38,8 @@ export const TRAMOS_QUE_SACA_LA_V37: TramoDelMarco[] = [
     parrafos: ["P13", "P14"],
     desde: "   - saldoTotalVigente es lo por vencer.",
     hasta: "   - Deuda como codeudor o garante:",
-    reemplazo: ["lec.ban.deuda.toda_en_atraso", "lec.ban.atraso_sin_monto", "perfil"],
-    queda: null,
+    reemplazo: ["lec.ban.deuda.toda_en_atraso", "lec.ban.atraso_sin_monto"],
+    queda: "saldoTotalVigente es lo por vencer; lo que está en atraso va aparte, en deudaEnAtraso.",
   },
   {
     id: "V03",
@@ -127,7 +127,8 @@ export const TRAMOS_QUE_SACA_LA_V37: TramoDelMarco[] = [
     desde: "   impedimentoCargosPublicos: mirá siempre causalImpedimento",
     hasta: "\n\n2. riesgoSeguridadCiudadana",
     reemplazo: ["lec.cum.impedimento.causa"],
-    queda: "Por deuda con el Estado es «revisar» con una acción para verificarla, y pesa para negar sólo junto con problemas de pago; otra causa no es un negativo.",
+    // Hasta el 4b decía «es revisar»: en la v37 la salida la da la matriz (el estándar lo cuenta como «con observaciones»).
+    queda: "Por deuda con el Estado es un negativo que se verifica con una acción (con qué entidad, cuánto y si ya la pagó), y solo no alcanza para negar; por otra causa no es un negativo.",
   },
   {
     id: "V14",

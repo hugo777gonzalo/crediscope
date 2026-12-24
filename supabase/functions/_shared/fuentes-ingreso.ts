@@ -35,7 +35,7 @@
 
 import type { RespuestaProveedorInfo1 } from "./types.ts";
 import { sePuedeAfirmarQueNoAporta } from "./calidad-de-la-consulta.ts";
-import { diaDeFecha, establecimientoAbierto, esRegistroDeRuc, fechasDelRuc, rucActivo as rucActivoSegunSri } from "./ruc.ts";
+import { diaDeFecha, establecimientoAbierto, esRegistroDeRuc, fechasDelRuc, obligadoALlevarContabilidad, rucActivo as rucActivoSegunSri } from "./ruc.ts";
 import { aporteDeSuPropioPatrono, esElPropioAfiliado } from "./patrono.ts";
 import { servicioMilitarOPolicial } from "./fuerzas-armadas-policia.ts";
 import { mismoNombre } from "./mismo-nombre.ts";
@@ -143,7 +143,9 @@ import { conLosValoresDeAntes } from "./campos-sin-dato.ts";
 // segmentos, de respuestas que el HTTP 502 dejó incompletas).
 // v12 (2026-12-22): con la renta sin contestar, el motivo de «informal o sin actividad» lo dice. Es el
 // único segmento que la renta puede cambiar (11 de 2.567 pasaban de independiente a informal sin ella).
-export const FUENTES_INGRESO_VERSION = "fuentes-v12";
+// v13 (2026-12-23, F16): «obligado a llevar contabilidad» se lee con la función de ruc.ts, que entiende también la «S» de
+// Proveedor_Info_1. Antes esa persona se quedaba sin el indicio de ingreso mayor y con el tamaño del negocio en «No obligado».
+export const FUENTES_INGRESO_VERSION = "fuentes-v13";
 
 // Último corte conocido del mecanizado del IESS. PARÁMETRO OPERATIVO:
 // hay que actualizarlo cuando la fuente publique un corte nuevo (cada
@@ -939,7 +941,7 @@ export function analizarFuentesIngreso(
   // establecimiento abierto.
   const establecimientosRuc = establecimientosDe(consultadas);
   const rucActivo = contribuyentes.some((c) => rucActivoSegunSri(c, establecimientosRuc));
-  if (contribuyentes.some((c) => String(c.obligado).toUpperCase() === "SI")) {
+  if (contribuyentes.some((c) => obligadoALlevarContabilidad(c) === true)) {
     senalesDeEscala.push({
       senal: "obligado a llevar contabilidad",
       valor: null,

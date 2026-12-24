@@ -57,6 +57,8 @@ export interface VeredictoDeRiesgo {
   ia: { permiso: PermisoParaSubir; techo: Salida | null } | null;
   /** Lo que no se pudo medir: la fuente no contestó. Nunca se cuenta como «no hay». */
   sinMedir: string[];
+  /** El nivel miró el reporte de Equifax de la persona. */
+  conBuro: boolean;
 }
 
 export interface OpcionesDelVeredicto {
@@ -130,6 +132,7 @@ export function calcularVeredictoDeRiesgo(entrada: EntradaDeRiesgo, estandar: Es
     banda: e.riesgo.bandasDelScore[nivel],
     scoreMaximo,
     sinHistorialDeCredito,
+    conBuro: entrada.conBuro,
     motivos,
     mora,
     salidaPorLaMora: porLaMora,

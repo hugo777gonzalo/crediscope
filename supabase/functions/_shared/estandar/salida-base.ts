@@ -12,7 +12,6 @@ import { obligatoriasSinRespuesta, secundariasDePesoConError } from "../calidad-
 import { cuotaPorFactorDeSaldo } from "../capacidad-de-pago.ts";
 import { type CapacidadVigente, capacidadVigente, type EntradaDeLaCapacidad } from "../capacidad-vigente.ts";
 import type { EntradaDeRiesgo, OperacionDeRiesgo } from "../riesgo/entrada.ts";
-import type { MoraGraveDelBuro } from "../riesgo/mora-del-buro.ts";
 import { calcularVeredictoDeRiesgo, type VeredictoDeRiesgo } from "../riesgo/veredicto-de-riesgo.ts";
 import { montoMaximoParaCuota, PRODUCTO_CONSUMO } from "../simulador-credito.ts";
 import type { CodigoControlBloqueo, HallazgoControlBloqueo } from "../types.ts";
@@ -60,14 +59,13 @@ export interface EntradaDeLaSalidaBase {
   estadoPorFuente: Record<string, string> | null;
   /** Días desde la consulta hasta el análisis; null si no se sabe. */
   diasDeLaConsulta: number | null;
+  /** Con el reporte de Equifax ya puesto por `conElBuro()` si la persona tiene uno. */
   riesgo: EntradaDeRiesgo;
   capacidad: Omit<EntradaDeLaCapacidad, "estandar">;
   /** Sin solicitud se mide con el crédito de referencia del estándar, y no hay Aprobación Directa (4.4, criterio 10). */
   esCreditoDeReferencia: boolean;
   /** Códigos `dif.*` de la capa de hechos. Sin medir si alguna cambia un veredicto: sólo quitan la Aprobación Directa (criterio 8). */
   diferenciasEntreFuentes: string[];
-  /** De `moraGraveDelBuro()`: sólo ensancha lo que puede bajar la IA; no mueve la salida base (V6). Sin buró, null. */
-  moraGraveEnElBuro?: MoraGraveDelBuro | null;
   /** V4 (negocio, 2026-12-22): apagada al lanzar, aunque la plantilla la traiga habilitada. Sin decirlo, apagada. */
   aprobacionDirectaEncendida?: boolean;
 }
@@ -96,8 +94,6 @@ export interface MargenDelCaso {
   bajaHasta: Salida | null;
   /** Desde un mal comportamiento: uno de estos atenuantes tiene que citarse para subir (R4-14). */
   citaUnAtenuanteDe: string[];
-  /** Para bajar más de un escalón hay que citar esta mora; sin citarla, un escalón. null: no hay. */
-  paraNegarCita: MoraGraveDelBuro | null;
 }
 
 export interface CriterioDeLaAprobacionDirecta {
@@ -115,6 +111,8 @@ export interface SalidaBase {
   recorrido: Array<{ motivo: MotivoDeLaSalida; salida: Salida }>;
   requisitos: RequisitoPedido[];
   oferta: OfertaDeLaSalida | null;
+  /** Con una base que no lleva oferta (Negar) y un margen que llega a Cambio de Condiciones: la oferta con que subiría. */
+  ofertaSiSube: OfertaDeLaSalida | null;
   celda: ClaveDeCelda;
   capacidadParaLaMatriz: VeredictoDeCapacidad;
   /** El resultado cambia según se cuenten o no las cuotas que estimamos sobre el saldo. */
@@ -400,9 +398,9 @@ function criteriosDeLaAprobacionDirecta(entrada: EntradaDeLaSalidaBase, e: Estan
 
 // ---------------------------------------------------------------- el margen de la IA (4.5)
 
-const SIN_MARGEN: MargenDelCaso = { subeHasta: null, bajaHasta: null, citaUnAtenuanteDe: [], paraNegarCita: null };
+const SIN_MARGEN: MargenDelCaso = { subeHasta: null, bajaHasta: null, citaUnAtenuanteDe: [] };
 
-function margenDeLaIA(salida: Salida, techo: Salida, n: Nucleo, e: EstandarDeLaInstitucion, moraDelBuro: MoraGraveDelBuro | null): MargenDelCaso {
+function margenDeLaIA(salida: Salida, techo: Salida, n: Nucleo, e: EstandarDeLaInstitucion): MargenDelCaso {
   const m = e.margenDeLaIA;
   const subir = (hasta: Salida | null) => {
     if (hasta === null) return null;
@@ -414,15 +412,14 @@ function margenDeLaIA(salida: Salida, techo: Salida, n: Nucleo, e: EstandarDeLaI
     const porCapacidad: Salida = n.veredicto === "alcanza_con_cambio" ? "cambio_de_condiciones" : n.veredicto === "sin_medir" ? "condicionado" : n.veredicto === "no_alcanza" ? "revisar" : "aprobar";
     const ia = n.riesgo.ia;
     const subeHasta = ia?.techo ? subir(limitar(ia.techo, porCapacidad)) : null;
-    return { subeHasta, bajaHasta: null, citaUnAtenuanteDe: subeHasta ? ia!.permiso.atenuantesQueSostienen : [], paraNegarCita: null };
+    return { subeHasta, bajaHasta: null, citaUnAtenuanteDe: subeHasta ? ia!.permiso.atenuantesQueSostienen : [] };
   }
-  const paraNegarCita = m.conMoraGraveEnElBuroPuedeBajarANegar && ESCALON[salida] > ESCALON.negar ? moraDelBuro : null;
-  if (salida === "aprobacion_directa") return { subeHasta: null, bajaHasta: paraNegarCita ? "negar" : m.puedeQuitarLaAprobacionDirecta ? "aprobar" : null, citaUnAtenuanteDe: [], paraNegarCita };
+  if (salida === "aprobacion_directa") return { subeHasta: null, bajaHasta: m.puedeQuitarLaAprobacionDirecta ? "aprobar" : null, citaUnAtenuanteDe: [] };
   const escalon = ESCALON[salida];
   const arriba = Math.min(ESCALON.aprobar, escalon + m.escalonesHaciaArriba);
   const puedeSubir = arriba > escalon && (salida !== "cambio_de_condiciones" || m.puedeSubirDesdeCambioDeCondiciones);
   const abajo = Math.max(0, escalon - m.escalonesHaciaAbajo);
-  return { subeHasta: puedeSubir ? subir(SALIDA_DEL_ESCALON[arriba]) : null, bajaHasta: paraNegarCita ? "negar" : abajo < escalon ? SALIDA_DEL_ESCALON[abajo] : null, citaUnAtenuanteDe: [], paraNegarCita };
+  return { subeHasta: puedeSubir ? subir(SALIDA_DEL_ESCALON[arriba]) : null, bajaHasta: abajo < escalon ? SALIDA_DEL_ESCALON[abajo] : null, citaUnAtenuanteDe: [] };
 }
 
 // ---------------------------------------------------------------- la salida base
@@ -488,7 +485,7 @@ export function calcularSalidaBase(entrada: EntradaDeLaSalidaBase): SalidaBase {
 
   // ---- el margen: la IA tampoco pasa de los límites, y la celda es uno (4.3) ----
   const techo = limites.reduce<Salida>((t, l) => limitar(t, l.salidaMaxima), limitar("aprobar", e.celdas[con.celda].salidaMaxima));
-  let margen = margenDeLaIA(salida, techo, con, e, entrada.moraGraveEnElBuro ?? null);
+  let margen = margenDeLaIA(salida, techo, con, e);
   let banda: [number, number] = con.riesgo.scoreMaximo === null ? con.riesgo.banda : [con.riesgo.banda[0], Math.min(con.riesgo.banda[1], con.riesgo.scoreMaximo)];
 
   let final: Salida | null = salida;
@@ -520,6 +517,7 @@ export function calcularSalidaBase(entrada: EntradaDeLaSalidaBase): SalidaBase {
       }))
       : [],
     oferta: conRequisitos ? con.oferta : null,
+    ofertaSiSube: margen.subeHasta === "cambio_de_condiciones" ? con.oferta : null,
     celda: con.celda,
     capacidadParaLaMatriz: con.veredicto,
     dependeDeCuotasEstimadas: depende,
