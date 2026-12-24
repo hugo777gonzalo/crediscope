@@ -459,6 +459,23 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
 
 ## 2. Espera una decisión del negocio
 
+000. **El módulo de reglas (2026-12-24).** El levantamiento está hecho: `docs/levantamiento-de-reglas.md`, desde
+   `_shared/reglas/`. El negocio aceptó: la institución propone y activa dentro de topes, queda el usuario que
+   hace el cambio y, en texto, quién lo autorizó; simulación obligatoria con ventana de tiempo; rige desde el
+   día siguiente y sólo para análisis nuevos; estructura por producto; el texto del marco, el margen y los
+   parámetros de la IA los ajusta sólo CrediScope. Orden: b) pantalla para ver y comparar plantillas; c) editar,
+   simular y aprobar, con marco-v37 en producción. Falta decidir:
+   - **Apagar una fuente obligatoria deja analizar igual.** `laObligatoriaContesto()` toma «deshabilitado» como
+     contestada: la consulta figura completa y un bloqueo de esa fuente no se vería. Hoy ninguna obligatoria está
+     apagada. Propuesta: que una obligatoria no se pueda apagar desde la pantalla.
+   - **Los 16 parámetros que no hacen nada**, uno por uno: conectar o quitar (la lista, en el levantamiento). Los
+     que importan: la carga máxima según el riesgo (60/50/40), la coincidencia de OFAC sólo por nombre, que hoy
+     bloquea, y el RUC suspendido, que lee un estado que nunca dice «suspendido».
+   - **La pantalla de Fuentes**: pasar al módulo el nivel y el encendido de cada fuente, con versión y simulación;
+     los campos que lee la IA, sólo CrediScope; lo que ve el analista queda donde está.
+   - **Enviar al modelo sólo la parte del marco que le toca a la persona** (`componerMarco()`): falta llevarla a
+     marco-v37 y validarla con el banco de casos.
+
 00. **Lo que dejó la primera revisión de datos (habilidad `revision-de-datos`, 2026-11-05).**
    - **estructura-v19: aplicada el 2026-11-05** (PR 133, funciones en `6d30f65ed598`, 3.766 perfiles
      recalculados). El perfil laboral cambió en 20 personas, y `cargo-vigente-sin-aporte-vigente` bajó de 17

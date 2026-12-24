@@ -121,6 +121,7 @@ una bloquea algo, no se busca otra vía, se le pide al usuario.
 |---|---|
 | Retomar, o saber el estado vigente | `docs/pendientes.md`; borrar de ahí lo que se cierre |
 | Funciones, `_shared/`, migraciones y base | `supabase/CLAUDE.md` (se carga solo) y el detalle, `docs/funciones-y-base.md` |
+| Las reglas de negocio, y agregar o cambiar una | `docs/levantamiento-de-reglas.md` (se escribe solo, desde `_shared/reglas/`) |
 | Pantallas | `src/CLAUDE.md` (se carga solo) y la habilidad `revision-ux` |
 | Guiones | `scripts/CLAUDE.md` (se carga solo) |
 | Equifax (y su autorización para reutilizar consultas pagadas) | `docs/equifax.md` |
