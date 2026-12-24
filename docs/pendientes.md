@@ -64,7 +64,7 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   - **Respuesta del proveedor (2026-12-12) y qué trae `basesInternas`, medido el 2026-12-12.** El proveedor dice que las
     listas de control están en `pn_listas_control` (contesta bien), que los extractores de SRI renta, impedimento de
     cargos públicos y SERCOP están apagados mientras los rehacen, y no menciona `nova_bases_internas`: **sigue en 500**.
-    Mandó una muestra de 10.000 personas (`muestra_iess_deudas_2026-12.zip`, cifrada; falta la clave). Con los 2.567
+    Mandó una muestra de 10.000 personas (`muestra_iess_deudas_2026-12.zip`, cifrada; la clave llegó y está medida, punto 18). Con los 2.567
     crudos del 03/10 se armó cada perfil con la base interna completa, con sólo `tiess` y sin ella
     (`buildStandardProfile`):
     - **Listas (`tpeps`, `tofac`, `tconsep*`, `tprovidencias`): ya tienen fuente propia.** `pn_listas_control` trae las
@@ -620,7 +620,10 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
     las variantes SD entran al entrenamiento. El predictor ya se midió contra el IESS y contra el
     ingreso validado calculado; lo que sigue (comparar con el ingreso verificado de una institución)
     espera el dato de la institución.
-18. **Predictor de ingresos: construirlo según la especificación.** `docs/especificacion-predictor-de-ingresos.md`
+18. **Predictor de ingresos: propuesta nueva, espera las siete decisiones del negocio (2026-12-23).** `docs/propuesta-predictor-de-ingresos-para-todos.md`:
+    el ingreso total de toda persona con su rango, sin y con Equifax. Hasta que se apruebe no se publica, despliega ni conecta nada. Contar el mínimo
+    en la capacidad quedó fuera de este frente. Lo que sigue es el plan anterior y su historia.
+    **Predictor de ingresos: construirlo según la especificación.** `docs/especificacion-predictor-de-ingresos.md`
     (la investigación está en `docs/investigacion-predictor-de-ingresos.md`; en `main` están los pasos 1, 2, 4 y
     5 del nivel 1 y el entrenamiento, y el predictor no está desplegado: lo que falta para eso, en el punto 7 de abajo). **Decidido el 2026-10-22:** no se piden patrimonio, gastos ni entrada, y el predictor
     tiene dos niveles (1: Proveedor_Info_1 con su SRI; 2: Proveedor_Info_1 y buró de Equifax). **Aclarado el 2026-10-28
@@ -824,7 +827,8 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
     11. **Pedido a Proveedor_Info_1 de la base del IESS y el historial de deudas, armado el 2026-11-05** (12.33; libro y correo en
         `research/ejemplos-pedido-ingresos/`, fuera de git). El negocio lo envía. Lleva la cédula directa, cuatro cortes del IESS (octubre y julio
         de 2026, diciembre y octubre de 2025) y 13 meses de deudas por operación, con un número de operación estable. Va primero una muestra de
-        10.000 personas. Al recibirla:
+        10.000 personas: **llegó el 8 y 9/12/2026 y está medida (2026-12-23, propuesta nueva, sección 4); se propone no pedir la base
+        completa por ahora**. Lo que se había previsto al recibirla:
         - revisar el formato y las respuestas a las cinco preguntas del correo (sobre todo si los bancos traen número de operación);
         - medir la cuota desde el saldo en bancos, contra las cooperativas y el BIESS, que la traen;
         - decidir si se construye el estimador de 4.11;

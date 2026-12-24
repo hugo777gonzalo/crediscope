@@ -1,0 +1,200 @@
+# Propuesta: un predictor de ingresos para todas las personas
+
+2026-12-23. **Es una propuesta: no se construyó, publicó ni conectó nada.** Todo se midió en local y leyendo la base, sin pagar consultas a Equifax
+ni usar el modelo de lenguaje. No lleva datos de personas. Las reglas de medición se escribieron antes de medir; los guiones y los archivos por persona
+están fuera de git, en `C:\datos\ingresos\scripts\definitivo\` y `C:\datos\ingresos\resultados\definitivo\`.
+
+## 1. La respuesta
+
+**No íbamos del todo en el sentido correcto.** El trabajo hecho sirve, pero apuntaba a otra cosa: un ingreso mínimo seguro, sólo para independientes y
+pensado para la capacidad de pago. Lo que el negocio pide es la mejor estimación del ingreso de todos, con su margen de error.
+
+**Lo que cambia el rumbo.** Se daba por hecho que faltaban datos para entrenar con la información de Proveedor_Info_1 y que había que esperar la base de
+3,8 millones. No es así: **ya tenemos 3.548 personas con la respuesta completa de Proveedor_Info_1 y un ingreso validado por un analista** en la base de
+originación; 2.869 sirven para medir. Con ellas:
+
+| Las mismas 2.859 personas | Error mediano | Acierta a ±25% | Cuánto explica (R²) |
+|---|---|---|---|
+| Lo que está desplegado hoy (edad, sexo, RUC) | 42,8% | 29,9% | 0,23 |
+| Cifra de ingreso de Equifax | 34,4% | 41,0% | 0,13 |
+| **Propuesta sin Equifax** | **29,4%** | **43,9%** | **0,54** |
+| **Propuesta con Equifax** | **26,7%** | **47,7%** | **0,57** |
+
+*Error mediano: la mitad de las personas queda por debajo de ese error. R²: 0 es decirles a todos lo mismo; 1 es acertar siempre.
+Más abajo, «pérdida» es la medida única del error de la estimación: que baje es que mejora.*
+
+La cifra de Equifax sale favorecida en esa tabla: 458 de esos ingresos «validados» son esa misma cifra, copiada. Sin ellos acierta el 29,7%, contra 43,7% y 47,3%
+de la propuesta.
+
+**La solución propuesta:** un solo estimador del **ingreso total mensual**, para todos, que entrega siempre un valor central y un rango; que elige el
+camino por los datos que se ven de la persona; y que tiene dos versiones, sin Equifax y con Equifax.
+
+**Hasta dónde se puede llegar.** Cuando dos analistas calculan a la misma persona independiente en fechas distintas, coinciden a ±25% sólo en el 63% de
+los casos (68% en los créditos aprobados). Ese es el techo real; prometer más sería falso. En dependientes es el 82%.
+
+## 2. Qué hay hecho y qué se hace con cada cosa
+
+| Pieza | Estado | Qué se hace |
+|---|---|---|
+| Tabla, depósito de modelos, función `estimar-ingreso` y evaluador | Desplegados; 0 estimaciones guardadas y nadie los llama | **Sirven**: se adaptan a la respuesta nueva |
+| Modelo sin Equifax (`ingreso-v1`): edad, sexo, fecha y RUC | Vigente, sin uso | **Se reemplaza**: apenas distingue a una persona de otra |
+| Modelo con Equifax (`ingreso-v2`, nivel 2) | Candidato, sin activar | **Se rehace** sumando Proveedor_Info_1: la pérdida baja 6,7% |
+| Armado de las variables de Equifax, igual en el entrenamiento y en producción | Comprobado al 100% | **Sirve** tal cual |
+| Adicional del dependiente (`adicional-v1`) | Candidato | **Se descarta como suma aparte**: se estima el total (sección 5) |
+| Mínimo certificado | Salida principal de hoy | **Pasa a segundo plano**: el límite bajo del rango cumple esa función |
+| Referencias del INEC (pensión y tipo de persona) | Calculadas, sin construir | **Sirven** donde no hay evidencia de la persona |
+| Imitar la cifra de Equifax y agrupar personas parecidas | Medidos: no mejoran | **Descartados** |
+| Esperar la base de 3,8 millones para avanzar | Era el freno del plan | **Descartado como condición** (sección 4) |
+| Contar el 75% del mínimo en la capacidad (especificación, 11.3) | Propuesta anterior | **Fuera de este frente: no se construye** |
+
+**Qué cubre hoy**, si se conectara, sobre 3.766 personas de la cartera: estima a 1.492 sin sueldo de un tercero. No estima a 1.305 dependientes (722 con RUC
+activo), 261 jubilados, 668 con la consulta incompleta ni 40 sin datos. Los rentistas y los informales no se distinguen. Con Equifax no se sirve a nadie.
+
+## 3. Contra qué comparar
+
+| Referencia | Qué da | Su límite |
+|---|---|---|
+| **Ingreso validado de la base de originación** (AWS) | La única medida del ingreso **total**, y para independientes la única que hay. Es la vara principal | Son personas que pidieron un crédito, casi todas para un auto: ganan más que el país. Una parte copia la cifra de Equifax. El analista tampoco se repite: 63% a ±25% en independientes |
+| **Sueldo del IESS** (muestra de 10.000) | Muy limpio para el **sueldo** | No dice nada del ingreso de un independiente ni del adicional. El 30% está en el Ingreso Mínimo SBU, y puede haber sueldos reportados por menos |
+| **Cifra de Equifax** | Contraste en cientos de miles de consultas | Es otra estimación, no la verdad. En independientes dice 0,73 del ingreso validado (mediana). Sigue sin entrar como variable (decisión del negocio) |
+| **Encuestas del INEC** | Población general, informales y pensiones | No se cruzan persona por persona: sirven para comparar distribuciones |
+
+**Regla:** se entrena y se mide contra el ingreso validado; el resultado se da siempre también sin los casos copiados de Equifax; las otras tres son contraste.
+
+## 4. La muestra de 10.000 personas (llegó el 8 y 9 de diciembre)
+
+**Calidad: buena.** Cédulas válidas y sin repetir, todas las tablas calzan, y el último salario coincide con la suma del mes en todos los casos. Hay 5.210
+personas con RUC (2.571 activos), 6.510 con alguna deuda y 3.480 con vehículo. Lo que falta: la cuota viene sólo en cooperativas; bancos, Diners y casas
+comerciales traen el saldo, sin cuota ni número de operación; la tasa y el cupo vienen vacíos.
+
+**Qué variables aportan para acertar un sueldo** (5.541 personas; deuda siempre anterior al sueldo):
+
+| Se usa | Error mediano | A ±25% | R² |
+|---|---|---|---|
+| Lo de hoy (edad, sexo, RUC) | 26,7% | 47,5% | 0,10 |
+| + instrucción, estado civil, provincia y régimen del RUC | 21,6% | 56,1% | 0,28 |
+| + vehículos | 21,2% | 56,8% | 0,31 |
+| + deuda | 19,1% | 59,6% | 0,41 |
+| Lo mismo, conociendo su sueldo de hace un año | 4,4% | 84,4% | 0,76 |
+
+La historia de sueldos es, por lejos, lo que más dice; y Proveedor_Info_1 ya la trae mes a mes. Esos aciertos parecen mejores de lo que son: el 30% en el
+Ingreso Mínimo SBU es fácil de acertar.
+
+**El problema central: ¿se puede pasar de dependientes a independientes? No.** Se probó de tres maneras. La regla para aceptarlo era una razón entre
+estimado y real de 0,90 a 1,10:
+
+| Prueba | Estimado / real (mediana) | R² trasladado | R² con independientes propios |
+|---|---|---|---|
+| De la muestra a independientes con ingreso validado | 0,29 | −2,29 | 0,47 |
+| Dentro de la base de originación | 0,69 | 0,17 | 0,48 |
+| Dentro de la encuesta del INEC | 1,36 | 0,13 | 0,34 |
+
+El error cambia de tamaño **y de signo** según la población, así que no hay factor que lo corrija. Tampoco ayuda usar el modelo de la muestra como pista.
+
+**Qué exige la base de 3,8 millones, y qué no.** La precisión con la muestra crece cada vez menos (error de 23,7% con 250 personas a 18,5% con 4.041).
+Más dependientes no resuelven a los independientes. La base completa serviría para sueldos por cargo y empleador, detectar sueldos reportados por
+menos y conocer a la población general. **No es condición para avanzar.**
+
+## 5. El diseño
+
+### 5.1 Qué devuelve
+Para toda persona: **ingreso total estimado al mes, rango donde cae el 80% de los casos, camino usado y con qué datos se calculó.** Si tiene sueldo se
+muestra aparte: «sueldo reportado al IESS» y «otros ingresos estimados» (la diferencia). Es una estimación; no decide nada en la capacidad de pago.
+
+### 5.2 Los dos escenarios
+- **Sin Equifax:** edad, historia de sueldos, RUC (estado, antigüedad, establecimientos), impuesto a la renta, empleados, compañías, vehículos,
+  inmuebles, instrucción y títulos, préstamos del BIESS, y saldos en bancos y cooperativas.
+- **Con Equifax:** lo mismo más cuota, cupos, mora y tipos de crédito.
+
+**Equifax agrega poco al ingreso una vez que se usa bien Proveedor_Info_1**: la pérdida baja 4,0% (entre 2,6% y 5,5%). Se aprovecha cuando la consulta ya
+existe; **no se justifica pagarla sólo para estimar el ingreso.**
+
+**El historial de 24 meses** (cuánto pagaba antes, su mayor endeudamiento) se midió en 18.568 personas: en dependientes baja la pérdida 4,0%; en
+independientes, nada distinguible (0,3%). Entra sólo donde ayuda.
+
+### 5.3 Un camino por tipo, según lo que se ve
+La clasificación del analista no se conoce al consultar, y además cambia en 1 de cada 6 personas de un cálculo a otro. El camino sale de los datos:
+
+| Camino | Cómo se estima | Personas medidas | A ±25% sin / con Equifax | Rango del 80%, sin Equifax |
+|---|---|---|---|---|
+| Dependiente (sueldo, sin RUC activo) | Cerca de su sueldo neto, con ajuste | 563 | 67% / 66% | 0,73 a 1,67 veces |
+| **Dependiente con RUC activo** | El total de una vez | 816 | 39% / 46% | 0,53 a 2,07 |
+| Independiente (RUC activo, sin sueldo) | Modelo | 1.192 | 37% / 42% | 0,51 a 2,09 |
+| Independiente obligado a llevar contabilidad | Modelo, con aviso | 99 | 33% / 35% | 0,31 a 2,21 |
+| Sin sueldo ni RUC activo | Modelo si hay deuda o sueldos anteriores; si no, referencia del INEC | 199 | 47% / 45% | 0,54 a 1,94 |
+| Jubilado (total, con la marca de la fuente) | Modelo propio de pensión más sus otros ingresos | 260 | 42% / 40% | 0,53 a 1,95 |
+| Rentista | Falta medir: hay 2.157 personas con monto de arriendo validado | — | sin medir | sin medir |
+| Informal sin ningún rastro | Referencia del INEC, rotulada como referencia | — | no se puede medir | — |
+
+*El rango se lee así: si la estimación es USD 2.000 y dice 0,51 a 2,09, el ingreso está entre 1.020 y 4.180 en 8 de cada 10 casos. Las 260 personas con
+marca de jubilado también están contadas en su camino por sueldo o RUC.*
+
+- **Dependiente con RUC activo.** El sueldo solo engaña: es apenas 0,37 del ingreso total (mediana) y acierta el 23%. Antes se había medido que el sueldo
+  bastaba, porque se miraba sólo a quienes el analista llamó dependientes; en este grupo llama independiente al 59%. Cumple la decisión de «sueldo más
+  adicional», pero estimando el total y restando el sueldo.
+- **Jubilado.** Los documentos decían que ninguna fuente trae el monto de la pensión. La base de originación lo tiene en 4.575 personas. Predecirlo
+  es difícil: 34% a ±25% con edad y sexo, y 39% con Equifax. Lo prometedor es su sueldo anterior a jubilarse, pero sólo hay 72 casos cruzados.
+- **Informal.** Los de originación pidieron un crédito y ganan mucho más que el informal promedio. Decirle a alguien sin rastro un monto aprendido ahí lo
+  sobreestimaría: el independiente mediano gana USD 2.500 en esa base y USD 300 en la encuesta del INEC.
+- **Consulta incompleta.** Se estima con lo que haya, se dice qué faltó y el rango se ensancha. Falta medir cuánto.
+
+### 5.4 Sexo, estado civil e hijos: no hacen falta
+Sacarlos no cambia la precisión (diferencia de 0,1%, entre −0,4% y 0,6%). Se propone **no usarlos**: nadie tendría que explicar por qué dos personas iguales
+reciben un ingreso distinto por ser mujer o estar casadas.
+
+### 5.5 La página de cobertura de salud
+Se miró una vez, sin consultar a nadie. Pide cédula y fecha y dice si la persona tiene cobertura del IESS, ISSFA o ISSPOL. **No da montos**: serviría para
+reconocer militares, policías y jubilados, no para mejorar la cifra. No publica condiciones de uso ni un servicio para sistemas: no lo prohíbe ni lo autoriza.
+Proveedor_Info_1 ya tiene un campo equivalente (`afiliacionSalud`), aunque con detalle en pocas personas. Se propone pedir autorización por escrito antes
+de automatizar, y no hacer depender el predictor de ella.
+
+## 6. Meta y regla, fijadas ahora
+
+**El examen.** Las 2.869 personas ya se miraron muchas veces, así que no sirven como examen final. El modelo se congela y se mide **una sola vez** con personas
+nuevas (sección 8, decisión 2). Se activa por camino: el que no pasa muestra la referencia, rotulada.
+
+| Camino | A ±25%, sin Equifax | A ±25%, con Equifax |
+|---|---|---|
+| Dependiente sin RUC activo | 65% o más | 65% o más |
+| Dependiente con RUC activo | 38% o más | 44% o más |
+| Independiente con RUC, sin sueldo | 36% o más | 41% o más |
+| Sin sueldo ni RUC activo | 42% o más | 42% o más |
+| Jubilado, rentista y obligado a contabilidad | Se fija al tener al menos 300 casos de cada uno, antes de su examen | Igual |
+
+Además, en todos: la razón mediana entre estimado y real va de 0,93 a 1,07; el rango del 80% cubre entre 76% y 84%; y le gana a la cifra de Equifax en los
+ingresos que no la copian. Son metas de primera versión, puestas cerca de lo ya medido. El horizonte en independientes es acercarse al 63%.
+
+## 7. Orden de trabajo, si se aprueba
+
+1. Juntar en una tabla de entrenamiento las personas cruzadas, con el mismo código que arma las variables en producción.
+2. Comprobar que los saldos de Proveedor_Info_1 equivalen a los de Equifax (ver límites). Es lo primero que puede cambiar los números.
+3. Consultar la tanda nueva de personas (decisión 2) y separar el examen sin mirarlo.
+4. Entrenar las dos versiones, pensión y arriendos; congelar y tomar el examen.
+5. Con los resultados a la vista y tu sí: publicar, conectar a cada consulta completa y guardar siempre.
+6. Recalibrar cada trimestre con los ingresos que validen las instituciones.
+
+## 8. Decisiones que necesito
+
+| # | Decisión | Mi recomendación |
+|---|---|---|
+| 1 | ¿El objetivo pasa a ser el ingreso total con su rango, para todos, en lugar del mínimo certificado? | **Sí** |
+| 2 | ¿Consulto en Proveedor_Info_1 a unas 2.500 personas más de la base de originación, con cálculo reciente? | **Sí**, por tandas y si hay base legal para consultarlas. No cuesta por ahora. Prioridad: jubilados, rentistas, obligados a contabilidad y sin RUC. En el lote anterior contestó bien menos de la mitad |
+| 3 | ¿Pedimos ya la base de 3,8 millones? | **No.** Retomarlo si se quiere sueldo por cargo o población general |
+| 4 | ¿Sacamos sexo, estado civil e hijos? | **Sí**: no se pierde precisión |
+| 5 | ¿Al informal sin rastro se le muestra la referencia del INEC, rotulada? | **Sí**, nunca como estimación de esa persona |
+| 6 | ¿Pedimos autorización para la página de cobertura de salud? | **Sí, sin apuro**: no mejora la cifra |
+| 7 | ¿Las instituciones devuelven el ingreso que validaron? | **Sí**: es lo que más puede mejorar el predictor con el tiempo |
+
+## 9. Límites de estas mediciones
+
+- **Los saldos del escenario sin Equifax son un sustituto.** La deuda que hoy trae Proveedor_Info_1 es posterior al cálculo del ingreso y puede incluir el propio
+  crédito. Para no hacer trampa se usaron saldos, número de operaciones y mora de Equifax a la fecha. Si los de Proveedor_Info_1 resultan peores, el
+  acierto baja; **sin ninguna deuda es 38,9% a ±25% y R² 0,42**, todavía muy por encima de lo de hoy.
+- El resto de los datos de Proveedor_Info_1 también se tomó después del cálculo (mediana de 137 días en la cartera; de uno a tres años en el otro
+  lote). Sueldos, RUC, renta, empleados y vehículos se cortaron a la fecha del cálculo; establecimientos, inmuebles y compañías no traen con qué
+  cortarlos, y pueden estar adelantados.
+- El impuesto a la renta está sin servicio en Proveedor_Info_1. No frena la propuesta: sin esa variable la precisión es la misma (44,3% a ±25%, R² 0,54).
+- Se midió con personas que el modelo no vio al entrenar, pero no hacia adelante en el tiempo, y se probaron muchas variantes: es exploratorio.
+- La mayoría son créditos aprobados de la cartera. Con rechazados o con otra institución puede cambiar.
+- Los grupos chicos (99 obligados a contabilidad, 199 sin sueldo ni RUC) tienen un margen de 7 a 10 puntos.
+- Con más personas cruzadas mejora, cada vez menos: el error pasó de 32,8% con 250 a 28,7% con 2.069.

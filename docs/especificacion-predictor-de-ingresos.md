@@ -4,6 +4,9 @@ Escrita el 2026-10-21 para decidir antes de construir. **Construido para el nive
 `docs/investigacion-predictor-de-ingresos.md` (las secciones 12.x); acá se cita el número de cada una. No lleva datos de personas: las extracciones y los guiones de entrenamiento
 viven fuera de git (`research/ingresos-aws/` y `C:\datos\ingresos\`).
 
+> **En revisión (2026-12-23).** `docs/propuesta-predictor-de-ingresos-para-todos.md` propone cambiar el objetivo: el ingreso total de toda persona con su rango, en lugar del
+> mínimo certificado. Espera la aprobación del negocio; hasta entonces, esto describe lo construido.
+
 ## 0. En una página
 
 **Qué hace.** Para una persona cuyo ingreso no lo verifica un tercero (independientes, jubilados y personas sin actividad formal; el ingreso adicional de un dependiente queda como indicio, sin monto, 3.5), devuelve un
@@ -255,6 +258,10 @@ Entre el nivel 1 (edad, sexo y SRI) y el 2 (con Equifax) cabe un nivel con lo qu
 
 El estado civil y las cargas familiares quedan **abiertos a medición**: el negocio lo confirmó el 2026-11-11 tras consultar a Legal: se pueden usar en el predictor de ingresos sin restricción, si mejoran la precisión. Salieron del nivel 1 el 2026-10-29 porque no sumaban sobre la edad y el sexo (4.1).
 
+**Corregido el 2026-12-23: sí hay con qué entrenarlo.** El lote de paridad no es el único cruce: 3.548 personas tienen la respuesta cruda completa de
+Proveedor_Info_1 y un ingreso validado en AWS (2.368 son de la cartera), y no hace falta esperar la base del proveedor (`docs/propuesta-predictor-de-ingresos-para-todos.md`).
+Lo que sigue es lo que se creía hasta entonces.
+
 **El freno: no hay con qué entrenarlo.** AWS no guarda la respuesta de Proveedor_Info_1, y el único cruce es el lote de paridad (12.29), que **sólo sirve para medir**: es todo de independientes y su crudo es posterior al ingreso validado, así que la deuda o los establecimientos de hoy pueden ser consecuencia del ingreso que se quiere predecir.
 El nivel se entrena cuando llegue la base del proveedor (unos 3,8 millones de personas, con el historial de deudas por operación; pedido listo, 12.33). Hasta entonces, lo que se sirve sin buró es el nivel 1.
 
@@ -479,7 +486,7 @@ extrapole: más allá del último mes entrenado se comporta como en ese mes.
 | Cotejar el SRI de Proveedor_Info_1 con el de Equifax en más de 87 personas, incluido el `obligado`, y ver si el texto de la actividad de los establecimientos de Proveedor_Info_1 (`act_economica`) se lleva a un CIIU | Claude, con la base de CrediScope (crecen con cada consulta de Equifax) | El nivel 1 depende de que Proveedor_Info_1 dé el mismo SRI que se usó para entrenar; con la clase y el CIIU ganaría +0,020 de R² (4.1) |
 | Casos con ingreso validado de otra institución | Cada institución | Calibración por institución (sección 5), no por producto: el negocio dijo el 2026-10-28 que automotriz y consumo son lo mismo (12.27). El ingreso verificado es el validado de AWS (2026-10-22) |
 | El nivel intermedio sin buró (3.6; primero sin buró, decisión del 2026-11-11): entrenarlo con la base del proveedor, y medir en ella el estado civil y las cargas familiares | Claude, cuando llegue la base | Es lo que mejoraría el ingreso de la institución sin buró. En el lote de paridad el buró de bancos y los establecimientos suben el R² de 0,15 a 0,34 con contaminación probable, y el estado civil y las cargas suman +0,02 con un intervalo que toca el cero |
-| La base de 3,8 millones | Proveedor (en proceso, 2026-10-22; pedido listo, 12.33) | Reentrenar con una población menos sesgada hacia quien pide crédito, y entrenar el nivel intermedio (3.6) |
+| La base de 3,8 millones (la muestra de 10.000 llegó el 8 y 9/12/2026 y está medida; se propone no pedir la completa por ahora) | Proveedor (en proceso, 2026-10-22; pedido listo, 12.33) | Reentrenar con una población menos sesgada hacia quien pide crédito, y entrenar el nivel intermedio (3.6) |
 | Confirmar `p42` (categoría de ocupación) y `nnivins` (instrucción) de la ENEMDU | INEC (el formulario o los tabulados con códigos; no están en los archivos revisados) | Los de la ENIGHUR y `p05a` de la ENEMDU se confirmaron el 2026-10-26; la selección de independientes de la ENEMDU coincide con la ruta del cuestionario, así que la cifra no cambia (12.27) |
 | Los nombres de pantalla (propuesta en 6.7) | Negocio | Los nombres los decide el negocio |
 | Los tipos de persona (3.5): confirmar las reglas sin buró (formal por el obligado de Proveedor_Info_1; semiformal y poco formal juntos como «RUC activo no obligado») y la regla del rentista; verificar si `contribuyente` de Proveedor_Info_1 trae el régimen | Negocio las reglas; Claude el régimen | La clase del contribuyente sólo llega por Equifax, y la mejor regla con Proveedor_Info_1 acierta 66% contra 48% de base (56 casos). Los nombres de los peldaños son los de la escalera (`docs/escalera-del-ingreso.md`, decisión D1) |
@@ -520,7 +527,7 @@ y el 2026-12-23, que quien paga más que lo verificado sustente su ingreso. Para
    estimación, y no exige un documento. Reemplaza, en quien ya paga más que su sueldo, el pedido de sustento decidido ese mismo día.
 3. **El dependiente con RUC activo**: el RUC dice que hay otra actividad. Se le calcula un ingreso máximo estimado: el sueldo más el adicional.
 4. **Se calcula en cada consulta completa y se guarda siempre.**
-5. **Sin buró, sirve para contrastar lo declarado e informar al analista.** Queda por confirmar si además cuenta para la capacidad (11.3).
+5. **Sin buró, sirve para contrastar lo declarado e informar al analista.** Si además cuenta para la capacidad quedó fuera de este frente (11.3).
 
 ### 11.2 A quién alcanza hoy (`scripts/medir-alcance-del-predictor.mjs`, 3.766 personas, sin buró, sin guardar)
 
@@ -540,9 +547,13 @@ y el 2026-12-23, que quien paga más que lo verificado sustente su ingreso. Para
 - **La profesión nunca se midió.** En la cartera hay 279 textos distintos; el más común es «ESTUDIANTE» (441), que suele ser el dato de la cédula de
   hace años. El cargo del IESS y el nivel de educación parecen mejores candidatos; hay que medirlos los tres.
 - **El freno sigue siendo la muestra**: hace falta el ingreso validado y esos datos de la misma persona. El extracto de AWS que se usa trae el ingreso y
-  no esos datos; Proveedor_Info_1 los tiene. El lote de paridad (542 independientes) alcanza para una primera medida, no para entrenar.
+  no esos datos; Proveedor_Info_1 los tiene. El lote de paridad (542 independientes) no era el único cruce: son 3.548 personas y
+  alcanzan para entrenar una primera versión (3.6).
 
-### 11.3 Si la estimación cuenta para la capacidad (por confirmar)
+### 11.3 Si la estimación cuenta para la capacidad (fuera de este frente: no se construye)
+
+**2026-12-23: el predictor se mide y se construye aparte de la capacidad de pago; dónde se usa se decide después.** Lo que sigue queda como
+antecedente, no como plan.
 
 Los 1.492 sin sueldo, con el crédito de referencia (USD 5.000 a 36 meses), según qué parte del mínimo al 90% se acepta:
 
@@ -557,6 +568,8 @@ Propuesta: 75% del mínimo en la Base, como el adicional; el máximo estimado si
 ganen al menos eso. Pide cambiar la plantilla y la regla de `validar-estandar.ts` que obliga a 0% sin buró.
 
 ### 11.4 Qué se construye, en orden
+
+**En pausa hasta que el negocio decida sobre `docs/propuesta-predictor-de-ingresos-para-todos.md`, cuya sección 7 propone otro orden.**
 
 1. Calcular y guardar la estimación en cada consulta completa, y publicar el adicional como vigente (con su sí).
 2. La salida base deja de pedir sustento a quien ya paga más que su sueldo: muestra lo verificado, lo estimado y la diferencia.
