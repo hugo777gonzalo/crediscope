@@ -90,6 +90,10 @@ export const MOMENTOS_DE_UN_REQUISITO = ["antes_de_aprobar", "antes_de_desembols
 
 // R4 (decisión 13, 2026-11-22): los atenuantes y los agravantes, y su orden de mayor a menor peso. El orden es un dato del
 // estándar, no un texto: el modelo los recibe así, cada uno con su estado (medido o no medido).
+/** Los que se miran con riesgo deteriorado y un problema de pago de hoy (negocio, 2026-12-24). */
+export const ATENUANTES_DEL_DETERIORADO = ["hoy_al_dia", "estabilidad", "endeudamiento_a_la_baja", "ingreso_al_alza"] as const;
+export type AtenuanteDelDeteriorado = (typeof ATENUANTES_DEL_DETERIORADO)[number];
+
 export const ATENUANTES = [
   "deuda_al_dia_en_banco_o_biess",
   "deuda_al_dia_en_cooperativa",
@@ -192,6 +196,8 @@ export interface RiesgoDelEstandar {
   };
   moraVigente: MoraVigente;
   historial: HistorialDelEstandar;
+  /** Con riesgo deteriorado y un problema de pago de hoy, uno de éstos alcanza para que la IA no niegue. Los demás se muestran, pero no alcanzan solos. */
+  evitanNegarElDeteriorado: AtenuanteDelDeteriorado[];
 }
 
 export interface MalComportamientoDelEstandar {

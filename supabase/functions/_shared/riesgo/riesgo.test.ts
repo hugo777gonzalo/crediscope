@@ -485,7 +485,11 @@ Deno.test("el nivel es el de la peor señal, con su banda de score", () => {
   assertEquals(nivel([op({ sistema: "bancos", calificacion: "E", rol: "garante" })]).nivel, "deteriorado");
   // Con deteriorado van los cuatro atenuantes del negocio (2026-12-24), y con los demás niveles no.
   assertEquals(nivel([op({ sistema: "bancos", calificacion: "B2" })]).atenuantesDelDeteriorado?.map((x) => x.id), ["hoy_al_dia", "estabilidad", "endeudamiento_a_la_baja", "ingreso_al_alza"]);
-  assertEquals(nivel([bancoAlDia()], { pensionAlimenticia: { enMora: true, deudaUsd: 900 } }).atenuantesDelDeteriorado?.[0], { id: "hoy_al_dia", estado: "no_se_cumple", valor: false });
+  assertEquals(nivel([bancoAlDia()], { pensionAlimenticia: { enMora: true, deudaUsd: 900 } }).atenuantesDelDeteriorado?.[0], { id: "hoy_al_dia", estado: "no_se_cumple", valor: false, alcanzaSolo: true });
+  // La estabilidad no alcanza sola (negocio, 2026-12-24), y es un dato del estándar.
+  const solos = (e = DEFECTO) => nivel([op({ sistema: "bancos", calificacion: "B2" })], {}, e).atenuantesDelDeteriorado?.filter((x) => x.alcanzaSolo).map((x) => x.id);
+  assertEquals(solos(), ["hoy_al_dia", "endeudamiento_a_la_baja", "ingreso_al_alza"]);
+  assertEquals(solos(estandarCon({ riesgo: { evitanNegarElDeteriorado: ["estabilidad"] } })), ["estabilidad"]);
   assertEquals([bajo.atenuantesDelDeteriorado, garante.atenuantesDelDeteriorado], [null, null]);
   // Mal comportamiento: D, 1 a 399.
   const mal = nivel([op({ sistema: "bancos", calificacion: "D" })]);

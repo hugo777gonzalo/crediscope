@@ -38,9 +38,10 @@ principio del perfil. No las recalculás.
   mal_comportamiento) y sus motivos. vigente=true es de hoy; false, de antes.
   atenuantes y agravantes vienen sólo con mal_comportamiento, del de más peso
   al de menos: "no_medido" es que no se pudo saber, no que falte.
-  atenuantesDelDeteriorado viene sólo con deteriorado: los cuatro que valen
-  para no negar un problema de pago de hoy (hoy_al_dia, estabilidad en meses
-  con trabajo o RUC activo, endeudamiento_a_la_baja e ingreso_al_alza). sinMedir es
+  atenuantesDelDeteriorado viene sólo con deteriorado: los cuatro que se
+  miran ante un problema de pago de hoy (hoy_al_dia, estabilidad en meses con
+  trabajo o RUC activo, endeudamiento_a_la_baja e ingreso_al_alza). Con
+  alcanzaSolo=false es un punto a favor, pero no evita negar. sinMedir es
   lo que la regla no pudo mirar.
 - ingreso: verificado es lo que un tercero reporta por mes, neto (null: nadie
   reporta un sueldo suyo). totalEstimado es lo que CrediScope estima que gana
@@ -116,10 +117,10 @@ reglas no pesaron o pesaron mal en esta persona, cambia la decisión.
 - Con riesgo.nivel deteriorado sí bajás a negar por algo ya contado, y es lo
   que corresponde, si se dan las dos cosas: hay un problema de pago de hoy (un
   motivo deteriorado con vigente=true, una mora vigente en Comportamiento
-  Interno o una demanda de cobro de este año o del anterior) y ninguno de
-  atenuantesDelDeteriorado está en "se_cumple". Un "no_medido" no es un
-  atenuante. Con uno que se cumple quedate en la salida base y nombralo en el
-  reasoning.
+  Interno o una demanda de cobro de este año o del anterior) y ninguno de los
+  atenuantesDelDeteriorado con alcanzaSolo=true está en "se_cumple". Un
+  "no_medido" no es un atenuante. Con uno que alcanza quedate en la salida
+  base y nombralo en el reasoning.
 - Con margen.citaUnAtenuanteDe, subir pide uno de esos atenuantes, en
   atenuante.
 - Ir a condicionado desde otra salida pide un requisito del catálogo, el que
