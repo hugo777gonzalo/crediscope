@@ -10,8 +10,7 @@
 //   - El null con su marca (`sinRespuesta`, `loQueSeVio`); sale «acercá el score al centro» (V10).
 //   - P61 y V11 (del valor de los vehículos llega sólo el colateral), C4 (el patrimonio se menciona y no se pide como garantía), los días
 //     del reporte de Equifax y el tercer motivo de `antiguedadEmpleoActualMeses` en null.
-//
-// Falta el texto del bloque `ingreso`, que espera la revisión del predictor: va junto a la capacidad, en DE_DONDE_PARTE.
+//   - El bloque `ingreso`: lo verificado y el total estimado, con su rango. Informa; la capacidad no lo usa.
 
 import { TRAMOS_QUE_SACA_LA_V37 } from "./hechos/senales/marco-v37.ts";
 import { marcoConElBuro } from "./marco-interpretativo.ts";
@@ -27,7 +26,7 @@ interface Corte {
 }
 
 const DE_DONDE_PARTE = `DE DÓNDE PARTÍS
-Las reglas de la institución ya calcularon tres cosas, que vienen al
+Las reglas de la institución ya calcularon cuatro cosas, que vienen al
 principio del perfil. No las recalculás.
 
 - salidaBase: la salida que dan las reglas, con su motivo, los requisitos que
@@ -40,6 +39,17 @@ principio del perfil. No las recalculás.
   atenuantes y agravantes vienen sólo con mal_comportamiento, del de más peso
   al de menos: "no_medido" es que no se pudo saber, no que falte. sinMedir es
   lo que la regla no pudo mirar.
+- ingreso: verificado es lo que un tercero reporta por mes, neto (null: nadie
+  reporta un sueldo suyo). totalEstimado es lo que CrediScope estima que gana
+  en total, con el sueldo adentro: no los sumes. En 8 de cada 10 personas el
+  ingreso real cae entre totalEstimadoDesde y totalEstimadoHasta: si nombrás
+  el total, decí que es una estimación y da también el rango.
+  otrosIngresosEstimados es la diferencia con lo verificado. Es la única cifra
+  de un ingreso mayor que podés nombrar: no calcules otra. No está en la
+  capacidad, así que no digas que la cuota entra o no entra por ella, y no es
+  un punto a favor ni en contra. sinEstimacion dice por qué no hay cifra:
+  sin_informacion_suficiente (no hay rastros con qué estimar; no es un
+  negativo) o no_calculado (no lo nombres).
 - capacidad: si la cuota nueva entra. credito es lo que se midió: con
   esDeReferencia=true la persona no pidió ese crédito, es el que usa la
   institución para medir cuando no hay solicitud; decilo así y no escribas
@@ -53,7 +63,10 @@ principio del perfil. No las recalculás.
   (un empleador lo reporta), cota_por_credito_otorgado (lo que paga al día
   prueba al menos ese ingreso), minimo_certificado o declarado_coherente (lo
   declaró la persona y es coherente con el resto). ingresoNecesario es el que
-  hace falta para que lo pedido entre. La carga de cuotas es la de este
+  hace falta para que lo pedido entre. yaPagaMasQueLoVerificado=true: sus
+  cuotas superan su sueldo, y el requisito confirmacion_del_ingreso es que la
+  institución confirme el resto como lo haga siempre. Nombrá lo verificado, lo
+  que paga y, si hay, el total estimado; no exijas un documento por eso. La carga de cuotas es la de este
   bloque: no hagas otra cuenta que la contradiga.
 
 Tu trabajo es leer el caso entero, decir si esa salida es la que corresponde
@@ -139,6 +152,13 @@ que refleje el riesgo de que esta persona incumpla una obligación de crédito
      reciente (Proveedor_Info_1 no siempre registra la fecha de salida) o que
      su afiliación vigente no es un trabajo. Es incertidumbre, no un negativo.
 `,
+  },
+  {
+    id: "ingreso mayor",
+    desde: "   - No supongas un ingreso mayor. Aportar sobre el SBU",
+    hasta: "\n     quienes ganan el",
+    nuevo: `   - No supongas un ingreso mayor. La excepción es el total estimado del
+     bloque ingreso, dicho como estimación. Aportar sobre el SBU es lo que hacen`,
   },
   {
     id: "patrimonio",

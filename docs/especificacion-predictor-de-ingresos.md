@@ -572,7 +572,8 @@ ganen al menos eso. Pide cambiar la plantilla y la regla de `validar-estandar.ts
 **Reemplazado por el orden de la sección 7 de `docs/propuesta-predictor-de-ingresos-para-todos.md`, aprobada el 2026-12-23.**
 
 1. Calcular y guardar la estimación en cada consulta completa, y publicar el adicional como vigente (con su sí).
-2. La salida base deja de pedir sustento a quien ya paga más que su sueldo: muestra lo verificado, lo estimado y la diferencia.
-3. El bloque `ingreso` de la v37 (4a) con las dos cifras y de dónde sale cada una.
+2. La salida base deja de pedir sustento a quien ya paga más que su sueldo: muestra lo verificado, lo estimado y la diferencia. **Hecho el
+   2026-12-24, sin conectar.**
+3. El bloque `ingreso` de la v37 (4a) con las dos cifras y de dónde sale cada una. **Hecho el 2026-12-24, sin conectar.**
 4. Medir profesión, cargo, nivel de educación y cuota sin buró sobre el lote de paridad; si suman, armar la muestra para entrenar.
 5. Pensionistas, rentistas e informales (sección 10).

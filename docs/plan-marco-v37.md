@@ -35,8 +35,10 @@ lecturas, P61, V11 y E9-1. Medido sobre las 3.766 con `medir-lecturas.mjs --depo
 tienen algún campo sin respuesta, y en 32 lo que vio otra fuente llega aparte (`loQueSeVio`): sin eso se perdía una mora del BIESS de 184 días.
 **Segunda parte (2026-12-23, sin conectar):** `diasDesdeElReporte` y `_shared/veredictos-del-modelo-v37.ts`: la salida base con su margen, el riesgo con
 atenuantes y agravantes, y la capacidad. Sólo códigos y cifras: en 2.995 personas, 949 caracteres de media y ninguna falla
-(`medir-salida-base.mjs`). **Falta de 4a sólo el bloque del ingreso**, que espera la revisión del predictor
-(`docs/especificacion-predictor-de-ingresos.md`, sección 11).
+(`medir-salida-base.mjs`).
+**El bloque del ingreso (2026-12-24, sin conectar), con el que el 4a queda completo:** `ingreso` lleva lo verificado, el total estimado con el rango del
+80% y la diferencia. Informa y no entra en la capacidad. Mientras el predictor nuevo no pase su examen dice `no_calculado`; sin rastros,
+`sin_informacion_suficiente` y ningún monto. `ingreso-v1` no va ahí: es un mínimo certificado, no un total.
 
 **Paso 4b (2026-12-23, sin conectar):**
 - `_shared/marco-interpretativo-v37.ts`: el texto sale de marco-v36 por cortes marcados, con y sin buró. La v36 no cambia.
@@ -45,7 +47,7 @@ atenuantes y agravantes, y la capacidad. Sólo códigos y cifras: en 2.995 perso
   valió. La recomendación de tres valores sale de la salida, con la equivalencia de `api/openapi.yaml`.
 - Medido sin llamar al modelo (`medir-salida-base.mjs`): 2.995 personas, las tres plantillas y las seis respuestas posibles, ninguna falla.
   El pedido entero baja de 48.660 a 46.189 caracteres de media, con el mensaje más largo y el marco más corto.
-- **Falta de 4b:** el texto del bloque del ingreso y la migración, que se escribe al desplegar con el número libre de ese día.
+- **El texto del bloque del ingreso**, desde el 2026-12-24. **Falta de 4b sólo** la migración, que se escribe al desplegar con el número libre de ese día.
 - **Decidido el 2026-12-23:** el nivel de riesgo mira también Equifax (reemplaza a V6), así que la banda del score y la salida base ya
   cuentan esa mora: no hay un Negar con un score alto. Construido y medido en `docs/estandar-de-la-institucion.md`, 7.9.
 
