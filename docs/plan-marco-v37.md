@@ -58,7 +58,7 @@ reglas. Un análisis anterior se ve igual que antes. Los nombres, en `_shared/te
   que se midió con el crédito de referencia).
 - La bandeja, Monitoreo y la línea de tiempo del expediente siguen con la recomendación de tres valores (V14).
 - **Falta:** que la pantalla de capacidad diga lo mismo que la salida base en quien ya paga más que su sueldo, y verlo con una sesión real.
-- **Por confirmar con el negocio:** los nombres nuevos de la capacidad («Alcanza justo», «Con otro monto o plazo»), del ingreso («Sin verificar»,
+- **Aprobados por el negocio el 2026-12-24:** los cuatro niveles de riesgo y los nombres nuevos de la capacidad («Alcanza justo», «Con otro monto o plazo»), del ingreso («Sin verificar»,
   «Sin evidencia») y del historial («Probado», «Corto»).
 
 ## 0. Resumen
