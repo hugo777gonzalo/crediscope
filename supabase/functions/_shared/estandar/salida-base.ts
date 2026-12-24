@@ -20,7 +20,7 @@ import type {
 } from "./estandar.ts";
 import { cargarEstandar, exigirEstandarValido } from "./validar-estandar.ts";
 
-export const SALIDA_BASE_VERSION = "salida-base-v2";
+export const SALIDA_BASE_VERSION = "salida-base-v3";
 
 export type CodigoDeRequisito = (typeof REQUISITOS_FIJOS)[number];
 
@@ -78,7 +78,7 @@ export interface OfertaDeLaSalida {
 export interface RequisitoPedido {
   codigo: CodigoDeRequisito;
   momento: string;
-  /** Sólo en el sustento de ingreso: el ingreso neto mensual con que lo pedido entra. */
+  /** Sólo en el sustento y en la confirmación del ingreso: el ingreso neto mensual con que lo pedido entra. */
   ingresoNecesario?: number | null;
 }
 
@@ -117,7 +117,7 @@ export interface SalidaBase {
   capacidadParaLaMatriz: VeredictoDeCapacidad;
   /** El resultado cambia según se cuenten o no las cuotas que estimamos sobre el saldo. */
   dependeDeCuotasEstimadas: boolean;
-  /** Paga por mes más que lo verificado: el margen sobre lo que paga al día no creó espacio, y pide sustento si no alcanza de otra forma. */
+  /** Paga por mes más que lo verificado: el margen sobre lo que paga al día no creó espacio, y pide confirmar el ingreso si no alcanza de otra forma. */
   yaPagaMasQueLoVerificado: boolean;
   limites: LimiteDeLaSalida[];
   bandaDelScore: [number, number];
@@ -221,10 +221,15 @@ function estandarSinElMargen(e: EstandarDeLaInstitucion): EstandarDeLaInstitucio
   return s;
 }
 
+// Lo verificado: el sueldo que reporta un tercero, neto, o lo que ya se comprobó (peldaños 1 y 2). 0 si no hay.
 // Quien paga al día más que lo verificado (negocio, 2026-12-23): sin esto, pagar una cuota mayor que el sueldo siempre dejaba lugar para
 // otro crédito. Sin nada verificado (un independiente) no hay con qué comparar y el margen vale como siempre.
+export function ingresoVerificado(c: CapacidadVigente): number {
+  return Math.max(0, ...c.ingreso.escalera.filter((f) => f.numero <= 2 && !f.hipotetico).map((f) => f.ingresoAceptado ?? 0));
+}
+
 function pagaMasQueLoVerificado(c: CapacidadVigente, e: EstandarDeLaInstitucion): boolean {
-  const verificado = Math.max(0, ...c.ingreso.escalera.filter((f) => f.numero <= 2 && !f.hipotetico).map((f) => f.ingresoAceptado ?? 0));
+  const verificado = ingresoVerificado(c);
   return verificado > 0 && c.obligacionesActuales > verificado * e.ingreso.margenSinSustentoHastaVecesLoVerificado;
 }
 
@@ -297,6 +302,9 @@ function nucleo(entrada: EntradaDeLaSalidaBase, e: EstandarDeLaInstitucion, dato
   const pedir = (r: CodigoDeRequisito) => {
     if (!requisitos.includes(r)) requisitos.push(r);
   };
+  // CrediScope estima el ingreso y la institución decide cómo lo valida: a quien paga más que su sueldo no se le exige un documento
+  // (negocio, 2026-12-23).
+  const pedirElIngreso = () => pedir(yaPagaDemasiado ? "confirmacion_del_ingreso" : "sustento_de_ingreso");
 
   if (riesgo.nivel !== "mal_comportamiento") {
     // Negar por capacidad sólo es honesto si el ingreso es de verdad el que se midió. Sin eso vale lo mismo que «sin medir», y nunca más:
@@ -306,10 +314,10 @@ function nucleo(entrada: EntradaDeLaSalidaBase, e: EstandarDeLaInstitucion, dato
       // Quien ya paga demasiado tampoco puede quedar mejor que con el margen (con observaciones y «justo» es Revisar).
       const conMargen = yaPagaDemasiado ? e.matriz[riesgo.nivel][conElMargen.veredicto === "no_alcanza" ? "alcanza_con_cambio" : conElMargen.veredicto] : "aprobar";
       mover(limitar(e.matriz[riesgo.nivel].sin_medir, conMargen), yaPagaDemasiado ? "ya_paga_mas_que_lo_verificado" : "no_alcanza_con_un_ingreso_sin_verificar");
-      pedir("sustento_de_ingreso");
+      pedirElIngreso();
     }
     if (veredicto === "sin_medir") {
-      pedir("sustento_de_ingreso");
+      pedirElIngreso();
       if (riesgo.motivos.some((m) => m.codigo === "ruc_suspendido_no_depurado")) pedir("ruc_activo_y_declaraciones");
     }
     if (riesgo.nivel === "deteriorado") {
@@ -329,7 +337,7 @@ function nucleo(entrada: EntradaDeLaSalidaBase, e: EstandarDeLaInstitucion, dato
       if (limites.cuotaMaxima === "la_mayor_cuota_pagada_al_dia" && veredicto !== "alcanza_con_cambio") {
         const mayor = mayorCuotaAlDia(entrada.riesgo);
         if (mayor === null || capacidad.cuotaNueva > mayor) {
-          pedir("sustento_de_ingreso");
+          pedirElIngreso();
           mover(limitar(salida, "condicionado"), "supera_la_mayor_cuota_que_ya_paga");
         }
       }
@@ -337,7 +345,7 @@ function nucleo(entrada: EntradaDeLaSalidaBase, e: EstandarDeLaInstitucion, dato
         oferta ??= ofrecer();
         // Con un ingreso inferido, más monto se resuelve sustentando el ingreso (3.3); con uno verificado, con otro monto o plazo.
         const conDocumento = oferta === null || (evidencia === "inferido" && monto > topeDeIngresos);
-        if (conDocumento) pedir("sustento_de_ingreso");
+        if (conDocumento) pedirElIngreso();
         mover(limitar(salida, conDocumento ? "condicionado" : "cambio_de_condiciones"), "supera_el_monto_o_plazo_de_la_celda");
       }
       if (monto > topeSinColateral) {
@@ -347,7 +355,7 @@ function nucleo(entrada: EntradaDeLaSalidaBase, e: EstandarDeLaInstitucion, dato
       }
     }
     if (ESCALON[salida] > ESCALON[limites.salidaMaxima]) {
-      if (evidencia !== "verificado") pedir("sustento_de_ingreso");
+      if (evidencia !== "verificado") pedirElIngreso();
       mover(limites.salidaMaxima, "limite_de_la_celda");
     }
   }

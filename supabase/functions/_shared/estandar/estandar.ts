@@ -72,6 +72,8 @@ export type EfectoDeUnControl = (typeof EFECTOS_DE_UN_CONTROL)[number];
 // El catálogo de requisitos (4.1, 6): los códigos que usa la matriz Base no se quitan.
 export const REQUISITOS_FIJOS = [
   "sustento_de_ingreso",
+  // Quien paga más que su sueldo: la institución confirma el ingreso como lo haga siempre. No nombra un documento (negocio, 2026-12-23).
+  "confirmacion_del_ingreso",
   "detalle_de_la_deuda_sin_cuota",
   "certificado_de_estar_al_dia",
   "certificado_del_juicio",
@@ -242,9 +244,9 @@ export interface IngresoDelEstandar {
    */
   margenSobreLoQuePagaAlDia: number;
   /**
-   * Hasta cuántas veces lo verificado (peldaños 1 y 2) puede pagar al día alguien para que el margen de arriba cree espacio sin un
-   * sustento (negocio, 2026-12-23). Quien paga más de eso ya paga demasiado: lo que paga evita que se lo niegue, pero deuda nueva
-   * sólo con el sustento de ese ingreso. Con 1: cuando sus cuotas superan todo su sueldo. La lee la salida base, no la capacidad.
+   * Hasta cuántas veces lo verificado (peldaños 1 y 2) puede pagar al día alguien para que el margen de arriba cree espacio sin más
+   * (negocio, 2026-12-23). Quien paga más de eso ya paga demasiado: lo que paga evita que se lo niegue, pero deuda nueva sólo con la
+   * institución confirmando ese ingreso, sin exigir un documento. Con 1: cuando sus cuotas superan todo su sueldo. La lee la salida base, no la capacidad.
    */
   margenSinSustentoHastaVecesLoVerificado: number;
   /**

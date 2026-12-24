@@ -4,16 +4,26 @@
 // Son códigos y cifras: las frases las pone el marco (4b). No viaja nada que identifique: ni las claves de las operaciones (`derivaDe`),
 // que llevan el nombre de la entidad, ni el recorrido interno de la salida.
 //
-// Falta el bloque `ingreso` (la escalera con el predictor): espera la revisión del predictor. Mientras tanto la capacidad dice con qué
-// ingreso se midió y qué lo prueba, que es lo que la salida base ya usó.
+// El bloque `ingreso` lleva lo verificado y lo que estima el predictor nuevo (docs/propuesta-predictor-de-ingresos-para-todos.md, 5.1), que
+// informa y no entra en la capacidad. Hasta que ese predictor pase su examen no hay estimación: `sinEstimacion` lo dice. La de
+// `ingreso-v1` NO va acá: es un mínimo certificado, no un ingreso total.
 
 import type { Salida } from "./estandar/estandar.ts";
-import { ESCALON, type SalidaBase } from "./estandar/salida-base.ts";
+import { ESCALON, ingresoVerificado, type SalidaBase } from "./estandar/salida-base.ts";
 import type { PedidoDeSimulacion } from "./simulador-credito.ts";
 
 type Registro = Record<string, unknown>;
 const dolares = (n: number | null | undefined): number | null => (typeof n === "number" && Number.isFinite(n) ? Math.round(n) : null);
 const porcentaje = (n: number | null | undefined): number | null => (typeof n === "number" && Number.isFinite(n) ? Math.round(n * 100) : null);
+
+/** Lo que devuelve el predictor nuevo: el ingreso total de la persona por mes y el rango donde cae el 80% de los casos. */
+export interface IngresoTotalEstimado {
+  total: number;
+  desde: number;
+  hasta: number;
+}
+/** Por qué no hay una cifra. Sin ningún rastro no se muestra ninguna, ni la del INEC (negocio, 2026-12-23). */
+export type SinEstimacion = "sin_informacion_suficiente" | "no_calculado";
 
 export interface EntradaDeLosVeredictos {
   salidaBase: SalidaBase;
@@ -22,6 +32,27 @@ export interface EntradaDeLosVeredictos {
   esCreditoDeReferencia: boolean;
   /** La parte de lo que ya paga que estimamos sobre el saldo (`datosDeCapacidad()`). */
   cuotasEstimadas: number;
+  /** Sin decirlo, «no_calculado»: el predictor no corrió para esta consulta. */
+  ingresoEstimado?: IngresoTotalEstimado | SinEstimacion;
+}
+
+/**
+ * Las dos cifras y su diferencia, nunca sumadas: el total estimado ya incluye el sueldo. Si el total queda por debajo de lo
+ * verificado no hay «otros ingresos» que decir: es cero, no una resta negativa.
+ */
+export function bloqueDelIngreso(verificado: number, estimado: IngresoTotalEstimado | SinEstimacion = "no_calculado"): Registro {
+  const hay = typeof estimado === "object" ? estimado : null;
+  if (hay && !(hay.desde > 0 && hay.desde <= hay.total && hay.total <= hay.hasta && Number.isFinite(hay.hasta))) {
+    throw new Error("La estimación del ingreso no es coherente: el total tiene que estar dentro de su rango");
+  }
+  return {
+    verificado: verificado > 0 ? dolares(verificado) : null,
+    totalEstimado: dolares(hay?.total),
+    totalEstimadoDesde: dolares(hay?.desde),
+    totalEstimadoHasta: dolares(hay?.hasta),
+    otrosIngresosEstimados: hay && verificado > 0 ? dolares(Math.max(0, hay.total - verificado)) : null,
+    sinEstimacion: hay ? null : estimado,
+  };
 }
 
 /**
@@ -81,6 +112,7 @@ export function veredictosParaElModelo(e: EntradaDeLosVeredictos): Registro | nu
       // Un reporte viejo llega en el mensaje y no entra al nivel (`conElBuro()`): la IA tiene que saberlo.
       miraElBuroDeLaInstitucion: riesgo.conBuro,
     },
+    ingreso: bloqueDelIngreso(ingresoVerificado(capacidad), e.ingresoEstimado),
     capacidad: {
       credito: {
         // Sin la tasa: el mensaje lleva sólo enteros (limpiarValores()) y 15,6 llegaría como 16. La cuota ya la incluye.

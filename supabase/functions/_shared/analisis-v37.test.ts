@@ -22,7 +22,7 @@ Deno.test("lo que la v37 saca no está, con y sin buró", () => {
     for (const fuera of ["acercá el", "valorAvaluoVehiculos", "perfiles anteriores", "un perfil viejo", "RECOMENDACIÓN\n", "score, recomendacion", "simulación de la cuota"]) {
       assert(!texto.replace(/\s+/g, " ").includes(fuera.trim()) , `${nombre}: ${fuera}`);
     }
-    for (const queda of ["DE DÓNDE PARTÍS", "bandaDelScore", "margen.puedeResponder", "sinRespuesta", "loQueSeVio", "referencia cualitativa", "nivelEducacion: un tercer"]) {
+    for (const queda of ["DE DÓNDE PARTÍS", "bandaDelScore", "margen.puedeResponder", "totalEstimadoDesde", "confirmacion_del_ingreso", "sinRespuesta", "loQueSeVio", "referencia cualitativa", "nivelEducacion: un tercer"]) {
       assert(texto.includes(queda), `${nombre}: falta ${queda}`);
     }
     // Un corte a mitad de frase deja un renglón que no es ni un título, ni un punto, ni la continuación de uno.
