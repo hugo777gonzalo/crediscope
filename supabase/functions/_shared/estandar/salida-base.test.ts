@@ -3,13 +3,13 @@
 //
 // deno test --allow-env --allow-read=supabase/functions supabase/functions/_shared/estandar/
 
-import { assert, assertEquals } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertThrows } from "jsr:@std/assert@1";
 import { FUENTES } from "../calidad-de-la-consulta.ts";
 import type { DatosDeCapacidad, ObligacionMensual } from "../capacidad-de-pago.ts";
 import type { EntradaDeRiesgo, OperacionDeRiesgo } from "../riesgo/entrada.ts";
 import type { HallazgoControlBloqueo } from "../types.ts";
 import { configurarEstandar, plantillaCompleta } from "./configurar-estandar.ts";
-import { veredictosParaElModelo } from "../veredictos-del-modelo-v37.ts";
+import { bloqueDelIngreso, veredictosParaElModelo } from "../veredictos-del-modelo-v37.ts";
 import type { NivelDeRiesgo, Salida } from "./estandar.ts";
 import { calcularSalidaBase, type EntradaDeLaSalidaBase, ESCALON, profundidadDelHistorial, type SalidaBase } from "./salida-base.ts";
 
@@ -285,10 +285,12 @@ Deno.test("los escalones: Cambio de Condiciones y Aprobado con Requisitos compar
 
 // ---------------------------------------------------------------- las dos decisiones del 2026-12-23
 
-Deno.test("quien paga al día más que todo su sueldo no toma deuda nueva sin sustento, y tampoco se le niega", () => {
+Deno.test("quien paga al día más que todo su sueldo no toma deuda nueva sin que se confirme su ingreso, y tampoco se le niega", () => {
   const r = calcular({ sueldo: 500, obligaciones: [cuota(600)] });
   assertEquals([r.yaPagaMasQueLoVerificado, r.salida, r.motivo, r.oferta], [true, "condicionado", "ya_paga_mas_que_lo_verificado", null]);
-  assertEquals(pide(r), ["sustento_de_ingreso"]);
+  // Sin exigir un documento: la institución decide cómo lo confirma (negocio, 2026-12-23).
+  assertEquals(pide(r), ["confirmacion_del_ingreso"]);
+  assert((r.requisitos[0].ingresoNecesario ?? 0) > 500);
   // Con el riesgo deteriorado sigue siendo Revisar.
   assertEquals(calcular({ sueldo: 500, obligaciones: [cuota(600)], operaciones: [alDia(), banco("B1")] }).salida, "revisar");
   // Con observaciones y lo justo era Revisar: pagar de más no lo mejora.
@@ -318,6 +320,26 @@ Deno.test("la IA lee la salida base, el margen y el hecho detrás del riesgo, si
     ["mora_vigente", "sbs", 900, 95, undefined], ["historial", "comercial", 608, 152, "2026-09"],
   ]);
   assert(!/op-\d/.test(JSON.stringify(conMal)));
+});
+
+Deno.test("el ingreso lleva lo verificado y lo estimado con su rango, nunca sumados, y la estimación no mueve la capacidad", () => {
+  const s = calcular({ sueldo: 500, obligaciones: [cuota(600)] });
+  const con = (ingresoEstimado?: Parameters<typeof veredictosParaElModelo>[0]["ingresoEstimado"]) =>
+    // deno-lint-ignore no-explicit-any
+    veredictosParaElModelo({ salidaBase: s, condiciones, esCreditoDeReferencia: true, cuotasEstimadas: 0, ingresoEstimado }) as any;
+  const estimado = con({ total: 1800.4, desde: 950, hasta: 3700 });
+  const neto = estimado.ingreso.verificado;
+  assert(neto > 0 && neto <= 500);
+  assertEquals(estimado.ingreso, { verificado: neto, totalEstimado: 1800, totalEstimadoDesde: 950, totalEstimadoHasta: 3700, otrosIngresosEstimados: Math.round(1800.4 - s.capacidad.ingreso.escalera[0].ingresoAceptado!), sinEstimacion: null });
+  const sin = con();
+  assertEquals([sin.ingreso.verificado, sin.ingreso.totalEstimado, sin.ingreso.sinEstimacion], [neto, null, "no_calculado"]);
+  assertEquals([sin.salidaBase, sin.capacidad], [estimado.salidaBase, estimado.capacidad]);
+  assertEquals(con("sin_informacion_suficiente").ingreso.sinEstimacion, "sin_informacion_suficiente");
+  // Sin sueldo no hay diferencia que decir, y un total menor que el sueldo no da un ingreso negativo.
+  const total = { total: 400, desde: 200, hasta: 800 };
+  assertEquals([bloqueDelIngreso(0, total).verificado, bloqueDelIngreso(0, total).otrosIngresosEstimados], [null, null]);
+  assertEquals(bloqueDelIngreso(450, total).otrosIngresosEstimados, 0);
+  assertThrows(() => bloqueDelIngreso(450, { total: 400, desde: 500, hasta: 800 }), Error, "no es coherente");
 });
 
 Deno.test("sin ingreso no hay carga ni ingreso en cero, y una consulta incompleta no lleva veredictos", () => {

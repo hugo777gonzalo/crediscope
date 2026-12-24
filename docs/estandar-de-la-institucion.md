@@ -336,6 +336,7 @@ fracciones van como fracción (0,40 es 40%) y los montos en dólares.
 
   "requisitos": {
     "sustento_de_ingreso": { "momento": "antes_de_aprobar", "llevaIngresoNecesario": true },
+    "confirmacion_del_ingreso": { "momento": "antes_de_aprobar", "llevaIngresoNecesario": true },
     "detalle_de_la_deuda_sin_cuota": { "momento": "antes_de_aprobar" },
     "certificado_de_estar_al_dia": { "momento": "antes_de_aprobar" },
     "certificado_del_juicio": { "momento": "antes_de_aprobar" },
@@ -1203,8 +1204,10 @@ pasada.
   La estructura de Equifax guarda esos meses en `mesesConMoraPorSistema` (`equifax-estructura-v3`), fuera de `conductaDePago`, que viaja entera al
   modelo: el mensaje de marco-v36 no cambia. **Al desplegar hay que rehacer las estructuras guardadas** (`cargar-tablas-equifax.mjs`, sin volver a pagar):
   en una anterior la historia queda sin medir y sólo cuenta la mora de hoy.
-- **Cambia el mismo día, por construir:** a quien ya paga más que lo verificado no se le exige un documento; la recomendación usa el ingreso estimado y
-  la institución decide cómo validarlo (`docs/especificacion-predictor-de-ingresos.md`, 11.1). Espera la revisión del predictor.
+- **Cambió el mismo día (construido el 2026-12-24, `salida-base-v3`):** a quien ya paga más que lo verificado no se le exige un documento. El requisito
+  pasa de `sustento_de_ingreso` a `confirmacion_del_ingreso`: la institución confirma el ingreso como lo haga siempre
+  (`docs/especificacion-predictor-de-ingresos.md`, 11.1). La salida, el score y el margen no cambian: medido en 800 personas con las tres
+  plantillas. El ingreso estimado se muestra al lado y no entra en la capacidad.
 - **Los sectores:** el reporte separa bancos (SBS), cooperativas y mutualistas (SEPS) y comercial (casas comerciales, empresas de cobranza y demás). No
   dice el segmento de la cooperativa: todas usan el umbral SEPS. Entre SBS y SEPS sólo cambia el de Negar (USD 150 y 200).
 

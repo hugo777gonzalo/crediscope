@@ -230,6 +230,7 @@ export const PLANTILLA_BASE: EstandarDeLaInstitucion = {
 
   requisitos: {
     sustento_de_ingreso: { momento: "antes_de_aprobar", llevaIngresoNecesario: true },
+    confirmacion_del_ingreso: { momento: "antes_de_aprobar", llevaIngresoNecesario: true },
     detalle_de_la_deuda_sin_cuota: { momento: "antes_de_aprobar" },
     certificado_de_estar_al_dia: { momento: "antes_de_aprobar" },
     certificado_del_juicio: { momento: "antes_de_aprobar" },
