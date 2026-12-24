@@ -132,7 +132,8 @@ export function porQueNoSirve(estado: Record<string, string>): string {
 
 // Con qué lista se juzgó una consulta: va en la constancia de cada freno.
 // v2 (negocio, 2026-12-22 y 23): la renta deja de ser obligatoria, y el impedimento para cargos públicos, de peso.
-export const LISTA_DE_FUENTES_VERSION = "fuentes-obligatorias-v2";
+// v3 (negocio, 2026-12-24): las mismas listas; una obligatoria apagada en Configuración cuenta como que falta.
+export const LISTA_DE_FUENTES_VERSION = "fuentes-obligatorias-v3";
 
 export type NivelDeFuente = "obligatoria" | "secundaria_de_peso" | "secundaria";
 
@@ -248,10 +249,12 @@ type EstadoDeLaConsulta = Record<string, string> | null | undefined;
 // falla, y 15 las tenían). Salvo donde es su «no hay»: los antecedentes fallan
 // siempre en las mismas personas, y frenarlas sería dejarlas afuera para siempre.
 //
-// "deshabilitado" la apagó quien administra la configuración: frenar por eso
-// dejaría sin análisis a toda la base por un ajuste, y no es que no contestó.
+// "deshabilitado" tampoco cuenta (v3). Hasta el 2026-12-24 contaba, para que un ajuste
+// no dejara sin análisis a toda la base: pero con la lista negra apagada la consulta
+// figuraba completa y el bloqueo no se veía. La pantalla de Fuentes ya no deja
+// apagarla; si se apaga por otro camino, frena.
 function laObligatoriaContesto(fuente: string, e: string | undefined): boolean {
-  if (e === "ok" || e === "ok_vacio" || e === "deshabilitado") return true;
+  if (e === "ok" || e === "ok_vacio") return true;
   return e === "faltante" && FUENTES[fuente].noHay === "faltante";
 }
 
@@ -263,6 +266,15 @@ function laObligatoriaContesto(fuente: string, e: string | undefined): boolean {
 export function obligatoriasSinRespuesta(estado: EstadoDeLaConsulta): string[] {
   if (!estado || Object.keys(estado).length === 0) return [];
   return OBLIGATORIAS.filter((fuente) => !laObligatoriaContesto(fuente, estado[fuente]));
+}
+
+/** Las obligatorias que faltan porque están apagadas en Configuración: reconsultar no las trae. */
+export function obligatoriasApagadas(estado: EstadoDeLaConsulta): string[] {
+  return OBLIGATORIAS.filter((fuente) => estado?.[fuente] === "deshabilitado");
+}
+
+export function esObligatoria(fuente: string): boolean {
+  return FUENTES[fuente]?.nivel === "obligatoria";
 }
 
 export function elPerfilSePuedeAnalizar(estado: EstadoDeLaConsulta): boolean {
@@ -388,6 +400,10 @@ export function porQueNoSePuedeAnalizar(estado: EstadoDeLaConsulta, revisionManu
   const lista = listaDeTemas(obligatoriasSinRespuesta(estado));
   if (revisionManual) {
     return `La consulta sigue incompleta después de reconsultarla: no se pudo obtener ${lista}. La persona queda sin score y pasa a revisión manual.`;
+  }
+  const apagadas = obligatoriasApagadas(estado);
+  if (apagadas.length > 0) {
+    return `La consulta quedó incompleta: no se pudo obtener ${lista}. El modelo no analizó a la persona. En Configuración está apagado lo que trae ${listaDeTemas(apagadas)}: un administrador tiene que encenderlo antes de reconsultarla.`;
   }
   return `La consulta quedó incompleta: no se pudo obtener ${lista}. El modelo no analizó a la persona. Reconsultala en unos minutos.`;
 }

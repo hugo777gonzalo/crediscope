@@ -13,6 +13,9 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
 
 ## Estado vigente (cada línea dice cuándo se midió)
 
+- **Una fuente obligatoria apagada cuenta como que falta (2026-12-24), sin aplicar.** fuentes-obligatorias-v3 y la
+  migración 158; la pantalla de Fuentes ya no deja apagarla. Medido: 0 de 6.770 consultas con detalle cambian. Falta, con el sí
+  del negocio: fusionar, aplicar la 158 con el corredor y desplegar las funciones (el orden entre las dos no importa).
 - **En producción desde el 2026-12-23: capacidad-v9, estructura-v37, fuentes-v12 y la migración 157** (PR 244, 254, 243, 242 y
   238). Funciones con el sello **`ed9665444d25`**, 13 de 13. Cartera recalculada: 3.765 de 3.766 perfiles; en uno el crudo no
   reproduce el perfil (`c-f059ebe9`, `numeroSiniestros`) y sigue en estructura-v33 hasta reconsultarlo. Los segmentos no cambiaron en nadie.
@@ -468,9 +471,6 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    simular y aprobar, con marco-v37 en producción; antes de darle acceso a una institución, sus reglas «sólo
    CrediScope» no pueden viajar en el paquete de la pantalla. Falta decidir:
    - **El nombre de la pantalla**: «Modelo de riesgo» es provisorio; lo elige el negocio.
-   - **Apagar una fuente obligatoria deja analizar igual.** `laObligatoriaContesto()` toma «deshabilitado» como
-     contestada: la consulta figura completa y un bloqueo de esa fuente no se vería. Hoy ninguna obligatoria está
-     apagada. Propuesta: que una obligatoria no se pueda apagar desde la pantalla.
    - **Los 15 parámetros que no hacen nada**, uno por uno: conectar o quitar (la lista, en el levantamiento). Los
      que importan: la carga máxima según el riesgo (60/50/40) y la coincidencia de OFAC sólo por nombre, que hoy
      bloquea. El RUC suspendido se quitó el 2026-12-24.
