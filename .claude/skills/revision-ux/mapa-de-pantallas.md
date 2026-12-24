@@ -96,6 +96,7 @@ Las direcciones viejas `/retroalimentacion/*` y `/laboratorio/criterio` redirige
 
 | Ruta | Archivo | Qué hace |
 |---|---|---|
+| `/admin/modelo-de-riesgo` | `ModeloDeRiesgo.jsx` y `src/components/modelo/` | Las reglas que deciden, por paso, y la comparación de plantillas. Sólo consulta. Los textos salen de las fichas de `_shared/reglas/`. Explica cada regla a propósito: lo pidió el negocio (2026-12-24) |
 | `/admin/fuentes/proveedor-info-1`, `/aval`, `/equifax` | `ConfigFuentes.jsx`, `ConfigFuentesAval.jsx`, `ConfigFuentesEquifax.jsx` (con el selector «Buró», `SelectorDeBuro.jsx`) | Qué fuentes se consultan (apagar una deja de consultar el dato) |
 | `/admin/campos/proveedor-info-1`, `/aval` | `ConfigCampos.jsx`, `ConfigCamposAval.jsx` | Qué campos entran al Análisis con IA (apagar uno lo guarda pero lo saca del criterio) |
 | `/admin/segmentos` | `ConfigSegmentos.jsx` | Qué segmentos ve el analista (ocultar sólo cambia lo que se ve) |

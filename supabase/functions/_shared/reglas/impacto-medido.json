@@ -4,6 +4,31 @@
  "mesesDeLaVentana": null,
  "personas": 3766,
  "analizables": 2997,
+ "plantillas": {
+  "base": {
+   "negar": 464,
+   "condicionado": 1662,
+   "aprobar": 499,
+   "cambio_de_condiciones": 257,
+   "revisar": 99,
+   "aprobacion_directa": 16
+  },
+  "conservadora": {
+   "negar": 540,
+   "condicionado": 2070,
+   "aprobar": 99,
+   "cambio_de_condiciones": 124,
+   "revisar": 164
+  },
+  "optimista": {
+   "negar": 420,
+   "condicionado": 1639,
+   "aprobar": 698,
+   "cambio_de_condiciones": 153,
+   "aprobacion_directa": 33,
+   "revisar": 54
+  }
+ },
  "reglas": {
   "inf.fuentes_obligatorias": {
    "masEstricto": null,

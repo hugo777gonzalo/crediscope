@@ -128,6 +128,7 @@ export const SECCIONES = [
     prefijos: ["/admin", "/explorar"],
     soloAdmin: true,
     hijos: [
+      { texto: "Modelo de riesgo", ruta: "/admin/modelo-de-riesgo" },
       { texto: "Fuentes que consultamos", ruta: "/admin/fuentes" },
       { texto: "Campos del análisis", ruta: "/admin/campos" },
       { texto: "Qué ve el analista", ruta: "/admin/segmentos" },
