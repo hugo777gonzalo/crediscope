@@ -372,7 +372,7 @@ Deno.test("la IA lee la salida base, el margen y la mora que tiene que citar, si
   const mora = { motivo: "por_la_historia" as const, sector: "comercial" as const, vencidoUsd: 608.39, diasDeMoraMaxima: 152, mes: "2026-02", fechaDelReporte: "2026-10-01" };
   // deno-lint-ignore no-explicit-any
   const v = leeria(calcular({ sueldo: 1500, extra: { moraGraveEnElBuro: mora } })) as any;
-  assertEquals([v.salidaBase.salida, v.salidaBase.margen.bajaHasta], ["aprobar", "negar"]);
+  assertEquals([v.salidaBase.salida, v.salidaBase.margen.puedeResponder], ["aprobar", ["aprobar", "condicionado", "revisar", "negar"]]);
   assertEquals(v.salidaBase.margen.paraNegarCita, { motivo: "por_la_historia", sector: "comercial", vencidoUsd: 608, diasDeMoraMaxima: 152, mes: "2026-02" });
   assertEquals([v.capacidad.veredicto, v.capacidad.loPrueba, v.capacidad.credito.esDeReferencia], ["alcanza", "verificado_por_un_tercero", true]);
   const conMal = leeria(calcular({ sueldo: 1500, operaciones: OPERACION.mal_comportamiento() }));

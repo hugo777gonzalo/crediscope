@@ -39,7 +39,12 @@ const { entradaDeRiesgoDesdeHechos } = await importar("riesgo/entrada.ts");
 const { configurarEstandar } = await importar("estandar/configurar-estandar.ts");
 const { calcularSalidaBase, ESCALON } = await importar("estandar/salida-base.ts");
 const { moraGraveDelBuro } = await importar("riesgo/mora-del-buro.ts");
-const { veredictosParaElModelo } = await importar("veredictos-del-modelo-v37.ts");
+const { veredictosParaElModelo, salidasPosibles } = await importar("veredictos-del-modelo-v37.ts");
+// llm-scoring.ts lee la clave del modelo al importarse: acá no hay ninguna, así que esto no puede llamarlo.
+globalThis.Deno = { env: { get: () => undefined } };
+const { armarPedidoV37, interpretarV37 } = await importar("analisis-v37.ts");
+const { armarPedidoScoring } = await importar("llm-scoring.ts");
+const { derivarLecturas } = await importar("hechos/senales/lecturas.ts");
 const { derivarLaConsulta } = await importar("equifax-persistencia.ts");
 const { leerCrudoDeLaConsulta } = await importar("crudo-equifax-migrado.ts");
 const { ultimaConsultaDeEquifax } = await importar("buro-de-la-institucion.ts");
@@ -112,6 +117,33 @@ let sinCrudo = 0;
 let medidas = 0;
 let conReporte = 0;
 
+// El pedido de la v37 armado entero, y las seis salidas como si las contestara el modelo: ninguna combinación pasa del margen ni sale
+// sin lo que le toca (requisito u oferta). No llama al modelo.
+const pesoDelPedido = { v36: [], v37: [] };
+function probarElPedido({ cita, plantilla, s, v, perfil, hechos, hallazgos, buro, capturadoEl }) {
+  const control = { bloqueado: hallazgos.some((h) => h.bloqueante), hallazgos };
+  const ahora = new Date(capturadoEl);
+  const largo = (x) => x.system[0].text.length + x.messages[0].content.length;
+  const pedido = armarPedidoV37({ perfil, controlBloqueo: control, lecturas: derivarLecturas(hechos, { fechaDelAnalisis: capturadoEl }), buro, ahora, veredictos: v });
+  if (plantilla === "base") {
+    pesoDelPedido.v37.push(largo(pedido));
+    pesoDelPedido.v36.push(largo(armarPedidoScoring(perfil, control, new Set(), undefined, buro, ahora)));
+  }
+  const mensaje = JSON.parse(pedido.messages[0].content);
+  const puede = salidasPosibles(s);
+  if (!puede.includes(s.salida)) fallos.push(`${cita}: la salida base no está entre las que puede contestar (${plantilla})`);
+  if (control.bloqueado && puede.length !== 1) fallos.push(`${cita}: con un bloqueo la IA puede mover (${plantilla})`);
+  for (const salida of SALIDAS) {
+    const movimiento = { motivo: "prueba", dato: "salidaBase.salida", atenuante: s.margen.citaUnAtenuanteDe[0] ?? "ninguno", requisito: "sustento_de_ingreso", citaLaMoraDelBuro: s.margen.paraNegarCita !== null };
+    const texto = JSON.stringify({ salida, movimiento, score: 999, reasoning: "x" });
+    const r = interpretarV37({ content: [{ type: "text", text: texto }] }, "prueba", s, ESTANDARES[plantilla], mensaje);
+    if (r.salida !== (puede.includes(salida) ? salida : s.salida)) fallos.push(`${cita}: contesta ${salida} y queda ${r.salida} (${plantilla}, base ${s.salida})`);
+    if (r.score < s.bandaDelScore[0] || r.score > s.bandaDelScore[1]) fallos.push(`${cita}: score fuera de la banda (${plantilla})`);
+    if (r.salida === "cambio_de_condiciones" && !r.oferta) fallos.push(`${cita}: la IA llega a Cambio de Condiciones sin oferta (${plantilla})`);
+    if (r.salida === "condicionado" && r.requisitos.length === 0) fallos.push(`${cita}: la IA llega a Aprobado con Requisitos sin requisito (${plantilla})`);
+  }
+}
+
 async function medir(c, fila) {
   const crudo = await leerCrudo(c, process.env.SUPABASE_URL, cabeceras);
   if (!crudo.raw || !crudo.capturadoEl) { sinCrudo++; return; }
@@ -153,6 +185,7 @@ async function medir(c, fila) {
       if (typeof x === "number" && !Number.isFinite(x)) fallos.push(`${cita}: un número que no es finito en ${k} (${p})`);
       return x;
     });
+    if (v) probarElPedido({ cita, plantilla: p, s, v, perfil, hechos, hallazgos, buro, capturadoEl });
     const t = T[p];
     const salida = s.salida ?? "no_se_analiza";
     suma(t.salidas, salida);
@@ -250,5 +283,7 @@ if (fallos.length) {
   for (const f of fallos.slice(0, 20)) console.error(" -", f);
   process.exit(1);
 }
+const media = (x) => Math.round(x.reduce((a, y) => a + y, 0) / Math.max(1, x.length));
+console.log(`El pedido entero (marco y mensaje), media de caracteres: v36 ${media(pesoDelPedido.v36)}, v37 ${media(pesoDelPedido.v37)}.`);
 console.log(`Lo que leería la IA de los veredictos (Base): ${pesoDeLosVeredictos.length} personas, media ${Math.round(pesoDeLosVeredictos.reduce((a, x) => a + x, 0) / Math.max(1, pesoDeLosVeredictos.length))} caracteres, máximo ${Math.max(0, ...pesoDeLosVeredictos)}.`);
 console.log("\nCondiciones duras de 7.3: cumplidas.");

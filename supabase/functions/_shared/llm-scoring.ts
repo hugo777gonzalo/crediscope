@@ -166,7 +166,7 @@ function opcionesDeRazonamiento(config: ConfigRazonamiento): Record<string, unkn
 // de la lista. El orden de los campos es el de siempre: el modelo los
 // escribe en ese orden. El rango del score (1-999) no se puede expresar en
 // el esquema; lo dice el marco y lo acota interpretar().
-const ESQUEMA_RESPUESTA = {
+export const ESQUEMA_RESPUESTA = {
   type: "object",
   additionalProperties: false,
   required: [
@@ -189,6 +189,13 @@ const ESQUEMA_RESPUESTA = {
 function extraerJson(texto: string): unknown {
   const limpio = texto.trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
   return JSON.parse(limpio);
+}
+
+// El objeto que escribió el modelo. Con razonamiento extendido el bloque de
+// texto NO es necesariamente content[0] (ése suele ser "thinking"): se busca.
+export function objetoDeLaRespuesta(data: Record<string, unknown>): Record<string, unknown> {
+  const texto = (data?.content as Array<{ type: string; text?: string }> | undefined)?.find((b) => b.type === "text")?.text;
+  return extraerJson(texto ?? "") as Record<string, unknown>;
 }
 
 function resultadoPorDefecto(mensaje: string, modelo: string, data?: Record<string, unknown>): LlmScoringResult {

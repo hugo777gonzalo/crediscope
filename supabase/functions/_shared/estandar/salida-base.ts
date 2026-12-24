@@ -115,6 +115,8 @@ export interface SalidaBase {
   recorrido: Array<{ motivo: MotivoDeLaSalida; salida: Salida }>;
   requisitos: RequisitoPedido[];
   oferta: OfertaDeLaSalida | null;
+  /** Con una base que no lleva oferta (Negar) y un margen que llega a Cambio de Condiciones: la oferta con que subiría. */
+  ofertaSiSube: OfertaDeLaSalida | null;
   celda: ClaveDeCelda;
   capacidadParaLaMatriz: VeredictoDeCapacidad;
   /** El resultado cambia según se cuenten o no las cuotas que estimamos sobre el saldo. */
@@ -520,6 +522,7 @@ export function calcularSalidaBase(entrada: EntradaDeLaSalidaBase): SalidaBase {
       }))
       : [],
     oferta: conRequisitos ? con.oferta : null,
+    ofertaSiSube: margen.subeHasta === "cambio_de_condiciones" ? con.oferta : null,
     celda: con.celda,
     capacidadParaLaMatriz: con.veredicto,
     dependeDeCuotasEstimadas: depende,
