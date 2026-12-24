@@ -5,7 +5,7 @@ Escrita el 2026-10-21 para decidir antes de construir. **Construido para el nive
 viven fuera de git (`research/ingresos-aws/` y `C:\datos\ingresos\`).
 
 > **En revisión (2026-12-23).** `docs/propuesta-predictor-de-ingresos-para-todos.md` propone cambiar el objetivo: el ingreso total de toda persona con su rango, en lugar del
-> mínimo certificado. Espera la aprobación del negocio; hasta entonces, esto describe lo construido.
+> mínimo certificado. Aprobado por el negocio el 2026-12-23 (su sección 8); hasta que se construya, esto describe lo que hay.
 
 ## 0. En una página
 
@@ -569,7 +569,7 @@ ganen al menos eso. Pide cambiar la plantilla y la regla de `validar-estandar.ts
 
 ### 11.4 Qué se construye, en orden
 
-**En pausa hasta que el negocio decida sobre `docs/propuesta-predictor-de-ingresos-para-todos.md`, cuya sección 7 propone otro orden.**
+**Reemplazado por el orden de la sección 7 de `docs/propuesta-predictor-de-ingresos-para-todos.md`, aprobada el 2026-12-23.**
 
 1. Calcular y guardar la estimación en cada consulta completa, y publicar el adicional como vigente (con su sí).
 2. La salida base deja de pedir sustento a quien ya paga más que su sueldo: muestra lo verificado, lo estimado y la diferencia.

@@ -620,8 +620,8 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
     las variantes SD entran al entrenamiento. El predictor ya se midió contra el IESS y contra el
     ingreso validado calculado; lo que sigue (comparar con el ingreso verificado de una institución)
     espera el dato de la institución.
-18. **Predictor de ingresos: propuesta nueva, espera las siete decisiones del negocio (2026-12-23).** `docs/propuesta-predictor-de-ingresos-para-todos.md`:
-    el ingreso total de toda persona con su rango, sin y con Equifax. Hasta que se apruebe no se publica, despliega ni conecta nada. Contar el mínimo
+18. **Predictor de ingresos: propuesta aprobada por el negocio (2026-12-23), con la tanda de 2.500 personas en curso.** `docs/propuesta-predictor-de-ingresos-para-todos.md`:
+    el ingreso total de toda persona con su rango, sin y con Equifax. Publicar y conectar espera el examen y su sí. Las decisiones, en la sección 8. Contar el mínimo
     en la capacidad quedó fuera de este frente. Lo que sigue es el plan anterior y su historia.
     **Predictor de ingresos: construirlo según la especificación.** `docs/especificacion-predictor-de-ingresos.md`
     (la investigación está en `docs/investigacion-predictor-de-ingresos.md`; en `main` están los pasos 1, 2, 4 y

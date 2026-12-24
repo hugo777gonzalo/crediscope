@@ -1,6 +1,6 @@
 # Propuesta: un predictor de ingresos para todas las personas
 
-2026-12-23. **Es una propuesta: no se construyó, publicó ni conectó nada.** Todo se midió en local y leyendo la base, sin pagar consultas a Equifax
+2026-12-23. **Aprobada por el negocio con los cambios de la sección 8; todavía no se construyó, publicó ni conectó nada.** Todo se midió en local y leyendo la base, sin pagar consultas a Equifax
 ni usar el modelo de lenguaje. No lleva datos de personas. Las reglas de medición se escribieron antes de medir; los guiones y los archivos por persona
 están fuera de git, en `C:\datos\ingresos\scripts\definitivo\` y `C:\datos\ingresos\resultados\definitivo\`.
 
@@ -42,7 +42,7 @@ los casos (68% en los créditos aprobados). Ese es el techo real; prometer más 
 | Armado de las variables de Equifax, igual en el entrenamiento y en producción | Comprobado al 100% | **Sirve** tal cual |
 | Adicional del dependiente (`adicional-v1`) | Candidato | **Se descarta como suma aparte**: se estima el total (sección 5) |
 | Mínimo certificado | Salida principal de hoy | **Pasa a segundo plano**: el límite bajo del rango cumple esa función |
-| Referencias del INEC (pensión y tipo de persona) | Calculadas, sin construir | **Sirven** donde no hay evidencia de la persona |
+| Referencias del INEC (pensión y tipo de persona) | Calculadas, sin construir | **Sólo como contraste interno**: no se muestran a la institución (decisión 5) |
 | Imitar la cifra de Equifax y agrupar personas parecidas | Medidos: no mejoran | **Descartados** |
 | Esperar la base de 3,8 millones para avanzar | Era el freno del plan | **Descartado como condición** (sección 4) |
 | Contar el 75% del mínimo en la capacidad (especificación, 11.3) | Propuesta anterior | **Fuera de este frente: no se construye** |
@@ -121,10 +121,10 @@ La clasificación del analista no se conoce al consultar, y además cambia en 1 
 | **Dependiente con RUC activo** | El total de una vez | 816 | 39% / 46% | 0,53 a 2,07 |
 | Independiente (RUC activo, sin sueldo) | Modelo | 1.192 | 37% / 42% | 0,51 a 2,09 |
 | Independiente obligado a llevar contabilidad | Modelo, con aviso | 99 | 33% / 35% | 0,31 a 2,21 |
-| Sin sueldo ni RUC activo | Modelo si hay deuda o sueldos anteriores; si no, referencia del INEC | 199 | 47% / 45% | 0,54 a 1,94 |
+| Sin sueldo ni RUC activo | Modelo si hay deuda o sueldos anteriores; si no, «sin información suficiente» | 199 | 47% / 45% | 0,54 a 1,94 |
 | Jubilado (total, con la marca de la fuente) | Modelo propio de pensión más sus otros ingresos | 260 | 42% / 40% | 0,53 a 1,95 |
 | Rentista | Falta medir: hay 2.157 personas con monto de arriendo validado | — | sin medir | sin medir |
-| Informal sin ningún rastro | Referencia del INEC, rotulada como referencia | — | no se puede medir | — |
+| Informal sin ningún rastro | No se estima: «sin información suficiente para estimar el ingreso» | — | no se puede medir | — |
 
 *El rango se lee así: si la estimación es USD 2.000 y dice 0,51 a 2,09, el ingreso está entre 1.020 y 4.180 en 8 de cada 10 casos. Las 260 personas con
 marca de jubilado también están contadas en su camino por sueldo o RUC.*
@@ -139,19 +139,23 @@ marca de jubilado también están contadas en su camino por sueldo o RUC.*
 - **Consulta incompleta.** Se estima con lo que haya, se dice qué faltó y el rango se ensancha. Falta medir cuánto.
 
 ### 5.4 Sexo, estado civil e hijos: no hacen falta
-Sacarlos no cambia la precisión (diferencia de 0,1%, entre −0,4% y 0,6%). Se propone **no usarlos**: nadie tendría que explicar por qué dos personas iguales
+Sacarlos no cambia la precisión (diferencia de 0,1%, entre −0,4% y 0,6%). **No se usan**: nadie tendría que explicar por qué dos personas iguales
 reciben un ingreso distinto por ser mujer o estar casadas.
+
+El negocio dudó del estado civil y los hijos, y se volvió a medir aparte: la pérdida baja 0,1% (entre −0,4% y 0,5%), y 0,2% (−0,4% a 0,9%) en OK FACTURAR.
+Entre los 30 y los 55 años los casados y quienes tienen hijos ganan **más** (independientes: mediana de USD 4.551 contra 3.500), pero eso ya lo dicen la edad, los
+vehículos y la deuda. **Su lugar es el gasto de la persona y de su núcleo familiar**, que se estima aparte.
 
 ### 5.5 La página de cobertura de salud
 Se miró una vez, sin consultar a nadie. Pide cédula y fecha y dice si la persona tiene cobertura del IESS, ISSFA o ISSPOL. **No da montos**: serviría para
 reconocer militares, policías y jubilados, no para mejorar la cifra. No publica condiciones de uso ni un servicio para sistemas: no lo prohíbe ni lo autoriza.
-Proveedor_Info_1 ya tiene un campo equivalente (`afiliacionSalud`), aunque con detalle en pocas personas. Se propone pedir autorización por escrito antes
-de automatizar, y no hacer depender el predictor de ella.
+El negocio decidió que no hace falta pedir autorización, por ser de acceso público (decisión 6).
+Proveedor_Info_1 ya tiene un campo equivalente (`afiliacionSalud`), aunque con detalle en pocas personas. El predictor no depende de ella.
 
 ## 6. Meta y regla, fijadas ahora
 
 **El examen.** Las 2.869 personas ya se miraron muchas veces, así que no sirven como examen final. El modelo se congela y se mide **una sola vez** con personas
-nuevas (sección 8, decisión 2). Se activa por camino: el que no pasa muestra la referencia, rotulada.
+nuevas (sección 8, decisión 2). Se activa por camino: el que no pasa no muestra ninguna estimación.
 
 | Camino | A ±25%, sin Equifax | A ±25%, con Equifax |
 |---|---|---|
@@ -173,17 +177,28 @@ ingresos que no la copian. Son metas de primera versión, puestas cerca de lo ya
 5. Con los resultados a la vista y tu sí: publicar, conectar a cada consulta completa y guardar siempre.
 6. Recalibrar cada trimestre con los ingresos que validen las instituciones.
 
-## 8. Decisiones que necesito
+## 8. Decisiones del negocio (2026-12-23)
 
-| # | Decisión | Mi recomendación |
+| # | Decisión | Respuesta |
 |---|---|---|
-| 1 | ¿El objetivo pasa a ser el ingreso total con su rango, para todos, en lugar del mínimo certificado? | **Sí** |
-| 2 | ¿Consulto en Proveedor_Info_1 a unas 2.500 personas más de la base de originación, con cálculo reciente? | **Sí**, por tandas y si hay base legal para consultarlas. No cuesta por ahora. Prioridad: jubilados, rentistas, obligados a contabilidad y sin RUC. En el lote anterior contestó bien menos de la mitad |
-| 3 | ¿Pedimos ya la base de 3,8 millones? | **No.** Retomarlo si se quiere sueldo por cargo o población general |
-| 4 | ¿Sacamos sexo, estado civil e hijos? | **Sí**: no se pierde precisión |
-| 5 | ¿Al informal sin rastro se le muestra la referencia del INEC, rotulada? | **Sí**, nunca como estimación de esa persona |
-| 6 | ¿Pedimos autorización para la página de cobertura de salud? | **Sí, sin apuro**: no mejora la cifra |
-| 7 | ¿Las instituciones devuelven el ingreso que validaron? | **Sí**: es lo que más puede mejorar el predictor con el tiempo |
+| 1 | El objetivo pasa a ser el ingreso total con su rango, para todos, en lugar del mínimo certificado | **Sí** |
+| 2 | Consultar en Proveedor_Info_1 a unas 2.500 personas más de la base de originación | **Sí, de a poco**, sin saturar; si una fuente se estanca, se para y se avisa |
+| 3 | Pedir la base de 3,8 millones | **No por ahora.** Sí se puede ampliar la muestra de 10.000 |
+| 4 | Sacar sexo, estado civil e hijos | **Sí, del ingreso.** El estado civil y los hijos quedan para estimar el gasto del núcleo familiar |
+| 5 | Mostrar la referencia del INEC al informal sin rastro | **No.** Sin información suficiente no se muestra ningún monto |
+| 6 | Pedir autorización para la página de cobertura de salud | **No hace falta**: es de acceso público |
+| 7 | Que las instituciones devuelvan el ingreso que validaron | **Sí, anotado como mejora.** Mientras tanto, la referencia es la base de originación |
+
+**Orden de confianza del ingreso validado en la base de originación** (negocio): primero OK FACTURAR y OK FACTURAR CONDICIONADO; después los
+aprobados; al final los pendientes y el resto. Lo calcularon analistas con cuentas, actividad económica y declaraciones de IVA, a veces para el titular y su
+cónyuge: el predictor usa sólo el del titular. Medido sobre las 2.869: en las 1.981 de OK FACTURAR la propuesta sin Equifax acierta el 47,9% a ±25%, contra 43,9%
+en los aprobados y 35,1% en el resto. Dar más peso al entrenar a los más confiables no mejora de forma distinguible (0,6%, entre −0,2% y 1,3%):
+**se entrena con todos y se examina sólo con OK FACTURAR y condicionado.**
+
+**La cifra de Equifax** ya pagada se puede usar con autorización completa (negocio). Sigue como contraste y no como variable: esa regla no se cambió.
+
+**La tanda de 2.500**: sólo OK FACTURAR y condicionado, elegida por grupos y con la mitad separada como examen antes de consultar. De a dos personas a la
+vez, con freno automático; el crudo queda en disco, fuera de git, y en la base sólo la auditoría.
 
 ## 9. Límites de estas mediciones
 
