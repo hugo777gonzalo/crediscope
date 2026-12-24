@@ -8,7 +8,6 @@
 // empresa y sueldo; la multa por placa y monto.
 //
 // Las propuestas:
-//   - 7, unificar «obligado a llevar contabilidad»: las personas con dif.ing.obligado.
 //   - 8, pensión: que mande el registro más reciente si la fuente trae una fecha. Se cuenta cuántos
 //     registros traen una fecha.
 //   - 10, PEP: comparar la fecha como fecha. Se cuenta en cuántas personas cambia el más reciente.
@@ -149,7 +148,6 @@ const m = {
   tra: { ant: 0, amt: 0, emovConInfracciones: 0, emovMultas: 0, emovConFecha: 0, emovMismaPlacaYMontoQueAnt: 0, lasDos: 0, regla: 0, porPlacaYMonto: 0 },
   edu: { conTitulo: 0, distinto: 0, tituloMasAlto: 0, registroMasAlto: 0, pares: {} },
   pension: { registros: 0, conFecha: 0 },
-  obligado: 0,
   reloj: { personas: 0, campos: {} },
   buro: { conEquifax: 0, comparadas: 0, a31dias: 0, revisar: 0, revisar31: 0, relativas: [], relativas31: [], sinBancos: 0, fallas: 0, refs: [] },
 };
@@ -258,9 +256,6 @@ for (let i = 0; i < candidatos.length; i += 25) {
       }
     }
 
-    // Punto 7.
-    if (tiene("dif.ing.obligado")) m.obligado++;
-
     // Punto 15: el perfil con el reloj de la consulta contra el de hoy.
     const conConsulta = armarEnFecha(crudo.capturadoEl, () => buildStandardProfile(raw, crudo.cedula, undefined).profile);
     const conHoy = armarEnFecha(HOY, () => buildStandardProfile(raw, crudo.cedula, undefined).profile);
@@ -323,7 +318,6 @@ const E = m.edu;
 console.log(`13, educación: ${fmt(E.conTitulo)} con un título con nivel; distinto del registro civil en ${fmt(E.distinto)} (título más alto ${fmt(E.tituloMasAlto)}, registro civil más alto ${fmt(E.registroMasAlto)}). (${refs.edu.join(", ")})`);
 for (const [par, k] of Object.entries(E.pares).sort((a, b) => b[1] - a[1])) console.log(`    ${par}: ${fmt(k)}`);
 console.log(`8, pensión: ${fmt(m.pension.registros)} registros, ${fmt(m.pension.conFecha)} con alguna fecha.`);
-console.log(`7, obligado: ${fmt(m.obligado)} personas con dif.ing.obligado.`);
 console.log(`15, el reloj: armado hoy (${HOY.slice(0, 10)}) contra la fecha de la consulta, cambia en ${fmt(m.reloj.personas)} personas. (${refs.reloj.join(", ")})`);
 for (const [campo, k] of Object.entries(m.reloj.campos).sort((a, b) => b[1] - a[1]).slice(0, 25)) console.log(`    ${campo}: ${fmt(k)}`);
 const B = m.buro;
