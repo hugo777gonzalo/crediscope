@@ -23,13 +23,14 @@ function sinDato(marcas: Record<string, R>): R {
   return p;
 }
 
-Deno.test("sin fuentes caídas ni lecturas, es el perfil de la v36 salvo los valores de los vehículos", () => {
+Deno.test("sin fuentes caídas ni lecturas, es el perfil de la v36 salvo los valores de los vehículos y qué no suma la deuda total", () => {
   const perfil = perfilDePrueba();
   perfil.patrimonio = { numeroVehiculos: 1, valorColateralVehiculos: 9000, ...Object.fromEntries(VALORES_DE_VEHICULOS_QUE_NO_LLEGAN.map((c) => [c, 7000])) };
   const { lecturas, lecturasSinMedir, ...v37 } = armarPerfilDelModeloV37({ perfil, lecturas: [] });
   const v36 = armarPerfilDelModelo(perfil) as R;
   for (const c of VALORES_DE_VEHICULOS_QUE_NO_LLEGAN) delete g(v36, "patrimonio")[c];
   assertEquals([lecturas, lecturasSinMedir], [[], []]);
+  g(v36, "endeudamiento").deudaPropiaTotalNoIncluye = "los préstamos del IESS/BIESS (comportamientoBancario.saldoPrestamosIessBiess): se nombran aparte";
   assertEquals(v37, v36);
   assertEquals(g(v37, "patrimonio"), { numeroVehiculos: 1, valorColateralVehiculos: 9000 });
 });

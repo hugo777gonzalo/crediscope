@@ -157,6 +157,9 @@ export function armarPerfilDelModeloV37(e: EntradaDelPerfilV37): Registro {
   conLaMarca(modelo, e.perfil, conBuro);
   const patrimonio = objeto(modelo.patrimonio);
   if (patrimonio) for (const c of VALORES_DE_VEHICULOS_QUE_NO_LLEGAN) delete patrimonio[c];
+  // Lo decía el marco (P16): sin esto, la deuda total se lee como si trajera también la del BIESS. Con buró lo dice su sección.
+  const deuda = objeto(modelo.endeudamiento);
+  if (deuda && !conBuro) deuda.deudaPropiaTotalNoIncluye = "los préstamos del IESS/BIESS (comportamientoBancario.saldoPrestamosIessBiess): se nombran aparte";
   const reporte = objeto(modelo.buroEquifax);
   if (reporte) {
     const { fechaDelReporte, ...resto } = reporte;

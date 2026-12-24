@@ -7,7 +7,8 @@
 // Falta el bloque `ingreso` (la escalera con el predictor): espera la revisión del predictor. Mientras tanto la capacidad dice con qué
 // ingreso se midió y qué lo prueba, que es lo que la salida base ya usó.
 
-import type { SalidaBase } from "./estandar/salida-base.ts";
+import type { Salida } from "./estandar/estandar.ts";
+import { ESCALON, type SalidaBase } from "./estandar/salida-base.ts";
 import type { PedidoDeSimulacion } from "./simulador-credito.ts";
 
 type Registro = Record<string, unknown>;
@@ -21,6 +22,21 @@ export interface EntradaDeLosVeredictos {
   esCreditoDeReferencia: boolean;
   /** La parte de lo que ya paga que estimamos sobre el saldo (`datosDeCapacidad()`). */
   cuotasEstimadas: number;
+}
+
+/**
+ * Las salidas que la IA puede contestar, de la mejor a la peor. Los topes son exactos: donde el margen llega a Cambio de Condiciones no
+ * entra Aprobado con Requisitos aunque compartan escalón, porque cuál de los dos es lo decide la causa. En el medio va Aprobado con
+ * Requisitos: una oferta la calculan las reglas, nunca la IA.
+ */
+export function salidasPosibles(s: SalidaBase): Salida[] {
+  if (s.salida === null) return [];
+  const { subeHasta, bajaHasta } = s.margen;
+  const base = ESCALON[s.salida];
+  const alto = subeHasta ? ESCALON[subeHasta] : base;
+  const bajo = bajaHasta ? ESCALON[bajaHasta] : base;
+  const delMedio = (["aprobar", "condicionado", "revisar", "negar"] as Salida[]).filter((x) => ESCALON[x] < alto && ESCALON[x] > bajo && ESCALON[x] !== base);
+  return [...new Set([s.salida, ...(subeHasta ? [subeHasta] : []), ...(bajaHasta ? [bajaHasta] : []), ...delMedio])].sort((a, b) => ESCALON[b] - ESCALON[a]);
 }
 
 /** null: la consulta está incompleta y no se analiza. */
@@ -41,10 +57,11 @@ export function veredictosParaElModelo(e: EntradaDeLosVeredictos): Registro | nu
       limites: s.limites,
       bandaDelScore: s.bandaDelScore,
       margen: {
-        subeHasta: margen.subeHasta,
-        bajaHasta: margen.bajaHasta,
+        puedeResponder: salidasPosibles(s),
+        // La que calcularon las reglas para el caso de que suba hasta Cambio de Condiciones.
+        ...(s.ofertaSiSube ? { ofertaSiSube: s.ofertaSiSube } : {}),
         citaUnAtenuanteDe: margen.citaUnAtenuanteDe,
-        // Sin esta mora citada, la IA baja un escalón y nada más.
+        // Sin esta mora citada, bajar más de un escalón no vale.
         paraNegarCita: mora
           ? { motivo: mora.motivo, sector: mora.sector, vencidoUsd: dolares(mora.vencidoUsd), diasDeMoraMaxima: mora.diasDeMoraMaxima, mes: mora.mes }
           : null,

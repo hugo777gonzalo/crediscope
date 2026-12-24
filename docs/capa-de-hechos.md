@@ -2057,7 +2057,7 @@ criterio que el tramo mezclaba: la v37 lo conserva en una línea.
 | Tramo | Párrafos | Empieza en | Caracteres | Lo reemplaza | Queda |
 |---|---|---|---|---|---|
 | V01 | P10, P11 | «A1 es la única de la escala sin atraso» | 799 | `lec.ban.calificacion.tramo`, `lec.ban.atraso_sin_monto` | — |
-| V02 | P13, P14 | «saldoTotalVigente es lo por vencer.» | 588 | `lec.ban.deuda.toda_en_atraso`, `lec.ban.atraso_sin_monto`, perfil | — |
+| V02 | P13, P14 | «saldoTotalVigente es lo por vencer.» | 588 | `lec.ban.deuda.toda_en_atraso`, `lec.ban.atraso_sin_monto` | qué es lo por vencer y qué lo que está en atraso |
 | V03 | P15 | «Deuda como codeudor o garante:» | 439 | `lec.ban.garante.contingente` | — |
 | V04 | P16 | «numeroPrestamosIessBiess y diasMoraCreditoIessBiess» | 338 | perfil (el bloque `endeudamiento` dice que no los suma) | — |
 | V05 | P17, P18 | «Retail (numeroDeudasRetail» hasta el grupo 4, con el corte del retail | 762 | `lec.ret.deuda.toda_vencida`, `lec.ret.a_su_corte`, perfil | — |

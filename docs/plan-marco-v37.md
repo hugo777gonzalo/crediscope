@@ -39,6 +39,17 @@ atenuantes y agravantes, y la capacidad. Sólo códigos y cifras: en 2.995 perso
 (`medir-salida-base.mjs`). **Falta de 4a sólo el bloque del ingreso**, que espera la revisión del predictor
 (`docs/especificacion-predictor-de-ingresos.md`, sección 11).
 
+**Paso 4b (2026-12-23, sin conectar):**
+- `_shared/marco-interpretativo-v37.ts`: el texto sale de marco-v36 por cortes marcados, con y sin buró. La v36 no cambia.
+- `_shared/analisis-v37.ts`: el pedido, la respuesta y las columnas que se guardarían. La IA contesta una de las seis salidas; el código
+  la acepta sólo dentro del margen y con un dato que exista en lo que leyó. Si no, queda la salida base y se guarda qué propuso y por qué no
+  valió. La recomendación de tres valores sale de la salida, con la equivalencia de `api/openapi.yaml`.
+- Medido sin llamar al modelo (`medir-salida-base.mjs`): 2.995 personas, las tres plantillas y las seis respuestas posibles, ninguna falla.
+  El pedido entero baja de 48.660 a 46.189 caracteres de media, con el mensaje más largo y el marco más corto.
+- **Falta de 4b:** el texto del bloque del ingreso y la migración, que se escribe al desplegar con el número libre de ese día.
+- **Por decidir:** el score de quien termina en Negar por la mora que sólo ve el buró. La banda la pone el nivel de riesgo, que no mira ese
+  buró (V6), así que hoy saldría Negar con un score de hasta 999. Afecta como mucho a 24 personas de la cartera.
+
 ## 0. Resumen
 
 - **Entra:**
