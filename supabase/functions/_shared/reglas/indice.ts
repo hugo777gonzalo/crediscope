@@ -4,6 +4,7 @@
 import { FICHAS_DE_CAPACIDAD } from "./capacidad.ts";
 import { FICHAS_DE_CONTROLES } from "./controles.ts";
 import { FICHAS_DE_DECISION } from "./decision.ts";
+import type { NombreDePlantilla, Salida } from "../estandar/estandar.ts";
 import type { FichaDeRegla, Nivel, Paso } from "./ficha.ts";
 import { FICHAS_DE_IA } from "./ia.ts";
 import impacto from "./impacto-medido.json" with { type: "json" };
@@ -42,6 +43,8 @@ export interface ImpactoMedido {
   medidoEl: string;
   personas: number;
   analizables: number;
+  /** Cuántas personas analizables caen en cada salida con cada plantilla, pidiendo el crédito de referencia, antes de la IA. */
+  plantillas: Record<NombreDePlantilla, Partial<Record<Salida, number>>>;
   reglas: Record<string, { masEstricto: MedidaDeUnSentido | null; masFlexible: MedidaDeUnSentido | null }>;
 }
 export const IMPACTO = impacto as ImpactoMedido;

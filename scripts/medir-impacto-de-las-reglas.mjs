@@ -148,10 +148,13 @@ async function medir(args) {
     };
     reglas[f.id] = { masEstricto: de("masEstricto"), masFlexible: de("masFlexible") };
   }
-  const salida = { medidoEl: new Date().toISOString().slice(0, 10), plantilla: "base", mesesDeLaVentana: args.meses ? Number(args.meses) : null, personas: medidas, analizables, reglas };
+  const plantillas = {};
+  for (const p of partes) for (const [nombre, s] of Object.entries(p.plantillas)) for (const [k, n] of Object.entries(s)) (plantillas[nombre] ??= {})[k] = (plantillas[nombre][k] ?? 0) + n;
+  const salida = { medidoEl: new Date().toISOString().slice(0, 10), plantilla: "base", mesesDeLaVentana: args.meses ? Number(args.meses) : null, personas: medidas, analizables, plantillas, reglas };
   const salidas = {};
   for (const p of partes) for (const [k, n] of Object.entries(p.salidas)) salidas[k] = (salidas[k] ?? 0) + n;
   console.log(`${medidas} personas, ${analizables} analizables, ${hilos} hilos. Con la Base: ${JSON.stringify(salidas)}`);
+  for (const [nombre, s] of Object.entries(plantillas)) console.log(`Pidiendo el crédito de referencia, ${nombre}: ${JSON.stringify(s)}`);
   for (const [id, r] of Object.entries(reglas).sort((a, b) => mayor(b[1]) - mayor(a[1]))) {
     const t = (x) => (x ? `${x.cambianDeSalida} (sube ${x.mejoran}, baja ${x.empeoran}; sólo detalle ${x.cambianSoloElDetalle})` : "—");
     console.log(`${id}: más estricto ${t(r.masEstricto)} · más flexible ${t(r.masFlexible)}`);
@@ -164,7 +167,7 @@ function mayor(r) {
 
 async function medirEnUnHilo() {
   const { FICHAS } = await importar("reglas/indice.ts");
-  const { configurarEstandar } = await importar("estandar/configurar-estandar.ts");
+  const { configurarEstandar, plantillaCompleta } = await importar("estandar/configurar-estandar.ts");
   const { calcularSalidaBase, ESCALON } = await importar("estandar/salida-base.ts");
   const { conElBuro } = await importar("riesgo/con-el-buro.ts");
   const { PRODUCTO_CONSUMO } = await importar("simulador-credito.ts");
@@ -175,6 +178,7 @@ async function medirEnUnHilo() {
     return r.estandar;
   };
   const base = estandarCon("base", {});
+  const PLANTILLAS = Object.fromEntries(["base", "conservadora", "optimista"].map((p) => [p, plantillaCompleta(p)]));
   const variantes = FICHAS.filter((f) => f.prueba).flatMap((f) => ["masEstricto", "masFlexible"].filter((s) => f.prueba[s]).map((s) => ({ id: f.id, sentido: s, escenario: f.prueba.escenario ?? "referencia", ...f.prueba[s], estandar: estandarCon(f.id, f.prueba[s].cambios ?? {}) })));
 
   let personas = Array.from({ length: PARTES }, (_, n) => fs.readFileSync(archivoDe(n), "utf8").split("\n").filter(Boolean)).flat();
@@ -211,7 +215,7 @@ async function medirEnUnHilo() {
   };
   // Lo que acompaña a la salida: el nivel de riesgo, el rango del score, los requisitos, la oferta y hasta dónde puede moverla la IA.
   const detalle = (s) => JSON.stringify([s.riesgo.nivel, s.bandaDelScore, s.requisitos.map((r) => [r.codigo, r.momento]), s.oferta, s.margen]);
-  const r = { medidas: 0, analizables: 0, salidas: {}, reglas: {} };
+  const r = { medidas: 0, analizables: 0, salidas: {}, plantillas: { base: {}, conservadora: {}, optimista: {} }, reglas: {} };
   for (const linea of personas) {
     const p = JSON.parse(linea);
     r.medidas++;
@@ -219,6 +223,8 @@ async function medirEnUnHilo() {
     const analizable = deBase.referencia.salida !== null;
     if (analizable) r.analizables++;
     if (analizable) r.salidas[deBase.referencia.salida] = (r.salidas[deBase.referencia.salida] ?? 0) + 1;
+    // Las tres plantillas, con el crédito de referencia pedido: es lo que compara la pantalla Modelo de riesgo.
+    if (analizable) for (const [nombre, e] of Object.entries(PLANTILLAS)) { const { salida } = correr(p, e, "solicitud"); r.plantillas[nombre][salida] = (r.plantillas[nombre][salida] ?? 0) + 1; }
     for (const v of variantes) {
       // A quien le falta una fuente obligatoria no tiene salida: sólo la cambia la regla de las fuentes obligatorias.
       if (!analizable && v.comoSiContestaran !== "obligatorias") continue;

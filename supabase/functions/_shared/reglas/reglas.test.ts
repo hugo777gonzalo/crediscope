@@ -92,6 +92,8 @@ Deno.test("el impacto está medido, y una perilla sin conectar no mueve a nadie"
   const COMO_MEDIR = "corré scripts/medir-impacto-de-las-reglas.mjs --escribir";
   assertEquals(conPrueba.filter((f) => !IMPACTO.reglas[f.id]).map((f) => f.id), [], `fichas sin medir: ${COMO_MEDIR}`);
   assertEquals(Object.keys(IMPACTO.reglas).filter((id) => !conPrueba.some((f) => f.id === id)), [], `medidas de fichas que ya no están: ${COMO_MEDIR}`);
+  for (const [nombre, s] of Object.entries(IMPACTO.plantillas)) assertEquals(Object.values(s).reduce((a, n) => a + n, 0), IMPACTO.analizables, `${nombre}: las salidas no suman a todas las personas: ${COMO_MEDIR}`);
+  assertEquals(Object.keys(IMPACTO.plantillas).length, 3);
   for (const f of conPrueba.filter((x) => x.sinConectar)) {
     const { masEstricto, masFlexible } = IMPACTO.reglas[f.id];
     for (const s of [masEstricto, masFlexible]) if (s) assertEquals(s.cambianDeSalida + s.cambianSoloElDetalle, 0, `${f.id}: dice que no está conectada y mueve a alguien`);

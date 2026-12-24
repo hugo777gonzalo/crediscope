@@ -463,8 +463,11 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    `_shared/reglas/`. El negocio aceptó: la institución propone y activa dentro de topes, queda el usuario que
    hace el cambio y, en texto, quién lo autorizó; simulación obligatoria con ventana de tiempo; rige desde el
    día siguiente y sólo para análisis nuevos; estructura por producto; el texto del marco, el margen y los
-   parámetros de la IA los ajusta sólo CrediScope. Orden: b) pantalla para ver y comparar plantillas; c) editar,
-   simular y aprobar, con marco-v37 en producción. Falta decidir:
+   parámetros de la IA los ajusta sólo CrediScope. La pantalla para ver y comparar
+   (paso b) es Configuración › Modelo de riesgo, sólo consulta y sólo para la administración. Sigue el paso c: editar,
+   simular y aprobar, con marco-v37 en producción; antes de darle acceso a una institución, sus reglas «sólo
+   CrediScope» no pueden viajar en el paquete de la pantalla. Falta decidir:
+   - **El nombre de la pantalla**: «Modelo de riesgo» es provisorio; lo elige el negocio.
    - **Apagar una fuente obligatoria deja analizar igual.** `laObligatoriaContesto()` toma «deshabilitado» como
      contestada: la consulta figura completa y un bloqueo de esa fuente no se vería. Hoy ninguna obligatoria está
      apagada. Propuesta: que una obligatoria no se pueda apagar desde la pantalla.
