@@ -153,7 +153,6 @@ async function medir(c, fila) {
   const sinBuro = entradaDeRiesgoDesdeHechos(hechos);
   const { hallazgos } = evaluarControlesBloqueo(raw, cedula);
   const perfil = fila.standard_profile;
-  const datos = datosDeCapacidad(perfil, null, new Date(fila.created_at), fila.estado_por_fuente ?? null);
   const hoy = recomendacionDe.get(fila.client_id) ?? "sin_analisis";
   const buro = args["con-buro"] ? await ultimaConsultaDeEquifax(db, { id: fila.client_id, cedula }, AHORA) : null;
   if (buro) conReporte++;
@@ -163,13 +162,17 @@ async function medir(c, fila) {
     if (error) throw new Error(error.message);
     buro.estructura = derivarLaConsulta(await leerCrudoDeLaConsulta(db, data), { identificacion: cedula, created_at: buro.consultadoEl, ambiente: "produccion" }).estructura;
   }
+  // Con el reporte, la capacidad usa las cuotas de Equifax, como el análisis. Hasta el 2026-12-24 sólo las leía el riesgo, y la salida medida no
+  // coincidía con la del pedido en 8 de 17 personas con reporte.
+  const estructuraEquifax = buro?.estructura ?? null;
+  const datos = datosDeCapacidad(perfil, estructuraEquifax, new Date(capturadoEl), fila.estado_por_fuente ?? null);
   const r = {};
   for (const p of PLANTILLAS) {
     const ref = ESTANDARES[p].capacidad.creditoDeReferencia;
     const riesgo = conElBuro(sinBuro, buro, ESTANDARES[p]);
     const s = calcularSalidaBase({
       estandar: ESTANDARES[p], hallazgos, estadoPorFuente: fila.estado_por_fuente, diasDeLaConsulta: 0, riesgo,
-      capacidad: { perfil, datos, condiciones: { monto: ref.monto, plazoMeses: ref.plazoMeses, tasaNominalAnualPorcentaje: PRODUCTO_CONSUMO.tasaNominalMaximaPorcentaje } },
+      capacidad: { perfil, datos, estructuraEquifax, condiciones: { monto: ref.monto, plazoMeses: ref.plazoMeses, tasaNominalAnualPorcentaje: PRODUCTO_CONSUMO.tasaNominalMaximaPorcentaje } },
       esCreditoDeReferencia: true, diferenciasEntreFuentes: hechos.diferencias.map((d) => d.codigo),
     });
     r[p] = s;
@@ -226,12 +229,15 @@ async function medir(c, fila) {
   if (caso) oro.push({ cita, espera: caso.salida_version_mayor, r });
 }
 
-// De a 25: el perfil entero de la base y el crudo de cada uno (la carpeta o el depósito).
-for (let i = 0; i < candidatos.length; i += 25) {
-  const lote = candidatos.slice(i, i + 25);
-  const filas = new Map((await pedir(`client_profiles?select=id,client_id,created_at,standard_profile,estado_por_fuente&id=in.(${lote.map((c) => c.perfilId).join(",")})`)).map((f) => [f.id, f]));
-  await Promise.all(lote.map((c) => medir(c, filas.get(c.perfilId))));
+// De a 25: el perfil entero de la base y el crudo de cada uno (la carpeta o el depósito). Tres tandas a la vez: con una tardaba cuatro minutos.
+const tandas = Array.from({ length: Math.ceil(candidatos.length / 25) }, (_, i) => candidatos.slice(i * 25, (i + 1) * 25));
+async function medirTandas() {
+  for (let lote; (lote = tandas.shift());) {
+    const filas = new Map((await pedir(`client_profiles?select=id,client_id,created_at,standard_profile,estado_por_fuente&id=in.(${lote.map((c) => c.perfilId).join(",")})`)).map((f) => [f.id, f]));
+    await Promise.all(lote.map((c) => medir(c, filas.get(c.perfilId))));
+  }
 }
+await Promise.all([1, 2, 3].map(medirTandas));
 if (args.salida) fs.writeFileSync(path.resolve(args.salida), JSON.stringify(porPersona));
 
 console.log(`Medidas: ${medidas} (sin crudo que leer: ${sinCrudo}), ${args["con-buro"] ? `${conReporte} con reporte de Equifax en el riesgo` : "sin buró"}, con el crédito de referencia.`);

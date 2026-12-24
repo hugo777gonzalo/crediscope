@@ -1276,11 +1276,14 @@ manda a Revisar y no a Negar; con su capacidad sale Aprobado con Requisitos y la
 
 ### 7.10 Las dos decisiones del 2026-12-24 (salida-base-v4; sin conectar)
 
+**Las cifras de 7.7 a 7.9 no usaban las cuotas de Equifax en la capacidad** (sí en el riesgo): `medir-salida-base.mjs` se corrigió el 2026-12-24 y desde
+entonces coincide con el pedido real en los 40 casos comparados; antes difería en 104 de las 419 personas con reporte. Corregido, con la Base y sobre 2.997:
+Aprobar 515 (17,2%), Cambio de Condiciones 257 (8,6%), Aprobado con Requisitos 1.662 (55,5%), Revisar 231 (7,7%) y Negar 332 (11,1%).
+
 **1. Una deuda que crece sin un ingreso verificado** (`ingreso.confirmarSiLaDeudaCrece`). Quien sale Aprobar con un ingreso que sólo prueba lo que
 paga al día pasa a Aprobado con Requisitos (`confirmacion_del_ingreso`) si su deuda subió en 12 meses 50% o más y USD 2.000 o más, o si Equifax da un
 sobreendeudamiento alto. El criterio es del negocio; los dos números los puso CrediScope y cada institución los cambia. Sin reporte no se mide y no
-cuenta en contra. La cartera, contra la medición anterior: 40 personas con la Base, 54 con la Optimista y 4 con la Conservadora pasan de Aprobar a
-Aprobado con Requisitos, y no cambia nadie más. Con la Base, de las 560 en Aprobar sólo 56 tenían reporte y un ingreso inferido. La regla va después de resolver
+cuenta en contra. En la cartera, con la Base, 56 personas pasan de Aprobar a Aprobado con Requisitos y no cambia nadie más. La regla va después de resolver
 las cuotas estimadas: adentro del núcleo, 4 personas cambiaban un requisito por una oferta.
 
 **2. Deteriorado con un problema de pago de hoy.** La IA niega si no se cumple ninguno de cuatro atenuantes, que le llegan calculados
@@ -1288,9 +1291,9 @@ las cuotas estimadas: adentro del núcleo, 4 personas cambiaban un requisito por
 está «al día». Una pensión en mora, un impedimento y un RUC suspendido le llegan ahora como de hoy: antes decían «de antes».
 
 **La estabilidad sola no alcanza (negocio, 2026-12-24; `riesgo.evitanNegarElDeteriorado`).** Le llega a la IA como un punto a favor, con
-`alcanzaSolo=false`. Frenaba casi todos los Negar: con la Base, de 186 personas en Revisar con riesgo deteriorado, 160 tienen un
-problema de pago de hoy (mora, pensión, o demanda de cobro de este año o del anterior; sin contar el Comportamiento Interno). 9 no tienen ningún
-atenuante y 122 tienen sólo la estabilidad: la IA negaría a unas 131. En el mal comportamiento la estabilidad ya no alcanza sola para subir (decisión 14).
+`alcanzaSolo=false`. Frenaba casi todos los Negar: con la Base, 163 personas en Revisar con riesgo deteriorado tienen un
+problema de pago de hoy (mora, pensión, o demanda de cobro de este año o del anterior; sin contar el Comportamiento Interno). 10 no tienen ningún
+atenuante y 122 tienen sólo la estabilidad: la IA negaría a unas 132. En el mal comportamiento la estabilidad ya no alcanza sola para subir (decisión 14).
 
 ## 8. Decisiones que quedan para el negocio
 

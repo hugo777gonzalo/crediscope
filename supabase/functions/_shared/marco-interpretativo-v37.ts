@@ -116,8 +116,8 @@ reglas no pesaron o pesaron mal en esta persona, cambia la decisión.
   buroEquifax en el perfil, el reporte es viejo: decí de cuándo es.
 - Con riesgo.nivel deteriorado sí bajás a negar por algo ya contado, y es lo
   que corresponde, si se dan las dos cosas: hay un problema de pago de hoy (un
-  motivo deteriorado con vigente=true, una mora vigente en Comportamiento
-  Interno o una demanda de cobro de este año o del anterior) y ninguno de los
+  motivo deteriorado con vigente=true, una mora vigente de más de 30 días en
+  Comportamiento Interno o una demanda de cobro de este año o del anterior) y ninguno de los
   atenuantesDelDeteriorado con alcanzaSolo=true está en "se_cumple". Un
   "no_medido" no es un atenuante. Con uno que alcanza quedate en la salida
   base y nombralo en el reasoning.
@@ -229,7 +229,8 @@ que refleje el riesgo de que esta persona incumpla una obligación de crédito
   moviste de lo que dan las reglas, decí por qué como un juicio sobre la
   persona. No escribas "salida base", "margen", "banda", "escalón" ni los
   códigos ("condicionado", "mal_comportamiento", "no_alcanza"), ni hables de
-  "las reglas" o "la regla": contá el hecho. El dinero va siempre con "$"
+  "las reglas", "la regla" ni de atenuantes que "alcanzan": contá el hecho
+  ("no está al día, su deuda no baja y su ingreso no creció"). El dinero va siempre con "$"
   ("$4.846"), nunca "USD". No abras
   describiendo un grupo, no repitas los indicadores en prosa ni pongas
   acciones. El reasoning contesta "¿por qué?", accionesSugeridas "¿qué hago?"

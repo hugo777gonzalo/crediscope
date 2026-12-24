@@ -9,7 +9,7 @@
 
 import { ATENUANTES, type EstandarDeLaInstitucion, REQUISITOS_FIJOS, type Salida, SALIDAS } from "./estandar/estandar.ts";
 import { type CodigoDeRequisito, ESCALON, type OfertaDeLaSalida, type RequisitoPedido, type SalidaBase } from "./estandar/salida-base.ts";
-import { armarPedidoScoring, CONFIG_LLM, type ConfigRazonamiento, ESQUEMA_RESPUESTA, interpretar, objetoDeLaRespuesta } from "./llm-scoring.ts";
+import { armarPedidoScoring, CONFIG_LLM, type ConfigRazonamiento, ESQUEMA_RESPUESTA, interpretar, objetoDeLaRespuesta, puntuarPedido } from "./llm-scoring.ts";
 import { MARCO_V37_VERSION, marcoV37 } from "./marco-interpretativo-v37.ts";
 import { armarPerfilDelModeloV37, type EntradaDelPerfilV37 } from "./perfil-del-modelo-v37.ts";
 import type { LlmScoringResult, RecomendacionAccion, ResultadoControlBloqueo } from "./types.ts";
@@ -192,6 +192,29 @@ export function interpretarV37(data: Registro, modelo: string, s: SalidaBase, es
     movimiento,
     requisitos,
     oferta: salida === base ? s.oferta : salida === "cambio_de_condiciones" ? s.ofertaSiSube : null,
+  };
+}
+
+/**
+ * Llama al modelo. Si propuso un movimiento que no vale, la salida vuelve a la base pero su texto explica la otra (c-9f697868, primera corrida del
+ * 2026-12-24): se pregunta una vez más, con la salida base como única respuesta posible. Se conserva qué había propuesto y por qué no valió.
+ */
+export async function puntuarV37(
+  pedido: Registro,
+  leer: (data: Registro, modelo: string) => ResultadoV37,
+  puntuar: typeof puntuarPedido = puntuarPedido,
+): Promise<ResultadoV37> {
+  const primera = await puntuar(pedido, leer) as ResultadoV37;
+  if (!primera.movimiento?.noVale) return primera;
+  const config = pedido.output_config as { format: Registro };
+  const properties = { ...ESQUEMA_RESPUESTA_V37.properties, salida: { type: "string", enum: [primera.movimiento.desde] } };
+  const segunda = await puntuar({ ...pedido, output_config: { ...config, format: { ...config.format, schema: { ...ESQUEMA_RESPUESTA_V37, properties } } } }, leer) as ResultadoV37;
+  return {
+    ...segunda,
+    movimiento: primera.movimiento,
+    llamadas: [...(primera.llamadas ?? []), ...(segunda.llamadas ?? [])],
+    // La del pedido original: es la que se busca para reutilizar el análisis.
+    huellaPedido: primera.huellaPedido,
   };
 }
 
