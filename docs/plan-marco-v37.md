@@ -361,6 +361,18 @@ corrida cuesta unos USD 1,23. La salida base contra la que fijó el negocio, cua
   - la IA mueve una minoría y no siempre hacia el mismo lado;
   - ninguna de «negar» llega a Aprobar sin explicación.
 
+**La primera corrida con el modelo (2026-12-24):** 19 casos, USD 1,65 (USD 0,087 por llamada). `c-40d771e1` y `c-659ed9c8` se
+reconsultaron y ya cuentan. Ninguna respuesta falló, ningún score salió de la banda y la IA quedó en la salida de las reglas en los 19:
+- **Un error nuestro, corregido:** en `c-9f697868` quiso pasar de Aprobar a Aprobado con Requisitos y citó tres datos reales juntos; se
+  buscaron como uno solo y el movimiento se descartó.
+- **Por resolver antes del paso 7:** cuando un movimiento no vale, la salida vuelve a la de las reglas pero el texto sigue explicando la otra.
+- **Cinco casos que el negocio fijó en Negar quedan en Revisar** (`c-0ec2827c`, `c-40d771e1`, `c-659ed9c8`, `c-b03f091d`, `c-b9fc9a82`):
+  las reglas dan Revisar con riesgo Deteriorado y la IA, que puede bajar, no baja. El marco le dice que no se mueva por lo ya contado.
+- **Tres que fijó en Aprobado con Requisitos o Revisar por un ingreso sin documentar salen Aprobar** (`c-4c815a74`, `c-5dfb1e00`,
+  `c-9f697868`): su ingreso lo prueba sólo lo que pagan al día. En la cartera son 468 de los 560 Aprobar.
+- `c-d7182582`: Cambio de Condiciones por USD 170 de diferencia (la oferta es de USD 4.830 sobre 5.000).
+- El texto nombra «las reglas» en algunos casos, y mezcla «$» con «USD».
+
 **Paso 7. El despliegue de la v37**, en este orden y con el sí de cada acción:
 
 1. Fusionar los PR de los pasos 3 a 6.

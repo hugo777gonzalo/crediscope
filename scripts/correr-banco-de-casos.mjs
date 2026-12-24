@@ -263,7 +263,7 @@ if (CON_MODELO) {
     f.estado = malas.length === 0 ? "pasa" : "falla";
     for (const [i, m] of f.corridas.entries()) if (!m.ok) f.motivos.push(`corrida ${i + 1}: ${m.fallo ? `error del modelo (${m.fallo})` : [...m.fallas.map((x) => `afirmación ${x.numero} (${x.tipo})`), ...(V37 || entregaAceptable(casos.find((x) => x.id === f.id), m.entregada).ok ? [] : [`entrega «${m.entregada}»`])].join("; ")}`);
   }
-  console.log(`Respuestas guardadas en research/banco-de-casos/${fecha}/ (fuera de git). Costo real: USD ${nUsd(usdReal)}.`);
+  console.log(`Respuestas guardadas en research/banco-de-casos/${path.basename(carpeta)}/ (fuera de git). Costo real: USD ${nUsd(usdReal)}.`);
 }
 
 // --------------------------------------------------------------------- informe
