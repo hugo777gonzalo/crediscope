@@ -297,7 +297,7 @@ for (const tabla of [
   // Las solicitudes de crédito (133).
   "solicitudes",
   // El predictor de ingresos (141).
-  "modelos_de_ingreso", "estimaciones_de_ingreso",
+  "modelos_de_ingreso", "estimaciones_de_ingreso", "ingresos_totales_estimados",
   // El estándar de la institución por versión (155): sin datos de personas, pero tampoco para el rol anónimo.
   "estandares_de_institucion",
 ]) {

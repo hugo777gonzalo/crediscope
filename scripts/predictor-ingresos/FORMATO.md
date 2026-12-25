@@ -65,3 +65,8 @@ el dinero es `exp(...)`. De ahí salen el mínimo certificado (`exp` del cuantil
 Los primeros 20 son casos de borde (todo faltante, todo cero, valores enormes y negativos, y valores **justo en el umbral** de una división y en el número siguiente); los otros 180 son entradas al azar con faltantes y categorías nunca vistas.
 El evaluador pasa si en cada caso, para cada cuantil, `|salida − cuantiles_log| < tolerancia` (0,001; el evaluador de referencia en Python da 1e-13). Cada archivo trae la huella del archivo de entrenamiento del modelo del que salió:
 si se vuelve a entrenar, los casos se regeneran con `exportar.py` y el cambio se ve en el diff.
+
+## El ingreso total (`total-v2`)
+
+El mismo formato con tres cuantiles (0,10, 0,50 y 0,90), 300 árboles por cuantil y un campo `correcciones`: por cada camino de la persona, `sesgoLog` (se suma a los
+tres) y `anchoLog` (ensancha el rango). Las aplica `_shared/ingreso-total.ts`. Lo escribe `exportar_total.py` desde los archivos congelados.

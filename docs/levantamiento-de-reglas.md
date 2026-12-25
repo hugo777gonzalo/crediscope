@@ -4,7 +4,7 @@
 
 Todas las reglas que pueden cambiar la salida, el score, el monto o los requisitos de una persona, en el orden en que se aplican.
 
-Son **131 reglas** en 9 pasos. 88 las puede ajustar la institución, 31 sólo CrediScope y 12 son fijas. 13 tienen un parámetro que hoy no hace nada.
+Son **133 reglas** en 9 pasos. 88 las puede ajustar la institución, 33 sólo CrediScope y 12 son fijas. 13 tienen un parámetro que hoy no hace nada.
 
 ## Cómo se lee
 
@@ -1419,6 +1419,35 @@ Si pagó más de 100 dólares de impuesto a la renta en los últimos dos años f
 - **Quién la ajusta**: CrediScope.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `ing.impuesto_a_la_renta` · `escalera-del-ingreso.ts`, `fuentes-ingreso.ts`
+
+#### Ingreso total estimado
+
+A toda persona consultada se le estima cuánto gana en total por mes, con su rango. Informa: no entra en la capacidad de pago.
+
+- **Qué mide**: La edad, los estudios, el sueldo y los aportes, el RUC, la pensión, los bienes y la deuda; con buró, también lo que informa Equifax.
+- **Para qué**: Que nadie quede sin una idea de su ingreso. La institución decide cómo lo valida.
+- **Ejemplo**: Una persona con sueldo de 1.300 dólares y RUC activo: se le estima 2.100 en total, con un rango de 1.300 a 3.900.
+- **A tener en cuenta**: En 8 de cada 10 personas el ingreso real queda dentro del rango. Nunca queda por debajo del sueldo que ya le pagan, y ya lo incluye: no se suman. No usa el sexo, el estado civil ni los hijos, ni la cifra de ingreso de Equifax. Si la consulta no trajo la edad, los aportes o el RUC, no se estima: hay que reconsultar.
+- **De dónde sale**: el predictor de ingresos, la identidad, los aportes al IESS, el RUC, Equifax
+- **Impacto**: Sin medir. Informa: no cambia ninguna salida.
+- **Riesgo**: Medio. Leída como un ingreso verificado, haría prestar de más.
+- **Quién la ajusta**: CrediScope.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, falta publicarla.
+- **En el código**: `ing.total_estimado` · `ingreso-total.ts`
+
+#### Confianza de la estimación
+
+Alta: dependiente sin RUC activo. Media: quien tiene RUC activo, pensión, deudas, bienes o aportes de los últimos años. Baja: quien no tiene nada de eso, o sólo deudas de menos de 500 dólares.
+
+- **Qué mide**: Qué información económica dejó la persona.
+- **Para qué**: Decir cuánto pesa la cifra en vez de callarla.
+- **A tener en cuenta**: La confianza baja es muy poca gente (8 de 3.093 en la cartera), y casi no hay con quién comprobarla: hay que confirmar el ingreso.
+- **De dónde sale**: el predictor de ingresos, los aportes al IESS, el RUC, la jubilación, los vehículos, los inmuebles, el buró de bancos
+- **Impacto**: Sin medir. Informa: no cambia ninguna salida.
+- **Riesgo**: Bajo. Cambia cómo se lee la estimación, no la decisión.
+- **Quién la ajusta**: CrediScope.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, falta publicarla.
+- **En el código**: `ing.confianza_del_total` · `ingreso-total.ts`
 
 #### Ingreso Mínimo SBU
 

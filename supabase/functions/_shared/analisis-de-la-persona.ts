@@ -26,6 +26,7 @@ import { buildStandardProfile, PROCESS_VERSION } from "./process.ts";
 import { CORTE_IESS_CONOCIDO } from "./fuentes-ingreso.ts";
 import { columnasDelPerfil } from "./columnas-del-perfil.ts";
 import { guardarCrudoProveedorInfo1, leerCrudoGuardadoDelPerfil } from "./crudo-proveedor-info-1.ts";
+import { estimarYGuardarElIngresoTotal } from "./ingreso-total-guardado.ts";
 import { evaluarControlesBloqueo } from "./controles-bloqueo.ts";
 import {
   completitudDeLaConsulta,
@@ -210,6 +211,7 @@ export async function analizarPersona(o: OpcionesDeAnalisis): Promise<Record<str
     if (perfilError) throw perfilError;
     clientProfileId = guardado.id;
     await guardarCrudoProveedorInfo1(db, client.id, guardado.id, cedula, raw);
+    await estimarYGuardarElIngresoTotal(db, { clientId: client.id, clientProfileId: guardado.id, cedula, raw, capturadoEl, corteIess });
   }
 
   // Sin las obligatorias no se llama al modelo: el perfil queda guardado, pero
@@ -301,6 +303,8 @@ export async function analizarPersona(o: OpcionesDeAnalisis): Promise<Record<str
   ]);
   // Sin una fila cargada rige una plantilla del código, que no trae su huella: se calcula, para que el análisis diga siempre con qué parámetros.
   const estandarConHuella = { ...estandar, huella: estandar.huella ?? await huellaDelEstandar(estandar.estandar) };
+  // El ingreso total, con la misma consulta del buró que lee el análisis. Sin estimación, el bloque del ingreso dice «no_calculado».
+  const ingresoTotal = await estimarYGuardarElIngresoTotal(db, { clientId: client.id, clientProfileId, cedula, ...consulta, corteIess: corteDelPerfil(profile), consultaDelBuro: buro });
   const { pedido, base, condiciones, leer } = prepararAnalisisV37({
     cedula,
     raw: consulta.raw,
@@ -315,6 +319,7 @@ export async function analizarPersona(o: OpcionesDeAnalisis): Promise<Record<str
     credito: o.credito?.condiciones ?? null,
     ingresoDeclarado: o.credito?.ingresoDeclarado ?? null,
     estimacion,
+    ingresoEstimado: ingresoTotal,
     camposDeshabilitados: disabledFields,
     config: CONFIG_LLM,
   });

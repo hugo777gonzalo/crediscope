@@ -50,6 +50,13 @@ export interface Calibracion {
   corrimientoLog85: number;
 }
 
+// La corrección de un camino del ingreso total (exportar_total.py), en logaritmo: se suma a los tres cuantiles y ensancha el rango.
+export interface CorreccionDelCamino {
+  sesgoLog: number;
+  anchoLog: number;
+  casos: number;
+}
+
 // El JSON tal como lo escribe exportar.py. Sólo se listan los campos que se usan para evaluar.
 export interface ModeloExportado {
   formato: string;
@@ -74,6 +81,8 @@ export interface ModeloExportado {
   // No lo escribe exportar.py (el modelo exportado no está calibrado): si algún día un
   // modelo lo trae, la respuesta lo aplica y lo dice.
   calibracion?: Calibracion;
+  // Sólo el modelo del ingreso total (total-v2): tres cuantiles y una corrección por camino, que aplica ingreso-total.ts.
+  correcciones?: Record<string, CorreccionDelCamino>;
 }
 
 // El modelo ya armado para evaluar: arreglos tipados y los conjuntos de categorías como
@@ -96,6 +105,7 @@ export interface ModeloDeIngreso {
   conjuntos: Set<number>[];
   hojas: Float64Array;
   calibracion: Calibracion | null;
+  correcciones: Record<string, CorreccionDelCamino> | null;
   indiceDeVariable: Map<string, number>;
   codigosDeCategoria: Map<number, Map<string, number>>;
 }
@@ -119,7 +129,12 @@ export function prepararModelo(crudo: unknown): ModeloDeIngreso {
   );
   exigir(m.arboles.length === m.cuantiles.length * m.arboles_por_cuantil, "los árboles no son cuantiles × árboles por cuantil");
   exigir(m.cuantiles.every((q, i) => i === 0 || q > m.cuantiles[i - 1]), "los cuantiles no están ordenados");
-  for (const q of [CUANTIL_MINIMO_CERTIFICADO, CUANTIL_MINIMO_ALTERNATIVO, CUANTIL_CENTRAL]) {
+  // El del ingreso total trae exactamente tres (0,10, 0,50 y 0,90); los demás, los que usa la respuesta con mínimo certificado.
+  if (m.correcciones) {
+    exigir(m.cuantiles.length === 3 && [0.1, 0.5, 0.9].every((q, i) => Math.abs(m.cuantiles[i] - q) < 1e-9), "el del ingreso total lleva los cuantiles 0,10, 0,50 y 0,90");
+    exigir(Object.values(m.correcciones).every((c) => Number.isFinite(c.sesgoLog) && Number.isFinite(c.anchoLog)), "una corrección no es un número");
+  }
+  for (const q of m.correcciones ? [] : [CUANTIL_MINIMO_CERTIFICADO, CUANTIL_MINIMO_ALTERNATIVO, CUANTIL_CENTRAL]) {
     exigir(m.cuantiles.some((c) => Math.abs(c - q) < 1e-9), `falta el cuantil ${q}`);
   }
   exigir(n.variable.every((v) => v >= 0 && v < m.variables.length), "una división apunta a una variable que no existe");
@@ -152,6 +167,7 @@ export function prepararModelo(crudo: unknown): ModeloDeIngreso {
     conjuntos: m.conjuntos.map((c) => new Set(c)),
     hojas: Float64Array.from(m.hojas),
     calibracion: m.calibracion ?? null,
+    correcciones: m.correcciones ?? null,
     indiceDeVariable: new Map(m.variables.map((v, i) => [v.nombre, i])),
     codigosDeCategoria: codigos,
   };

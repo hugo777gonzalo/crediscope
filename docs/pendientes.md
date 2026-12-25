@@ -21,10 +21,12 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   - **Los guiones ya arman la v37:** `analizar-en-lote.mjs` y `armar-carpetas.mjs`, con `_comun/analisis-del-perfil.mjs`. `comparar-razonamiento.mjs` queda
     frenado: para comparar versiones está el banco de casos. El sandbox no cambia: la v1 de la API no entrega la salida ni los requisitos.
   - **Falta:** un análisis desde la pantalla con una sesión real.
-  - **Desplegado el 2026-12-25: atrasos repetidos** (`riesgo-v4`, PR 285), sello **`c7ec35ffaae5`**, 13 de 13; reemplaza al de arriba.
-  - **Construido y sin desplegar: los meses con USD 0 en la tabla de decaimiento** (`riesgo-v5`; `estandar-de-la-institucion.md`, 2.6). Sin migración ni recálculo.
+  - **Desplegado el 2026-12-25: atrasos repetidos** (`riesgo-v4`, PR 285), sello `c7ec35ffaae5`.
+  - **Desplegado el 2026-12-25: los meses con USD 0 en la tabla de decaimiento** (`riesgo-v5`, PR 288; `estandar-de-la-institucion.md`, 2.6). **Sello vigente
+    `ce653e51cbae`**, 13 de 13; auditoría de seguridad, 82 de 82.
 - **El predictor de ingresos, segundo examen hecho (2026-12-24):** `propuesta-predictor-de-ingresos-para-todos.md`, secciones 11 y 12. El negocio
-  decidió (2026-12-25) que toda persona lleva un ingreso estimado. Falta su sí al nivel de confianza y a conectarlo. No está publicado.
+  decidió (2026-12-25) que toda persona lleva un ingreso estimado y aprobó los tres niveles de confianza. **La conexión está construida y sin publicar**
+  (sección 13, con el orden para publicarla: migración 160, modelos, funciones y cartera). 673 de 3.766 consultas están incompletas y piden reconsulta.
 - **En producción desde el 2026-12-23: capacidad-v9, estructura-v37, fuentes-v12 y la migración 157** (PR 244, 254, 243, 242 y
   238). Funciones con el sello **`ed9665444d25`**, 13 de 13. Cartera recalculada: 3.765 de 3.766 perfiles; en uno el crudo no
   reproduce el perfil (`c-f059ebe9`, `numeroSiniestros`) y sigue en estructura-v33 hasta reconsultarlo. Los segmentos no cambiaron en nadie.

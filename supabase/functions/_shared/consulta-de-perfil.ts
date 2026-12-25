@@ -17,6 +17,7 @@ import { buildStandardProfile, PROCESS_VERSION } from "./process.ts";
 import { CORTE_IESS_CONOCIDO } from "./fuentes-ingreso.ts";
 import { columnasDelPerfil } from "./columnas-del-perfil.ts";
 import { guardarCrudoProveedorInfo1 } from "./crudo-proveedor-info-1.ts";
+import { estimarYGuardarElIngresoTotal } from "./ingreso-total-guardado.ts";
 import { evaluarControlesBloqueo } from "./controles-bloqueo.ts";
 import { loadCorteIess, loadDisabledResources } from "./runtime-config.ts";
 import { cuantasFuentesContestaron, estadoPorFuente, laConsultaSirve, porQueNoSirve } from "./calidad-de-la-consulta.ts";
@@ -186,6 +187,8 @@ export async function consultarYGuardarPerfil(o: OpcionesDeConsultaDePerfil): Pr
     .single();
   if (saveError) throw saveError;
   saved.crudo_ruta = await guardarCrudoProveedorInfo1(db, client.id, saved.id, cedula, raw);
+  // El ingreso total estimado de toda persona consultada (negocio, 2026-12-25). Nunca lanza.
+  await estimarYGuardarElIngresoTotal(db, { clientId: client.id, clientProfileId: saved.id, cedula, raw, capturadoEl: new Date().toISOString(), corteIess });
 
   // 8. Auditoría (mismo patrón que analyze-client)
   await db.from("audit_log").insert({
