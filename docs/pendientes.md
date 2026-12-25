@@ -470,8 +470,10 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    (paso b) es Configuración › Modelo de riesgo, sólo consulta y sólo para la administración. Sigue el paso c: editar,
    simular y aprobar, con marco-v37 en producción; antes de darle acceso a una institución, sus reglas «sólo
    CrediScope» no pueden viajar en el paquete de la pantalla. Falta decidir:
-   - **Los 15 parámetros que no hacen nada**, uno por uno: conectar o quitar (la lista, en el levantamiento). El
-     que importa: la coincidencia de OFAC sólo por nombre, que hoy bloquea. El RUC suspendido se quitó el 2026-12-24.
+   - **Los 14 parámetros que no hacen nada**, uno por uno: conectar o quitar (la lista, en el levantamiento).
+   - **OFAC en tres casos (estructura-v38, negocio, 2026-12-24)**: hoy bloquea a 10 personas y 9 son otras. Se despliega
+     junto con marco-v37 y después se recalcula (`recalcular-grupos.mjs --grupos=cumplimiento --bloqueo`). Falta que el
+     responsable de cumplimiento de la institución confirme que un registro con otro apellido no limita.
    - **La carga según el riesgo (60/50/40) queda sin efecto por ahora** (negocio, 2026-12-24). Medida con el crédito de
      referencia pedido, antes de la IA y sobre todo el ingreso aceptado: cambia la salida de 127 de 2.997 personas (99
      mejoran, 7 empeoran) y 79 pasan a aprobarse. Con 50/45/40, 87. Aceptada era sobre lo que queda después de los gastos

@@ -74,7 +74,7 @@ export function proveedorInfo1Simulado(identificacion: string): RespuestaProveed
   if (caso === "parcial") raw.demandasOfendido = noContesto();
   // Una obligatoria: la consulta no sirve y el modelo no corre.
   if (caso === "obligatoria_faltante") raw.demandas = noContesto();
-  if (caso === "bloqueada") raw.listasControl = contesto({ ofacsOpr: [{ nombre: "PERSONA SIMULADA" }] });
+  if (caso === "bloqueada") raw.listasControl = contesto({ ofacsOpr: [{ nombre: "PERSONA SIMULADA", observaciones: "DOB 05 MAR 1985" }] });
   return raw as unknown as RespuestaProveedorInfo1;
 }
 

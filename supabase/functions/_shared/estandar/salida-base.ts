@@ -133,8 +133,8 @@ export interface SalidaBase {
 // ---------------------------------------------------------------- los controles
 
 // Lo que hoy avisa sin bloquear, con su control del estándar. Lo que hoy BLOQUEA sigue bloqueando entero: la capa de hechos no
-// separa todavía el OFAC sin identificación de las demás listas, ni el mal pagador del fraude documental dentro de la lista
-// negra (4.3 pide medir esa regla sobre el crudo antes de aflojarla).
+// separa todavía el mal pagador del fraude documental dentro de la lista negra (4.3 pide medir esa regla sobre el crudo antes de
+// aflojarla).
 const CONTROL_DEL_HALLAZGO: Record<CodigoControlBloqueo, ControlConfigurable | null> = {
   fallecido: null,
   lista_control: null,
@@ -143,6 +143,7 @@ const CONTROL_DEL_HALLAZGO: Record<CodigoControlBloqueo, ControlConfigurable | n
   delito_seguridad_ciudadana: null,
   cedula_inconsistente: "cedula_inconsistente",
   homonimo_en_lista_control: "homonimo_en_lista",
+  posible_coincidencia_ofac: "ofac_sin_identificacion",
   posible_homonimo_en_demanda_penal: "posible_homonimo_en_demanda_penal",
   providencia_certificacion: "providencia_de_certificacion",
   pep: "pep",

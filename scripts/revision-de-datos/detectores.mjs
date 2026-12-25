@@ -510,6 +510,26 @@ export const DETECTORES = [
 // La regla se importa del .ts (Node 24 lo lee), nunca se copia.
 export const DETECTORES_DEL_CRUDO = [
   {
+    id: "ofac-de-otra-persona-bloquea",
+    capa: "estructura",
+    tipo: "regresion",
+    titulo: "Bloqueada por la lista OFAC con registros que llevan un nombre o un apellido que la persona no tiene",
+    caso: "Negocio, 2026-12-24: de 10 personas bloqueadas por OFAC, en 9 el registro llevaba un apellido distinto (estructura-v38)",
+    conocido: "se corrige con el recálculo de estructura-v38 (recalcular-grupos.mjs --grupos=cumplimiento --bloqueo)",
+    // Criterio DISTINTO del de la regla (ofac.ts empareja palabra por palabra y tolera una letra): éste sólo mira si algún registro
+    // tiene todas las palabras de la persona. Si ninguno las tiene y no hay una providencia que bloquee, el bloqueo sobra.
+    aplica: ({ raw, bloqueo }) => (raw.listasControl?.data?.ofacsOpr ?? []).length > 0 && (bloqueo?.hallazgos ?? []).some((h) => h.code === "lista_control"),
+    detectar: ({ raw, cedula }) => {
+      const ahora = evaluarControlesBloqueo(raw, cedula);
+      if (ahora.hallazgos.some((h) => h.code === "lista_control")) return null;
+      const palabras = (t) => String(t ?? "").toUpperCase().split(/\s+/).filter(Boolean);
+      const suyas = palabras(raw.general?.data?.personaNatural?.nombre);
+      const registros = raw.listasControl.data.ofacsOpr;
+      if (registros.some((r) => suyas.every((p) => palabras(r.nombre).includes(p)))) return null;
+      return { registros: registros.length, sigueBloqueada: ahora.bloqueado };
+    },
+  },
+  {
     id: "bloqueo-por-demanda-de-otro-demandado",
     capa: "estructura",
     tipo: "regresion",

@@ -1116,15 +1116,16 @@ resto de `controles-bloqueo.ts`.
 #### Grupo de cumplimiento (`cumplimiento` y el resto del control de bloqueo, etapas A y B, estructura-v28)
 
 - **Qué es.** Los 9 campos de `cumplimiento` (listas de control, providencia de certificación, homónimos, lista
-  negra, impedimento y su causal, SERCOP y Contraloría, PEP y su detalle), con 17 códigos `cum.*` y
+  negra, impedimento y su causal, SERCOP y Contraloría, PEP y su detalle), con 19 códigos `cum.*` y
   `dif.cum.pep.repetido`, más lo que el control de bloqueo leía por su cuenta y el perfil no guarda: el fallecido
   (`cum.fallecido.registrado`), la cédula que dice la fuente de identidad
   (`cum.identidad.cedula_de_la_fuente`) y los registros de las listas internas (`cum.listas_internas.registros.cantidad`:
   `tofac`, `tofac2`, `tconsepvinculados` y las providencias internas, que el perfil nunca contó).
 - **D7: se sigue bloqueando por todas las listas del proveedor** (negocio, 2026-11-18). `cum.listas.registros.cantidad`
-  cuenta `ofacsOpr` y las providencias que no son de certificación; los homónimos
+  cuenta los registros de `ofacsOpr` que son de la persona (desde estructura-v38, `ofac.ts`; los demás quedan como `ofac_por_verificar` u
+  `ofac_de_otra_persona`, y en `cum.ofac.*`) y las providencias que no son de certificación; los homónimos
   (`homonimo_de_otra_persona`) y las providencias de certificación (`providencia_de_certificacion`, R5) quedan como
-  descartados. Reglas que mezclan: `cum.listas@1` (cuenta lo que bloquea, descarta lo demás) y `cum.pep@1`.
+  descartados. Reglas que mezclan: `cum.listas@2` (cuenta lo que bloquea, descarta lo demás) y `cum.pep@1`.
 - **PEP de dos fuentes (6, punto 10).** `personaPublicasOpr` y `tpeps` se **suman sin unir**; el detalle sale del
   registro de fecha más reciente (la fecha como texto, el orden de siempre). Si el mismo cargo y la misma fecha vienen
   en las dos, el hecho no cambia y queda `dif.cum.pep.repetido` (lectura «esperada»).
@@ -1144,7 +1145,7 @@ resto de `controles-bloqueo.ts`.
   | `lista_control` | `listasControl` | obligatoria | no sale; un registro de las listas internas (`basesInternas`) o la lista negra siguen bloqueando |
   | `lista_negra` | `listaNegra` | obligatoria | no sale (hay personas con `faltante` persistente: 5 en el 2026-09-25) |
   | `homonimo_en_lista_control` | `listasControl` y `basesInternas` | obligatorias | sale con lo de la que contestó |
-  | `listas_control_interno` | `basesInternas` | obligatoria | no sale; un `ofacsOpr` sigue bloqueando |
+  | `listas_control_interno` | `basesInternas` | obligatoria | no sale; un `ofacsOpr` de la persona sigue bloqueando |
   | `providencia_certificacion` | `listasControl` y `basesInternas` | obligatorias | sale con lo de la que contestó |
   | `pep` | `listasControl` y `basesInternas` | obligatorias | sale con lo de la que contestó (informativo) |
   | impedimento y SERCOP (sólo perfil) | `impedimentoCargosPublicos`, `sercop` | `faltante` es su «no hay» | sólo un `error` los deja sin dato; no bloquean |

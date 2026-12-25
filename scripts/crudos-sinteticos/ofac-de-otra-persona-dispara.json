@@ -1,0 +1,13 @@
+{
+  "descripcion": "Bloqueada por OFAC (guardado) con un registro que lleva otro apellido: el control vigente lo informa y no bloquea",
+  "cedula": "0000000000",
+  "capturadoEl": "2026-10-01T12:00:00-05:00",
+  "raw": {
+    "general": { "status": "ok", "data": { "personaNatural": { "nombre": "PRUEBA FICTICIO UNO", "fechaNacimiento": "1980-03-05" } } },
+    "listasControl": { "status": "ok", "data": { "ofacsOpr": [{ "nombre": "PRUEBA CUALQUIERA UNO", "observaciones": "DOB 08 JAN 1956" }], "providenciasOpr": [], "homonimosOpr": [], "personaPublicasOpr": [] } }
+  },
+  "guardado": {
+    "bloqueo": { "bloqueado": true, "hallazgos": [{ "code": "lista_control", "bloqueante": true }] }
+  },
+  "esperado": { "ofac-de-otra-persona-bloquea": "dispara" }
+}

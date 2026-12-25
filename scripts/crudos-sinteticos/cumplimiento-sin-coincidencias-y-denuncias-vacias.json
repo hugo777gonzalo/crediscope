@@ -17,7 +17,7 @@
     "dato-penal-o-de-cumplimiento-de-fuente-sin-respuesta-escrito-como-total": "no-dispara"
   },
   "reglas": {
-    "cum.listas@1": "no-aplica",
+    "cum.listas@2": "no-aplica",
     "cum.pep@1": "no-aplica",
     "pen.denuncias@1": "no-aplica"
   },
