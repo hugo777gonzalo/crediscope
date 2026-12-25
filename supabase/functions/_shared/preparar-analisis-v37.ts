@@ -14,7 +14,7 @@ import { conElBuro } from "./riesgo/con-el-buro.ts";
 import { entradaDeRiesgoDesdeHechos } from "./riesgo/entrada.ts";
 import { type PedidoDeSimulacion, PRODUCTO_CONSUMO } from "./simulador-credito.ts";
 import type { RespuestaProveedorInfo1, ResultadoControlBloqueo } from "./types.ts";
-import { veredictosParaElModelo } from "./veredictos-del-modelo-v37.ts";
+import { type IngresoTotalEstimado, veredictosParaElModelo } from "./veredictos-del-modelo-v37.ts";
 
 type Registro = Record<string, unknown>;
 
@@ -35,6 +35,8 @@ export interface EntradaDelAnalisisV37 {
   credito: PedidoDeSimulacion | null;
   ingresoDeclarado?: number | null;
   estimacion?: RespuestaDeEstimacion | null;
+  /** El total estimado (ingreso-total-guardado.ts): informa a la IA y no entra en la capacidad. Sin él, «no_calculado». */
+  ingresoEstimado?: IngresoTotalEstimado | null;
   camposDeshabilitados: Set<string>;
   /** El día del análisis: con él se cuenta la antigüedad del reporte del buró, igual que en marco-v36. */
   ahora?: Date;
@@ -74,6 +76,7 @@ export function prepararAnalisisV37(e: EntradaDelAnalisisV37): AnalisisV37Prepar
     salidaBase: base,
     condiciones,
     esCreditoDeReferencia,
+    ingresoEstimado: e.ingresoEstimado ?? "no_calculado",
     cuotasEstimadas: datos.obligaciones.filter((o) => o.estimada).reduce((a, o) => a + (o.montoMensual ?? 0), 0),
   });
   if (!veredictos) throw new Error("Las reglas dicen que la consulta está incompleta: el modelo no debía correr.");

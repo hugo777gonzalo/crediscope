@@ -276,5 +276,38 @@ Equifax, se apoyaba en 70 personas. Con más casos no se sostiene:
 - **Quien no deja ningún rastro es 2 de 2.566 en la cartera.** Se le puede estimar, pero casi no hay con quién comprobarlo, y el modelo aprendió de
   personas que pidieron un crédito, casi todas para un auto: puede dar de más.
 - **Propuesta:** siempre un monto y su rango, con un nivel de confianza que diga de qué sale. Alta: dependiente. Media: los demás con sueldo, RUC, pensión,
-  deuda o bienes. Baja: sin ningún rastro. **Por decidir (negocio):** los tres niveles.
+  deuda o bienes. Baja: sin ningún rastro. **Aprobado por el negocio el 2026-12-25.**
 - Sin la edad (la consulta básica no contestó) no se estima: falta reconsultar, no es una persona sin ingreso.
+
+## 13. La conexión con la aplicación (2026-12-25, construida y sin publicar)
+
+- **Qué hace:** cada consulta, cada persona de un lote y cada análisis calculan y guardan el ingreso total estimado, su rango y su confianza
+  (`_shared/ingreso-total.ts`, tabla `ingresos_totales_estimados`, migración 160). Con una consulta de Equifax de la persona usa la versión con Equifax.
+- **No entra en la capacidad de pago:** por eso vive en otra tabla que `estimaciones_de_ingreso`, que sí la alimenta.
+- **La IA** recibe el total y el rango en el bloque `ingreso` de marco-v37, que ya los esperaba. La confianza no se le manda: el marco no la explica y
+  sumarla es una versión nueva. **La pantalla** lo muestra en la pestaña Ingresos.
+- **Si algo falla, la consulta sigue:** el hueco se ve en la pantalla. Sin los modelos publicados no se calcula nada: publicarlos es lo que lo enciende.
+
+**Comprobado contra el modelo congelado**, con las 600 personas del segundo examen: las 34 variables y el camino, iguales en las 600; la salida, igual en
+528. En las otras 72 el total queda en el sueldo vigente: la corrección lo bajaba hasta 6% por debajo de lo que ya le pagan, y eso no se muestra. No se
+volvió a tomar el examen.
+
+**Una diferencia entre entrenar y servir, corregida:** el modelo aprendió con el aporte del mes anterior ya informado; en una consulta del día el IESS
+llega hasta dos meses atrás, y a los 90 dependientes de la muestra les «faltaba» un mes. Los meses se cuentan contra el corte del IESS.
+
+**La cartera, en seco** (`scripts/estimar-ingreso-total-en-la-cartera.mjs`, 3.766 personas):
+
+| | Personas | Estimado, mediana (USD) | Rango, medianas (USD) |
+|---|---|---|---|
+| Confianza alta | 618 | 2.038 | 1.545 a 2.934 |
+| Confianza media | 2.467 | 3.090 | 1.691 a 6.576 |
+| Confianza baja | 8 | 1.333 | 793 a 2.588 |
+| **Consulta incompleta: hay que reconsultar** | **673** | | |
+
+- Las 673 son consultas en que faltó la edad, los aportes o el RUC. En la muestra de 500 fueron 84, todas de octubre, con el proveedor caído.
+- Contra el ingreso real conocido de 398 personas de la muestra: estimado sobre real 1,03, y 80% dentro del rango. Casi todas estuvieron en el
+  entrenamiento, así que comprueba que la conexión está bien y no cuánto acierta; para eso está el examen (sección 11).
+- La confianza baja son 8 y no las 2 de la sección 12: cuenta también a quien sólo tiene una deuda de menos de USD 500, un RUC cerrado o un sueldo viejo.
+
+**Para publicarlo, en orden:** fusionar, aplicar la 160, publicar los dos modelos con `publicar-modelo-de-ingreso.mjs --vigente`, desplegar las funciones
+y completar la cartera con `--aplicar`. Después, un análisis de prueba con el modelo de lenguaje: el bloque del ingreso nunca le llegó con montos.

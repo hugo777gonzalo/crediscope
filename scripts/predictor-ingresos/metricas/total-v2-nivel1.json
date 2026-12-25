@@ -1,0 +1,72 @@
+{
+  "poblacion": "solicitantes de crédito de todos los perfiles (dependientes, independientes, jubilados y sin sueldo ni RUC), casi todos para un auto",
+  "medido_el": "2026-12-25",
+  "fuente": "docs/propuesta-predictor-de-ingresos-para-todos.md, 11 y 12",
+  "variables": 34,
+  "lleva_el_sexo": false,
+  "entrenamiento": {
+    "casos": 5380
+  },
+  "examen": {
+    "dependiente": {
+      "casos": 92,
+      "a_25_por_ciento": 0.772,
+      "intervalo": [
+        0.685,
+        0.848
+      ],
+      "estimado_sobre_real": 1.022,
+      "dentro_del_rango": 0.87
+    },
+    "dependiente con ruc": {
+      "casos": 147,
+      "a_25_por_ciento": 0.517,
+      "intervalo": [
+        0.435,
+        0.599
+      ],
+      "estimado_sobre_real": 1.008,
+      "dentro_del_rango": 0.816
+    },
+    "independiente": {
+      "casos": 287,
+      "a_25_por_ciento": 0.46,
+      "intervalo": [
+        0.408,
+        0.519
+      ],
+      "estimado_sobre_real": 0.98,
+      "dentro_del_rango": 0.857
+    },
+    "sin sueldo ni ruc": {
+      "casos": 70,
+      "a_25_por_ciento": 0.457,
+      "intervalo": [
+        0.343,
+        0.571
+      ],
+      "estimado_sobre_real": 0.869,
+      "dentro_del_rango": 0.843
+    },
+    "jubilado": {
+      "casos": 103,
+      "a_25_por_ciento": 0.515,
+      "intervalo": [
+        0.417,
+        0.612
+      ],
+      "estimado_sobre_real": 0.972,
+      "dentro_del_rango": 0.864
+    },
+    "todos": {
+      "casos": 600,
+      "a_25_por_ciento": 0.52,
+      "intervalo": [
+        0.482,
+        0.56
+      ],
+      "estimado_sobre_real": 0.998,
+      "dentro_del_rango": 0.848
+    }
+  }
+}

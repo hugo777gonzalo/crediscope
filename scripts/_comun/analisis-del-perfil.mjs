@@ -7,6 +7,7 @@
 export async function armadorDeAnalisis(db, compartido, { config, ahora = new Date() }) {
   const { prepararAnalisisV37 } = await compartido("preparar-analisis-v37.ts");
   const { leerCrudoGuardadoDelPerfil } = await compartido("crudo-proveedor-info-1.ts");
+  const { leerElIngresoTotal } = await compartido("ingreso-total-guardado.ts");
   const { leerLaEstimacionDelPerfil } = await compartido("capacidad-vigente.ts");
   const { conLasOperaciones, corteDelPerfil } = await compartido("riesgo/nivel-de-la-persona.ts");
   const { buroDeLaPersonaParaElAnalisis } = await compartido("buro-de-la-institucion.ts");
@@ -20,9 +21,10 @@ export async function armadorDeAnalisis(db, compartido, { config, ahora = new Da
   /** `perfil`: id, standard_profile, control_bloqueo, estado_por_fuente y crudo_ruta. `persona`: id y cédula. */
   async function preparar(perfil, persona) {
     if (!perfil.crudo_ruta) throw new Error("la consulta no quedó guardada completa");
-    const [consulta, estimacion, buro] = await Promise.all([
+    const [consulta, estimacion, ingresoEstimado, buro] = await Promise.all([
       leerCrudoGuardadoDelPerfil(db, perfil.crudo_ruta),
       leerLaEstimacionDelPerfil(db, perfil.id),
+      leerElIngresoTotal(db, perfil.id),
       config.buroDeLaInstitucion ? buroDeLaPersonaParaElAnalisis(db, persona, ahora) : null,
     ]);
     const estructura = buro ? await conLasOperaciones(db, buro, persona.cedula) : null;
@@ -40,6 +42,7 @@ export async function armadorDeAnalisis(db, compartido, { config, ahora = new Da
       credito: null,
       ingresoDeclarado: null,
       estimacion,
+      ingresoEstimado,
       camposDeshabilitados,
       ahora,
       config,
