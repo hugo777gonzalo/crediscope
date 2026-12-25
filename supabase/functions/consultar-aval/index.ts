@@ -30,7 +30,7 @@
 // scripts/consultar-aval-local.mjs, que importa estos mismos módulos y escribe
 // las mismas filas desde una máquina con IP ecuatoriana.
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.121.0";
 import { cabecerasCors } from "../_shared/cors.ts";
 import { exigirEsquema } from "../_shared/version-esquema.ts";
 import { exigirRol, identificarActor } from "../_shared/autorizacion.ts";

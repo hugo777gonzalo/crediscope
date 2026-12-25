@@ -5,7 +5,7 @@
 // Cualquier otro valor, o no tenerlo, las rechaza: está apagado salvo que se lo
 // encienda a propósito.
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.121.0";
 import { identificarActor } from "../_shared/autorizacion.ts";
 import { despertarAlTrabajador } from "../_shared/despertar-trabajador.ts";
 import { crearPuertaDeLaApi } from "../_shared/puerta-de-la-api.ts";

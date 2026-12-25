@@ -7,7 +7,7 @@
 // (src/pages/AdminConfig.jsx, ruta y policies restringidas por rol —
 // ver 022_profiles_roles.sql).
 
-import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.121.0";
 
 // Set de fuentes DESHABILITADAS (fuente -> ignorar en consultarTodasLasFuentes).
 export async function loadDisabledResources(client: SupabaseClient): Promise<Set<string>> {

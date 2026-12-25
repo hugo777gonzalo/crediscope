@@ -26,7 +26,7 @@
 // un peldaño más de la escalera, no verificado: sólo sostiene si no hay sueldo
 // reportado ni documento y es coherente con lo demás.
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.121.0";
 import { cabecerasCors } from "../_shared/cors.ts";
 import { exigirEsquema } from "../_shared/version-esquema.ts";
 import { exigirRol, identificarActor } from "../_shared/autorizacion.ts";

@@ -15,7 +15,7 @@
 // Misma forma que los archivos de research/ ({ cedula, capturadoEl,
 // perfilId, raw }), así los scripts de recálculo leen cualquiera de los dos.
 
-import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.121.0";
 import { descomprimirTexto } from "./crudo-equifax-migrado.ts";
 import type { RespuestaProveedorInfo1 } from "./types.ts";
 
