@@ -111,6 +111,8 @@ Laboratorio en `docs/laboratorio-guia.md`, «Cómo está construido».
   perfil de cada persona real, con el modelo vigente y SIN guardar: escribe en `research/estimaciones-en-lote/`. Sirve
   para medir el predictor mientras `estimaciones_de_ingreso` esté vacía. El 2026-11-05 mostró que 624 de 2.061
   estimaciones serían de consultas incompletas.
+- `scripts/estimar-ingreso-total-en-la-cartera.mjs` calcula el ingreso total estimado del último perfil de cada persona desde el crudo
+  guardado: en seco por omisión (con los modelos exportados) y con `--aplicar` lo guarda con el modelo publicado.
 - `scripts/predictor-ingresos/matriz-desde-crudo.mjs` (Node, aunque la carpeta sea de Python) arma la matriz del nivel 2 desde los
   JSON crudos de Equifax bajados de AWS con `vectorDeNivel2` (desde el crudo, el mismo de producción) y la fecha de la consulta como reloj,
   sin copiar una regla: una sola implementación para entrenar y servir (especificación, 9.1). Cruza con `personas.parquet` por la id de

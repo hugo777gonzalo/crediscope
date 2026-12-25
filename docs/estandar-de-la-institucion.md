@@ -381,7 +381,7 @@ esto (F14):
 - Un control más, `limita_a_revisar` (R5: la providencia de certificación).
 - **Lo que sumaron las 14 decisiones de R2, R3 y R4 (E10, 2026-11-22)**, en `riesgo.moraVigente` (`montoQueSeCompara`,
   `bancosSinBuro`, `variosSectores`, `retailDelProveedor`), en `riesgo.historial` (`decaimientoEnMeses`, `superado`,
-  `demandaDeCobroSuperadoBajaUnTramo`, `atrasoLargoDesdeDias`) y en `malComportamiento` (`atenuantesEnOrden`,
+  `demandaDeCobroSuperadoBajaUnTramo`, `atrasoLargoDesdeDias` y, desde el 2026-12-24, `atrasosRepetidos`) y en `malComportamiento` (`atenuantesEnOrden`,
   `agravantesEnOrden`, `paraSubirHaceFaltaUnoDeLosPrimeros`, `conMoraDeHoyLaIAPuedeSubirHasta`, y los atenuantes
   `deudaVigenteAlDia` y `mesesAlDiaDesdeElUltimoAtraso`; `ingresoAlAlza` ya no lleva el 5%: se mide contra el SBU). Las
   claves `diasDeMoraEnCooperativas` y `diasDeMoraCreditoIessBiess` del ejemplo quedaron en `diasDeMoraIessBiess` (las
@@ -620,6 +620,18 @@ o el retail con más de 30 días a su corte (si lo vencido llega a USD 50). Seg�
 
 Un atraso de más de 90 días empieza una fila más arriba. Un mal comportamiento que sólo viene del historial es **histórico**: con la
 persona hoy al día, la IA puede llegar hasta lo más alto que el estándar le deja recomendar.
+
+**Los atrasos repetidos (negocio, 2026-12-24; `riesgo-v4`).** Con 2 meses o más de atrasos de más de 30 días en los últimos 24
+(`riesgo.historial.atrasosRepetidos`), el riesgo es como mínimo Con observaciones aunque hoy esté al día. Cuenta el mes que Equifax informa con USD 0
+vencidos: son 484 de 1.886 y no son montos chicos (`c-5837b8d9`, dos meses de 52 días, salía como si nunca se hubiera atrasado). No cuentan los montos que
+la institución tolera. De 194 personas en Bajo con Equifax, 19 pasan a Con observaciones: con el crédito de referencia ninguna cambia de salida; con
+USD 20.000 a 60 meses, 2. No se midió si pagan peor.
+
+**Los meses con USD 0 también cuentan en la tabla de decaimiento (negocio, 2026-12-25; `riesgo-v5`, sin desplegar).** De las 691 filas de Equifax con
+más de 30 días y USD 0 vencidos, en 465 toda la deuda figura «por vencer» (el monto no vino) y en 226 está castigada o en juicio. Se toman como un monto
+desconocido: Revisar mientras el atraso es reciente, y en la misma fila de la tabla no tapan a otro mes con monto que pesa más. Sobre 2.997 personas,
+con el crédito de referencia: Revisar 116 → 143, Aprobado con Requisitos 1.654 → 1.630, Aprobar 570 → 567, Negar igual (404). El atenuante «atraso
+chico» queda sin medir si a algún mes le falta el monto.
 
 **Los atenuantes, de mayor a menor peso:** deuda vigente al día en un banco o el BIESS (USD 500 o más); deuda vigente al día en una
 cooperativa (USD 500 o más, sumando las operaciones a 0 días); 12 meses o más al día desde el último atraso (con buró; sin él, no medido); el atraso pasado fue chico (dentro de la
@@ -1311,7 +1323,20 @@ hay un problema de pago de hoy y ningún atenuante de la lista se cumple:
 2.997 personas que se pueden analizar:
 - **La carga máxima según el riesgo rige** (`capacidad.cargaMaximaPorRiesgo`: 60/50/40 en la Base), para aprobar más. Se calcula sobre el ingreso
   neto aceptado y no sobre lo que queda después de los gastos del hogar, que ninguna fuente trae. `cargaMaxima` queda como su mínimo y para quien no
-  tiene un nivel. Falta medir cómo pagan quienes ya tienen una carga de 50% o 60%.
+  tiene un nivel. Cómo pagan quienes ya la tienen, abajo.
+- **Cómo pagó quien pidió con más carga (2026-12-24, sin costo).** 677 créditos de la cartera de la institución, con el ingreso que ella validó y las cuotas
+  de Equifax a la fecha de la solicitud; el crédito se reconoce por plazo, cuota y meses, y lleva seis cuotas o más. Carga = (esas cuotas + la del crédito) / ingreso.
+
+  | Carga con el crédito | Créditos | Más de 30 días de atraso alguna vez | Más de 60 días |
+  |---|---|---|---|
+  | Hasta 40% | 177 | 11,3% | 4,5% |
+  | 40 a 50% | 94 | 7,4% | 3,2% |
+  | 50 a 60% | 104 | 7,7% | 1,0% |
+  | Más de 60% | 302 | 6,0% | 2,0% |
+
+  No aparece que una carga de 50 a 60% pague peor: contra la de 40 a 50%, +0,2 puntos (entre −7,1 y +7,5). **No prueba que suba sin riesgo:** son
+  créditos que la institución ya aprobó (con más carga pudo pedir mejor perfil), con prenda, ingreso validado y una mediana de 7 cuotas. Con
+  ingreso menor a USD 1.500 hay sólo 97. Se repite con más meses. Guion, fuera de git: `c2_carga_y_pago.py`.
 - **Una pensión alimenticia impaga de hasta USD 5.000, con todos sus créditos al día, no hace negar** (`problemaDePagoDeHoy.pensionSolaHastaUsd`): 37
   personas quedan en Revisar. El monto sale de los seis casos de la revisión a ciegas, no de cómo pagaron. Sin saber si está al día, niega.
 - **La mora como garante tampoco** (`cuentaLaMoraComoGarante`): 8 personas. Si además tiene una mora propia que pesa lo mismo, niega.

@@ -71,8 +71,10 @@ if (!fs.existsSync(rutaMetricas)) morir(`Faltan las métricas: ${path.relative(R
 const { poblacion, ...metricas } = JSON.parse(fs.readFileSync(rutaMetricas, "utf8"));
 if (!poblacion) morir("Las métricas no dicen la población con que se entrenó (`poblacion`).");
 
-// El tipo (156) sale del nombre: adicional-v1 y adicional-v1-sin-buro son el adicional del dependiente con RUC activo; lo demás, el ingreso total.
-const TIPO = modelo.version.startsWith("adicional-") ? "adicional" : "ingreso";
+// El tipo (156) sale del nombre: adicional-v1 y adicional-v1-sin-buro son el adicional del dependiente con RUC activo; total-v2 es el ingreso total
+// estimado de toda persona (160); lo demás, el ingreso de quien no lo tiene verificado.
+const TIPO = modelo.version.startsWith("adicional-") ? "adicional" : modelo.version.startsWith("total-") ? "total" : "ingreso";
+if ((TIPO === "total") !== (modelo.correcciones !== null)) morir("Sólo el modelo del ingreso total lleva correcciones por camino, y las necesita: volver a exportarlo con exportar_total.py.");
 const rutaArchivo = `${modelo.version}-nivel${modelo.nivel}.json.gz`;
 console.log(`${modelo.version}, nivel ${modelo.nivel}, entrenado el ${modelo.entrenadoEl}: ${bytes.length} bytes, huella ${huella.slice(0, 12)}, ${oro.casos.length} casos de oro iguales.`);
 // Desde ingreso-v2 el archivo trae su calibración (OK FACTURAR y condicionado): la fila la deja en null y la estimación aplica la del
@@ -158,8 +160,8 @@ if (!id) {
     body: JSON.stringify({
       version: modelo.version, nivel: modelo.nivel, huella_sha256: huella, entrenado_el: modelo.entrenadoEl,
       poblacion, metricas, origen: crudo.origen, ruta_archivo: rutaArchivo,
-      // Sólo el adicional lo escribe: una base sin la 156 rechaza la columna, y el del ingreso queda con el valor por omisión.
-      ...(TIPO === "adicional" ? { tipo: TIPO } : {}),
+      // El del ingreso no lo escribe: una base sin la 156 rechaza la columna, y el del ingreso queda con el valor por omisión.
+      ...(TIPO === "ingreso" ? {} : { tipo: TIPO }),
     }),
   });
   id = fila.id;

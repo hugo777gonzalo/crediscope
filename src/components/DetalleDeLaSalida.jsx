@@ -1,20 +1,27 @@
 import { ArrowRight } from "lucide-react";
 import { entero, moneda, plural } from "../lib/formatos.js";
-import { NOMBRE_DE_LA_SALIDA, textoDelRequisito } from "../../supabase/functions/_shared/textos-de-la-salida.ts";
+import { NOMBRE_DE_LA_SALIDA, textoDelMotivo, textoDelRequisito } from "../../supabase/functions/_shared/textos-de-la-salida.ts";
 
-// Lo que acompaña a la salida desde marco-v37: con qué crédito se midió, la oferta, los requisitos y por qué el análisis se apartó de
+// Lo que acompaña a la salida desde marco-v37: qué regla la dio, con qué crédito se midió, la oferta, los requisitos y por qué el análisis se apartó de
 // lo que daban las reglas. Lo comparten el análisis y la solicitud. Un análisis anterior no trae `salida` y no dibuja nada.
 
 const credito = (c) => `${moneda(c.monto)} a ${plural(c.plazoMeses, "mes", "meses")}`;
 
-export default function DetalleDeLaSalida({ salida, requisitos, oferta, condiciones, movimiento }) {
+export default function DetalleDeLaSalida({ salida, motivo = null, requisitos, oferta, condiciones, movimiento }) {
   if (!salida) return null;
   const pedidos = requisitos ?? [];
   // Sólo un movimiento que valió: el que se descartó queda guardado para medir, y al analista no le dice nada.
   const seMovio = movimiento && !movimiento.noVale && movimiento.desde !== movimiento.hasta;
+  // Si la IA la movió, el porqué es el de ella: el de las reglas explica otra salida.
+  const porQue = seMovio ? null : textoDelMotivo(motivo);
 
   return (
     <div className="crediscope-salida-detalle">
+      {porQue ? (
+        <p>
+          <span className="crediscope-muted">Por qué:</span> {porQue}
+        </p>
+      ) : null}
       {condiciones ? (
         <p>
           <span className="crediscope-muted">{condiciones.esDeReferencia ? "Medido con el crédito de referencia:" : "Crédito pedido:"}</span> {credito(condiciones)}

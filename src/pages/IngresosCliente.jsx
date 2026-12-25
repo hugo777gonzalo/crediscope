@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams, Link } from "react-router-dom";
 import { RefreshCw, ChevronDown, ChevronUp } from "lucide-react";
-import { getLatestProfile, structureClient } from "../lib/api.js";
+import { getIngresoTotalEstimado, getLatestProfile, structureClient } from "../lib/api.js";
 import { supabase } from "../lib/supabaseClient.js";
 import { loadCorteIess } from "../../supabase/functions/_shared/runtime-config.ts";
 import { CORTE_IESS_CONOCIDO } from "../../supabase/functions/_shared/fuentes-ingreso.ts";
@@ -13,6 +13,7 @@ import ClasificacionIngresos from "../components/ingresos/ClasificacionIngresos.
 import FuentesVigentes from "../components/ingresos/FuentesVigentes.jsx";
 import Estabilidad from "../components/ingresos/Estabilidad.jsx";
 import DetalleIngresos from "../components/ingresos/DetalleIngresos.jsx";
+import IngresoTotalEstimado from "../components/ingresos/IngresoTotalEstimado.jsx";
 import IndiciosIngreso from "../components/ingresos/IndiciosIngreso.jsx";
 import AvisoDeError from "../components/ui/AvisoDeError.jsx";
 import Cargando from "../components/ui/Cargando.jsx";
@@ -35,6 +36,7 @@ export default function IngresosCliente() {
   const [cargando, setCargando] = useState(true);
   const [consultando, setConsultando] = useState(false);
   const [error, setError] = useState(null);
+  const [estimacion, setEstimacion] = useState({ perfilId: null, datos: null });
   const [detalleAbierto, setDetalleAbierto] = useState(false);
 
   const cargar = useCallback(async () => {
@@ -60,6 +62,19 @@ export default function IngresosCliente() {
   useEffect(() => {
     setUltimaCedula(cedula);
   }, [cedula]);
+
+  // Atada al perfil que la pidió: al reconsultar, la estimación anterior no se muestra como si fuera de la consulta nueva.
+  const perfilId = fila?.id ?? null;
+  useEffect(() => {
+    if (!perfilId) return undefined;
+    let vigente = true;
+    getIngresoTotalEstimado(perfilId)
+      .then((datos) => vigente && setEstimacion({ perfilId, datos }))
+      .catch((err) => vigente && setError(err));
+    return () => {
+      vigente = false;
+    };
+  }, [perfilId]);
 
   async function reconsultar() {
     setConsultando(true);
@@ -124,6 +139,7 @@ export default function IngresosCliente() {
               se reporta; qué tan sostenido es; y recién después el porqué y
               el desglose de las fuentes. Los indicios de ingreso mayor van
               pegados al monto que matizan (2026-09-28). */}
+          {estimacion.perfilId === fila.id ? <IngresoTotalEstimado estimacion={estimacion.datos} /> : null}
           <IndiciosIngreso f={f} />
           <Estabilidad f={f} laboral={perfil.laboral} />
 

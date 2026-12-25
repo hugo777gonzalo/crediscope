@@ -25,7 +25,7 @@ import { NOMBRE_DEL_PELDANO, peldanoDelMontoMaximo } from "../../supabase/functi
 // cada llamada corre uno (evaluar-solicitud). Si se cierra la pestaña, la
 // evaluación sigue donde quedó la próxima vez que alguien la abra.
 //
-// Lo que dice el modelo y lo que dicen los números van en dos tarjetas, sin
+// La recomendación y lo que dicen los números van en dos tarjetas, sin
 // combinarse en una decisión (negocio, 2026-10-17).
 
 const ICONO_DEL_PASO = {
@@ -104,7 +104,7 @@ export default function Solicitud() {
   }
 
   // La tabla mes a mes no se guarda: se rehace con las mismas condiciones y el mismo simulador.
-  const peldanoDelMonto = peldanoDelMontoMaximo(r?.capacidad?.ingreso);
+  const peldanoDelMonto = peldanoDelMontoMaximo(s?.resultado?.capacidad?.ingreso);
   const simulacion = useMemo(() => {
     if (!s?.monto) return null;
     const r = simularCredito({ monto: Number(s.monto), plazoMeses: s.plazo_meses, tasaNominalAnualPorcentaje: Number(s.tasa_nominal_anual), sistema: s.sistema, desgravamen: s.desgravamen });
@@ -218,7 +218,7 @@ export default function Solicitud() {
           <section className="crediscope-card">
             <h3 className="crediscope-capacidad-subtitulo">
               <Bot size={17} aria-hidden="true" />
-              Lo que dice el modelo
+              Recomendación
             </h3>
             {r.analisis.score !== null && r.analisis.score !== undefined ? (
               <div className="crediscope-solicitud-modelo">
@@ -233,7 +233,15 @@ export default function Solicitud() {
             ) : (
               <p style={{ margin: 0 }}>El modelo no dio una recomendación esta vez.</p>
             )}
-            <DetalleDeLaSalida salida={r.analisis.salida} requisitos={r.analisis.requisitos} oferta={r.analisis.oferta} movimiento={r.analisis.movimiento} />
+            {/* El crédito pedido ya está arriba: sólo se dice con cuál se midió si fue el de referencia (Básico). */}
+            <DetalleDeLaSalida
+              salida={r.analisis.salida}
+              motivo={r.analisis.veredictoOrigen === "control_bloqueo" || r.analisis.motivo === "consulta_parcial" ? null : r.analisis.motivo}
+              requisitos={r.analisis.requisitos}
+              oferta={r.analisis.oferta}
+              condiciones={r.analisis.condiciones?.esDeReferencia ? r.analisis.condiciones : null}
+              movimiento={r.analisis.movimiento}
+            />
             {r.analisis.veredictoOrigen === "control_bloqueo" ? (
               <p className="crediscope-credito-ayuda">Lo negó un control fijo (por ejemplo, una lista de control), no el modelo.</p>
             ) : r.analisis.completitud === "parcial" ? (
@@ -241,7 +249,8 @@ export default function Solicitud() {
             ) : null}
             <p className="crediscope-capacidad-origen">
               Es una recomendación: la decisión la toma una persona de la institución.{" "}
-              <Link to={`/analisis/${s.identificacion}`}>Ver el análisis completo</Link>
+              {/* El de esta solicitud: la pantalla del análisis muestra el último de la persona, que puede ser otro. */}
+              <Link to={s.analysis_result_id ? `/historial/analisis/${s.analysis_result_id}` : `/analisis/${s.identificacion}`}>Ver el análisis completo</Link>
             </p>
           </section>
         ) : null}

@@ -203,6 +203,10 @@ Deno.test("con una consulta parcial la solicitud guarda «revisar»: esa recomen
   assertEquals("salida" in resumenDelAnalisis(fila), false);
   const conSalida = resumenDelAnalisis({ ...fila, salida: "condicionado", requisitos: [{ codigo: "sustento_de_ingreso", momento: "antes_de_aprobar" }] }) as Record<string, unknown>;
   assertEquals([conSalida.salida, (conSalida.requisitos as unknown[]).length, conSalida.oferta], ["condicionado", 1, null]);
+  // Una Básico no pide un crédito: la pantalla dice con cuál se midió.
+  const condiciones = { monto: 5000, plazoMeses: 36, esDeReferencia: true };
+  const basico = resumenDelAnalisis({ ...fila, salida: "aprobar", condiciones_medidas: condiciones, motivo_de_la_salida_base: "alcanza" }) as Record<string, unknown>;
+  assertEquals([basico.condiciones, basico.motivo], [condiciones, "alcanza"]);
 });
 
 Deno.test("la función del análisis dice si la persona pasó a revisión manual, y eso no se reintenta", () => {

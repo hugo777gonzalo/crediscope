@@ -17,8 +17,8 @@ export type Paso = "informacion" | "controles" | "riesgo" | "ingreso" | "capacid
  */
 export type QuienLaAjusta = "fija" | "con_topes" | "libre" | "crediscope";
 export type Nivel = "alto" | "medio" | "bajo";
-/** `con_la_v37`: construida y sin conectar a la producción de hoy. `sin_construir`: el parámetro existe y el dato que necesita, no. */
-export type EstadoDeLaRegla = "en_produccion" | "con_la_v37" | "sin_construir";
+/** `sin_desplegar`: construida, falta desplegar las funciones. `sin_construir`: el parámetro existe y el dato que necesita, no. */
+export type EstadoDeLaRegla = "en_produccion" | "sin_desplegar" | "sin_construir";
 /** Lo que alimenta una regla y no es una fuente de `FUENTES`. */
 export type OtroOrigen = "equifax" | "solicitud" | "declarado" | "documento" | "predictor" | "parametro";
 /** En cuál de los dos flujos rige: sólo Proveedor_Info_1 y fuentes públicas, o también con buró de crédito. */

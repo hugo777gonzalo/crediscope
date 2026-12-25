@@ -40,6 +40,7 @@ import { cuantasFuentesContestaron, destinoDeLaConsultaDelLote, elPerfilSePuedeA
 import { CORTE_IESS_CONOCIDO } from "../_shared/fuentes-ingreso.ts";
 import { columnasDelPerfil } from "../_shared/columnas-del-perfil.ts";
 import { guardarCrudoProveedorInfo1 } from "../_shared/crudo-proveedor-info-1.ts";
+import { estimarYGuardarElIngresoTotal } from "../_shared/ingreso-total-guardado.ts";
 import { evaluarControlesBloqueo } from "../_shared/controles-bloqueo.ts";
 import { loadDisabledResources, loadCorteIess } from "../_shared/runtime-config.ts";
 
@@ -245,6 +246,7 @@ async function consultarItem(
       .single();
     if (errorPerfil) throw errorPerfil;
     await guardarCrudoProveedorInfo1(serviceClient, client.id, guardado.id, item.cedula, raw);
+    await estimarYGuardarElIngresoTotal(serviceClient, { clientId: client.id, clientProfileId: guardado.id, cedula: item.cedula, raw, capturadoEl: new Date().toISOString(), corteIess });
 
     // La misma huella que deja una consulta individual. Consultar
     // Función Judicial, Fiscalía y deudas de miles de personas sin

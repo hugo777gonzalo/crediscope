@@ -11,12 +11,12 @@ import type { EstandarDeLaInstitucion, NivelDeRiesgo, Salida } from "../estandar
 import { exigirEstandarValido } from "../estandar/validar-estandar.ts";
 import { type EstadoDeUnFactor, evaluarAgravantes, evaluarAtenuantes, type FactorEvaluado, type PermisoParaSubir, puedeSubirLaIA, techoDeLaIA } from "./atenuantes.ts";
 import type { EntradaDeRiesgo } from "./entrada.ts";
-import { demandaDeCobro, historialDeLaPersona, type HistorialDeLaPersona, type ResultadoDeLaDemanda } from "./historial.ts";
+import { type AtrasosRepetidos, atrasosRepetidos, demandaDeCobro, historialDeLaPersona, type HistorialDeLaPersona, type ResultadoDeLaDemanda } from "./historial.ts";
 import { moraVigente, type MoraVigenteDeLaPersona, salidaPorLaMora, type SalidaPorLaMora, type Tramo } from "./mora-vigente.ts";
 import { type SenalDeRiesgo, senalesDeRiesgo } from "./senales.ts";
 import type { Agravante, Atenuante, AtenuanteDelDeteriorado } from "../estandar/estandar.ts";
 
-export const RIESGO_VERSION = "riesgo-v3";
+export const RIESGO_VERSION = "riesgo-v5";
 
 const GRAVEDAD: Record<NivelDeRiesgo, number> = { bajo: 0, con_observaciones: 1, deteriorado: 2, mal_comportamiento: 3 };
 const NIVEL_DEL_TRAMO: Record<Tramo, NivelDeRiesgo> = { no_cuenta: "bajo", aceptar: "con_observaciones", revisar: "deteriorado", negar: "mal_comportamiento" };
@@ -24,7 +24,7 @@ const NIVEL_DEL_TRAMO: Record<Tramo, NivelDeRiesgo> = { no_cuenta: "bajo", acept
 export interface MotivoDelNivel {
   /** Qué lo causa: un código estable. */
   codigo:
-    | "mora_vigente" | "atraso_corto" | "historial" | "demanda_de_cobro" | "castigo_o_cobro_judicial" | "lista_de_mal_pagador" | "pension_alimenticia_sobre_la_tolerancia"
+    | "mora_vigente" | "atraso_corto" | "historial" | "atrasos_repetidos" | "demanda_de_cobro" | "castigo_o_cobro_judicial" | "lista_de_mal_pagador" | "pension_alimenticia_sobre_la_tolerancia"
     | "impedimento_para_cargos_publicos" | "multas_de_transito";
   nivel: NivelDeRiesgo;
   /** El mal comportamiento es de hoy (vigente) o de antes (histórico). Sólo con nivel mal_comportamiento. */
@@ -49,6 +49,7 @@ export interface VeredictoDeRiesgo {
   /** Lo que la mora vigente deja llegar (R3). */
   salidaPorLaMora: SalidaPorLaMora;
   historial: HistorialDeLaPersona;
+  atrasosRepetidos: AtrasosRepetidos | null;
   demandaDeCobro: ResultadoDeLaDemanda;
   senales: SenalDeRiesgo[];
   /** Mal comportamiento de hoy: la base es Negar y la IA sube como mucho hasta el tope (decisión 9). */
@@ -102,6 +103,9 @@ export function calcularVeredictoDeRiesgo(entrada: EntradaDeRiesgo, estandar: Es
   // ---- el historial (R4) y la demanda de cobro (R1) ----
   const historial = historialDeLaPersona(entrada, e, mora);
   if (historial.tramo !== "no_cuenta") agregar({ codigo: "historial", nivel: NIVEL_DEL_TRAMO[historial.tramo], vigente: false, detalle: historial.efecto, derivaDe: historial.mandaElEvento?.operaciones ?? [] });
+  // Es un mínimo: si el historial ya limita, dice lo mismo o algo peor.
+  const repetidos = atrasosRepetidos(entrada, e);
+  if (repetidos && historial.tramo === "no_cuenta") agregar({ codigo: "atrasos_repetidos", nivel: "con_observaciones", vigente: false, detalle: null, derivaDe: [] });
   sinMedir.push(...historial.superado.sinMedir);
   const demanda = demandaDeCobro(entrada, e, historial.superado.superado);
   if (demanda.nivel) agregar({ codigo: "demanda_de_cobro", nivel: demanda.nivel, vigente: false, detalle: demanda.reincidente ? "reincidente" : null, derivaDe: ["jud.cobro.detalle"] });
@@ -170,6 +174,7 @@ export function calcularVeredictoDeRiesgo(entrada: EntradaDeRiesgo, estandar: Es
     mora,
     salidaPorLaMora: porLaMora,
     historial,
+    atrasosRepetidos: repetidos,
     demandaDeCobro: demanda,
     senales: senalesDeRiesgo(entrada, e, contexto),
     malComportamientoVigente,

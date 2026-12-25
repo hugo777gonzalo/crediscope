@@ -176,7 +176,8 @@ export interface FilaDeEstimacion {
 }
 
 /** `modelos_de_ingreso.tipo` (156): el ingreso total o el adicional del dependiente. Antes de la 156 todos eran del ingreso. */
-export type TipoDeModelo = "ingreso" | "adicional";
+/** «total»: el ingreso total estimado (160, ingreso-total.ts). No pasa por este archivo ni entra en la capacidad; sólo comparte el cargador. */
+export type TipoDeModelo = "ingreso" | "adicional" | "total";
 
 export interface ModeloVigente {
   id: string;

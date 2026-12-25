@@ -534,6 +534,14 @@ export function vectorDeNivel2(perfilGuardado: PerfilParaIngreso, respuestaCruda
   return cerrar(v);
 }
 
+/** Sólo el buró y las operaciones de una respuesta cruda, por nombre: lo que el ingreso total (total-v2) suma a las variables de Proveedor_Info_1. */
+export function variablesDelBuroDeEquifax(respuestaCruda: unknown, consultadoEl: string | Date): Record<string, number | null> {
+  const v = nuevoVector(2, [...VARIABLES_DEL_BURO, ...VARIABLES_DE_LA_CUOTA]);
+  cargarElBuro(v, derivarTablas(respuestaCruda).tablas, aFecha(consultadoEl));
+  cargarLasOperaciones(v, operacionesParaIngreso(respuestaCruda));
+  return v.variables as Record<string, number | null>;
+}
+
 // El sueldo de entrada del adicional: el neto del peldaño 1, en USD por mes. Sin un sueldo mayor que cero no hay adicional que estimar.
 function cargarElSueldo(v: VectorDeIngreso, sueldoNeto: number): void {
   if (!(Number.isFinite(sueldoNeto) && sueldoNeto > 0)) throw new RangeError(`El adicional necesita el sueldo neto del peldaño 1; llegó ${sueldoNeto}.`);

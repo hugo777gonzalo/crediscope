@@ -73,6 +73,19 @@ export async function getLatestProfile(cedula) {
   return result;
 }
 
+// El ingreso total estimado de una consulta (160): la última, porque con Equifax se estima de nuevo.
+export async function getIngresoTotalEstimado(perfilId) {
+  const { data, error } = await supabase
+    .from("ingresos_totales_estimados")
+    .select("total, desde, hasta, confianza, consulta_equifax")
+    .eq("client_profile_id", perfilId)
+    .order("creada_el", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
 export async function getLatestAnalysis(cedula) {
   const { data: client, error: clientError } = await supabase
     .from("clients")
