@@ -879,7 +879,7 @@ Con 2 meses o más de atrasos de más de 30 días en los últimos 24, el riesgo 
 - **Si se endurece**: Con 1 mes, un solo atraso ya saca del riesgo Bajo.
 - **Si se afloja**: Con más meses, sólo cuenta quien se atrasó casi siempre.
 - **Ejemplo**: Está al día y tuvo atrasos de 52 días en abril y en junio de 2025: el score no pasa de 749 y la carga máxima baja de 60% a 50%.
-- **A tener en cuenta**: Un mes informado con 0 dólares vencidos cuenta: lo más probable es que el monto no haya venido. Los montos chicos que la institución ya acepta siguen sin contar. Es un criterio de prudencia: no se midió si estas personas pagan peor. Sin un reporte de Equifax no se puede medir y no actúa.
+- **A tener en cuenta**: Un mes informado con 0 dólares vencidos cuenta: no es un monto chico. O el monto no vino, o la deuda está castigada o en juicio. Los montos chicos que la institución ya acepta siguen sin contar. Es un criterio de prudencia: no se midió si estas personas pagan peor. Sin un reporte de Equifax no se puede medir y no actúa.
 - **De dónde sale**: Equifax
 - **Impacto**: Bajo: a 1 personas (menos de 0,1%) les cambia la salida al moverla un paso. A otras 14 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Con 1 mes frena a buenos pagadores que tuvieron un solo mal mes.

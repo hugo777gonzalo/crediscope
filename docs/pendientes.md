@@ -22,9 +22,9 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
     frenado: para comparar versiones está el banco de casos. El sandbox no cambia: la v1 de la API no entrega la salida ni los requisitos.
   - **Falta:** un análisis desde la pantalla con una sesión real.
   - **Construido y sin desplegar: atrasos repetidos** (`riesgo-v4`; `estandar-de-la-institucion.md`, 2.6). No pide migración ni recálculo. Al
-    desplegar, su ficha pasa a `en_produccion`. Por decidir: si la tabla de decaimiento también cuenta los meses que Equifax informa con USD 0.
-- **El predictor de ingresos, primer examen hecho (2026-12-24):** `propuesta-predictor-de-ingresos-para-todos.md`, sección 10. La segunda versión está congelada y
-  se examina con 600 personas nuevas. No está publicado ni conectado.
+    desplegar, su ficha pasa a `en_produccion`. Por decidir: si la tabla de decaimiento también cuenta los meses con USD 0 (cambia a 30 de 403 personas).
+- **El predictor de ingresos, segundo examen hecho (2026-12-24):** `propuesta-predictor-de-ingresos-para-todos.md`, sección 11. Pasan 3 de 10 casos y seis fallan
+  sólo por un rango más ancho de lo debido: falta que el negocio decida si se aceptan. No está publicado ni conectado.
 - **En producción desde el 2026-12-23: capacidad-v9, estructura-v37, fuentes-v12 y la migración 157** (PR 244, 254, 243, 242 y
   238). Funciones con el sello **`ed9665444d25`**, 13 de 13. Cartera recalculada: 3.765 de 3.766 perfiles; en uno el crudo no
   reproduce el perfil (`c-f059ebe9`, `numeroSiniestros`) y sigue en estructura-v33 hasta reconsultarlo. Los segmentos no cambiaron en nadie.

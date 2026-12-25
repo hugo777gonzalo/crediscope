@@ -623,9 +623,14 @@ persona hoy al día, la IA puede llegar hasta lo más alto que el estándar le d
 
 **Los atrasos repetidos (negocio, 2026-12-24; `riesgo-v4`, sin desplegar).** Con 2 meses o más de atrasos de más de 30 días en los últimos 24
 (`riesgo.historial.atrasosRepetidos`), el riesgo es como mínimo Con observaciones aunque hoy esté al día. Cuenta el mes que Equifax informa con USD 0
-vencidos: son 484 de 1.886 y el monto no vino (`c-5837b8d9`, dos meses de 52 días, salía como si nunca se hubiera atrasado). No cuentan los montos que
+vencidos: son 484 de 1.886 y no son montos chicos (`c-5837b8d9`, dos meses de 52 días, salía como si nunca se hubiera atrasado). No cuentan los montos que
 la institución tolera. De 194 personas en Bajo con Equifax, 19 pasan a Con observaciones: con el crédito de referencia ninguna cambia de salida; con
-USD 20.000 a 60 meses, 2. No se midió si pagan peor. **Abierto:** la tabla de decaimiento sigue sin ver los meses con USD 0.
+USD 20.000 a 60 meses, 2. No se midió si pagan peor.
+
+**Abierto: la tabla de decaimiento sigue sin ver los meses con USD 0** (medido el 2026-12-25). De las 691 filas de Equifax con más de 30 días y USD 0
+vencidos, en 465 toda la deuda figura «por vencer» (el monto no vino) y en 226 está castigada o en juicio. Contarlos como «sin monto» (Revisar)
+cambia la salida de 30 de las 403 personas con Equifax: 28 a Revisar o a algo peor, casi todas desde Aprobado con Requisitos (25). Con USD 20.000 a 60
+meses, 31. Al construirlo: un mes sin monto no puede tapar a otro que hace negar (pasa con 1 persona).
 
 **Los atenuantes, de mayor a menor peso:** deuda vigente al día en un banco o el BIESS (USD 500 o más); deuda vigente al día en una
 cooperativa (USD 500 o más, sumando las operaciones a 0 días); 12 meses o más al día desde el último atraso (con buró; sin él, no medido); el atraso pasado fue chico (dentro de la

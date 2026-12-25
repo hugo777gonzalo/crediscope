@@ -238,3 +238,24 @@ vez** con 1.254 personas nuevas, todas OK FACTURAR o condicionado. No está publ
 - La meta del jubilado se fijó al congelar, antes del examen. Las demás son las aprobadas en la sección 6.
 - El impuesto a la renta quedó afuera: la fuente falla en cerca del 90% de las consultas.
 - **Este examen ya se usó.** Corregir el dependiente con RUC activo mirándolo pide otras personas para volver a examinar.
+
+## 11. El segundo examen (2026-12-24)
+
+`total-v2` aprendió de 5.380 personas, con la tanda de diciembre pesando el triple; la versión sin Equifax lee el saldo de Proveedor_Info_1, como en
+producción. Se congeló con las mismas metas antes de tener las respuestas, y se examinó **una sola vez** con 600 personas nuevas. No está publicado ni
+conectado. Fuera de git: `C:\datos\ingresos\modelos\total-v2\` y los guiones `q1` a `q3`.
+
+| Camino | Personas | A ±25% sin / con Equifax | Meta | Estimado / real | Rango (76 a 84%) | Veredicto sin / con |
+|---|---|---|---|---|---|---|
+| Dependiente | 92 | 77,2% / 88,0% | 65 / 65 | 1,02 / 0,96 | **87,0% / 88,0%** | No / No: rango |
+| Dependiente con RUC activo | 147 | 51,7% / 61,2% | 38 / 44 | 1,01 / 1,00 | 81,6% / **85,0%** | Pasa / No: rango |
+| Independiente | 287 | 46,0% / 50,2% | 36 / 41 | 0,98 / 0,97 | **85,7%** / 83,6% | No: rango / Pasa |
+| Sin sueldo ni RUC activo | 70 | 45,7% / 58,6% | 42 / 42 | **0,87** / 0,98 | **84,3%** / 82,9% | No: estima de menos y rango / Pasa |
+| Jubilado (marca, repite personas) | 103 | 51,5% / 65,0% | 40 / 44 | 0,97 / 0,98 | **86,4% / 89,3%** | No / No: rango |
+
+- En total, 52,0% sin Equifax (entre 48 y 56%) y 59,5% con (entre 56 y 63%). La cifra de Equifax da 54,2%, y 34,5% sin las copias.
+- **El acierto supera la meta en los diez casos. Con la vara escrita pasan tres.** Seis fallan sólo porque el rango cubre de más: es ancho, no engañoso.
+- Con 70 a 147 personas por camino, un rango del 85% no se distingue bien de uno del 84%.
+- La mejora contra el primer examen no se puede atribuir toda al modelo: son otras personas.
+- **Por decidir (negocio):** aceptar un rango que cubre de más. Sería cambiar la vara después de ver el resultado, y por eso queda dicho acá.
+- **Este examen ya se usó.** Angostar los rangos con él pide otras personas para volver a examinar.

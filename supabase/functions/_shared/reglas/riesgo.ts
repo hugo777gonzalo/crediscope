@@ -248,7 +248,7 @@ export const FICHAS_DE_RIESGO = delPaso("riesgo", [
     siSeEndurece: "Con 1 mes, un solo atraso ya saca del riesgo Bajo.", siSeAfloja: "Con más meses, sólo cuenta quien se atrasó casi siempre.",
     ejemplo: "Está al día y tuvo atrasos de 52 días en abril y en junio de 2025: el score no pasa de 749 y la carga máxima baja de 60% a 50%.",
     aTenerEnCuenta: [
-      "Un mes informado con 0 dólares vencidos cuenta: lo más probable es que el monto no haya venido.",
+      "Un mes informado con 0 dólares vencidos cuenta: no es un monto chico. O el monto no vino, o la deuda está castigada o en juicio.",
       "Los montos chicos que la institución ya acepta siguen sin contar.",
       "Es un criterio de prudencia: no se midió si estas personas pagan peor.",
       "Sin un reporte de Equifax no se puede medir y no actúa.",

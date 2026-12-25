@@ -181,8 +181,8 @@ export interface AtrasosRepetidos {
 /**
  * Quien se atrasó más de una vez no es riesgo Bajo aunque hoy esté al día. null: no llega a la cantidad, o no hay reporte de Equifax.
  *
- * Un mes informado con USD 0 vencidos cuenta: son 484 de los 1.886 meses con más de 30 días, y un atraso de 52 días sin nada vencido es un monto
- * que no vino, no uno chico (c-5837b8d9 salía como si nunca se hubiera atrasado). El decaimiento, que compara montos, los sigue dejando afuera.
+ * Un mes informado con USD 0 vencidos cuenta: son 484 de los 1.886 meses con más de 30 días, y no es un monto chico: o no
+ * vino, o la deuda figura castigada o en juicio (c-5837b8d9 salía como si nunca se hubiera atrasado). El decaimiento, que compara montos, los sigue dejando afuera.
  */
 export function atrasosRepetidos(entrada: EntradaDeRiesgo, estandar: EstandarDeLaInstitucion): AtrasosRepetidos | null {
   const e = exigirEstandarValido(estandar);
