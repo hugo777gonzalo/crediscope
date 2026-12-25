@@ -13,6 +13,9 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
 
 ## Estado vigente (cada línea dice cuándo se midió)
 
+- **Una fuente obligatoria apagada cuenta como que falta (2026-12-24).** fuentes-obligatorias-v3 y la
+  migración 158; la pantalla de Fuentes ya no deja apagarla. Medido: 0 de 6.770 consultas con detalle cambian. Fusionado
+  (PR 275) y con la 158 aplicada. Las funciones se despliegan junto con marco-v37 (negocio, 2026-12-24).
 - **En producción desde el 2026-12-23: capacidad-v9, estructura-v37, fuentes-v12 y la migración 157** (PR 244, 254, 243, 242 y
   238). Funciones con el sello **`ed9665444d25`**, 13 de 13. Cartera recalculada: 3.765 de 3.766 perfiles; en uno el crudo no
   reproduce el perfil (`c-f059ebe9`, `numeroSiniestros`) y sigue en estructura-v33 hasta reconsultarlo. Los segmentos no cambiaron en nadie.
@@ -463,14 +466,20 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    `_shared/reglas/`. El negocio aceptó: la institución propone y activa dentro de topes, queda el usuario que
    hace el cambio y, en texto, quién lo autorizó; simulación obligatoria con ventana de tiempo; rige desde el
    día siguiente y sólo para análisis nuevos; estructura por producto; el texto del marco, el margen y los
-   parámetros de la IA los ajusta sólo CrediScope. Orden: b) pantalla para ver y comparar plantillas; c) editar,
-   simular y aprobar, con marco-v37 en producción. Falta decidir:
-   - **Apagar una fuente obligatoria deja analizar igual.** `laObligatoriaContesto()` toma «deshabilitado» como
-     contestada: la consulta figura completa y un bloqueo de esa fuente no se vería. Hoy ninguna obligatoria está
-     apagada. Propuesta: que una obligatoria no se pueda apagar desde la pantalla.
-   - **Los 15 parámetros que no hacen nada**, uno por uno: conectar o quitar (la lista, en el levantamiento). Los
-     que importan: la carga máxima según el riesgo (60/50/40) y la coincidencia de OFAC sólo por nombre, que hoy
-     bloquea. El RUC suspendido se quitó el 2026-12-24.
+   parámetros de la IA los ajusta sólo CrediScope. La pantalla para ver y comparar
+   (paso b) es Configuración › Modelo de riesgo, sólo consulta y sólo para la administración. Sigue el paso c: editar,
+   simular y aprobar, con marco-v37 en producción; antes de darle acceso a una institución, sus reglas «sólo
+   CrediScope» no pueden viajar en el paquete de la pantalla. Falta decidir:
+   - **Los 15 parámetros que no hacen nada**, uno por uno: conectar o quitar (la lista, en el levantamiento). El
+     que importa: la coincidencia de OFAC sólo por nombre, que hoy bloquea. El RUC suspendido se quitó el 2026-12-24.
+   - **La carga según el riesgo (60/50/40) queda sin efecto por ahora** (negocio, 2026-12-24). Medida con el crédito de
+     referencia pedido, antes de la IA y sobre todo el ingreso aceptado: cambia la salida de 127 de 2.997 personas (99
+     mejoran, 7 empeoran) y 79 pasan a aprobarse. Con 50/45/40, 87. Aceptada era sobre lo que queda después de los gastos
+     del hogar, que ninguna fuente trae: suponiendo gastos del 20%, 46. Antes de retomarla: medir cómo paga quien ya
+     tiene una carga de 50% o 60%, y empezar por 50/45/40.
+   - **Con riesgo Con observaciones, alcanzar justo sale peor que no alcanzar**: justo es Revisar, y no alcanzar con el
+     ingreso sin verificar o por una cuota estimada es Aprobado con Requisitos. Falta medir a cuántas toca con el 40%; lo
+     lleva la sesión de marco-v37.
    - **La pantalla de Fuentes**: pasar al módulo el nivel y el encendido de cada fuente, con versión y simulación;
      los campos que lee la IA, sólo CrediScope; lo que ve el analista queda donde está.
    - **Enviar al modelo sólo la parte del marco que le toca a la persona** (`componerMarco()`): falta llevarla a

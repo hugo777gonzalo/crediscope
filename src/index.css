@@ -4544,3 +4544,285 @@ a {
   display: grid;
   gap: 6px;
 }
+
+/* Modelo de riesgo (2026-12-24): el recorrido de los nueve pasos, las fichas de las reglas y la comparación de plantillas. */
+.crediscope-modelo-explicacion {
+  margin: 0 0 14px;
+  max-width: 80ch;
+  color: var(--text-muted);
+}
+
+.crediscope-modelo-tab {
+  background: none;
+  border-top: 0;
+  border-left: 0;
+  border-right: 0;
+  font-family: inherit;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.crediscope-modelo-recorrido {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.crediscope-modelo-recorrido button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 10px;
+  text-align: left;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--brand);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.crediscope-modelo-recorrido button:hover {
+  background: var(--brand-suave);
+}
+
+.crediscope-modelo-recorrido button .crediscope-muted {
+  font-size: 13px;
+  margin-top: auto;
+}
+
+.crediscope-modelo-paso-numero {
+  font-weight: 700;
+  color: var(--brand);
+}
+
+.crediscope-modelo-paso-nombre {
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.crediscope-modelo-recorrido button.crediscope-modelo-paso-activo {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+
+.crediscope-modelo-paso-activo .crediscope-modelo-paso-numero,
+.crediscope-modelo-recorrido .crediscope-modelo-paso-activo .crediscope-muted {
+  color: #fff;
+}
+
+.crediscope-modelo-grupo > h4 {
+  margin: 20px 0 6px;
+  font-size: 15px;
+}
+
+.crediscope-regla {
+  border-top: 1px solid var(--border);
+}
+
+.crediscope-regla-cabecera {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 18px;
+  gap: 6px 16px;
+  align-items: center;
+  width: 100%;
+  padding: 12px 4px;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.crediscope-regla-cabecera:hover {
+  background: var(--panel-muted);
+}
+
+.crediscope-regla-texto {
+  display: grid;
+  gap: 2px;
+  font-size: 14px;
+}
+
+.crediscope-regla-texto strong {
+  font-size: 15px;
+}
+
+.crediscope-regla-texto span {
+  color: var(--text-muted);
+}
+
+.crediscope-regla-etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px 8px;
+  max-width: 460px;
+  font-size: 13px;
+}
+
+.crediscope-regla-valor {
+  font-size: 15px;
+  font-weight: 700;
+  margin-right: 4px;
+}
+
+.crediscope-regla-impacto {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.crediscope-regla-impacto-alto {
+  color: var(--brand);
+}
+
+.crediscope-regla-impacto-bajo {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.crediscope-regla-flecha {
+  color: var(--text-muted);
+}
+
+.crediscope-regla-abierta .crediscope-regla-flecha {
+  transform: rotate(180deg);
+}
+
+.crediscope-regla-cuerpo {
+  padding: 4px 4px 20px;
+}
+
+.crediscope-regla-sin-efecto {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  background: var(--panel-muted);
+  border-radius: 8px;
+}
+
+.crediscope-regla-puntos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 32px;
+  margin: 0;
+}
+
+.crediscope-regla-puntos dt {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.crediscope-regla-puntos dd {
+  margin: 0;
+  max-width: 68ch;
+}
+
+.crediscope-regla-valores {
+  overflow-x: auto;
+}
+
+.crediscope-regla-valores tbody th {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+  max-width: 320px;
+}
+
+.crediscope-regla-valores td {
+  vertical-align: top;
+}
+
+.crediscope-regla-distinto {
+  background: var(--brand-suave);
+  font-weight: 600;
+}
+
+.crediscope-modelo-cartera td {
+  width: 38%;
+  white-space: nowrap;
+}
+
+.crediscope-modelo-barra {
+  display: block;
+  height: 10px;
+  margin-bottom: 4px;
+  border-radius: 4px;
+  background: var(--panel-muted);
+}
+
+.crediscope-modelo-barra > span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+
+.crediscope-modelo-distinta {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) 2.4fr;
+  gap: 4px 24px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.crediscope-modelo-distinta .crediscope-table {
+  margin-top: 0;
+  table-layout: fixed;
+}
+
+.crediscope-modelo-enlace {
+  display: block;
+  padding: 0;
+  margin-bottom: 4px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--brand);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.crediscope-modelo-enlace:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 1080px) {
+  .crediscope-modelo-recorrido {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .crediscope-modelo-recorrido button {
+    flex: 0 0 132px;
+  }
+
+  .crediscope-regla-cabecera {
+    grid-template-columns: minmax(0, 1fr) 18px;
+  }
+
+  .crediscope-regla-etiquetas {
+    grid-row: 2;
+    justify-content: flex-start;
+    max-width: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .crediscope-regla-puntos,
+  .crediscope-modelo-distinta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

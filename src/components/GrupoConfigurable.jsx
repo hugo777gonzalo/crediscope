@@ -33,6 +33,7 @@ export default function GrupoConfigurable({
   activos,
   total,
   onTodo,
+  textoDesactivar = "Desactivar todo el grupo",
   abiertoPorDefecto = false,
   children,
 }) {
@@ -90,8 +91,8 @@ export default function GrupoConfigurable({
             style={{ marginRight: 12 }}
             disabled={aplicando}
             onClick={() => aplicarATodo(!todoActivo)}
-            title={todoActivo ? "Desactivar todo el grupo" : "Activar todo el grupo"}
-            aria-label={todoActivo ? "Desactivar todo el grupo" : "Activar todo el grupo"}
+            title={todoActivo ? textoDesactivar : "Activar todo el grupo"}
+            aria-label={todoActivo ? textoDesactivar : "Activar todo el grupo"}
           >
             {todoActivo ? <PowerOff size={16} /> : <Power size={16} />}
           </button>

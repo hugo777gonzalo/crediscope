@@ -17,74 +17,17 @@ const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/
 
 const { FICHAS, IMPACTO, PASOS, impactoDe } = await import("../supabase/functions/_shared/reglas/indice.ts");
 const { plantillaSinValidar } = await import("../supabase/functions/_shared/estandar/plantillas.ts");
-const { FUENTES } = await import("../supabase/functions/_shared/calidad-de-la-consulta.ts");
-const { NOMBRE_DE_LA_SALIDA, NOMBRE_DEL_REQUISITO } = await import("../supabase/functions/_shared/textos-de-la-salida.ts");
+const { ALCANCE, deDondeSale, ESTADO, FLUJO, NOMBRE_DEL_NIVEL: NIVEL, QUIEN_LA_AJUSTA, valoresDe } = await import("../supabase/functions/_shared/reglas/presentacion.ts");
 const PLANTILLAS = Object.fromEntries(["base", "conservadora", "optimista"].map((p) => [p, plantillaSinValidar(p)]));
-
-const NIVEL = { alto: "Alto", medio: "Medio", bajo: "Bajo" };
-const AJUSTA = { fija: "Nadie: es fija", con_topes: "La institución, con topes", libre: "La institución, libre", crediscope: "CrediScope" };
-const ESTADO = { en_produccion: "En producción", con_la_v37: "Lista, entra con marco-v37", sin_construir: "Sin construir" };
-const FLUJO = { ambos: "Con y sin buró", sin_buro: "Sólo sin buró", con_buro: "Sólo con buró" };
-const ALCANCE = { persona: "Igual para todos los productos", producto: "Puede cambiar por producto" };
-const OTRO_ORIGEN = {
-  equifax: "Equifax", solicitud: "la solicitud de crédito", declarado: "lo que declara la persona", documento: "el documento que trae la persona", predictor: "el predictor de ingresos",
-  parametro: "ninguna: es una definición",
-};
-const SIN_TEMA = {
-  direcciones: "las direcciones", telefonos: "los teléfonos", correo: "el correo", titulos: "los títulos de estudio", deudasAnt: "las multas de la ANT", deudasAmt: "las multas de la AMT",
-  deudasEmov: "las multas de la EMOV",
-};
-const fuente = (f) => OTRO_ORIGEN[f] ?? FUENTES[f]?.tema ?? SIN_TEMA[f] ?? f;
-
-// ---- los valores vigentes, leídos de las plantillas
-const FRACCION = /^(cargaMaxima|margenJusto|aportePersonalIess|cargaParaLaCotaPorCuotas|margenSobreLoQuePagaAlDia|aceptadoDelAdicionalDelDependiente|hipotecarioSinPlazo|fraccionParaLaAprobacionDirecta|factor|hasta|bajaMinima|subaMinima|verificado_.*|declarado_.*|cota_.*|minimo_certificado)$/;
 const numero = (n) => String(n).replace(".", ",").replace(/^(\d+)(\d{3})(?=,|$)/, "$1.$2");
-// Los nombres internos van sin tildes ni eñes: se las devuelve palabra por palabra.
-const TILDES = Object.fromEntries(("días día máxima máximo mínima mínimo mínimos máximos última último últimos años año crédito según básicos básico públicos público operación operaciones situación peldaño" +
-  " cédula políticamente retención certificación variación revisión próxima calificación fracción aprobación identificación").split(" ").map((p) => [p.normalize("NFD").replace(/[\u0300-\u036f]/g, ""), p]));
-Object.assign(TILDES, { anio: "año", anios: "años", iess: "IESS", biess: "BIESS", ia: "IA", sbu: "SBU", pep: "PEP", ofac: "OFAC", ruc: "RUC", sbs: "bancos (SBS)", seps: "cooperativas (SEPS)", homonimo: "homónimo", mas: "más", buro: "buró", institucion: "institución", atras: "atrás" });
-const palabras = (t) => t.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([A-Z])([A-Z][a-z])/g, "$1 $2").replaceAll("_", " ").toLowerCase().replace(/ (usd|porcentaje)$/, "").replace(/[a-z]+/g, (p) => TILDES[p] ?? p);
-function valor(v, ruta) {
-  const clave = ruta.at(-1);
-  if (v === undefined) return "sin límite";
-  if (v === null) return "sin tope";
-  if (typeof v === "boolean") return v ? "sí" : "no";
-  if (Array.isArray(v)) {
-    if (v.every((x) => typeof x === "number") && v.length === 2) return `de ${v[0]} a ${v[1]}`;
-    return v.length ? v.map((x) => (typeof x === "object" && x !== null ? Object.entries(x).map(([k, y]) => `${palabras(k)} ${valor(y, [k])}`).join(": ") : valor(x, ruta))).join("; ") : "ninguno";
-  }
-  if (typeof v === "number") {
-    if (FRACCION.test(clave) || ruta.includes("porNivel")) return `${numero(Math.round(v * 1e6) / 1e4)}%`;
-    if (/Porcentaje$/.test(clave)) return `${numero(v)}%`;
-    return /(Usd|^monto(Maximo|Minimo|MaximoSinColateral)?|SaldoPorOperacion)$/.test(clave) ? `USD ${numero(v)}` : numero(v);
-  }
-  return NOMBRE_DE_LA_SALIDA[v] ?? NOMBRE_DEL_REQUISITO[v] ?? (/^[A-Z]\d?$|^\d{4}-/.test(v) ? v : palabras(v));
-}
-const leer = (objeto, ruta) => ruta.reduce((o, k) => o?.[k], objeto);
-const esRama = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
-function valoresDe(ficha) {
-  const filas = [];
-  const bajar = (ruta, raiz) => {
-    const ramas = Object.values(PLANTILLAS).map((p) => leer(p, ruta)).filter(esRama);
-    if (ramas.length) {
-      for (const k of new Set(ramas.flatMap((r) => Object.keys(r)))) bajar([...ruta, k], raiz);
-      return;
-    }
-    const [base, conservadora, optimista] = ["base", "conservadora", "optimista"].map((p) => valor(leer(PLANTILLAS[p], ruta), ruta));
-    // El nombre es lo que cuelga de la clave de la ficha; la clave misma, si es un solo valor.
-    const resto = ruta.slice(raiz.length);
-    filas.push({ nombre: palabras((resto.length ? resto : ruta.slice(-1)).join(": ")), base, conservadora, optimista });
-  };
-  for (const c of ficha.claves) bajar(c.split("."), c.split("."));
-  return filas;
-}
+const FORMATO = { numero, usd: (n) => `USD ${numero(n)}`, porcentaje: (n) => `${numero(n)}%` };
 
 const porcentaje = (f) => (f > 0 && f < 0.001 ? "menos de 0,1%" : `${numero(Math.round(f * 1000) / 10)}%`);
 const reglas = FICHAS.map((f) => {
   const i = impactoDe(f);
   return {
-    ...f, valores: valoresDe(f), impacto: i && { ...i, porcentaje: porcentaje(i.fraccion) }, deDonde: [...new Set(f.fuentes.map(fuente))],
-    mide: IMPACTO.reglas[f.id] ?? null, textoAjusta: AJUSTA[f.ajusta], textoEstado: ESTADO[f.estado], textoFlujo: FLUJO[f.flujo], textoAlcance: ALCANCE[f.alcance],
+    ...f, valores: valoresDe(f, PLANTILLAS, FORMATO).map((v) => ({ nombre: v.nombre, ...v.en })), impacto: i && { ...i, porcentaje: porcentaje(i.fraccion) }, deDonde: deDondeSale(f),
+    mide: IMPACTO.reglas[f.id] ?? null, textoAjusta: QUIEN_LA_AJUSTA[f.ajusta], textoEstado: ESTADO[f.estado], textoFlujo: FLUJO[f.flujo], textoAlcance: ALCANCE[f.alcance],
   };
 });
 if (typeof args.datos === "string") {

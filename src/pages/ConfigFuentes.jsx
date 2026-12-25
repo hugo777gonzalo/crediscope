@@ -7,6 +7,7 @@ import PestanasProveedor from "../components/PestanasProveedor.jsx";
 import { ETIQUETAS_GRUPO } from "../lib/etiquetasGrupos.js";
 import AvisoDeError from "../components/ui/AvisoDeError.jsx";
 import Cargando from "../components/ui/Cargando.jsx";
+import { esObligatoria } from "../../supabase/functions/_shared/calidad-de-la-consulta.ts";
 
 // Qué le preguntamos a la fuente de datos.
 //
@@ -15,6 +16,11 @@ import Cargando from "../components/ui/Cargando.jsx";
 // adelante. Sirve para dos cosas muy concretas -- una fuente que está
 // caída y hace fallar la consulta entera, y una fuente que la
 // institución decide no consultar por política propia.
+//
+// Una obligatoria no se apaga (negocio, 2026-12-24): sin ella el modelo no
+// corre, así que apagarla dejaría sin análisis a todas las personas. Hasta ese
+// día se podía, y era peor: la consulta figuraba completa y un bloqueo de esa
+// fuente no se veía. La lista es FUENTES, la misma que usa el freno.
 //
 // Agrupado por los mismos grupos del Perfil del Cliente que usa
 // ConfigCampos (ETIQUETAS_GRUPO) -- no por los 9 bloques heredados de la
@@ -83,12 +89,13 @@ export default function ConfigFuentes() {
     // idempotente por recurso, así que pedirla dos veces no rompe nada.
     await Promise.all(
       lista
-        .filter((i) => i.enabled !== enabled)
+        .filter((i) => i.enabled !== enabled && (enabled || !esObligatoria(i.recurso)))
         .map((i) => updateResourceConfig(i.recurso, { enabled, motivo: i.motivo || "" }))
     );
     await cargar();
   }
 
+  const obligatorias = items?.filter((i) => esObligatoria(i.recurso)) ?? [];
   const totalActivos = items?.filter((i) => i.enabled).length ?? 0;
   const descripcion =
     "Cada recurso es una consulta distinta a la fuente de datos. Desactivar uno no borra nada de lo ya guardado: deja de pedirse de acá en adelante.";
@@ -106,7 +113,8 @@ export default function ConfigFuentes() {
         </h2>
         {items ? (
           <p className="crediscope-muted" style={{ margin: 0 }}>
-            <strong>{totalActivos} de {items.length} activos.</strong>
+            <strong>{totalActivos} de {items.length} activos.</strong>{" "}
+            {obligatorias.length} son obligatorias y no se pueden apagar: sin una de ellas puede quedar oculto un bloqueo, un ingreso o una deuda, y ninguna persona se analiza.
           </p>
         ) : null}
       </div>
@@ -132,7 +140,11 @@ export default function ConfigFuentes() {
         </div>
       ) : (
         <div className="crediscope-secciones">
-          {grupos.map((g) => (
+          {grupos.map((g) => {
+            const conObligatorias = g.lista.some((i) => esObligatoria(i.recurso));
+            // Con todo encendido y todo obligatorio, el interruptor del grupo no tendría qué hacer.
+            const nadaQueCambiar = g.lista.every((i) => i.enabled && esObligatoria(i.recurso));
+            return (
             <GrupoConfigurable
               key={g.grupo}
               titulo={g.grupo === GRUPO_SIN_USO ? ETIQUETA_SIN_USO : ETIQUETAS_GRUPO[g.grupo] ?? g.grupo}
@@ -140,13 +152,26 @@ export default function ConfigFuentes() {
               activos={g.activos}
               total={g.lista.length}
               abiertoPorDefecto={Boolean(filtro)}
-              onTodo={(valor) => todoElGrupo(g.lista, valor)}
+              onTodo={nadaQueCambiar ? undefined : (valor) => todoElGrupo(g.lista, valor)}
+              textoDesactivar={conObligatorias ? "Desactivar el grupo, menos las obligatorias" : undefined}
             >
               {g.lista.map((i) => (
-                <FilaConfig key={i.recurso} item={i} etiqueta={i.recurso} onSave={guardar} />
+                <FilaConfig
+                  key={i.recurso}
+                  item={i}
+                  etiqueta={i.recurso}
+                  descripcion={
+                    !esObligatoria(i.recurso) ? undefined
+                      : i.enabled ? "Obligatoria, no se puede apagar"
+                        : "Obligatoria y apagada: ninguna persona se analiza hasta encenderla"
+                  }
+                  noSePuedeApagar={esObligatoria(i.recurso)}
+                  onSave={guardar}
+                />
               ))}
             </GrupoConfigurable>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

@@ -287,7 +287,7 @@ en fuentes que cambian lo que lee el modelo, como `trabajoHistoricos`, `titulos`
 | `ok_vacio`: la fuente dijo que no hay | **Contestó, y es un hecho** | Contestó | Contestó |
 | `faltante` | **No contestó**, salvo renta y antecedentes | Contestó | Contestó |
 | `error` | **Frena** | `parcial` | Se dice |
-| `deshabilitado` | No frena (PR 104). Propongo que Configuración avise antes de apagarla | Se dice | Se dice |
+| `deshabilitado` | **Frena** desde fuentes-obligatorias-v3 (2026-12-24), y Configuración no deja apagarla. Antes no frenaba (PR 104) | Se dice | Se dice |
 
 **Quien no tiene historial pasa el freno.** Una persona sin deudas, sin demandas y sin nada en ninguna
 fuente tiene todo en `ok_vacio`. Eso es información y no se penaliza: es la diferencia entre no tener
