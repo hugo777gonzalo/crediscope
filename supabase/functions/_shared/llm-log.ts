@@ -5,7 +5,7 @@
 // falla, se avisa por consola y se sigue. El registro es contabilidad,
 // no parte del resultado.
 
-import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.121.0";
 import { clasificarFallo } from "./fallos-llm.ts";
 
 export interface UsoLlm {
