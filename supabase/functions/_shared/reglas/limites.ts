@@ -1,7 +1,7 @@
 import { delPaso } from "./ficha.ts";
 import type { Cambios } from "../estandar/cambios.ts";
 
-const L = { flujo: "ambos", alcance: "producto", estado: "con_la_v37" } as const;
+const L = { flujo: "ambos", alcance: "producto", estado: "en_produccion" } as const;
 const celda = (clave: string, c: Cambios) => ({ cambios: { celdas: { [clave]: c } } });
 const TABLA = "Según el ingreso y el historial";
 const TOPES = "Salidas y montos positivos; el plazo, dentro del producto.";

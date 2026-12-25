@@ -21,7 +21,7 @@ import { analizarPersona, ConsultaIncompleta } from "./analisis-de-la-persona.ts
 import { consultarYGuardarPerfil } from "./consulta-de-perfil.ts";
 import { decisionDeLaConsulta, elPerfilSirve, porQueNoSePuedeAnalizar, requiereRevisionManual, temasSinRespuesta } from "./calidad-de-la-consulta.ts";
 import { guardarTablasDeLaConsulta, procesarConsultaEquifax } from "./equifax-persistencia.ts";
-import { capacidadDeLaSolicitud } from "./capacidad-de-la-solicitud.ts";
+import { capacidadDeLaSolicitud, condicionesDeLaSolicitud, ingresoDeclaradoDeLaSolicitud } from "./capacidad-de-la-solicitud.ts";
 import { elBuroTraeDetalle } from "./capacidad-de-pago.ts";
 import { leerLaEstimacionDelPerfil } from "./capacidad-vigente.ts";
 import { leerElEstandarVigente } from "./estandar/estandar-vigente.ts";
@@ -257,6 +257,7 @@ async function pasoAnalisis(s: Fila, ctx: ContextoDeLosPasos): Promise<Resultado
     profileId: s.client_profile_id,
     actorId: ctx.actorId,
     contextoExtra: { origen: "api", solicitudId: s.id },
+    credito: { condiciones: condicionesDeLaSolicitud(s), ingresoDeclarado: ingresoDeclaradoDeLaSolicitud(s) },
   });
   const resumen = resumenDelAnalisis(analisis);
   return {

@@ -2,8 +2,8 @@
 // qué ingreso prueba cada fuente de la persona y con qué regla, del peldaño más fuerte al
 // más débil. Función pura y sin efectos: lee el perfil estandarizado como lo hace
 // `datosDeCapacidad()` (paso 0 del diseño). Desde capacidad-v9 (2026-12-02) es la capacidad
-// de pago: la usan el simulador, la solicitud y la API (capacidad-vigente.ts). El perfil
-// del modelo todavía no la lee: eso llega con marco-v37.
+// de pago: la usan el simulador, la solicitud y la API (capacidad-vigente.ts). Desde marco-v37 el
+// modelo lee su resultado en los veredictos (veredictos-del-modelo-v37.ts).
 //
 // POR QUÉ ASÍ
 //

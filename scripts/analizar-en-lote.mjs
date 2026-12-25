@@ -68,6 +68,12 @@ const ANTHROPIC = {
   "anthropic-version": "2023-06-01",
   ...(env.ANTHROPIC_WORKSPACE_ID ? { "anthropic-workspace-id": env.ANTHROPIC_WORKSPACE_ID } : {}),
 };
+// marco-v37 parte de la salida de las reglas (preparar-analisis-v37.ts) y este guion todavía arma el pedido de marco-v36: un lote nuevo
+// dejaría análisis de otro criterio al lado de los de la pantalla. «recoger» sigue, para un lote ya enviado.
+if (PASO === "preparar" || PASO === "enviar") {
+  console.error("Este guion todavía analiza con marco-v36 y rige marco-v37: falta pasarlo a prepararAnalisisV37() antes de otro lote.");
+  process.exit(1);
+}
 const CONFIG_LOTE = { ...CONFIG_LLM, maxTokens: 16_000, cachearMarco: true };
 const MARCO_DEL_LOTE = versionDelMarco(CONFIG_LOTE);
 

@@ -3,7 +3,11 @@
 import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { analizarPersona, ConsultaIncompleta } from "./analisis-de-la-persona.ts";
 import { correrPaso } from "./pasos-de-evaluacion.ts";
-import { FUENTES } from "./calidad-de-la-consulta.ts";
+import { estadoPorFuente, FUENTES } from "./calidad-de-la-consulta.ts";
+import { COLUMNAS_PARA_REUTILIZAR } from "./fila-del-analisis.ts";
+import { CORTE_IESS_CONOCIDO } from "./fuentes-ingreso.ts";
+import { buildStandardProfile } from "./process.ts";
+import { proveedorInfo1Simulado } from "./sandbox-simuladores.ts";
 
 // Provincia 99, que no existe: no es la cédula de nadie, y con 00 la evaluación
 // se iría al sandbox antes de llegar al freno.
@@ -167,4 +171,90 @@ Deno.test("una evaluación de la API con un bloqueo y la consulta incompleta ter
     const { recomendacion, veredictoOrigen, completitud } = r.resultado.analisis as Record<string, unknown>;
     assertEquals([recomendacion, veredictoOrigen, completitud], ["negar", "control_bloqueo", "parcial"]);
   });
+});
+
+// ---- marco-v37 de punta a punta: el crudo guardado, las reglas, el pedido y la fila, con un modelo simulado.
+
+async function analizarSimulado(o: { salida: string; credito?: Parameters<typeof analizarPersona>[0]["credito"]; crudoRuta?: string | null }) {
+  const id = "0000000001";
+  const raw = proveedorInfo1Simulado(id);
+  const crudo = { capturadoEl: new Date().toISOString(), raw };
+  const bytes = await new Response(new Blob([JSON.stringify(crudo)]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();
+  const escrito: Escritura[] = [];
+  const perfil = {
+    standard_profile: buildStandardProfile(raw, id, CORTE_IESS_CONOCIDO).profile, control_bloqueo: { bloqueado: false, hallazgos: [] },
+    estado_por_fuente: estadoPorFuente(raw), crudo_ruta: o.crudoRuta === undefined ? "x" : o.crudoRuta,
+  };
+  const from = (tabla: string) => {
+    let insertada: Record<string, unknown> | null = null;
+    // deno-lint-ignore no-explicit-any
+    const q: any = {};
+    for (const m of ["select", "eq", "is", "in", "order", "limit", "update"]) q[m] = () => q;
+    q.insert = (fila: Record<string, unknown>) => (escrito.push({ tabla, accion: "insert", fila }), insertada = fila, q);
+    q.maybeSingle = () => Promise.resolve({ data: tabla === "clients" ? { id: "persona" } : tabla === "client_profiles" ? perfil : null, error: null });
+    q.single = () => Promise.resolve({ data: { id: "fila", ...insertada }, error: null });
+    q.then = (r: (x: unknown) => void) => r({ data: [], error: null });
+    return q;
+  };
+  const db = {
+    from,
+    rpc: () => Promise.resolve({ data: [], error: null }),
+    storage: { from: () => ({ download: () => Promise.resolve({ data: new Blob([bytes]), error: null }) }) },
+  };
+  const original = globalThis.fetch;
+  const clave = Deno.env.get("ANTHROPIC_API_KEY");
+  Deno.env.set("ANTHROPIC_API_KEY", "simulada");
+  const pedidos: Array<Record<string, unknown>> = [];
+  globalThis.fetch = (_u, init) => {
+    pedidos.push(JSON.parse(String(init?.body)));
+    const texto = JSON.stringify({
+      salida: o.salida, movimiento: { motivo: "", dato: "", atenuante: "ninguno", requisito: "ninguno" }, score: 990, accionesSugeridas: ["Una."],
+      indicadorRiesgo: "bajo", indicadorHistorial: "bueno", positives: [], negatives: [], missingInfo: [], reasoning: "Texto.",
+    });
+    return Promise.resolve(new Response(JSON.stringify({ id: "m", model: "simulado", stop_reason: "end_turn", usage: {}, content: [{ type: "text", text: texto }] })));
+  };
+  try {
+    // 0000000001 es del sandbox y no sale al modelo: se analiza con otra, que tampoco existe.
+    const fila = await analizarPersona({ db, cedula: CEDULA, profileId: "perfil", actorId: "analista", credito: o.credito });
+    return { fila, pedidos, escrito };
+  } finally {
+    if (clave === undefined) Deno.env.delete("ANTHROPIC_API_KEY");
+    else Deno.env.set("ANTHROPIC_API_KEY", clave);
+    globalThis.fetch = original;
+  }
+}
+
+Deno.test("marco-v37: la fila lleva la salida, las reglas y el crédito de referencia; el modelo lee de dónde parte", async () => {
+  const { fila, pedidos } = await analizarSimulado({ salida: "cambio_de_condiciones" });
+  assertEquals(
+    [fila.rules_version, fila.salida, fila.salida_base, fila.veredicto_riesgo, fila.fallo],
+    ["marco-v37", "cambio_de_condiciones", "cambio_de_condiciones", "bajo", null],
+  );
+  assert(fila.oferta, JSON.stringify([fila.salida, fila.oferta, fila.requisitos]));
+  assert(/^[0-9a-f]{64}$/.test(fila.estandar_huella));
+  assertEquals([fila.condiciones_medidas, fila.estandar_version], [{ monto: 5000, plazoMeses: 36, esDeReferencia: true }, "plantilla-base"]);
+  assert(fila.crediscope_score >= fila.banda_del_score[0] && fila.crediscope_score <= fila.banda_del_score[1]);
+  const mensaje = String((pedidos[0].messages as Array<{ content: string }>)[0].content);
+  assert(mensaje.includes("salidaBase"));
+  assert(!mensaje.includes(CEDULA) && !mensaje.includes("0000000001"));
+});
+
+Deno.test("marco-v37: con una solicitud se mide el crédito pedido", async () => {
+  const credito = { condiciones: { monto: 60000, plazoMeses: 36, tasaNominalAnualPorcentaje: 15 }, ingresoDeclarado: null };
+  const { fila } = await analizarSimulado({ salida: "revisar", credito });
+  assertEquals(fila.condiciones_medidas, { monto: 60000, plazoMeses: 36, esDeReferencia: false });
+  assert(fila.salida_base !== "aprobar", String(fila.salida_base));
+});
+
+Deno.test("marco-v37: sin el crudo guardado no se analiza ni se llama al modelo", async () => {
+  await assertRejects(() => analizarSimulado({ salida: "aprobar", crudoRuta: null }), Error, "volvé a consultarla");
+});
+
+Deno.test("las columnas que guarda el código son las de la migración 159", async () => {
+  const sql = await Deno.readTextFile(new URL("../../migrations/159_marco_v37.sql", import.meta.url));
+  const { fila } = await analizarSimulado({ salida: "aprobar" });
+  const nuevas = [...sql.matchAll(/add column (\w+)/g)].map((m) => m[1]);
+  assertEquals(nuevas.length, 14);
+  for (const c of nuevas) assert(c in fila, c);
+  for (const c of COLUMNAS_PARA_REUTILIZAR.split(", ").slice(-6)) assert(nuevas.includes(c), c);
 });

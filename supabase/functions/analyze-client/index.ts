@@ -23,6 +23,7 @@ import { exigirEsquema } from "../_shared/version-esquema.ts";
 import { exigirRol, identificarActor, pidioUnaPrueba } from "../_shared/autorizacion.ts";
 import { clasificarIdentificacion } from "../_shared/identificacion.ts";
 import { analizarPersona, ConsultaIncompleta } from "../_shared/analisis-de-la-persona.ts";
+import { condicionesDeLaSolicitud, ingresoDeclaradoDeLaSolicitud } from "../_shared/capacidad-de-la-solicitud.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -61,6 +62,8 @@ Deno.serve(async (req) => {
 
   let cedula: string | undefined;
   let profileId: string | undefined;
+  // Con una solicitud, las reglas miden el crédito que pidió la persona y no el de referencia.
+  let solicitudId: string | undefined;
   // Marca las corridas de verificación del equipo técnico para que su
   // consumo quede identificado en vez de borrarse (ver llm_llamadas).
   let esPrueba = false;
@@ -68,6 +71,7 @@ Deno.serve(async (req) => {
     const body = await req.json();
     cedula = body?.cedula;
     profileId = body?.profileId;
+    solicitudId = typeof body?.solicitudId === "string" ? body.solicitudId : undefined;
     esPrueba = pidioUnaPrueba(body?.esPrueba, actor!);
   } catch {
     // body inválido, se maneja abajo
@@ -97,12 +101,25 @@ Deno.serve(async (req) => {
     // Todo el análisis (cliente, corrida de ingesta, perfil, buró, reutilización,
     // modelo, consumo y auditoría) vive en _shared/analisis-de-la-persona.ts,
     // para que el trabajador de la API lo llame sin pasar por HTTP.
+    let credito = null;
+    if (solicitudId) {
+      const { data: s, error } = await serviceClient
+        .from("solicitudes")
+        .select("monto, plazo_meses, tasa_nominal_anual, sistema, desgravamen, ingreso_declarado")
+        .eq("id", solicitudId)
+        .eq("identificacion", cedula)
+        .maybeSingle();
+      // Sin ella no se mide con el de referencia: la recomendación hablaría de un crédito que nadie pidió.
+      if (error || !s) throw new Error("No se pudo leer la solicitud para analizarla.");
+      credito = { condiciones: condicionesDeLaSolicitud(s), ingresoDeclarado: ingresoDeclaradoDeLaSolicitud(s) };
+    }
     const analysis = await analizarPersona({
       db: serviceClient,
       cedula,
       profileId,
       actorId,
       esPrueba,
+      credito,
     });
 
     return new Response(JSON.stringify(analysis), {

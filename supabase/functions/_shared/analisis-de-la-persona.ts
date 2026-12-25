@@ -20,12 +20,12 @@
 // y el perfil resultante SE GUARDA igual — el análisis siempre queda
 // atado a la data estructurada que lo produjo (ver 032).
 
-import type { ResultadoControlBloqueo, StandardClientProfile } from "./types.ts";
+import type { RespuestaProveedorInfo1, ResultadoControlBloqueo, StandardClientProfile } from "./types.ts";
 import { consultarTodasLasFuentes, duracionesPorFuente } from "./proveedor-info-1-client.ts";
 import { buildStandardProfile, PROCESS_VERSION } from "./process.ts";
 import { CORTE_IESS_CONOCIDO } from "./fuentes-ingreso.ts";
 import { columnasDelPerfil } from "./columnas-del-perfil.ts";
-import { guardarCrudoProveedorInfo1 } from "./crudo-proveedor-info-1.ts";
+import { guardarCrudoProveedorInfo1, leerCrudoGuardadoDelPerfil } from "./crudo-proveedor-info-1.ts";
 import { evaluarControlesBloqueo } from "./controles-bloqueo.ts";
 import {
   completitudDeLaConsulta,
@@ -38,9 +38,17 @@ import {
   requiereRevisionManual,
   temasSinRespuesta,
 } from "./calidad-de-la-consulta.ts";
-import { armarPedidoScoring, CONFIG_LLM, huellaDelPedido, puntuarPedido, versionDelMarco } from "./llm-scoring.ts";
+import { CONFIG_LLM, huellaDelPedido } from "./llm-scoring.ts";
+import { columnasDeLaV37, puntuarV37 } from "./analisis-v37.ts";
+import { MARCO_V37_VERSION } from "./marco-interpretativo-v37.ts";
+import { prepararAnalisisV37 } from "./preparar-analisis-v37.ts";
+import { leerLaEstimacionDelPerfil } from "./capacidad-vigente.ts";
+import { huellaDelEstandar } from "./estandar/configurar-estandar.ts";
+import { leerElEstandarVigente } from "./estandar/estandar-vigente.ts";
+import { conLasOperaciones, corteDelPerfil } from "./riesgo/nivel-de-la-persona.ts";
+import type { PedidoDeSimulacion } from "./simulador-credito.ts";
 import { buroDeLaPersonaParaElAnalisis } from "./buro-de-la-institucion.ts";
-import { COLUMNAS_PARA_REUTILIZAR, filaDelAnalisis, resultadoReutilizado, resultadoSinModelo } from "./fila-del-analisis.ts";
+import { COLUMNAS_DE_LA_NEGATIVA_SIN_MODELO, COLUMNAS_PARA_REUTILIZAR, filaDelAnalisis, resultadoReutilizadoV37, resultadoSinModelo } from "./fila-del-analisis.ts";
 import { loadCorteIess, loadDisabledFields, loadDisabledResources } from "./runtime-config.ts";
 import { registrarLlamadaLlm } from "./llm-log.ts";
 import { impedirLaSalidaDeUnaSimulada } from "./identificacion.ts";
@@ -63,6 +71,9 @@ export interface OpcionesDeAnalisis {
   // Se mezcla en el `contexto` de llm_llamadas y en audit_log.meta
   // ("client.analyze"). Las claves propias del análisis mandan sobre estas.
   contextoExtra?: Record<string, unknown>;
+  // El crédito que pidió la persona, si el análisis es de una solicitud. Sin él las
+  // reglas miden con el crédito de referencia de la institución, y se dice.
+  credito?: { condiciones: PedidoDeSimulacion; ingresoDeclarado: number | null } | null;
 }
 
 // El modelo no corrió porque faltan fuentes obligatorias. Quien llama la separa de
@@ -121,11 +132,14 @@ export async function analizarPersona(o: OpcionesDeAnalisis): Promise<Record<str
   // Perfil al que queda atado este análisis. Siempre existe: si no se
   // reutiliza uno, se persiste el que se acaba de calcular (ver 032).
   let clientProfileId: string;
+  // El crudo de esa consulta: de él salen los hechos que leen las reglas de
+  // marco-v37 (la mora con días y dólares no está en el perfil).
+  let leerConsulta: () => Promise<{ raw: RespuestaProveedorInfo1; capturadoEl: string }>;
 
   if (profileId) {
     const { data: reused, error: reusedError } = await db
       .from("client_profiles")
-      .select("standard_profile, control_bloqueo, estado_por_fuente")
+      .select("standard_profile, control_bloqueo, estado_por_fuente, crudo_ruta")
       .eq("id", profileId)
       .eq("client_id", client.id)
       .maybeSingle();
@@ -136,6 +150,10 @@ export async function analizarPersona(o: OpcionesDeAnalisis): Promise<Record<str
     estadoDeCadaFuente = reused.estado_por_fuente ?? {};
     duracionIngestaMs = null;
     clientProfileId = profileId;
+    leerConsulta = () => {
+      if (!reused.crudo_ruta) throw new Error("La consulta de esta persona no quedó guardada completa y no se puede analizar: volvé a consultarla.");
+      return leerCrudoGuardadoDelPerfil(db, reused.crudo_ruta);
+    };
   } else {
     // Ingesta Proveedor_Info_1 (las 52 fuentes en paralelo, ver
     // _shared/proveedor-info-1-client.ts). Las fuentes deshabilitadas en
@@ -144,6 +162,8 @@ export async function analizarPersona(o: OpcionesDeAnalisis): Promise<Record<str
     const disabledResources = await loadDisabledResources(db);
     const inicioIngesta = Date.now();
     const raw = await consultarTodasLasFuentes(cedula, undefined, disabledResources);
+    const capturadoEl = new Date().toISOString();
+    leerConsulta = () => Promise.resolve({ raw, capturadoEl });
 
     // Estructura Estandarizada (ver _shared/process.ts): campos ya
     // calculados, mucho más liviana para el LLM que el crudo.
@@ -219,16 +239,19 @@ export async function analizarPersona(o: OpcionesDeAnalisis): Promise<Record<str
   if (decision === "negar_por_control") {
     const { data: negativa, error: negativaError } = await db
       .from("analysis_results")
-      .insert(filaDelAnalisis({
-        runId: run.id,
-        clientId: client.id,
-        clientProfileId,
-        marcoVersion: versionDelMarco(CONFIG_LLM),
-        llmResult: resultadoSinModelo(controlBloqueo, temasSinRespuesta(estadoDeCadaFuente)),
-        controlBloqueo,
-        duracionIngestaMs,
-        duracionLlmMs: null,
-      }))
+      .insert({
+        ...filaDelAnalisis({
+          runId: run.id,
+          clientId: client.id,
+          clientProfileId,
+          marcoVersion: MARCO_V37_VERSION,
+          llmResult: resultadoSinModelo(controlBloqueo, temasSinRespuesta(estadoDeCadaFuente)),
+          controlBloqueo,
+          duracionIngestaMs,
+          duracionLlmMs: null,
+        }),
+        ...COLUMNAS_DE_LA_NEGATIVA_SIN_MODELO,
+      })
       .select("*")
       .single();
     if (negativaError) throw negativaError;
@@ -267,8 +290,34 @@ export async function analizarPersona(o: OpcionesDeAnalisis): Promise<Record<str
   // no (negocio, 2026-11-09); nunca se consulta a Equifax desde acá (cada
   // consulta se cobra).
   const buro = CONFIG_LLM.buroDeLaInstitucion ? await buroDeLaPersonaParaElAnalisis(db, { id: client.id, cedula }) : null;
-  const marcoVersion = versionDelMarco(CONFIG_LLM);
-  const pedido = armarPedidoScoring(profile as unknown as Record<string, unknown>, controlBloqueo, disabledFields, CONFIG_LLM, buro);
+  const marcoVersion = MARCO_V37_VERSION;
+  // Desde marco-v37 las reglas calculan primero la salida (riesgo, capacidad e
+  // ingreso, con el estándar de la institución) y el modelo parte de ella.
+  const [consulta, estandar, estimacion, estructura] = await Promise.all([
+    leerConsulta(),
+    leerElEstandarVigente(db),
+    leerLaEstimacionDelPerfil(db, clientProfileId),
+    buro ? conLasOperaciones(db, buro, cedula) : null,
+  ]);
+  // Sin una fila cargada rige una plantilla del código, que no trae su huella: se calcula, para que el análisis diga siempre con qué parámetros.
+  const estandarConHuella = { ...estandar, huella: estandar.huella ?? await huellaDelEstandar(estandar.estandar) };
+  const { pedido, base, condiciones, leer } = prepararAnalisisV37({
+    cedula,
+    raw: consulta.raw,
+    capturadoEl: consulta.capturadoEl,
+    corteIess: corteDelPerfil(profile),
+    perfil: profile as unknown as Record<string, unknown>,
+    // Una prueba corre aunque falte una fuente obligatoria (arriba): sin el estado, las reglas no la dan por incompleta.
+    estadoPorFuente: esPrueba ? null : estadoDeCadaFuente,
+    controlBloqueo,
+    buro: buro && estructura ? { ...buro, estructura } : null,
+    estandar,
+    credito: o.credito?.condiciones ?? null,
+    ingresoDeclarado: o.credito?.ingresoDeclarado ?? null,
+    estimacion,
+    camposDeshabilitados: disabledFields,
+    config: CONFIG_LLM,
+  });
 
   // ¿Ya se le hizo a esta persona exactamente este pedido? Entonces el
   // resultado es el de entonces (auditoría externa, E1): el mismo perfil
@@ -284,6 +333,8 @@ export async function analizarPersona(o: OpcionesDeAnalisis): Promise<Record<str
       .select(COLUMNAS_PARA_REUTILIZAR)
       .eq("client_id", client.id)
       .eq("huella_pedido", huella)
+      // El estándar decide cosas que el pedido no lleva (el catálogo de requisitos).
+      .eq("estandar_huella", estandarConHuella.huella)
       .is("fallo", null)
       .order("created_at", { ascending: true })
       .limit(1)
@@ -293,20 +344,23 @@ export async function analizarPersona(o: OpcionesDeAnalisis): Promise<Record<str
   const reutilizable = previo && (previo.veredicto_origen === "control_bloqueo") === controlBloqueo.bloqueado;
 
   const inicioLlm = Date.now();
-  const llmResult = reutilizable ? resultadoReutilizado(previo) : await puntuarPedido(pedido);
+  const llmResult = reutilizable ? resultadoReutilizadoV37(previo) : await puntuarV37(pedido, leer);
   const duracionLlmMs = reutilizable ? null : Date.now() - inicioLlm;
   const reutilizaAnalisisId = reutilizable ? (previo.reutiliza_analisis_id ?? previo.id) : null;
-  const fila = filaDelAnalisis({
-    runId: run.id,
-    clientId: client.id,
-    clientProfileId,
-    marcoVersion,
-    llmResult,
-    controlBloqueo,
-    duracionIngestaMs,
-    duracionLlmMs,
-    reutilizaAnalisisId,
-  });
+  const fila = {
+    ...filaDelAnalisis({
+      runId: run.id,
+      clientId: client.id,
+      clientProfileId,
+      marcoVersion,
+      llmResult,
+      controlBloqueo,
+      duracionIngestaMs,
+      duracionLlmMs,
+      reutilizaAnalisisId,
+    }),
+    ...columnasDeLaV37(llmResult, base, estandarConHuella, condiciones),
+  };
   const finalScore = fila.crediscope_score;
   const finalRecomendacion = fila.recomendacion;
 

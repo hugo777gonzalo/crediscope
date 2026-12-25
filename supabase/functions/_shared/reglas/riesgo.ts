@@ -1,7 +1,7 @@
 import { delPaso } from "./ficha.ts";
 import type { Cambios } from "../estandar/cambios.ts";
 
-const R = { flujo: "ambos", alcance: "persona", estado: "con_la_v37" } as const;
+const R = { flujo: "ambos", alcance: "persona", estado: "en_produccion" } as const;
 const senales = (c: Cambios) => ({ cambios: { riesgo: { senales: c } } });
 const mora = (c: Cambios) => ({ cambios: { riesgo: { moraVigente: c } } });
 const historial = (c: Cambios) => ({ cambios: { riesgo: { historial: c } } });

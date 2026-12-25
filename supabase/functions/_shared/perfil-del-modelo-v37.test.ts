@@ -1,4 +1,4 @@
-// El perfil del modelo de marco-v37 (sin conectar). Datos inventados: el repositorio es público.
+// El perfil del modelo de marco-v37. Datos inventados: el repositorio es público.
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { Senal } from "./hechos/tipos.ts";
 import { armarPerfilDelModelo } from "./perfil-del-modelo.ts";

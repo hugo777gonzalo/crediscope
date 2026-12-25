@@ -1,7 +1,7 @@
-// marco-v37 (paso 4b de docs/plan-marco-v37.md). SIN CONECTAR: el análisis sigue con marco-v36 hasta el despliegue de la v37.
+// marco-v37 (paso 4b de docs/plan-marco-v37.md). Es el marco del análisis (`analizarPersona()`).
 //
 // No es otra copia del marco: sale de marco-v36 con cortes marcados, como marcoConElBuro(). Si alguien edita la v36 y una marca deja de
-// estar, el armado falla y la prueba lo dice. Al desplegar la v37 se fija como texto propio y la v36 se retira.
+// estar, el armado falla y la prueba lo dice. Falta fijarla como texto propio y retirar la v36, que hoy es su base.
 //
 // Qué cambia:
 //   - La IA ya no elige entre aprobar, revisar y negar: parte de la salida base de las reglas y se mueve dentro de su margen (S1).

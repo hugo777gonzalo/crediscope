@@ -1,6 +1,6 @@
 import { delPaso } from "./ficha.ts";
 
-const Q = { flujo: "ambos", alcance: "producto", estado: "con_la_v37", ajusta: "con_topes", topes: "Antes de aprobar o antes de desembolsar. No se puede quitar del catálogo.", siSeEndurece: "Pedirlo antes de aprobar demora la respuesta.", siSeAfloja: "Pedirlo antes de desembolsar aprueba primero y verifica después." } as const;
+const Q = { flujo: "ambos", alcance: "producto", estado: "en_produccion", ajusta: "con_topes", topes: "Antes de aprobar o antes de desembolsar. No se puede quitar del catálogo.", siSeEndurece: "Pedirlo antes de aprobar demora la respuesta.", siSeAfloja: "Pedirlo antes de desembolsar aprueba primero y verifica después." } as const;
 const REFERENTE = "No cambia a quién se le aprueba, sino qué se le pide y cuándo.";
 const pasar = (codigo: string, momento = "antes_de_desembolsar") => ({ cambios: { requisitos: { [codigo]: { momento } } } });
 const requisito = (codigo: string) => ({ claves: [`requisitos.${codigo}`], rechaza: { requisitos: { [codigo]: { momento: "nunca" } } } });

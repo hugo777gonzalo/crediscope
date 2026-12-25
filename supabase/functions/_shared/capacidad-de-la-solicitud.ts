@@ -9,7 +9,7 @@ import type { RespuestaDeEstimacion } from "./estimacion-de-ingreso.ts";
 import type { NivelDeRiesgo } from "./estandar/estandar.ts";
 import type { EstandarAplicado } from "./estandar/estandar-vigente.ts";
 import { parametrosSegunElRiesgo } from "./estandar/lectura-de-la-escalera.ts";
-import { simularCredito } from "./simulador-credito.ts";
+import { type PedidoDeSimulacion, simularCredito } from "./simulador-credito.ts";
 import type { ResultadoDelPaso } from "./cola-de-evaluaciones.ts";
 
 // deno-lint-ignore no-explicit-any
@@ -25,12 +25,21 @@ export interface ContextoDeLaCapacidad {
   nivelDeRiesgo: NivelDeRiesgo | null;
 }
 
+/** El crédito que pidió la persona: con él miden la capacidad y, desde marco-v37, las reglas del análisis. */
+export function condicionesDeLaSolicitud(s: Fila): PedidoDeSimulacion {
+  return { monto: Number(s.monto), plazoMeses: s.plazo_meses, tasaNominalAnualPorcentaje: Number(s.tasa_nominal_anual), sistema: s.sistema, desgravamen: s.desgravamen };
+}
+
+export function ingresoDeclaradoDeLaSolicitud(s: Fila): number | null {
+  return s.ingreso_declarado === null || s.ingreso_declarado === undefined ? null : Number(s.ingreso_declarado);
+}
+
 export function capacidadDeLaSolicitud(s: Fila, perfil: Fila, estructura: Record<string, unknown> | null, contexto: ContextoDeLaCapacidad): ResultadoDelPaso {
-  const condiciones = { monto: Number(s.monto), plazoMeses: s.plazo_meses, tasaNominalAnualPorcentaje: Number(s.tasa_nominal_anual), sistema: s.sistema, desgravamen: s.desgravamen };
+  const condiciones = condicionesDeLaSolicitud(s);
   const simulacion = simularCredito(condiciones);
   if (!simulacion.ok) return { ok: false, fallo: { detalle: simulacion.errores.join(" "), codigo: "error_interno", esperarMs: 0 } };
   const datos = datosDeCapacidad(perfil, estructura, new Date(), contexto.estadoPorFuente ?? null);
-  const declarado = s.ingreso_declarado === null || s.ingreso_declarado === undefined ? null : Number(s.ingreso_declarado);
+  const declarado = ingresoDeclaradoDeLaSolicitud(s);
   const r = capacidadVigente({
     perfil, datos, estructuraEquifax: estructura, estimacion: contexto.estimacion, condiciones, ingresoDeclarado: declarado, estandar: contexto.estandar.estandar,
     parametros: parametrosSegunElRiesgo(contexto.estandar.estandar, contexto.nivelDeRiesgo),

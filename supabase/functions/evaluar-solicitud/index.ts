@@ -212,7 +212,7 @@ async function correrPaso(paso: Paso, s: Fila, autorizacion: string): Promise<{ 
   }
 
   if (paso === "analisis") {
-    const r = await llamarFuncion("analyze-client", { cedula: s.identificacion, profileId: s.client_profile_id }, autorizacion);
+    const r = await llamarFuncion("analyze-client", { cedula: s.identificacion, profileId: s.client_profile_id, solicitudId: s.id }, autorizacion);
     if (r.status !== 200 || !r.datos?.id) throw fallo("analisis", r);
     const resumen = resumenDelAnalisis(r.datos);
     return {

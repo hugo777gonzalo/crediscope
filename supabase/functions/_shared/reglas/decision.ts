@@ -1,7 +1,7 @@
 import { delPaso } from "./ficha.ts";
 import type { Cambios } from "../estandar/cambios.ts";
 
-const D = { flujo: "ambos", alcance: "producto", estado: "con_la_v37", fuentes: ["parametro"] } as const;
+const D = { flujo: "ambos", alcance: "producto", estado: "en_produccion", fuentes: ["parametro"] } as const;
 const matriz = (nivel: string, c: Cambios) => ({ cambios: { matriz: { [nivel]: c } } });
 const directa = (c: Cambios) => ({ cambios: { aprobacionDirecta: c } });
 const CRUCE = "Riesgo contra capacidad";

@@ -2,7 +2,7 @@ import { delPaso } from "./ficha.ts";
 import type { Cambios } from "../estandar/cambios.ts";
 
 // Todo este paso lo ajusta CrediScope: la institución lo ve explicado y no lo mueve (negocio, 2026-12-24).
-const A = { flujo: "ambos", alcance: "persona", ajusta: "crediscope", estado: "con_la_v37", fuentes: ["parametro"] } as const;
+const A = { flujo: "ambos", alcance: "persona", ajusta: "crediscope", estado: "en_produccion", fuentes: ["parametro"] } as const;
 const margen = (c: Cambios) => ({ cambios: { margenDeLaIA: c } });
 const mal = (c: Cambios) => ({ cambios: { malComportamiento: c } });
 const MARGEN = "Cuánto puede mover la salida";

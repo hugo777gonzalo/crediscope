@@ -40,7 +40,8 @@
 //      (bandeja, Monitoreo y Fuentes de ingreso) mostraría el segmento null. El número se toma al aplicarla.
 // 156: `modelos_de_ingreso.tipo`. `estimar-ingreso` lee el modelo vigente por tipo y nivel: sin la columna, la consulta falla
 //      y nadie recibe estimación. (La 155, el estándar de la institución, todavía no la lee ninguna función.)
-export const ESQUEMA_MINIMO = 156;
+// 159: la fila de marco-v37 y las columnas de la salida en analysis_results (`columnasDeLaV37()`). Sin ellas todo análisis falla al guardarse.
+export const ESQUEMA_MINIMO = 159;
 
 let verificada: number | null = null;
 

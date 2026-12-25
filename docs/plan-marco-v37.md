@@ -409,14 +409,20 @@ reconsultaron y ya cuentan. Ninguna respuesta falló, ningún score salió de la
 
 **Paso 7. El despliegue de la v37**, en este orden y con el sí de cada acción:
 
-1. Fusionar los PR de los pasos 3 a 6.
+**Preparado el 2026-12-24 en un PR sin fusionar** (rama `paso-7-publicar-v37`, que incluye el PR 267 de capacidad-v10): `analizarPersona()` arma la v37 con
+`prepararAnalisisV37()` desde el crudo guardado, con el estándar vigente y el crédito de la solicitud (o el de referencia); la migración 159 trae la
+fila de marco-v37 y 14 columnas de `analysis_results`; `ESQUEMA_MINIMO` = 159. Comprobado sin escribir y con el modelo simulado: 40 de 40 personas
+con la consulta completa recorren el análisis entero (0,9 s sin contar el modelo), y en 16 de 16 con Equifax el pedido es igual al del banco de
+casos. No cambia a quién se frena: 769 de 3.766 personas tienen su última consulta incompleta, hoy y después.
+
+1. Fusionar ese PR; el 267 queda contenido y se cierra.
 2. Migrar con el corredor (`--seco` y después `--aplicar`), recién fusionado en `main`.
 3. Desplegar con `--funciones` desde una copia limpia de `origin/main`.
    **La carga según el riesgo en la capacidad que se muestra** (V5) va en el PR de `capacidad-v10`, que se fusiona con este paso: la pantalla, la
    solicitud, la API y el sandbox miden con el nivel de la persona, leído de su crudo guardado (120 de 120 personas dan el mismo nivel que la salida base;
    1,5 s por persona). Las funciones se despliegan enseguida de fusionar: hasta entonces la pantalla avisa que no pudo leer el nivel y usa 40%.
 4. Una llamada para comprobar el despliegue (aceptada sin preguntar).
-5. Recalcular F16 en las 19 personas.
+5. Rehacer las tablas de Equifax (`cargar-tablas-equifax.mjs`) y recalcular F16 en las 19 personas y OFAC en las 9 (`recalcular-grupos.mjs --grupos=cumplimiento --bloqueo`).
 6. `auditar-seguridad.mjs` y `revisar-datos.mjs`.
 
 Ningún recálculo con el modelo: los análisis guardados, todos de marco-v30 o anteriores, quedan como

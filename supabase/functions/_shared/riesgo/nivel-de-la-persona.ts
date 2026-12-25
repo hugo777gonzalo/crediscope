@@ -54,17 +54,21 @@ export async function leerElNivelDeRiesgo(
 ): Promise<NivelDeRiesgo | null> {
   if (!perfil.crudo_ruta) return null;
   const [crudo, estructura] = await Promise.all([leerCrudoGuardadoDelPerfil(db, perfil.crudo_ruta), buro ? conLasOperaciones(db, buro, cedula) : null]);
-  // El corte con que se armó ese perfil: con uno más nuevo, un empleo vigente entonces parecería terminado.
-  const corte = ((perfil.standard_profile as Registro | null | undefined)?.fuentesIngreso as Registro | null | undefined)?.corteIessUsado;
   return nivelDeRiesgoDeLaConsulta(
-    { raw: crudo.raw, cedula, consultadaEl: crudo.capturadoEl, corteIess: typeof corte === "string" && corte ? corte : CORTE_IESS_CONOCIDO },
+    { raw: crudo.raw, cedula, consultadaEl: crudo.capturadoEl, corteIess: corteDelPerfil(perfil.standard_profile) },
     buro && estructura ? { estructura, consultadoEl: buro.consultadoEl } : null,
     estandar,
   );
 }
 
-// Una estructura anterior a equifax-estructura-v4 no trae las operaciones: se rehace desde su crudo, en memoria.
-async function conLasOperaciones(db: unknown, buro: BuroParaElNivel, cedula: string): Promise<Registro> {
+/** El corte del IESS con que se armó ese perfil: con uno más nuevo, un empleo vigente entonces parecería terminado. */
+export function corteDelPerfil(perfil: unknown): string {
+  const corte = ((perfil as Registro | null | undefined)?.fuentesIngreso as Registro | null | undefined)?.corteIessUsado;
+  return typeof corte === "string" && corte ? corte : CORTE_IESS_CONOCIDO;
+}
+
+/** Una estructura anterior a equifax-estructura-v4 no trae las operaciones: se rehace desde su crudo, en memoria. */
+export async function conLasOperaciones(db: unknown, buro: BuroParaElNivel, cedula: string): Promise<Registro> {
   if (buro.estructura.operacionesParaElRiesgo !== undefined) return buro.estructura;
   const crudo = await crudoDeLaConsultaDelBuro(db, { consultaId: buro.consultaId, crudoAws: buro.crudoAws ?? null });
   return derivarLaConsulta(crudo, { identificacion: cedula, created_at: buro.consultadoEl, ambiente: "produccion" }).estructura as unknown as Registro;

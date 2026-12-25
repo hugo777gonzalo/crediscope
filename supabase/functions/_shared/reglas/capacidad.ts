@@ -36,7 +36,7 @@ export const FICHAS_DE_CAPACIDAD = delPaso("capacidad", [
     prueba: { masEstricto: cap({ margenJusto: 0.1 }), masFlexible: cap({ margenJusto: 0 }) }, rechaza: cap({ margenJusto: 0.3 }).cambios,
   },
   {
-    ...C, id: "cap.carga_por_riesgo", seccion: CARGA, nombre: "Carga máxima según el riesgo", ajusta: "con_topes", estado: "con_la_v37",
+    ...C, id: "cap.carga_por_riesgo", seccion: CARGA, nombre: "Carga máxima según el riesgo", ajusta: "con_topes", estado: "en_produccion",
     queDice: "La suma de todas las cuotas, con la nueva, puede llegar a 60% del ingreso aceptado con riesgo Bajo, a 50% Con observaciones y a 40% con Deteriorado.",
     queMide: "Las cuotas sobre el ingreso neto, según el nivel de riesgo.",
     paraQue: "Dar más espacio a quien paga mejor y aprobar más. Lo decidió el negocio el 2026-12-24.",
@@ -48,7 +48,7 @@ export const FICHAS_DE_CAPACIDAD = delPaso("capacidad", [
     prueba: { masEstricto: cap({ cargaMaximaPorRiesgo: { porNivel: { bajo: 0.5, con_observaciones: 0.45 } } }) }, rechaza: cap({ cargaMaximaPorRiesgo: { porNivel: { bajo: 0.45 } } }).cambios,
   },
   {
-    ...C, id: "cap.carga_extendida", seccion: CARGA, nombre: "Carga extendida", ajusta: "con_topes", estado: "con_la_v37",
+    ...C, id: "cap.carga_extendida", seccion: CARGA, nombre: "Carga extendida", ajusta: "con_topes", estado: "en_produccion",
     queDice: "Está apagada. Encendida, dejaría llegar a 50% con riesgo Bajo, historial probado e ingreso verificado.",
     queMide: "Si la persona cumple las tres condiciones.",
     paraQue: "Una excepción para los mejores casos.",
@@ -88,7 +88,7 @@ export const FICHAS_DE_CAPACIDAD = delPaso("capacidad", [
     claves: [], codigo: ["capacidad-de-pago.ts#export const TASA_DE_LA_CUOTA_DE_EQUIFAX_QUIROGRAFARIO"], sinMedida: "No es un parámetro: no se puede correr sin tocar el código.",
   },
   {
-    ...C, id: "cap.depende_de_lo_estimado", seccion: CUOTAS, nombre: "El resultado depende de una cuota estimada", ajusta: "crediscope", estado: "con_la_v37", flujo: "sin_buro",
+    ...C, id: "cap.depende_de_lo_estimado", seccion: CUOTAS, nombre: "El resultado depende de una cuota estimada", ajusta: "crediscope", estado: "en_produccion", flujo: "sin_buro",
     queDice: "Si la decisión cambia al contar o no una cuota estimada, la salida es Aprobado con Requisitos y se pide el detalle de esa deuda.",
     queMide: "La misma cuenta dos veces: con las cuotas estimadas y sin ellas.",
     paraQue: "No negar ni aprobar por un número que calculamos nosotros.",
@@ -97,7 +97,7 @@ export const FICHAS_DE_CAPACIDAD = delPaso("capacidad", [
     claves: [], codigo: ["estandar/salida-base.ts#depende_de_una_cuota_estimada"], sinMedida: "Es una forma de decidir: no tiene un valor que correr.",
   },
   {
-    ...C, id: "cap.credito_de_referencia", seccion: "Con qué crédito se mide", nombre: "Crédito de referencia", ajusta: "libre", estado: "con_la_v37",
+    ...C, id: "cap.credito_de_referencia", seccion: "Con qué crédito se mide", nombre: "Crédito de referencia", ajusta: "libre", estado: "en_produccion",
     queDice: "Si se consulta a una persona sin una solicitud, la capacidad se mide con 5.000 dólares a 36 meses.",
     queMide: "Nada de la persona: es el crédito de ejemplo.",
     paraQue: "Poder decir si le alcanza antes de que pida algo.",
@@ -108,7 +108,7 @@ export const FICHAS_DE_CAPACIDAD = delPaso("capacidad", [
     sinMedida: "La medición misma se hace con este crédito.",
   },
   {
-    ...C, id: "cap.historial_probado", seccion: "Con qué crédito se mide", nombre: "Qué es un historial probado", ajusta: "con_topes", alcance: "persona", estado: "con_la_v37",
+    ...C, id: "cap.historial_probado", seccion: "Con qué crédito se mide", nombre: "Qué es un historial probado", ajusta: "con_topes", alcance: "persona", estado: "en_produccion",
     queDice: "Tiene historial probado quien paga al día 5.000 dólares o más en bancos o cooperativas, o dos o más operaciones.",
     queMide: "Las deudas vigentes al día, propias. Las casas comerciales no cuentan.",
     paraQue: "Otra entidad ya evaluó a la persona y le prestó.",
