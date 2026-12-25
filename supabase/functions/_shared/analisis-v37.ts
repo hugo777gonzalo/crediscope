@@ -1,11 +1,10 @@
-// El pedido y la respuesta de marco-v37 (paso 4b de docs/plan-marco-v37.md). SIN CONECTAR: analyze-client sigue con armarPedidoScoring()
-// e interpretar() de la v36.
+// El pedido y la respuesta de marco-v37 (paso 4b de docs/plan-marco-v37.md). La arma
+// `prepararAnalisisV37()` y la llama `analizarPersona()`.
 //
 // La IA propone y el código comprueba: parte de la salida base, y un movimiento vale sólo si está dentro del margen y cita un dato que
 // existe en lo que leyó. Si no, queda la salida base y se guarda qué propuso y por qué no valió: es lo que mide si la matriz está mal.
 //
-// Falta para conectarla (paso 7): la migración, que se escribe con el número libre de ese día, con la fila de marco-v37 en
-// `scoring_rules_versions` y las columnas de `columnasDeLaV37()` al final de `analysis_results`, y subir ESQUEMA_MINIMO.
+// Las columnas de `columnasDeLaV37()` son las de la migración 159: una prueba las compara.
 
 import { ATENUANTES, type EstandarDeLaInstitucion, REQUISITOS_FIJOS, type Salida, SALIDAS } from "./estandar/estandar.ts";
 import { type CodigoDeRequisito, ESCALON, type OfertaDeLaSalida, type RequisitoPedido, type SalidaBase } from "./estandar/salida-base.ts";
@@ -218,22 +217,24 @@ export async function puntuarV37(
   };
 }
 
-/** Lo que la v37 suma a la fila de `filaDelAnalisis()`. Sin conectar: las columnas nacen con la migración del paso 7. */
+/** Lo que la v37 suma a la fila de `filaDelAnalisis()` (columnas de la migración 159). */
 export function columnasDeLaV37(
   r: ResultadoV37,
   s: SalidaBase,
-  estandar: { version: string; huella: string },
+  /** Sin un estándar cargado rige una plantilla: su versión es null y queda anotado cuál. */
+  estandar: { version: string | null; plantilla?: string | null; huella: string },
   /** Sin él, la pantalla mostraría una oferta sin decir que se midió con un crédito que la persona no pidió. */
   condiciones: { monto: number; plazoMeses: number; esDeReferencia: boolean },
 ): Registro {
   return {
     rules_version: MARCO_V37_VERSION,
-    salida: r.salida,
+    // Un bloqueo niega aunque el modelo no haya contestado, igual que el score y la recomendación (filaDelAnalisis()).
+    salida: s.motivo === "control_de_bloqueo" ? "negar" : r.salida,
     salida_base: s.salida,
     motivo_de_la_salida_base: s.motivo,
     requisitos: r.requisitos,
     oferta: r.oferta,
-    estandar_version: estandar.version,
+    estandar_version: estandar.version ?? (estandar.plantilla ? `plantilla-${estandar.plantilla}` : null),
     estandar_huella: estandar.huella,
     veredicto_riesgo: s.riesgo.nivel,
     veredicto_capacidad: s.capacidadParaLaMatriz,

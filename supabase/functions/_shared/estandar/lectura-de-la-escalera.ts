@@ -40,9 +40,17 @@ export function lecturaDeLaEscalera(estandar: EstandarDeLaInstitucion): LecturaD
 
 /**
  * C2: la carga máxima según el riesgo de la persona. `mal_comportamiento` no tiene carga (la base es Negar): null.
- * La usa la salida base. La pantalla de capacidad mide sin un nivel de riesgo y sigue con `cargaMaxima` hasta que se conecte marco-v37.
  */
 export function cargaMaximaSegunElRiesgo(estandar: EstandarDeLaInstitucion, nivel: NivelDeRiesgo): number | null {
   const e = exigirEstandarValido(estandar);
   return nivel === "mal_comportamiento" ? null : e.capacidad.cargaMaximaPorRiesgo.porNivel[nivel];
+}
+
+/**
+ * Los parámetros con que se mide la capacidad de una persona de ese nivel: la salida base, la solicitud, la función y la pantalla usan esta,
+ * para que no digan cosas distintas. La carga que trae el pedido manda. Sin nivel, o con mal comportamiento, rige la general del estándar.
+ */
+export function parametrosSegunElRiesgo(estandar: EstandarDeLaInstitucion, nivel: NivelDeRiesgo | null, delPedido: Partial<ParametrosCapacidad> = {}): Partial<ParametrosCapacidad> {
+  const cargaMaxima = delPedido.cargaMaxima ?? (nivel ? cargaMaximaSegunElRiesgo(estandar, nivel) : null) ?? estandar.capacidad.cargaMaxima;
+  return { ...delPedido, cargaMaxima };
 }

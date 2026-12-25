@@ -56,7 +56,7 @@ export const FICHAS_DE_INFORMACION = delPaso("informacion", [
     aTenerEnCuenta: ["Usa el primer corte de la tabla de decaimiento del historial: si ese corte se alarga, también se aceptan reportes más viejos."],
     fuentes: ["equifax"], flujo: "con_buro", alcance: "persona", ajusta: "crediscope",
     riesgo: { nivel: "medio", porque: "Un reporte viejo puede mostrar una mora ya pagada o esconder una nueva." },
-    estado: "con_la_v37", claves: [], codigo: ["riesgo/con-el-buro.ts#decaimientoEnMeses[0]"],
+    estado: "en_produccion", claves: [], codigo: ["riesgo/con-el-buro.ts#decaimientoEnMeses[0]"],
     sinMedida: "Se mueve junto con el decaimiento del historial y se mide en esa ficha.",
   },
   {
@@ -67,7 +67,7 @@ export const FICHAS_DE_INFORMACION = delPaso("informacion", [
     aTenerEnCuenta: ["Una mora que Equifax mostraba en un corte anterior no se pierde: pasa al historial.", "Las casas comerciales de las dos fuentes sí se suman."],
     fuentes: ["equifax", "buroCreditoSuper", "buroCreditoCoop", "buroCreditoDiners", "creditoQuirografario", "creditoHipotecario"], flujo: "con_buro", alcance: "persona", ajusta: "fija",
     riesgo: { nivel: "alto", porque: "Elegir mal duplica una deuda o esconde una mora." },
-    estado: "con_la_v37", claves: [], codigo: ["riesgo/con-el-buro.ts#mandaElBuro"],
+    estado: "en_produccion", claves: [], codigo: ["riesgo/con-el-buro.ts#mandaElBuro"],
     sinMedida: "Es una definición: no tiene un valor que correr.",
   },
   {
@@ -78,7 +78,7 @@ export const FICHAS_DE_INFORMACION = delPaso("informacion", [
     aTenerEnCuenta: ["El flujo lo decide la modalidad del análisis (Plus usa buró), y el sistema detecta solo si la persona tiene reporte."],
     fuentes: ["parametro"], flujo: "con_buro", alcance: "persona", ajusta: "crediscope",
     riesgo: { nivel: "medio", porque: "Encenderlo sin buró dejaría usar una estimación débil como ingreso." },
-    estado: "con_la_v37", sinConectar: "Sólo lo lee el validador, para dejar o no usar el mínimo del predictor.", claves: ["conBuroDeLaInstitucion"],
+    estado: "en_produccion", sinConectar: "Sólo lo lee el validador, para dejar o no usar el mínimo del predictor.", claves: ["conBuroDeLaInstitucion"],
     codigo: ["estandar/validar-estandar.ts#conBuro"], sinMedida: "No cambia ninguna cuenta por sí solo.",
     rechaza: { conBuroDeLaInstitucion: "si" },
   },

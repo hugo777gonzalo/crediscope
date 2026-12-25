@@ -109,7 +109,7 @@ export const FICHAS_DE_INGRESO = delPaso("ingreso", [
     prueba: { masEstricto: ing({ cuotaEstimadaDeBancosCuentaComoPagada: false }) }, rechaza: ing({ cuotaEstimadaDeBancosCuentaComoPagada: "si" }).cambios,
   },
   {
-    ...I, id: "ing.ya_paga_mas_que_lo_verificado", seccion: PAGOS, nombre: "Ya paga más que su sueldo", ajusta: "con_topes", estado: "con_la_v37",
+    ...I, id: "ing.ya_paga_mas_que_lo_verificado", seccion: PAGOS, nombre: "Ya paga más que su sueldo", ajusta: "con_topes", estado: "en_produccion",
     queDice: "Si ya paga en cuotas más que todo su ingreso verificado, no se le da deuda nueva sin confirmar el resto del ingreso.",
     queMide: "Las cuotas de hoy contra el ingreso verificado.",
     paraQue: "Pagar mucho prueba que hay otro ingreso, no que quede lugar para más deuda.",
@@ -117,11 +117,11 @@ export const FICHAS_DE_INGRESO = delPaso("ingreso", [
     ejemplo: "Sueldo neto verificado de 500 y cuotas por 650: para prestarle más, la institución confirma el ingreso.",
     aTenerEnCuenta: ["La institución elige cómo confirmarlo. No exige un documento determinado.", "No actúa si no hay nada verificado."],
     fuentes: ["basesInternas", "buroCreditoSuper", "buroCreditoCoop", "equifax"], topes: "De 0,4 a 2 veces.", unidad: "veces", riesgo: { nivel: "alto", porque: "Aflojarla endeuda más a quien ya está al límite." },
-    claves: ["ingreso.margenSinSustentoHastaVecesLoVerificado"], codigo: ["estandar/salida-base.ts#pagaMasQueLoVerificado"],
+    claves: ["ingreso.margenSinSustentoHastaVecesLoVerificado"], codigo: ["capacidad-vigente.ts#yaPagaMasQueLoVerificado"],
     prueba: { masEstricto: ing({ margenSinSustentoHastaVecesLoVerificado: 0.7 }), masFlexible: ing({ margenSinSustentoHastaVecesLoVerificado: 1.5 }) }, rechaza: ing({ margenSinSustentoHastaVecesLoVerificado: 3 }).cambios,
   },
   {
-    ...I, id: "ing.la_deuda_crece", seccion: PAGOS, nombre: "La deuda crece sin un ingreso verificado", ajusta: "con_topes", estado: "con_la_v37", flujo: "con_buro",
+    ...I, id: "ing.la_deuda_crece", seccion: PAGOS, nombre: "La deuda crece sin un ingreso verificado", ajusta: "con_topes", estado: "en_produccion", flujo: "con_buro",
     queDice: "Si la deuda subió 50% o más, y 2.000 dólares o más, en un año, y no hay un ingreso verificado, se pide confirmar el ingreso. También si Equifax marca sobreendeudamiento alto.",
     queMide: "La deuda de hoy contra la de hace 12 meses.",
     paraQue: "Ver a quien paga las cuotas viejas con deuda nueva.",

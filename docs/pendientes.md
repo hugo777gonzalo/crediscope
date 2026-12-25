@@ -13,6 +13,11 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
 
 ## Estado vigente (cada línea dice cuándo se midió)
 
+- **La publicación de marco-v37, preparada y sin fusionar (2026-12-24):** la conexión con el análisis, la migración 159 y capacidad-v10 van en un
+  solo PR. Los pasos y lo comprobado, en `plan-marco-v37.md`, paso 7. Después de publicarla falta pasar a la v37 lo que todavía arma marco-v36:
+  `analizar-en-lote.mjs` (frenado hasta entonces), `comparar-razonamiento.mjs`, `armar-carpetas.mjs` de la revisión del análisis y el análisis
+  simulado del sandbox, que no trae la salida ni los requisitos.
+
 - **Una fuente obligatoria apagada cuenta como que falta (2026-12-24).** fuentes-obligatorias-v3 y la
   migración 158; la pantalla de Fuentes ya no deja apagarla. Medido: 0 de 6.770 consultas con detalle cambian. Fusionado
   (PR 275) y con la 158 aplicada. Las funciones se despliegan junto con marco-v37 (negocio, 2026-12-24).
@@ -475,7 +480,7 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
      junto con marco-v37 y después se recalcula (`recalcular-grupos.mjs --grupos=cumplimiento --bloqueo`). Falta que el
      responsable de cumplimiento de la institución confirme que un registro con otro apellido no limita.
    - **La carga según el riesgo (60/50/40) rige con marco-v37** (el negocio corrigió la pausa el 2026-12-24): con la Base, los Aprobar suben de 515 a
-     592. Falta conectarla en la capacidad que se muestra (`plan-marco-v37.md`, paso 7) y medir cómo paga quien ya tiene una carga de 50% o 60%.
+     592. La capacidad que se muestra ya la usa en el PR de `capacidad-v10`, que espera al despliegue (`plan-marco-v37.md`, paso 7). Falta medir cómo paga quien ya tiene una carga de 50% o 60%.
    - **La pantalla de Fuentes**: pasar al módulo el nivel y el encendido de cada fuente, con versión y simulación;
      los campos que lee la IA, sólo CrediScope; lo que ve el analista queda donde está.
    - **Enviar al modelo sólo la parte del marco que le toca a la persona** (`componerMarco()`): falta llevarla a

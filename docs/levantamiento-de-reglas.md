@@ -139,7 +139,7 @@ Un reporte de Equifax de seis meses o más no se usa para el riesgo: se vuelve a
 - **Impacto**: Sin medir. Se mueve junto con el decaimiento del historial y se mide en esa ficha.
 - **Riesgo**: Medio. Un reporte viejo puede mostrar una mora ya pagada o esconder una nueva.
 - **Quién la ajusta**: CrediScope.
-- **Dónde rige**: Sólo con buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Sólo con buró. Igual para todos los productos. En producción.
 - **En el código**: `inf.validez_del_reporte_de_buro` · `riesgo/con-el-buro.ts`
 
 ### Cuando dos fuentes hablan de lo mismo
@@ -155,7 +155,7 @@ Con reporte de Equifax, en cada sistema (bancos, cooperativas, BIESS) manda la f
 - **Impacto**: Sin medir. Es una definición: no tiene un valor que correr.
 - **Riesgo**: Alto. Elegir mal duplica una deuda o esconde una mora.
 - **Quién la ajusta**: Nadie: es fija.
-- **Dónde rige**: Sólo con buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Sólo con buró. Igual para todos los productos. En producción.
 - **En el código**: `inf.quien_manda_entre_fuentes` · `riesgo/con-el-buro.ts`
 
 #### La institución tiene buró
@@ -170,7 +170,7 @@ Declara que la institución trabaja con un buró de crédito propio.
 - **Impacto**: Sin medir. No cambia ninguna cuenta por sí solo.
 - **Riesgo**: Medio. Encenderlo sin buró dejaría usar una estimación débil como ingreso.
 - **Quién la ajusta**: CrediScope.
-- **Dónde rige**: Sólo con buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Sólo con buró. Igual para todos los productos. En producción.
 - **En el código**: `inf.buro_de_la_institucion` · `estandar/validar-estandar.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -250,7 +250,7 @@ Los controles que bloquean son siempre los mismos, y un bloqueo es siempre Negar
 - **Impacto**: Sin medir. Se mide en cada control que bloquea. Niega por sí sola.
 - **Riesgo**: Alto. Quitar un bloqueo aprueba a quien no debía.
 - **Quién la ajusta**: Nadie: es fija.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `con.que_hace_un_bloqueo` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -274,7 +274,7 @@ Verificar la identidad deja llegar hasta Aprobado con Requisitos; advertir, hast
 - **Impacto**: Bajo: a 21 personas (0,7%) les cambia la salida al moverla un paso. A otras 21 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Aflojar un efecto afloja varios controles a la vez.
 - **Quién la ajusta**: La institución, con topes. Un control nunca otorga la Aprobación Directa y los requisitos salen del catálogo.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `con.efectos` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -298,7 +298,7 @@ Si la cédula que devuelve la fuente no es la consultada, hay que verificar la i
 - **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso.
 - **Riesgo**: Alto. Se puede aprobar con los datos de otra persona.
 - **Quién la ajusta**: La institución, con topes. Los seis efectos de la lista de controles.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `con.cedula_inconsistente` · `hechos/controles.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -318,7 +318,7 @@ Si hay una demanda por un delito grave a su nombre y no se puede confirmar que s
 - **Impacto**: Bajo: a 9 personas (0,3%) les cambia la salida al moverla un paso. A otras 6 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Es un delito grave sin confirmar.
 - **Quién la ajusta**: La institución, con topes. Los seis efectos de la lista de controles.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `con.posible_homonimo_penal` · `hechos/controles.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -358,7 +358,7 @@ Puede aprobarse, sin Aprobación Directa y con debida diligencia reforzada.
 - **Impacto**: Medio: a 40 personas (1,3%) les cambia la salida al moverla un paso. A otras 40 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Omitir la debida diligencia incumple una norma.
 - **Quién la ajusta**: La institución, con topes. Los seis efectos de la lista de controles.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `con.pep` · `hechos/controles.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -378,7 +378,7 @@ Si alguien con el mismo nombre y otra cédula está en una lista, o alguien con 
 - **Impacto**: Bajo: a 7 personas (0,2%) les cambia la salida al moverla un paso. A otras 44 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Endurecerla frena a buenos pagadores por su nombre.
 - **Quién la ajusta**: La institución, con topes. Los seis efectos de la lista de controles.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `con.homonimo_en_lista` · `hechos/controles.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -398,7 +398,7 @@ Si un registro de OFAC lleva su nombre completo y nada confirma que sea la perso
 - **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso.
 - **Riesgo**: Alto. Aprobar a alguien de OFAC incumple una norma.
 - **Quién la ajusta**: La institución, con topes. Los seis efectos de la lista de controles.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `con.ofac_sin_identificacion` · `ofac.ts`, `hechos/controles.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -419,7 +419,7 @@ Si un juez ordenó retener los fondos de la persona, se niega.
 - **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso.
 - **Riesgo**: Alto. Desembolsar contra una orden judicial incumple una norma.
 - **Quién la ajusta**: La institución, con topes. Los seis efectos de la lista de controles.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `con.providencia_de_retencion` · `hechos/controles.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -437,7 +437,7 @@ Estar en la lista de mal pagador es un dato de comportamiento de pago, no un con
 - **Impacto**: Sin medir. Es una definición. Su efecto se mide en «Lista de mal pagador», en el riesgo.
 - **Riesgo**: Medio. Como control, negaría sin mirar si ya pagó.
 - **Quién la ajusta**: Nadie: es fija.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `con.mal_pagador_no_es_control` · `riesgo/veredicto-de-riesgo.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -463,7 +463,7 @@ Bajo va de 750 a 999; Con observaciones, de 600 a 749; Deteriorado, de 400 a 599
 - **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 2.475 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Rompe la comparación con los análisis anteriores y con quien use el score para cortar.
 - **Quién la ajusta**: La institución, con topes. Cuatro bandas seguidas, de 1 a 999, de 150 puntos o más cada una.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.bandas_del_score` · `riesgo/veredicto-de-riesgo.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -486,7 +486,7 @@ Quien nunca tuvo un crédito puede llegar a riesgo Bajo, con un score de hasta 7
 - **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 45 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Bajo. Sólo cambia el score que se muestra.
 - **Quién la ajusta**: La institución, con topes. Entre el inicio de la banda de riesgo Bajo y 999.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.score_sin_historial` · `riesgo/veredicto-de-riesgo.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -508,7 +508,7 @@ Un atraso de más de 30 días es mora y se mide en dólares. Uno más corto sól
 - **Impacto**: Bajo: a 14 personas (0,5%) les cambia la salida al moverla un paso. A otras 5 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Con muchos días se aprueba a quien ya dejó de pagar.
 - **Quién la ajusta**: La institución, con topes. De 1 a 90 días.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.mora_desde_cuantos_dias` · `riesgo/mora-vigente.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -528,7 +528,7 @@ Un atraso de 1 a 30 días deja a la persona Con observaciones.
 - **Impacto**: Medio: a 64 personas (2,1%) les cambia la salida al moverla un paso. A otras 71 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Endurecerla frena a buenos pagadores.
 - **Quién la ajusta**: La institución, con topes. Bajo, Con observaciones o Deteriorado.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.atraso_corto` · `riesgo/veredicto-de-riesgo.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -549,7 +549,7 @@ Con más de 30 días de atraso, el monto vencido decide: poco se acepta, algo m�
 - **Impacto**: Bajo: a 9 personas (0,3%) les cambia la salida al moverla un paso. A otras 13 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Montos altos aprueban a quien hoy no paga.
 - **Quién la ajusta**: La institución, con topes. De 0 a 100.000 dólares; el de aceptar nunca mayor que el de Revisar.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.mora_en_dolares` · `riesgo/mora-vigente.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -574,7 +574,7 @@ Se compara sólo lo vencido de las operaciones con más de 30 días, no todo el 
 - **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 1 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Con el saldo entero se niega por deudas casi al día.
 - **Quién la ajusta**: La institución, con topes. Dos opciones.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.que_monto_se_compara` · `riesgo/mora-vigente.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -594,7 +594,7 @@ Con más de 90 días de atraso, aunque el monto sea tolerable, va a Revisar.
 - **Impacto**: Bajo: a 2 personas (menos de 0,1%) les cambia la salida al moverla un paso. A otras 10 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Con Negar se pierde a buenos pagadores por montos chicos.
 - **Quién la ajusta**: La institución, con topes. Revisar o Negar.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.mora_larga_y_chica` · `riesgo/mora-vigente.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -614,7 +614,7 @@ Si la mora cae en el tramo de Revisar y la capacidad alcanza, puede llegar a Apr
 - **Impacto**: Medio: a 31 personas (1%) les cambia la salida al moverla un paso.
 - **Riesgo**: Medio. Endurecerla carga de casos a los analistas.
 - **Quién la ajusta**: La institución, con topes. Aprobado con Requisitos o Revisar.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.mora_media_con_capacidad` · `riesgo/mora-vigente.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -634,7 +634,7 @@ Si debe en bancos y en cooperativas, manda el peor de los dos; los montos no se 
 - **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso.
 - **Riesgo**: Medio. Sumar frena a más personas de las que se espera.
 - **Quién la ajusta**: La institución, con topes. Dos opciones.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.varios_sectores` · `riesgo/mora-vigente.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -654,7 +654,7 @@ A2 y A3 dejan Con observaciones; de B1 a C2, Deteriorado; D y E, Mal comportamie
 - **Impacto**: Bajo: a 28 personas (0,9%) les cambia la salida al moverla un paso. A otras 19 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Aflojarla aprueba a quien está en mora en un banco.
 - **Quién la ajusta**: La institución, con topes. Todas las letras tienen nivel, en orden, y la E es siempre Mal comportamiento.
-- **Dónde rige**: Sólo sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Sólo sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.calificacion_en_bancos` · `riesgo/mora-vigente.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -676,7 +676,7 @@ Si una deuda de banco llega sin días de atraso, se lee por su calificación.
 - **Impacto**: Bajo: a 3 personas (0,1%) les cambia la salida al moverla un paso. A otras 7 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Dejar una mora sin medir puede esconderla.
 - **Quién la ajusta**: CrediScope.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.bancos_sin_dias` · `riesgo/mora-vigente.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -696,7 +696,7 @@ Hasta 30 días deja Con observaciones; de 31 a 90, Deteriorado; desde 91, Mal co
 - **Impacto**: Bajo: a 1 personas (menos de 0,1%) les cambia la salida al moverla un paso. A otras 2 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Endurecerla castiga atrasos del empleador.
 - **Quién la ajusta**: La institución, con topes. Tres tramos seguidos que empiezan en el día 1; el último, desde el día 1.001 como máximo.
-- **Dónde rige**: Sólo sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Sólo sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.mora_iess_biess` · `riesgo/mora-vigente.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -718,7 +718,7 @@ Una deuda castigada o en cobro judicial en un banco o una cooperativa es Mal com
 - **Impacto**: Bajo: a 2 personas (menos de 0,1%) les cambia la salida al moverla un paso. A otras 3 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Es la señal más clara de pérdida.
 - **Quién la ajusta**: La institución, con topes. Uno de los cuatro niveles.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.castigo_o_cobro_judicial` · `riesgo/veredicto-de-riesgo.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -738,7 +738,7 @@ Estar en la lista de mal pagador es Mal comportamiento.
 - **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 12 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Aflojarla aprueba a quien está en cobro.
 - **Quién la ajusta**: La institución, con topes. Uno de los cuatro niveles.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.lista_de_mal_pagador` · `riesgo/veredicto-de-riesgo.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -758,7 +758,7 @@ Si garantiza una deuda en mora de otra persona, pesa un escalón menos que si fu
 - **Impacto**: Bajo: a 22 personas (0,7%) les cambia la salida al moverla un paso. A otras 15 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Endurecerla castiga por una deuda ajena.
 - **Quién la ajusta**: La institución, con topes. Sí o no.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.garante` · `riesgo/mora-vigente.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -779,7 +779,7 @@ Dice lo mismo que «Mora como garante», con un nombre anterior.
 - **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso.
 - **Riesgo**: Bajo. No hace nada.
 - **Quién la ajusta**: La institución, con topes. Sí o no.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.garante_repetido` · `estandar/estandar.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -798,7 +798,7 @@ Los montos de mora en dólares se revisan cada enero.
 - **Impacto**: Sin medir. Es un recordatorio: no toca a ninguna persona.
 - **Riesgo**: Bajo. Es un recordatorio.
 - **Quién la ajusta**: Nadie: es fija.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.revision_de_los_montos` · `estandar/validar-estandar.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -822,7 +822,7 @@ Un atraso pesa menos con el tiempo, con cortes a los 6, 12 y 24 meses. Si ya se 
 - **Impacto**: Medio: a 45 personas (1,5%) les cambia la salida al moverla un paso. A otras 39 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Con cortes cortos se aprueba a quien salió de mora hace poco.
 - **Quién la ajusta**: La institución, con topes. De 1 a 120 meses, en orden creciente.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.decaimiento` · `riesgo/historial.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -842,7 +842,7 @@ Está superado si hoy está al día en todo y además paga al día una deuda for
 - **Impacto**: Bajo: a 11 personas (0,4%) les cambia la salida al moverla un paso.
 - **Riesgo**: Medio. Mal puesta, perdona de más o no perdona nunca.
 - **Quién la ajusta**: La institución, con topes. De 1 a 1.000.000 de dólares; de 1 a 36 meses.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.superado` · `riesgo/historial.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -863,7 +863,7 @@ Un atraso de más de 90 días es largo: tarda un corte más en perder peso y nun
 - **Impacto**: Bajo: a 8 personas (0,3%) les cambia la salida al moverla un paso. A otras 8 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Cambia cuánto dura un atraso.
 - **Quién la ajusta**: La institución, con topes. De 31 a 365 días.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.atraso_largo` · `riesgo/historial.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -883,7 +883,7 @@ La mora en casas comerciales que informa Proveedor_Info_1 cuenta como un atraso 
 - **Impacto**: Medio: a 32 personas (1,1%) les cambia la salida al moverla un paso. A otras 35 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Con un dato viejo se niega a quien ya pagó.
 - **Quién la ajusta**: CrediScope.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.casas_comerciales` · `riesgo/mora-vigente.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -903,7 +903,7 @@ Un valor vencido de menos de 50 dólares en una casa comercial no cuenta.
 - **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 5 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Bajo. Son montos chicos y un dato viejo.
 - **Quién la ajusta**: La institución, con topes. De 0 a 10.000 dólares.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.casas_comerciales_minimo` · `riesgo/historial.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -924,7 +924,7 @@ Definía Deteriorado desde 31 días y Mal comportamiento desde 91.
 - **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso.
 - **Riesgo**: Bajo. No hace nada.
 - **Quién la ajusta**: La institución, con topes. De 1 a 366 días.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.casas_comerciales_dias` · `estandar/estandar.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -948,7 +948,7 @@ Una demanda de un banco o una empresa es Mal comportamiento hasta los 2 años, D
 - **Impacto**: Bajo: a 19 personas (0,6%) les cambia la salida al moverla un paso. A otras 6 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Un plazo corto aprueba a quien fue demandado hace poco.
 - **Quién la ajusta**: La institución, con topes. De 1 a 10 años; el segundo plazo, mayor que el primero.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.demanda_ventana` · `riesgo/historial.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -970,7 +970,7 @@ Si quien demanda es una persona y no una entidad, pesa un nivel menos: Deteriora
 - **Impacto**: Bajo: a 15 personas (0,5%) les cambia la salida al moverla un paso. A otras 13 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Endurecerla niega por pleitos personales.
 - **Quién la ajusta**: La institución, con topes. Nunca pesa más que la de una entidad, ni más con los años.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.demanda_de_una_persona` · `riesgo/historial.ts`, `demandas.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -991,7 +991,7 @@ Tres o más demandas de cobro en 5 años son Mal comportamiento, demande quien d
 - **Impacto**: Bajo: a 21 personas (0,7%) les cambia la salida al moverla un paso. A otras 3 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Aflojarla aprueba a quien no paga por costumbre.
 - **Quién la ajusta**: La institución, con topes. De 2 a 20 demandas, en 1 a 10 años.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.demandas_reiteradas` · `riesgo/historial.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -1012,7 +1012,7 @@ Si hoy está al día y paga una deuda formal, la demanda pesa un nivel menos.
 - **Impacto**: Medio: a 76 personas (2,5%) les cambia la salida al moverla un paso. A otras 27 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Apagarla niega a quien ya se recuperó.
 - **Quién la ajusta**: La institución, con topes. Sí o no.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.demanda_superada` · `riesgo/historial.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -1033,7 +1033,7 @@ Las instituciones financieras y las empresas cuentan como entidad.
 - **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso.
 - **Riesgo**: Bajo. No hace nada.
 - **Quién la ajusta**: CrediScope.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.quien_cuenta_como_entidad` · `riesgo/historial.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -1055,7 +1055,7 @@ Si debe más de 300 dólares de pensión alimenticia, la salida no pasa de Revis
 - **Impacto**: Medio: a 69 personas (2,3%) les cambia la salida al moverla un paso. A otras 39 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Aflojarla aprueba a quien puede ser demandado por alimentos.
 - **Quién la ajusta**: La institución, con topes. De 0 a 10.000 dólares; Revisar o Negar.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.pension_alimenticia` · `riesgo/veredicto-de-riesgo.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -1076,7 +1076,7 @@ Tener un impedimento para ejercer cargos públicos deja a la persona Con observa
 - **Impacto**: Medio: a 58 personas (1,9%) les cambia la salida al moverla un paso. A otras 59 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Endurecerla frena por causas que no son de pago.
 - **Quién la ajusta**: La institución, con topes. Bajo, Con observaciones o Deteriorado.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.impedimento_publico` · `riesgo/veredicto-de-riesgo.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -1099,7 +1099,7 @@ Con riesgo Deteriorado y un problema de pago de hoy, lo que iba a quedar en Revi
 - **Impacto**: Medio: a 88 personas (2,9%) les cambia la salida al moverla un paso.
 - **Riesgo**: Alto. Decide entre Negar y dar una oportunidad con un problema de pago vigente.
 - **Quién la ajusta**: La institución, con topes. Revisar o Negar; demandas de 0 a 5 años; pensión de 0 a 10.000 dólares; la mora como garante cuenta o no.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.problema_de_pago_de_hoy` · `estandar/salida-base.ts`, `riesgo/veredicto-de-riesgo.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -1338,8 +1338,8 @@ Si ya paga en cuotas más que todo su ingreso verificado, no se le da deuda nuev
 - **Impacto**: Medio: a 117 personas (3,9%) les cambia la salida al moverla un paso. A otras 66 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Aflojarla endeuda más a quien ya está al límite.
 - **Quién la ajusta**: La institución, con topes. De 0,4 a 2 veces.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
-- **En el código**: `ing.ya_paga_mas_que_lo_verificado` · `estandar/salida-base.ts`
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
+- **En el código**: `ing.ya_paga_mas_que_lo_verificado` · `capacidad-vigente.ts`
 
 | Valor | Base | Conservadora | Optimista |
 |---|---|---|---|
@@ -1359,7 +1359,7 @@ Si la deuda subió 50% o más, y 2.000 dólares o más, en un año, y no hay un 
 - **Impacto**: Bajo: a 25 personas (0,8%) les cambia la salida al moverla un paso.
 - **Riesgo**: Alto. Aflojarla aprueba a quien entra en una espiral de deuda.
 - **Quién la ajusta**: La institución, con topes. De 10% a 500%; de 0 a 50.000 dólares.
-- **Dónde rige**: Sólo con buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Sólo con buró. Igual para todos los productos. En producción.
 - **En el código**: `ing.la_deuda_crece` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -1468,13 +1468,13 @@ La suma de todas las cuotas, con la nueva, puede llegar a 60% del ingreso acepta
 - **Si se endurece**: Todos vuelven cerca del 40%.
 - **Si se afloja**: Más monto para los de mejor riesgo.
 - **Ejemplo**: Gana 1.000 dólares y paga 250 en cuotas: con riesgo Bajo puede tomar una nueva de hasta 350; con Deteriorado, de hasta 150.
-- **A tener en cuenta**: Se calcula sobre el ingreso: los gastos del hogar no los trae ninguna fuente. Falta medir cómo pagan quienes ya tienen una carga de 50% o 60%. La pantalla de capacidad sigue en 40% hasta que se conecte la versión 37.
+- **A tener en cuenta**: Se calcula sobre el ingreso: los gastos del hogar no los trae ninguna fuente. Falta medir cómo pagan quienes ya tienen una carga de 50% o 60%. Si la consulta de la persona no quedó guardada, no se conoce su nivel y rige la carga máxima general (40%).
 - **De dónde sale**: los aportes al IESS, el buró de bancos, las cooperativas, los préstamos del BIESS, las pensiones alimenticias, Equifax, la solicitud de crédito
 - **Impacto**: Medio: a 51 personas (1,7%) les cambia la salida al moverla un paso. A otras 119 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Pasar de 40% a 60% aumenta la deuda de la mayoría.
 - **Quién la ajusta**: La institución, con topes. Entre la carga máxima y 60%; nunca más carga con más riesgo.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
-- **En el código**: `cap.carga_por_riesgo` · `estandar/salida-base.ts`
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
+- **En el código**: `cap.carga_por_riesgo` · `estandar/lectura-de-la-escalera.ts`
 
 | Valor | Base | Conservadora | Optimista |
 |---|---|---|---|
@@ -1496,7 +1496,7 @@ Está apagada. Encendida, dejaría llegar a 50% con riesgo Bajo, historial proba
 - **Impacto**: Bajo: a 1 personas (menos de 0,1%) les cambia la salida al moverla un paso.
 - **Riesgo**: Alto. Sube la deuda admitida.
 - **Quién la ajusta**: La institución, con topes. Entre la carga máxima y 60%.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `cap.carga_extendida` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -1571,7 +1571,7 @@ Si la decisión cambia al contar o no una cuota estimada, la salida es Aprobado 
 - **Impacto**: Sin medir. Es una forma de decidir: no tiene un valor que correr.
 - **Riesgo**: Medio. Sin ella se negaría por una estimación.
 - **Quién la ajusta**: CrediScope.
-- **Dónde rige**: Sólo sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Sólo sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `cap.depende_de_lo_estimado` · `estandar/salida-base.ts`
 
 ### Con qué crédito se mide
@@ -1590,7 +1590,7 @@ Si se consulta a una persona sin una solicitud, la capacidad se mide con 5.000 d
 - **Impacto**: Sin medir. La medición misma se hace con este crédito.
 - **Riesgo**: Bajo. Sólo orienta: la solicitud se mide con lo que se pide.
 - **Quién la ajusta**: La institución, libre.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `cap.credito_de_referencia` · `estandar/estandar.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -1611,7 +1611,7 @@ Tiene historial probado quien paga al día 5.000 dólares o más en bancos o coo
 - **Impacto**: Bajo: a 15 personas (0,5%) les cambia la salida al moverla un paso. A otras 54 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Cambia los límites de monto de mucha gente.
 - **Quién la ajusta**: La institución, con topes. Desde 1 dólar; de 1 a 10 operaciones.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `cap.historial_probado` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -1667,7 +1667,7 @@ El colateral se pide según el monto, el ingreso y el historial, con la tabla de
 - **Impacto**: Alto: a 588 personas (19,6%) les cambia la salida al moverla un paso. A otras 634 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Apagarlo en consumo deja montos grandes sin colateral.
 - **Quién la ajusta**: La institución, libre.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `lim.colateral_del_producto` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -1687,7 +1687,7 @@ Se ofrece el monto que sí se presta sin colateral (Cambio de Condiciones).
 - **Impacto**: Alto: a 351 personas (11,7%) les cambia la salida al moverla un paso. A otras 1.939 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Bajo. Cambia el camino, no a quién se le presta.
 - **Quién la ajusta**: La institución, libre.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `lim.sobre_el_monto_sin_colateral` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -1709,7 +1709,7 @@ Es la mejor situación: puede llegar a la Aprobación Directa y hasta 15.000 dó
 - **Impacto**: Alto: a 264 personas (8,8%) les cambia la salida al moverla un paso. A otras 251 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Es la tabla que permite los montos más altos.
 - **Quién la ajusta**: La institución, con topes. Salidas y montos positivos; el plazo, dentro del producto.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `lim.verificado_probado` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -1730,7 +1730,7 @@ Hasta 8 ingresos de monto y 10.000 dólares sin colateral. Sin Aprobación Direc
 - **Impacto**: Bajo: a 17 personas (0,6%) les cambia la salida al moverla un paso. A otras 31 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Un múltiplo bajo recorta a buenos pagadores.
 - **Quién la ajusta**: La institución, con topes. Salidas y montos positivos; el plazo, dentro del producto.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `lim.verificado_corto` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -1752,7 +1752,7 @@ Primer crédito con sueldo: hasta 6 ingresos, 24 meses y 5.000 dólares sin cola
 - **Impacto**: Bajo: a 11 personas (0,4%) les cambia la salida al moverla un paso. A otras 14 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Se presta sin haber visto cómo paga.
 - **Quién la ajusta**: La institución, con topes. Salidas y montos positivos; el plazo, dentro del producto.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `lim.verificado_sin_historial` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -1776,7 +1776,7 @@ Se aprueba si la cuota nueva no supera la mayor cuota que ya paga al día. Para 
 - **Impacto**: Alto: a 479 personas (16%) les cambia la salida al moverla un paso. A otras 1.285 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Se presta sin un ingreso verificado.
 - **Quién la ajusta**: La institución, con topes. Salidas y montos positivos; el plazo, dentro del producto.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `lim.inferido_probado` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -1798,7 +1798,7 @@ Hasta 4 ingresos y 5.000 dólares sin colateral. Para más, hay que sustentar el
 - **Impacto**: Bajo: a 16 personas (0,5%) les cambia la salida al moverla un paso. A otras 34 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Se presta con poca prueba de ingreso y de pago.
 - **Quién la ajusta**: La institución, con topes. Salidas y montos positivos; el plazo, dentro del producto.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `lim.inferido_corto` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -1820,7 +1820,7 @@ Como máximo Aprobado con Requisitos: sustentar el ingreso. Hasta 3 ingresos y 2
 - **Impacto**: Bajo: a 7 personas (0,2%) les cambia la salida al moverla un paso. A otras 1 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. No hay prueba de ingreso ni de pago.
 - **Quién la ajusta**: La institución, con topes. Salidas y montos positivos; el plazo, dentro del producto.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `lim.inferido_sin_historial` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -1842,7 +1842,7 @@ Como máximo Aprobado con Requisitos: se pide sustentar un ingreso, con el monto
 - **Impacto**: Medio: a 133 personas (4,4%) les cambia la salida al moverla un paso. A otras 179 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Aflojarla presta sin ninguna prueba de ingreso.
 - **Quién la ajusta**: La institución, con topes. Salidas y montos positivos; el plazo, dentro del producto.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `lim.sin_evidencia_con_historial` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -1863,7 +1863,7 @@ Nada que leer: hasta 3.000 dólares y sustentando el ingreso.
 - **Impacto**: Bajo: a 24 personas (0,8%) les cambia la salida al moverla un paso. A otras 24 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. No hay nada que respalde la decisión.
 - **Quién la ajusta**: La institución, con topes. Salidas y montos positivos; el plazo, dentro del producto.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `lim.sin_evidencia_sin_historial` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -1890,7 +1890,7 @@ Si alcanza, aunque sea justo, Aprobar. Si no entra lo pedido, Cambio de Condicio
 - **Impacto**: Alto: a 834 personas (27,8%) les cambia la salida al moverla un paso. A otras 189 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Decide a la mayor parte de la cartera.
 - **Quién la ajusta**: La institución, con topes. Cualquier salida menos la Aprobación Directa.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `dec.riesgo_bajo` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -1915,7 +1915,7 @@ Igual que con riesgo Bajo, salvo que «alcanza justo» va a Revisar. Si el ingre
 - **Impacto**: Medio: a 36 personas (1,2%) les cambia la salida al moverla un paso. A otras 92 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Aflojarla aprueba con dos alertas a la vez.
 - **Quién la ajusta**: La institución, con topes. Cualquier salida menos la Aprobación Directa.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `dec.riesgo_con_observaciones` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -1940,7 +1940,7 @@ Si alcanza, Aprobado con Requisitos: ponerse al día y demostrarlo. Con cualquie
 - **Impacto**: Medio: a 39 personas (1,3%) les cambia la salida al moverla un paso.
 - **Riesgo**: Alto. Son personas con un problema de pago.
 - **Quién la ajusta**: La institución, con topes. Aprobado con Requisitos, Revisar o Negar.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `dec.riesgo_deteriorado` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -1963,7 +1963,7 @@ Siempre Negar, le alcance o no. La IA puede pesar los atenuantes y recomendar ot
 - **Impacto**: Sin medir. Es fija. Cuántas niega se ve en cada señal del riesgo. Niega por sí sola.
 - **Riesgo**: Alto. Es la barrera contra quien no paga.
 - **Quién la ajusta**: Nadie: es fija.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `dec.mal_comportamiento` · `estandar/validar-estandar.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -1986,7 +1986,7 @@ Si no alcanza, pero el ingreso no está verificado o se sabe que es mayor, no se
 - **Impacto**: Sin medir. Es una forma de decidir: no tiene un valor que correr.
 - **Riesgo**: Medio. Sin ella se niega a independientes que ganan más de lo que se ve.
 - **Quién la ajusta**: CrediScope.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `dec.no_negar_sin_ingreso_verificado` · `estandar/salida-base.ts`
 
 ### Aprobación Directa
@@ -2004,7 +2004,7 @@ Si está encendida, el sistema puede aprobar solo a quien cumple todas las condi
 - **Impacto**: Bajo: a 23 personas (0,8%) les cambia la salida al moverla un paso.
 - **Riesgo**: Alto. Nadie mira el caso antes del desembolso.
 - **Quién la ajusta**: La institución, libre.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `dec.directa_encendida` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2022,7 +2022,7 @@ Controles limpios, consulta completa, riesgo Bajo y capacidad que alcanza con ho
 - **Impacto**: Sin medir. Es fija.
 - **Riesgo**: Alto. Quitar una aprueba sin que nadie mire.
 - **Quién la ajusta**: Nadie: es fija.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `dec.directa_lo_que_no_se_toca` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2045,7 +2045,7 @@ Hasta 5.000 dólares o 6 ingresos, lo que sea menor, y hasta 36 meses.
 - **Impacto**: Bajo: a 23 personas (0,8%) les cambia la salida al moverla un paso.
 - **Riesgo**: Alto. Es dinero que sale sin que nadie mire.
 - **Quién la ajusta**: La institución, con topes. Dentro de los límites del producto.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `dec.directa_monto_y_plazo` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2067,7 +2067,7 @@ Un ingreso verificado por un tercero y 12 meses o más de estabilidad.
 - **Impacto**: Bajo: a 1 personas (menos de 0,1%) les cambia la salida al moverla un paso.
 - **Riesgo**: Alto. Un ingreso inestable aprobado sin mirar.
 - **Quién la ajusta**: La institución, con topes. De 0 a 60 meses.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `dec.directa_ingreso` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2088,7 +2088,7 @@ Historial probado y ninguna demanda de cobro en los últimos 5 años.
 - **Impacto**: Bajo: a 15 personas (0,5%) les cambia la salida al moverla un paso.
 - **Riesgo**: Alto. Poca historia aprobada sin mirar.
 - **Quién la ajusta**: La institución, con topes. De 1 a 10 años.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `dec.directa_historial` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2109,7 +2109,7 @@ La consulta de la persona tiene que tener 30 días o menos.
 - **Impacto**: Sin medir. La medición toma cada consulta como hecha hoy.
 - **Riesgo**: Alto. Aprueba con información vieja.
 - **Quién la ajusta**: La institución, con topes. De 1 a 90 días.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `dec.directa_consulta_reciente` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2129,7 +2129,7 @@ Tiene que alcanzar también si cada deuda sin cuota pagara el 6,5% de su saldo p
 - **Impacto**: Bajo: a 5 personas (0,2%) les cambia la salida al moverla un paso.
 - **Riesgo**: Alto. Sin ella se aprueba con una cuota que quizá es mayor.
 - **Quién la ajusta**: La institución, con topes. Desde el tramo más alto de la cuota estimada (6,5%) hasta 25%.
-- **Dónde rige**: Sólo sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Sólo sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `dec.directa_prueba_de_estres` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2150,7 +2150,7 @@ El score que pone la IA tiene que ser de 750 o más.
 - **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso.
 - **Riesgo**: Medio. Subirlo quita casos buenos por diferencias chicas del score.
 - **Quién la ajusta**: La institución, con topes. Dentro de la banda de riesgo Bajo.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `dec.directa_score` · `estandar/estandar.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2176,7 +2176,7 @@ La IA puede subir o bajar la salida un escalón: por ejemplo, de Revisar a Aprob
 - **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 1.882 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Más escalones es más decisión sin una regla detrás.
 - **Quién la ajusta**: CrediScope.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `ia.escalones` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2195,7 +2195,7 @@ La IA puede quitarla y nunca otorgarla.
 - **Impacto**: Sin medir. Depende de lo que decida la IA.
 - **Riesgo**: Alto. Daría dinero sin una regla que lo sostenga.
 - **Quién la ajusta**: CrediScope.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `ia.aprobacion_directa` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2216,7 +2216,7 @@ La IA no puede aprobar el monto pedido cuando la cuenta dice que entra uno menor
 - **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 230 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Aprueba una cuota que no puede pagar.
 - **Quién la ajusta**: CrediScope.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `ia.desde_cambio_de_condiciones` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2234,7 +2234,7 @@ Si la IA mueve la salida, tiene que nombrar un dato de la persona. Sin eso, el c
 - **Impacto**: Sin medir. Depende de lo que decida la IA.
 - **Riesgo**: Alto. Sin ella no se puede explicar por qué cambió.
 - **Quién la ajusta**: CrediScope.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `ia.motivo_con_un_hecho` · `estandar/validar-estandar.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2256,7 +2256,7 @@ Con Mal comportamiento, la IA puede mantener Negar o recomendar Revisar o Aproba
 - **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 24 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Es la puerta para aprobar a quien no pagó.
 - **Quién la ajusta**: CrediScope.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `ia.salidas_con_mal_comportamiento` · `riesgo/atenuantes.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2276,7 +2276,7 @@ Si hoy no está pagando, la IA llega como máximo a Revisar.
 - **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 45 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Aprueba a quien hoy no paga.
 - **Quién la ajusta**: CrediScope.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `ia.con_mora_de_hoy` · `riesgo/atenuantes.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2296,7 +2296,7 @@ Ocho hechos a favor, del que más pesa al que menos. Para subir hace falta uno d
 - **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 188 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Decide cuándo se puede revertir un Negar.
 - **Quién la ajusta**: CrediScope.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `ia.atenuantes` · `riesgo/atenuantes.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2318,7 +2318,7 @@ Deuda al día: desde 500 dólares. Estabilidad: 12 meses. Sin atrasos: 12 meses.
 - **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 12 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Cambia cuántos casos puede revertir la IA.
 - **Quién la ajusta**: CrediScope.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `ia.cuando_se_cumple_un_atenuante` · `riesgo/atenuantes.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2342,7 +2342,7 @@ Estar al día es A1 y cero días. La deuda se compara con la de hace 12 meses. E
 - **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso.
 - **Riesgo**: Bajo. Mover el parámetro no hace nada.
 - **Quién la ajusta**: CrediScope.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `ia.definiciones_de_los_atenuantes` · `riesgo/atenuantes.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2364,7 +2364,7 @@ Ocho hechos en contra, del que más pesa al que menos: reincidencia, atraso de m
 - **Impacto**: Sin medir. Depende de lo que decida la IA.
 - **Riesgo**: Medio. Cambia lo que la IA considera más grave.
 - **Quién la ajusta**: CrediScope.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `ia.agravantes` · `riesgo/atenuantes.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2382,7 +2382,7 @@ Un problema de pago de hoy se compensa si la persona hoy está al día, si su de
 - **Impacto**: Medio: a 84 personas (2,8%) les cambia la salida al moverla un paso.
 - **Riesgo**: Alto. Decide entre Negar y dar una oportunidad con un problema de pago vigente.
 - **Quién la ajusta**: CrediScope.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `ia.con_riesgo_deteriorado` · `riesgo/veredicto-de-riesgo.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2403,7 +2403,7 @@ Si la IA revierte un Negar por mal comportamiento, el score quedaría entre 250 
 - **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso.
 - **Riesgo**: Bajo. Sólo cambia el score que se muestra.
 - **Quién la ajusta**: CrediScope.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `ia.score_si_sube` · `estandar/estandar.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2502,7 +2502,7 @@ Se pide un documento que muestre un ingreso neto de al menos el monto que hace f
 - **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 356 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Pedirlo después de aprobar presta sin conocer el ingreso.
 - **Quién la ajusta**: La institución, con topes. Antes de aprobar o antes de desembolsar. No se puede quitar del catálogo.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `req.sustento_de_ingreso` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2523,7 +2523,7 @@ La institución confirma el ingreso como prefiera; no se exige un documento dete
 - **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 235 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Confirmarlo después presta a quien puede estar al límite.
 - **Quién la ajusta**: La institución, con topes. Antes de aprobar o antes de desembolsar. No se puede quitar del catálogo.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `req.confirmacion_del_ingreso` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2544,7 +2544,7 @@ Se pide el RUC activo y sus últimas declaraciones.
 - **Impacto**: Sin medir. Depende de lo que decida la IA.
 - **Riesgo**: Bajo. No cambia a quién se le aprueba, sino qué se le pide y cuándo.
 - **Quién la ajusta**: La institución, con topes. Antes de aprobar o antes de desembolsar. No se puede quitar del catálogo.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `req.ruc_activo` · `textos-de-la-salida.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2564,7 +2564,7 @@ Un certificado de trabajo vigente.
 - **Impacto**: Sin medir. Ninguna regla lo pide: sólo la IA.
 - **Riesgo**: Bajo. No cambia a quién se le aprueba, sino qué se le pide y cuándo.
 - **Quién la ajusta**: La institución, con topes. Antes de aprobar o antes de desembolsar. No se puede quitar del catálogo.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `req.certificado_laboral` · `textos-de-la-salida.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2586,7 +2586,7 @@ La tabla de amortización o el estado de cuenta de la deuda que no informa su cu
 - **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 1.077 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Pedirlo después aprueba con una cuota que quizá es mayor.
 - **Quién la ajusta**: La institución, con topes. Antes de aprobar o antes de desembolsar. No se puede quitar del catálogo.
-- **Dónde rige**: Sólo sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Sólo sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `req.detalle_de_la_deuda` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2606,7 +2606,7 @@ Un certificado de que ya no debe lo que figura en atraso.
 - **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 33 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Pedirlo después presta a quien sigue en mora.
 - **Quién la ajusta**: La institución, con topes. Antes de aprobar o antes de desembolsar. No se puede quitar del catálogo.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `req.al_dia` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2626,7 +2626,7 @@ El estado del juicio de cobro.
 - **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 6 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Pedirlo después presta con un juicio abierto.
 - **Quién la ajusta**: La institución, con topes. Antes de aprobar o antes de desembolsar. No se puede quitar del catálogo.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `req.juicio` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2646,7 +2646,7 @@ Un certificado de estar al día en las pensiones.
 - **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso.
 - **Riesgo**: Medio. No cambia a quién se le aprueba, sino qué se le pide y cuándo.
 - **Quién la ajusta**: La institución, con topes. Antes de aprobar o antes de desembolsar. No se puede quitar del catálogo.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `req.pension` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2666,7 +2666,7 @@ El colateral que cubra lo que pasa del monto sin colateral.
 - **Impacto**: Sin medir. Con la plantilla Base no se pide: se ofrece un monto menor.
 - **Riesgo**: Medio. Sin él, un monto grande queda sin respaldo.
 - **Quién la ajusta**: La institución, con topes. Antes de aprobar o antes de desembolsar. No se puede quitar del catálogo.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `req.colateral` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2688,7 +2688,7 @@ Confirmar que la persona es quien dice ser.
 - **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 9 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Verificar después permite una suplantación.
 - **Quién la ajusta**: La institución, con topes. Antes de aprobar o antes de desembolsar. No se puede quitar del catálogo.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `req.identidad` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2708,7 +2708,7 @@ El procedimiento reforzado de la institución.
 - **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 40 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Hacerlo tarde incumple una norma.
 - **Quién la ajusta**: La institución, con topes. Antes de aprobar o antes de desembolsar. No se puede quitar del catálogo.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `req.debida_diligencia` · `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2748,7 +2748,7 @@ Confirmar dirección, teléfono y correo.
 - **Impacto**: Sin medir. Ninguna regla lo pide: sólo la IA.
 - **Riesgo**: Bajo. No cambia a quién se le aprueba, sino qué se le pide y cuándo.
 - **Quién la ajusta**: La institución, con topes. Antes de aprobar o antes de desembolsar. No se puede quitar del catálogo.
-- **Dónde rige**: Con y sin buró. Puede cambiar por producto. Lista, entra con marco-v37.
+- **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
 - **En el código**: `req.datos` · `textos-de-la-salida.ts`
 
 | Valor | Base | Conservadora | Optimista |

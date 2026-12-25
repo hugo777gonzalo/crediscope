@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Landmark, Sparkles } from "lucide-react";
 import { getLatestProfile, getUltimaConsultaEquifax } from "../lib/api.js";
-import { getEstandarVigente, getEstimacionDelPerfil } from "../lib/capacidad.js";
+import { getEstandarVigente, getEstimacionDelPerfil, getNivelDeRiesgo } from "../lib/capacidad.js";
 import { useBuro } from "../lib/useBuro.js";
 import { setUltimaCedula } from "../lib/ultimaCedula.js";
 import { aNumero, useCondicionesDelCredito } from "../lib/credito.js";
@@ -21,6 +21,7 @@ import Cargando from "../components/ui/Cargando.jsx";
 import { PRODUCTO_CONSUMO, simularCredito } from "../../supabase/functions/_shared/simulador-credito.ts";
 import { datosDeCapacidad } from "../../supabase/functions/_shared/capacidad-de-pago.ts";
 import { capacidadVigente } from "../../supabase/functions/_shared/capacidad-vigente.ts";
+import { parametrosSegunElRiesgo } from "../../supabase/functions/_shared/estandar/lectura-de-la-escalera.ts";
 import { NOMBRE_DEL_PELDANO, peldanoDelMontoMaximo } from "../../supabase/functions/_shared/textos-de-la-capacidad.ts";
 
 // Capacidad de pago de una persona (docs/plan-demo-ifi.md, paso 3): si la
@@ -29,7 +30,8 @@ import { NOMBRE_DEL_PELDANO, peldanoDelMontoMaximo } from "../../supabase/functi
 // Los números salen de las mismas funciones que usa el servicio
 // `capacidad-de-pago` (datosDeCapacidad, capacidadVigente, simularCredito):
 // la pantalla lee el perfil, la consulta de Equifax, el estándar y la
-// estimación guardada con la sesión del analista y calcula acá, sin esperar
+// estimación guardada con la sesión del analista, le pide al servicio el nivel de
+// riesgo (define la carga máxima) y calcula acá, sin esperar
 // a la red en cada tecla.
 //
 // No consulta a ninguna fuente: si la persona no se consultó, lo dice.
@@ -38,7 +40,7 @@ export default function CapacidadDePago() {
   const { cedula } = useParams();
   const { buro } = useBuro();
   const { valores, cambiar, pedido } = useCondicionesDelCredito();
-  const [carga, setCarga] = useState({ cargando: true, error: null, fila: null, equifax: null, estandar: null, estimacion: null });
+  const [carga, setCarga] = useState({ cargando: true, error: null, fila: null, equifax: null, estandar: null, estimacion: null, riesgo: null });
   const [declarado, setDeclarado] = useState("");
 
   useEffect(() => {
@@ -51,12 +53,12 @@ export default function CapacidadDePago() {
     setCarga((c) => ({ ...c, cargando: true, error: null }));
     Promise.all([getLatestProfile(cedula), buro === "equifax" ? getUltimaConsultaEquifax(cedula) : Promise.resolve(null), getEstandarVigente()])
       .then(async ([fila, equifax, estandar]) => {
-        const estimacion = fila ? await getEstimacionDelPerfil(fila.id) : null;
+        const [estimacion, riesgo] = fila ? await Promise.all([getEstimacionDelPerfil(fila.id), getNivelDeRiesgo(cedula)]) : [null, null];
         // Una consulta del ambiente de prueba contesta por otra persona.
         const equifaxValida = equifax?.ambiente === "produccion" && equifax?.estructura ? equifax : null;
-        if (vigente) setCarga({ cargando: false, error: null, fila, equifax: equifaxValida, estandar, estimacion });
+        if (vigente) setCarga({ cargando: false, error: null, fila, equifax: equifaxValida, estandar, estimacion, riesgo });
       })
-      .catch((error) => vigente && setCarga({ cargando: false, error, fila: null, equifax: null, estandar: null, estimacion: null }));
+      .catch((error) => vigente && setCarga({ cargando: false, error, fila: null, equifax: null, estandar: null, estimacion: null, riesgo: null }));
     return () => {
       vigente = false;
     };
@@ -68,6 +70,7 @@ export default function CapacidadDePago() {
     () => (perfil ? datosDeCapacidad(perfil, estructura, new Date(), carga.fila.estado_por_fuente ?? null) : null),
     [perfil, estructura, carga.fila],
   );
+  const nivelDeRiesgo = carga.riesgo?.nivel ?? null;
   const simulacion = useMemo(() => simularCredito(pedido), [pedido]);
   const resultado = useMemo(() => {
     if (!datos || !carga.estandar || !simulacion.ok) return null;
@@ -75,8 +78,9 @@ export default function CapacidadDePago() {
     return capacidadVigente({
       perfil, datos, estructuraEquifax: estructura, estimacion: carga.estimacion, condiciones: pedido,
       ingresoDeclarado: Number.isFinite(monto) && monto > 0 ? monto : null, estandar: carga.estandar.estandar,
+      parametros: parametrosSegunElRiesgo(carga.estandar.estandar, nivelDeRiesgo),
     });
-  }, [perfil, datos, estructura, carga.estimacion, carga.estandar, pedido, simulacion, declarado]);
+  }, [perfil, datos, estructura, carga.estimacion, carga.estandar, nivelDeRiesgo, pedido, simulacion, declarado]);
   const capacidad = resultado?.capacidad ?? null;
   // El monto máximo puede salir de otro peldaño que las cifras: su cuota se calcula con el mismo simulador.
   const montoMaximo = resultado?.montoMaximo ?? null;
@@ -113,6 +117,14 @@ export default function CapacidadDePago() {
         <>
           <ClienteHeader nombreCompleto={perfil?.identidad?.nombreCompleto} cedula={cedula} />
 
+          {carga.riesgo?.fallo ? (
+            <Aviso tipo="advertencia" titulo="No se pudo leer el nivel de riesgo">
+              <p style={{ margin: 0 }}>
+                La cuenta usa la carga máxima general de la institución, sin ajustarla al riesgo de la persona. Volvé a cargar la página para intentarlo de nuevo.
+              </p>
+            </Aviso>
+          ) : null}
+
           <div className="crediscope-credito-grid">
             <div className="crediscope-credito-columna">
               <CondicionesDelCredito valores={valores} cambiar={cambiar} />
@@ -122,7 +134,7 @@ export default function CapacidadDePago() {
             <div className="crediscope-credito-columna">
               {capacidad ? (
                 <>
-                  <VeredictoDeCapacidad capacidad={capacidad} ingreso={resultado.ingreso} />
+                  <VeredictoDeCapacidad capacidad={capacidad} ingreso={resultado.ingreso} nivelDeRiesgo={nivelDeRiesgo} />
                   {capacidad.veredicto !== "sin_ingreso" ? (
                     <div className="crediscope-card crediscope-capacidad-maximo">
                       <Sparkles size={20} aria-hidden="true" className="crediscope-capacidad-maximo-icono" />

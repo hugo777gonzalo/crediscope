@@ -1,4 +1,4 @@
-// La capacidad vigente (capacidad-v9) de punta a punta: la escalera armada desde el perfil y medida con
+// La capacidad vigente (capacidad-v10) de punta a punta: la escalera armada desde el perfil y medida con
 // un estándar. Perfiles inventados: el repositorio es público.
 //
 // deno test --allow-env --allow-read=supabase/functions supabase/functions/_shared/
@@ -43,7 +43,7 @@ function calcular(perfil: Perfil | null, extra: { plantilla?: NombreDePlantilla;
 
 Deno.test("las cifras de la cuenta salen del peldaño que sostiene, con la forma de siempre", () => {
   const r = calcular(perfilLimpio("dependiente_privado", [sueldo(1000)]));
-  assertEquals([r.version, r.capacidad.version, CAPACIDAD_VERSION], ["capacidad-v9", "capacidad-v9", "capacidad-v9"]);
+  assertEquals([r.version, r.capacidad.version, CAPACIDAD_VERSION], ["capacidad-v10", "capacidad-v10", "capacidad-v10"]);
   assertEquals([r.veredicto, r.capacidad.veredicto, r.cumple], ["alcanza", "alcanza", true]);
   assertEquals([r.capacidad.ingresoReportado, r.capacidad.aportePersonal, r.capacidad.ingresoNeto], [1000, 94.5, 905.5]);
   assertEquals(r.capacidad.cuotaMaximaAdmisible, 362.2);
@@ -130,11 +130,23 @@ Deno.test("Diners se debe al 9% del saldo y prueba ingreso con el factor por tra
   assert(parte.capacidad.avisos.includes(AVISO_CUOTA_DE_BANCOS_ESTIMADA));
 });
 
+Deno.test("quien ya paga más que su sueldo no tiene espacio por pagar al día, y la frase no le pide un documento (negocio, 2026-12-23)", () => {
+  // Paga 620 por mes. Con un sueldo de 700 (633,85 netos) el margen vale; con uno de 500 (452,75), no.
+  const con = (monto: number) => calcular(perfilLimpio("dependiente_privado", [sueldo(monto)], { saldoTotalVigente: 10000, peorCalificacionRiesgo: "A1" }));
+  const [demasiado, normal] = [con(500), con(700)];
+  assertEquals([demasiado, normal].map((r) => r.yaPagaMasQueLoVerificado), [true, false]);
+  assertEquals([demasiado.veredicto, demasiado.montoMaximo, demasiado.ingreso.oferta?.cuotaTope], ["no_alcanza", 0, 0]);
+  assert(normal.montoMaximo! > 0);
+  assert(demasiado.ingreso.explicacion.includes("si la institución confirma un ingreso neto de USD"), demasiado.ingreso.explicacion);
+  // Un independiente no tiene un ingreso verificado con qué comparar.
+  assertEquals(calcular(perfilLimpio("independiente", [], { saldoTotalVigente: 10000, peorCalificacionRiesgo: "A1" })).yaPagaMasQueLoVerificado, false);
+});
+
 Deno.test("cuando no alcanza, la oferta sale del peldaño que da más monto y dice cuál; la cuenta sigue con el más fuerte (negocio, 2026-12-22)", () => {
-  const perfil = perfilLimpio("dependiente_privado", [sueldo(500)], { saldoTotalVigente: 10000, peorCalificacionRiesgo: "A1" });
+  const perfil = perfilLimpio("dependiente_privado", [sueldo(700)], { saldoTotalVigente: 10000, peorCalificacionRiesgo: "A1" });
   const datos = datosDeCapacidad(perfil, null, HOY, null);
   const r = capacidadVigente({ perfil, datos, condiciones: { ...CONDICIONES, monto: 20000 }, estandar: plantillaCompleta("base") });
-  assertEquals([r.veredicto, r.ingreso.sostieneElCalculo, r.capacidad.ingresoNeto], ["no_alcanza", null, 452.75]);
+  assertEquals([r.veredicto, r.ingreso.sostieneElCalculo, r.capacidad.ingresoNeto], ["no_alcanza", null, 633.85]);
   assertEquals([r.ingreso.oferta?.peldano, r.ingreso.oferta?.cuotaTope], ["cota_por_credito_otorgado", 124]);
   assertEquals(r.ingreso.oferta?.montoMaximoAlPlazo, r.montoMaximo);
   assertEquals(peldanoDelMontoMaximo(r.ingreso), "cota_por_credito_otorgado");

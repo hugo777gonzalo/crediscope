@@ -79,7 +79,7 @@ import { type LimitesDelCredito, montoMaximoParaCuota, type PedidoDeSimulacion, 
 // dependiente con RUC activo (#233, con la fracción del estándar sólo sobre el adicional) crean espacio; y
 // las fuentes que no contestaron se nombran todas, error o faltante (V7). Las cuotas estimadas de bancos y de Diners
 // cuentan las dos como lo que paga al día (V16), Diners con el factor por tramo y no con el 9% (2026-12-23). La oferta de quien no alcanza sale del peldaño que da más monto (2026-12-22). Las solicitudes ya evaluadas quedan con su capacidad-v7.
-export const CAPACIDAD_VERSION = "capacidad-v9";
+export const CAPACIDAD_VERSION = "capacidad-v10";
 
 export interface ParametrosCapacidad {
   /** Fracción: 0.40 quiere decir que las cuotas no pasan del 40% del ingreso neto. */

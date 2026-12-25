@@ -3,7 +3,7 @@ import { delPaso } from "./ficha.ts";
 const BLOQUEO = {
   flujo: "ambos", alcance: "persona", ajusta: "fija", niegaPorSiSola: true, estado: "en_produccion", seccion: "Los que niegan",
 } as const;
-const LIMITE = { flujo: "ambos", alcance: "persona", estado: "con_la_v37", seccion: "Los que limitan hasta dónde se llega" } as const;
+const LIMITE = { flujo: "ambos", alcance: "persona", estado: "en_produccion", seccion: "Los que limitan hasta dónde se llega" } as const;
 const control = (clave: string, efecto: string) => ({ cambios: { controles: { configurables: { [clave]: efecto } } } });
 
 export const FICHAS_DE_CONTROLES = delPaso("controles", [
@@ -52,7 +52,7 @@ export const FICHAS_DE_CONTROLES = delPaso("controles", [
     claves: [], hallazgos: ["delito_seguridad_ciudadana"], codigo: ["delitos-seguridad.ts#export", "hechos/controles.ts#seg.delito.categorias"], prueba: { masFlexible: { sinElHallazgo: "delito_seguridad_ciudadana" } },
   },
   {
-    ...BLOQUEO, id: "con.que_hace_un_bloqueo", nombre: "Qué hace un bloqueo", estado: "con_la_v37",
+    ...BLOQUEO, id: "con.que_hace_un_bloqueo", nombre: "Qué hace un bloqueo", estado: "en_produccion",
     queDice: "Los controles que bloquean son siempre los mismos, y un bloqueo es siempre Negar con score 1, sin margen para la IA.",
     queMide: "No mide a la persona: define la consecuencia.",
     paraQue: "Que nadie pueda aflojar un bloqueo por configuración.",

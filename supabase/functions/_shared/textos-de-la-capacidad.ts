@@ -114,6 +114,10 @@ export function fraseNoAlcanza(ingresoNecesario: number | null, mejora: { montoM
   return `No alcanza.${necesario(ingresoNecesario)}${conDocumento}`;
 }
 
+/** No nombra un documento: la institución confirma el ingreso como lo haga siempre (negocio, 2026-12-23). */
+export const fraseYaPagaMasQueLoVerificado = (ingresoNecesario: number | null) =>
+  `Ya paga más que su ingreso verificado. Lo pedido entra si la institución confirma un ingreso neto de ${ingresoNecesario === null ? "más" : textoUsd(ingresoNecesario)}.`;
+
 export const fraseSinMedir = (ingresoNecesario: number | null) => `Sin ingreso con qué medir.${necesario(ingresoNecesario)}`;
 export const FRASE_PENSION_SIN_MONTO = "Cobra una pensión del IESS; la fuente no da el monto. Con el comprobante de pensión se calcula.";
 

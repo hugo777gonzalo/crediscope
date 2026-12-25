@@ -8,6 +8,7 @@
 
 import type { LlmScoringResult, ResultadoControlBloqueo } from "./types.ts";
 import { clasificarFallo } from "./fallos-llm.ts";
+import type { ResultadoV37 } from "./analisis-v37.ts";
 
 export interface DatosDelAnalisis {
   runId: string;
@@ -109,7 +110,7 @@ export function resultadoSinModelo(controlBloqueo: ResultadoControlBloqueo, tema
 
 // Lo que se lee de un análisis guardado para reutilizarlo.
 export const COLUMNAS_PARA_REUTILIZAR =
-  "id, reutiliza_analisis_id, crediscope_score, recomendacion, acciones_sugeridas, indicador_riesgo, indicador_historial, positives, negatives, missing_info, narrative_summary, llm_model, llm_stop_reason, mensaje_al_modelo, huella_pedido, veredicto_origen";
+  "id, reutiliza_analisis_id, crediscope_score, recomendacion, acciones_sugeridas, indicador_riesgo, indicador_historial, positives, negatives, missing_info, narrative_summary, llm_model, llm_stop_reason, mensaje_al_modelo, huella_pedido, veredicto_origen, salida, movimiento_de_la_ia, requisitos, oferta, score_fuera_de_banda, estandar_huella";
 
 // El resultado del modelo, rearmado desde un análisis guardado con la misma
 // huella, para pasarlo por filaDelAnalisis igual que uno nuevo. El score y
@@ -136,3 +137,19 @@ export function resultadoReutilizado(previo: any): LlmScoringResult {
     huellaPedido: previo.huella_pedido,
   };
 }
+
+/** Lo mismo con lo que suma marco-v37. */
+// deno-lint-ignore no-explicit-any
+export function resultadoReutilizadoV37(previo: any): ResultadoV37 {
+  return {
+    ...resultadoReutilizado(previo),
+    salida: previo.salida,
+    movimiento: previo.movimiento_de_la_ia ?? null,
+    requisitos: previo.requisitos ?? [],
+    oferta: previo.oferta ?? null,
+    scoreFueraDeBanda: previo.score_fuera_de_banda ?? null,
+  };
+}
+
+/** La negativa de un control con la consulta incompleta: sólo rige el bloqueo. Sin veredictos: saldrían de fuentes que no contestaron. */
+export const COLUMNAS_DE_LA_NEGATIVA_SIN_MODELO = { salida: "negar", salida_base: "negar", motivo_de_la_salida_base: "control_de_bloqueo" };

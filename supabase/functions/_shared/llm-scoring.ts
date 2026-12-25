@@ -67,7 +67,8 @@ export function normalizarRecomendacion(valor: unknown): RecomendacionAccion {
   return (RECOMENDACIONES_VALIDAS as string[]).includes(limpio) ? (limpio as RecomendacionAccion) : "revisar";
 }
 
-const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY") ?? "";
+// Se lee al usarla: una prueba con el modelo simulado pone la suya sin depender de qué módulo se cargó primero.
+const claveDelModelo = () => Deno.env.get("ANTHROPIC_API_KEY") ?? "";
 // Solo hace falta si la API key es de las "vinculadas a identidad"
 // (pertenece a varios workspaces de la organización) — Anthropic exige
 // indicar en cuál actuar. Con una key de un solo workspace, dejar vacío.
@@ -294,7 +295,7 @@ async function pedirScoring(
     method: "POST",
     headers: {
       "content-type": "application/json",
-      "x-api-key": ANTHROPIC_API_KEY,
+      "x-api-key": claveDelModelo(),
       "anthropic-version": "2023-06-01",
       ...(ANTHROPIC_WORKSPACE_ID ? { "anthropic-workspace-id": ANTHROPIC_WORKSPACE_ID } : {}),
       ...(respaldo ? { "anthropic-beta": "server-side-fallback-2026-07-01" } : {}),
@@ -494,7 +495,7 @@ export async function huellaDelPedido(cuerpo: Record<string, unknown>): Promise<
 // análisis igual ANTES de gastar la llamada.
 export async function puntuarPedido(cuerpo: Record<string, unknown>, leer: LectorDeLaRespuesta = interpretar): Promise<LlmScoringResult> {
   const huellaPedido = await huellaDelPedido(cuerpo);
-  if (!ANTHROPIC_API_KEY) {
+  if (!claveDelModelo()) {
     return { ...resultadoPorDefecto("falta ANTHROPIC_API_KEY en las secrets de la Edge Function", MODELO), huellaPedido };
   }
 

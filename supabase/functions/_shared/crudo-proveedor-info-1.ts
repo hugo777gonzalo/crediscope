@@ -16,6 +16,8 @@
 // perfilId, raw }), así los scripts de recálculo leen cualquiera de los dos.
 
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { descomprimirTexto } from "./crudo-equifax-migrado.ts";
+import type { RespuestaProveedorInfo1 } from "./types.ts";
 
 export const BUCKET_CRUDO_PROVEEDOR_INFO_1 = "crudo-proveedor-info-1";
 
@@ -23,6 +25,26 @@ export const BUCKET_CRUDO_PROVEEDOR_INFO_1 = "crudo-proveedor-info-1";
 // y registros donde la cédula no tiene por qué estar.
 export function rutaDelCrudo(clientId: string, perfilId: string): string {
   return `${clientId}/${perfilId}.json.gz`;
+}
+
+const PENSION = "pensionAlimenticia";
+const PENSION_ACTUAL = "pensionAlimenticiaProveedorInfo1";
+
+// Un crudo anterior al 2026-10-31 trae la pensión alimenticia con el nombre de antes del proveedor (scripts/_comun/crudo-del-ultimo-perfil.mjs):
+// sin esto, a quien la debe se le leería que no tiene.
+export function conLaClaveActualDeLaPension(raw: Record<string, unknown>): Record<string, unknown> {
+  if (PENSION_ACTUAL in raw) return raw;
+  return Object.fromEntries(Object.entries(raw).map(([k, v]) => [k.startsWith(PENSION) && k.length > PENSION.length ? PENSION_ACTUAL : k, v]));
+}
+
+/** El crudo que guardó `guardarCrudoProveedorInfo1()`. Lanza si no se puede leer. */
+// deno-lint-ignore no-explicit-any
+export async function leerCrudoGuardadoDelPerfil(db: any, ruta: string): Promise<{ capturadoEl: string; raw: RespuestaProveedorInfo1 }> {
+  const { data, error } = await db.storage.from(BUCKET_CRUDO_PROVEEDOR_INFO_1).download(ruta);
+  if (error || !data) throw new Error("no se pudo bajar el crudo de Proveedor_Info_1 de Storage");
+  const crudo = JSON.parse(await descomprimirTexto(new Uint8Array(await data.arrayBuffer())));
+  if (!crudo?.raw || !crudo.capturadoEl) throw new Error("el crudo guardado de Proveedor_Info_1 no tiene la forma esperada");
+  return { capturadoEl: crudo.capturadoEl, raw: conLaClaveActualDeLaPension(crudo.raw) as unknown as RespuestaProveedorInfo1 };
 }
 
 // Devuelve la ruta guardada, o null si no se pudo. Nunca lanza: el perfil ya

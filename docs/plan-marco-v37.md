@@ -57,7 +57,9 @@ reglas. Un análisis anterior se ve igual que antes. Los nombres, en `_shared/te
 - La migración suma dos columnas a las de `columnasDeLaV37()`: `banda_del_score` y `condiciones_medidas` (sin ella se vería una oferta sin decir
   que se midió con el crédito de referencia).
 - La bandeja, Monitoreo y la línea de tiempo del expediente siguen con la recomendación de tres valores (V14).
-- **Falta:** que la pantalla de capacidad diga lo mismo que la salida base en quien ya paga más que su sueldo, y verlo con una sesión real.
+- **La capacidad dice lo mismo que la salida base** en quien ya paga más que su sueldo (`capacidad-v10`, sin desplegar; los números, en
+  `docs/estandar-de-la-institucion.md`, 7.8). Cambia lo que ve el analista aunque la v37 no esté conectada.
+- **Falta:** verlo con una sesión real.
 - **Aprobados por el negocio el 2026-12-24:** los cuatro niveles de riesgo y los nombres nuevos de la capacidad («Alcanza justo», «Con otro monto o plazo»), del ingreso («Sin verificar»,
   «Sin evidencia») y del historial («Probado», «Corto»).
 
@@ -407,14 +409,20 @@ reconsultaron y ya cuentan. Ninguna respuesta falló, ningún score salió de la
 
 **Paso 7. El despliegue de la v37**, en este orden y con el sí de cada acción:
 
-1. Fusionar los PR de los pasos 3 a 6.
+**Preparado el 2026-12-24 en un PR sin fusionar** (rama `paso-7-publicar-v37`, que incluye el PR 267 de capacidad-v10): `analizarPersona()` arma la v37 con
+`prepararAnalisisV37()` desde el crudo guardado, con el estándar vigente y el crédito de la solicitud (o el de referencia); la migración 159 trae la
+fila de marco-v37 y 14 columnas de `analysis_results`; `ESQUEMA_MINIMO` = 159. Comprobado sin escribir y con el modelo simulado: 40 de 40 personas
+con la consulta completa recorren el análisis entero (0,9 s sin contar el modelo), y en 16 de 16 con Equifax el pedido es igual al del banco de
+casos. No cambia a quién se frena: 769 de 3.766 personas tienen su última consulta incompleta, hoy y después.
+
+1. Fusionar ese PR; el 267 queda contenido y se cierra.
 2. Migrar con el corredor (`--seco` y después `--aplicar`), recién fusionado en `main`.
 3. Desplegar con `--funciones` desde una copia limpia de `origin/main`.
-   **Antes, la carga según el riesgo en la capacidad que se muestra** (V5, decidida el 2026-12-24): la salida base ya mide con 60/50/40, pero
-   `capacidadDeLaSolicitud()` y la función `capacidad-de-pago` no calculan el nivel de riesgo y siguen en 40%. Publicar así mostraría «no alcanza»
-   al lado de «Aprobar».
+   **La carga según el riesgo en la capacidad que se muestra** (V5) va en el PR de `capacidad-v10`, que se fusiona con este paso: la pantalla, la
+   solicitud, la API y el sandbox miden con el nivel de la persona, leído de su crudo guardado (120 de 120 personas dan el mismo nivel que la salida base;
+   1,5 s por persona). Las funciones se despliegan enseguida de fusionar: hasta entonces la pantalla avisa que no pudo leer el nivel y usa 40%.
 4. Una llamada para comprobar el despliegue (aceptada sin preguntar).
-5. Recalcular F16 en las 19 personas.
+5. Rehacer las tablas de Equifax (`cargar-tablas-equifax.mjs`) y recalcular F16 en las 19 personas y OFAC en las 9 (`recalcular-grupos.mjs --grupos=cumplimiento --bloqueo`).
 6. `auditar-seguridad.mjs` y `revisar-datos.mjs`.
 
 Ningún recálculo con el modelo: los análisis guardados, todos de marco-v30 o anteriores, quedan como

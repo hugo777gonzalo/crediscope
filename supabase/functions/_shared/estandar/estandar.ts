@@ -260,7 +260,7 @@ export interface IngresoDelEstandar {
   /**
    * Hasta cuántas veces lo verificado (peldaños 1 y 2) puede pagar al día alguien para que el margen de arriba cree espacio sin más
    * (negocio, 2026-12-23). Quien paga más de eso ya paga demasiado: lo que paga evita que se lo niegue, pero deuda nueva sólo con la
-   * institución confirmando ese ingreso, sin exigir un documento. Con 1: cuando sus cuotas superan todo su sueldo. La lee la salida base, no la capacidad.
+   * institución confirmando ese ingreso, sin exigir un documento. Con 1: cuando sus cuotas superan todo su sueldo. La lee `capacidadVigente()` (capacidad-v10).
    */
   margenSinSustentoHastaVecesLoVerificado: number;
   /**

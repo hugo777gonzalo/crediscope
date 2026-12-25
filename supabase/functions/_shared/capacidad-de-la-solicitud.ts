@@ -6,8 +6,10 @@
 import { datosDeCapacidad } from "./capacidad-de-pago.ts";
 import { capacidadVigente } from "./capacidad-vigente.ts";
 import type { RespuestaDeEstimacion } from "./estimacion-de-ingreso.ts";
+import type { NivelDeRiesgo } from "./estandar/estandar.ts";
 import type { EstandarAplicado } from "./estandar/estandar-vigente.ts";
-import { simularCredito } from "./simulador-credito.ts";
+import { parametrosSegunElRiesgo } from "./estandar/lectura-de-la-escalera.ts";
+import { type PedidoDeSimulacion, simularCredito } from "./simulador-credito.ts";
 import type { ResultadoDelPaso } from "./cola-de-evaluaciones.ts";
 
 // deno-lint-ignore no-explicit-any
@@ -19,16 +21,28 @@ export interface ContextoDeLaCapacidad {
   estimacion?: RespuestaDeEstimacion | null;
   /** `client_profiles.estado_por_fuente`: qué fuentes no contestaron. */
   estadoPorFuente?: Record<string, string> | null;
+  /** De él sale la carga máxima (`leerElNivelDeRiesgo()`); null si no se conoce: rige la general. */
+  nivelDeRiesgo: NivelDeRiesgo | null;
+}
+
+/** El crédito que pidió la persona: con él miden la capacidad y, desde marco-v37, las reglas del análisis. */
+export function condicionesDeLaSolicitud(s: Fila): PedidoDeSimulacion {
+  return { monto: Number(s.monto), plazoMeses: s.plazo_meses, tasaNominalAnualPorcentaje: Number(s.tasa_nominal_anual), sistema: s.sistema, desgravamen: s.desgravamen };
+}
+
+export function ingresoDeclaradoDeLaSolicitud(s: Fila): number | null {
+  return s.ingreso_declarado === null || s.ingreso_declarado === undefined ? null : Number(s.ingreso_declarado);
 }
 
 export function capacidadDeLaSolicitud(s: Fila, perfil: Fila, estructura: Record<string, unknown> | null, contexto: ContextoDeLaCapacidad): ResultadoDelPaso {
-  const condiciones = { monto: Number(s.monto), plazoMeses: s.plazo_meses, tasaNominalAnualPorcentaje: Number(s.tasa_nominal_anual), sistema: s.sistema, desgravamen: s.desgravamen };
+  const condiciones = condicionesDeLaSolicitud(s);
   const simulacion = simularCredito(condiciones);
   if (!simulacion.ok) return { ok: false, fallo: { detalle: simulacion.errores.join(" "), codigo: "error_interno", esperarMs: 0 } };
   const datos = datosDeCapacidad(perfil, estructura, new Date(), contexto.estadoPorFuente ?? null);
-  const declarado = s.ingreso_declarado === null || s.ingreso_declarado === undefined ? null : Number(s.ingreso_declarado);
+  const declarado = ingresoDeclaradoDeLaSolicitud(s);
   const r = capacidadVigente({
     perfil, datos, estructuraEquifax: estructura, estimacion: contexto.estimacion, condiciones, ingresoDeclarado: declarado, estandar: contexto.estandar.estandar,
+    parametros: parametrosSegunElRiesgo(contexto.estandar.estandar, contexto.nivelDeRiesgo),
   });
   const { tabla: _tabla, ...resumenSimulacion } = simulacion.simulacion;
   const { origen, plantilla, version, huella } = contexto.estandar;
@@ -44,6 +58,7 @@ export function capacidadDeLaSolicitud(s: Fila, perfil: Fila, estructura: Record
         montoMaximo: r.montoMaximo,
         // Desde capacidad-v9 el declarado no reemplaza al sueldo: no hay un «sólo con el IESS» que comparar.
         capacidadSoloIess: null,
+        nivelDeRiesgo: contexto.nivelDeRiesgo,
         datos,
         estandar: { origen, plantilla, version, huella },
       },

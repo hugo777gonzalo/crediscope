@@ -1,7 +1,7 @@
-// marco-v37 (paso 4b de docs/plan-marco-v37.md). SIN CONECTAR: el análisis sigue con marco-v36 hasta el despliegue de la v37.
+// marco-v37 (paso 4b de docs/plan-marco-v37.md). Es el marco del análisis (`analizarPersona()`).
 //
 // No es otra copia del marco: sale de marco-v36 con cortes marcados, como marcoConElBuro(). Si alguien edita la v36 y una marca deja de
-// estar, el armado falla y la prueba lo dice. Al desplegar la v37 se fija como texto propio y la v36 se retira.
+// estar, el armado falla y la prueba lo dice. Falta fijarla como texto propio y retirar la v36, que hoy es su base.
 //
 // Qué cambia:
 //   - La IA ya no elige entre aprobar, revisar y negar: parte de la salida base de las reglas y se mueve dentro de su margen (S1).
@@ -127,6 +127,9 @@ reglas no pesaron o pesaron mal en esta persona, cambia la decisión.
   contados.
 - Con margen.citaUnAtenuanteDe, subir pide uno de esos atenuantes, en
   atenuante.
+- posible_coincidencia_ofac es un nombre parecido al de un registro de esa
+  lista, sin confirmar que sea la misma persona: pedí verificar la identidad y
+  no digas que está en la lista.
 - Ir a condicionado desde otra salida pide un requisito del catálogo, el que
   resuelve la duda, en requisito. De condicionado a aprobar se sube sólo si
   lo que el requisito pedía ya está en el perfil.

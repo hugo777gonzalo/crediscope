@@ -1,5 +1,5 @@
-// El perfil del modelo de marco-v37 (paso 4a de docs/plan-marco-v37.md). SIN CONECTAR: el análisis sigue leyendo
-// armarPerfilDelModelo() con marco-v36, byte a byte igual, hasta que la v37 se despliegue entera (4a, 4b y 4c).
+// El perfil del modelo de marco-v37 (paso 4a de docs/plan-marco-v37.md). Es lo que lee el modelo
+// en `analizarPersona()`; armarPerfilDelModelo() de marco-v36 es su base.
 //
 // Parte del mensaje de la v36 y le cambia tres cosas:
 //   1. **El null con su marca.** Un campo cuya fuente no contestó llega en null y su grupo lo nombra en `sinRespuesta`: la v36 lee el

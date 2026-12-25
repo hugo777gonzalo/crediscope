@@ -21,10 +21,11 @@ import { analizarPersona, ConsultaIncompleta } from "./analisis-de-la-persona.ts
 import { consultarYGuardarPerfil } from "./consulta-de-perfil.ts";
 import { decisionDeLaConsulta, elPerfilSirve, porQueNoSePuedeAnalizar, requiereRevisionManual, temasSinRespuesta } from "./calidad-de-la-consulta.ts";
 import { guardarTablasDeLaConsulta, procesarConsultaEquifax } from "./equifax-persistencia.ts";
-import { capacidadDeLaSolicitud } from "./capacidad-de-la-solicitud.ts";
+import { capacidadDeLaSolicitud, condicionesDeLaSolicitud, ingresoDeclaradoDeLaSolicitud } from "./capacidad-de-la-solicitud.ts";
 import { elBuroTraeDetalle } from "./capacidad-de-pago.ts";
 import { leerLaEstimacionDelPerfil } from "./capacidad-vigente.ts";
 import { leerElEstandarVigente } from "./estandar/estandar-vigente.ts";
+import { type BuroParaElNivel, leerElNivelDeRiesgo } from "./riesgo/nivel-de-la-persona.ts";
 import { esIdentificacionSimulada } from "./identificacion.ts";
 import { type FalloDeUnPaso, falloDeUnPaso, type Paso, pasoEnCurso, type RegistroDePaso, resumenDelAnalisis } from "./modalidades.ts";
 import type { ResultadoDelPaso } from "./cola-de-evaluaciones.ts";
@@ -256,6 +257,7 @@ async function pasoAnalisis(s: Fila, ctx: ContextoDeLosPasos): Promise<Resultado
     profileId: s.client_profile_id,
     actorId: ctx.actorId,
     contextoExtra: { origen: "api", solicitudId: s.id },
+    credito: { condiciones: condicionesDeLaSolicitud(s), ingresoDeclarado: ingresoDeclaradoDeLaSolicitud(s) },
   });
   const resumen = resumenDelAnalisis(analisis);
   return {
@@ -269,12 +271,14 @@ async function pasoAnalisis(s: Fila, ctx: ContextoDeLosPasos): Promise<Resultado
 // La cuota y la capacidad son cálculos: los usan la API y la pantalla.
 export async function pasoCapacidad(s: Fila, db: Fila): Promise<ResultadoDelPaso> {
   if (seNiegaPorControl(s)) return PASO_QUE_NO_HACE_FALTA;
-  const { data: perfil } = await db.from("client_profiles").select("standard_profile, estado_por_fuente").eq("id", s.client_profile_id).maybeSingle();
+  const { data: perfil } = await db.from("client_profiles").select("standard_profile, estado_por_fuente, crudo_ruta").eq("id", s.client_profile_id).maybeSingle();
   if (!perfil) return fallo("No se encontró el perfil de la persona.", "error_interno");
   let estructura: Record<string, unknown> | null = null;
+  let buro: BuroParaElNivel | null = null;
   if (s.modalidad === "plus" && s.consulta_equifax_id) {
-    const { data } = await db.from("consultas_equifax").select("estructura").eq("id", s.consulta_equifax_id).maybeSingle();
+    const { data } = await db.from("consultas_equifax").select("estructura, created_at").eq("id", s.consulta_equifax_id).maybeSingle();
     estructura = data?.estructura ?? null;
+    if (estructura) buro = { consultaId: s.consulta_equifax_id, consultadoEl: data.created_at, estructura };
   }
   // Pro no consulta ni cobra: lee la última consulta de Equifax guardada, vigente
   // o no, con la misma función que el análisis (F13). Antes Pro calculaba la
@@ -286,6 +290,7 @@ export async function pasoCapacidad(s: Fila, db: Fila): Promise<ResultadoDelPaso
     const guardada = await buroDeLaPersonaParaElAnalisis(db, { id: s.client_id, cedula: s.identificacion });
     if (guardada) {
       estructura = guardada.estructura;
+      buro = guardada;
       avisoDelBuro = ` Con la consulta de Equifax guardada del ${fecha(guardada.consultadoEl)}${guardada.vigente ? "" : " (vencida)"}.`;
     } else {
       avisoDelBuro = " No hay consulta de Equifax guardada: se usaron las cuotas de Proveedor_Info_1.";
@@ -298,17 +303,19 @@ export async function pasoCapacidad(s: Fila, db: Fila): Promise<ResultadoDelPaso
   }
   // El paso del buró ya lo corta: esto queda para una evaluación que llegó acá antes.
   if (s.modalidad === "plus" && !elBuroTraeDetalle(estructura)) return fallo(EQUIFAX_SIN_REPORTE, "buro_no_disponible");
-  // El estándar y la estimación guardada del predictor: sin poder leerlos no se calcula con otra cosa sin avisar.
+  // El estándar, la estimación guardada del predictor y el nivel de riesgo: sin poder leerlos no se calcula con otra cosa sin avisar.
   let contexto: Parameters<typeof capacidadDeLaSolicitud>[3];
   try {
+    const estandar = await leerElEstandarVigente(db);
     contexto = {
-      estandar: await leerElEstandarVigente(db),
+      estandar,
       estimacion: await leerLaEstimacionDelPerfil(db, s.client_profile_id),
       estadoPorFuente: perfil.estado_por_fuente ?? null,
+      nivelDeRiesgo: await leerElNivelDeRiesgo(db, perfil, s.identificacion, buro, estandar.estandar),
     };
   } catch (e) {
     console.error("pasoCapacidad:", e instanceof Error ? e.message : e);
-    return fallo("No se pudo leer el estándar o la estimación de ingresos para calcular la capacidad.", "error_interno");
+    return fallo("No se pudo leer el estándar, la estimación de ingresos o el nivel de riesgo para calcular la capacidad.", "error_interno");
   }
   const r = capacidadDeLaSolicitud(s, perfil.standard_profile, estructura, contexto);
   return r.ok && avisoDelBuro ? { ...r, detalle: r.detalle + avisoDelBuro } : r;

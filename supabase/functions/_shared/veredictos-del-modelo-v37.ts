@@ -1,5 +1,5 @@
 // Lo que calcularon las reglas y va a leer la IA en marco-v37 (paso 4a, segunda parte): la salida base con su margen, el riesgo y la
-// capacidad. SIN CONECTAR. La IA no recalcula ninguno: parte de la salida base, se mueve dentro del margen y dice por qué.
+// capacidad. La IA no recalcula ninguno: parte de la salida base, se mueve dentro del margen y dice por qué.
 //
 // Son códigos y cifras: las frases las pone el marco (4b). No viaja nada que identifique: ni las claves de las operaciones (`derivaDe`),
 // que llevan el nombre de la entidad, ni el recorrido interno de la salida.
@@ -9,7 +9,8 @@
 // `ingreso-v1` NO va acá: es un mínimo certificado, no un ingreso total.
 
 import type { Salida } from "./estandar/estandar.ts";
-import { ESCALON, ingresoVerificado, type SalidaBase } from "./estandar/salida-base.ts";
+import { ingresoVerificado } from "./capacidad-vigente.ts";
+import { ESCALON, type SalidaBase } from "./estandar/salida-base.ts";
 import type { PedidoDeSimulacion } from "./simulador-credito.ts";
 
 type Registro = Record<string, unknown>;

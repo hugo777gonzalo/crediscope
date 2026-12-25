@@ -10,8 +10,8 @@
 
 import { obligatoriasSinRespuesta, secundariasDePesoConError } from "../calidad-de-la-consulta.ts";
 import { cuotaPorFactorDeSaldo } from "../capacidad-de-pago.ts";
-import { type CapacidadVigente, capacidadVigente, type EntradaDeLaCapacidad } from "../capacidad-vigente.ts";
-import { cargaMaximaSegunElRiesgo } from "./lectura-de-la-escalera.ts";
+import { capacidadConElMargen, type CapacidadVigente, capacidadVigente, type EntradaDeLaCapacidad } from "../capacidad-vigente.ts";
+import { parametrosSegunElRiesgo } from "./lectura-de-la-escalera.ts";
 import type { EntradaDeRiesgo, OperacionDeRiesgo } from "../riesgo/entrada.ts";
 import { calcularVeredictoDeRiesgo, type VeredictoDeRiesgo } from "../riesgo/veredicto-de-riesgo.ts";
 import { montoMaximoParaCuota, PRODUCTO_CONSUMO } from "../simulador-credito.ts";
@@ -19,7 +19,7 @@ import type { CodigoControlBloqueo, HallazgoControlBloqueo } from "../types.ts";
 import type {
   ClaveDeCelda, ControlConfigurable, EstandarDeLaInstitucion, EvidenciaDeLaCelda, HistorialDeLaCelda, REQUISITOS_FIJOS, Salida, VeredictoDeCapacidad,
 } from "./estandar.ts";
-import { cargarEstandar, exigirEstandarValido } from "./validar-estandar.ts";
+import { exigirEstandarValido } from "./validar-estandar.ts";
 
 export const SALIDA_BASE_VERSION = "salida-base-v6";
 
@@ -218,26 +218,6 @@ interface Nucleo {
   yaPagaDemasiado: boolean;
 }
 
-// El mismo estándar sin el margen del 3a: lo que paga sigue probando ingreso, pero justo el que necesita para lo que ya debe.
-const sinElMargen = new WeakMap<EstandarDeLaInstitucion, EstandarDeLaInstitucion>();
-function estandarSinElMargen(e: EstandarDeLaInstitucion): EstandarDeLaInstitucion {
-  let s = sinElMargen.get(e);
-  if (!s) sinElMargen.set(e, s = cargarEstandar({ ...e, ingreso: { ...e.ingreso, margenSobreLoQuePagaAlDia: 0 } }));
-  return s;
-}
-
-// Lo verificado: el sueldo que reporta un tercero, neto, o lo que ya se comprobó (peldaños 1 y 2). 0 si no hay.
-// Quien paga al día más que lo verificado (negocio, 2026-12-23): sin esto, pagar una cuota mayor que el sueldo siempre dejaba lugar para
-// otro crédito. Sin nada verificado (un independiente) no hay con qué comparar y el margen vale como siempre.
-export function ingresoVerificado(c: CapacidadVigente): number {
-  return Math.max(0, ...c.ingreso.escalera.filter((f) => f.numero <= 2 && !f.hipotetico).map((f) => f.ingresoAceptado ?? 0));
-}
-
-function pagaMasQueLoVerificado(c: CapacidadVigente, e: EstandarDeLaInstitucion): boolean {
-  const verificado = ingresoVerificado(c);
-  return verificado > 0 && c.obligacionesActuales > verificado * e.ingreso.margenSinSustentoHastaVecesLoVerificado;
-}
-
 // Sin reporte de Equifax no se sabe, y no saberlo no es un punto en contra.
 function laDeudaCrece(r: EntradaDeRiesgo, e: EstandarDeLaInstitucion): boolean {
   const c = e.ingreso.confirmarSiLaDeudaCrece;
@@ -250,15 +230,15 @@ function laDeudaCrece(r: EntradaDeRiesgo, e: EstandarDeLaInstitucion): boolean {
 // La carga máxima según el riesgo (C2; rige desde el 2026-12-24). El nivel no depende de la capacidad: se puede calcular antes. Con mal
 // comportamiento no hay una carga propia y rige la general, que sólo sirve para mostrar la cuenta. Si el pedido trae su carga, manda esa.
 function conLaCargaDelRiesgo(entrada: EntradaDeLaSalidaBase, e: EstandarDeLaInstitucion): EntradaDeLaSalidaBase {
-  const cargaMaxima = entrada.capacidad.parametros?.cargaMaxima ?? cargaMaximaSegunElRiesgo(e, calcularVeredictoDeRiesgo(entrada.riesgo, e).nivel) ?? e.capacidad.cargaMaxima;
-  return { ...entrada, capacidad: { ...entrada.capacidad, parametros: { ...entrada.capacidad.parametros, cargaMaxima } } };
+  const parametros = parametrosSegunElRiesgo(e, calcularVeredictoDeRiesgo(entrada.riesgo, e).nivel, entrada.capacidad.parametros);
+  return { ...entrada, capacidad: { ...entrada.capacidad, parametros } };
 }
 
 function nucleo(entrada: EntradaDeLaSalidaBase, e: EstandarDeLaInstitucion, datos: EntradaDeLaCapacidad["datos"]): Nucleo {
   const condiciones = entrada.capacidad.condiciones;
-  const conElMargen = capacidadVigente({ ...entrada.capacidad, datos, estandar: e });
-  const yaPagaDemasiado = pagaMasQueLoVerificado(conElMargen, e);
-  const capacidad = yaPagaDemasiado ? capacidadVigente({ ...entrada.capacidad, datos, estandar: estandarSinElMargen(e) }) : conElMargen;
+  const capacidad = capacidadVigente({ ...entrada.capacidad, datos, estandar: e });
+  const yaPagaDemasiado = capacidad.yaPagaMasQueLoVerificado;
+  const conElMargen = yaPagaDemasiado ? capacidadConElMargen({ ...entrada.capacidad, datos, estandar: e }) : capacidad;
   const riesgo = calcularVeredictoDeRiesgo(entrada.riesgo, e, { capacidadAlcanza: capacidad.veredicto === "sin_medir" ? null : capacidad.veredicto === "alcanza" });
 
   // La celda sale del peldaño que sostiene o, si ninguno alcanza, del que da la oferta.

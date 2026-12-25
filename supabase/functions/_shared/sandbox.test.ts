@@ -298,6 +298,10 @@ Deno.test("básico no trae capacidad; pro la mide con el IESS; plus, con las cuo
   // Del crudo inventado de Equifax: 200 de banco y 20 de comercio. Los 50 de codeudor no cuentan.
   assertEquals(conBuro.datos.obligaciones.reduce((a: number, o: Fila) => a + o.montoMensual, 0), 220);
   assert(conBuro.capacidad.cuotaMaximaAdmisible < conIess.capacidad.cuotaMaximaAdmisible);
+  // La carga máxima es la del nivel de riesgo (marco-v37).
+  for (const c of [conIess, conBuro]) assertEquals(c.capacidad.cargaMaxima, { bajo: 0.6, con_observaciones: 0.5, deteriorado: 0.4, mal_comportamiento: 0.4 }[c.nivelDeRiesgo as "bajo"]);
+  // El Equifax inventado trae un atraso y Proveedor_Info_1 no: el nivel mira los dos.
+  assertEquals([conIess.nivelDeRiesgo, conBuro.nivelDeRiesgo], ["bajo", "mal_comportamiento"]);
 });
 
 Deno.test("la demora se hace en la cola, sin dormir: a los 60 s sigue en proceso", async () => {
