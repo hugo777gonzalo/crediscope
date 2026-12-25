@@ -21,6 +21,11 @@
 // Uso:
 //   node scripts/cargar-tablas-equifax.mjs --seco
 //       Deriva en memoria y cuenta; no escribe nada. Hacerlo primero.
+//   node scripts/cargar-tablas-equifax.mjs --solo-con-estructura
+//       Rehace sólo las que ya la tenían, con otra versión. Es el modo de un
+//       cambio de versión: sin él entran también las migradas de AWS, que no
+//       llevan tablas a propósito (3.530 de 3.831 el 2026-12-24; la base está
+//       en 427 de 500 MB y no entrarían).
 //   node scripts/cargar-tablas-equifax.mjs
 //       Rehace las que no tienen tablas o las tienen con otra versión.
 //   node scripts/cargar-tablas-equifax.mjs --todas
@@ -46,6 +51,7 @@ const valor = (n) => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length +
 const SECO = bandera("seco");
 const TODAS = bandera("todas");
 const UNA = valor("consulta");
+const SOLO_CON_ESTRUCTURA = bandera("solo-con-estructura");
 
 function morir(...lineas) {
   console.error(lineas.join("\n"));
@@ -91,8 +97,11 @@ if (faltan.length > 0) {
 // ---------- qué consultas ----------
 let consulta = db.from("consultas_equifax").select("id, client_id, created_at, tablas_version, estructura_version").order("created_at", { ascending: true });
 if (UNA) consulta = consulta.eq("id", UNA);
+if (SOLO_CON_ESTRUCTURA) consulta = consulta.not("estructura_version", "is", null);
 const { data: todas, error: errLista } = await consulta;
 if (errLista) morir(`No se pudo listar las consultas: ${explicar(errLista)}`);
+// PostgREST corta en 1.000 sin avisar: sin esto, «guardadas: 1000» parecía el total.
+if (todas.length === 1000) console.log("AVISO: la lista llegó al tope de 1.000 filas; hay más consultas. Repetir hasta que no quede ninguna.");
 const pendientes = todas.filter((c) => UNA || TODAS || c.tablas_version !== VERSION_TABLAS || c.estructura_version !== VERSION_ESTRUCTURA);
 
 console.log(`consultas guardadas : ${todas.length}`);
