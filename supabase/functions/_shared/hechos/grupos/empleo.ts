@@ -87,6 +87,7 @@ export const REGLAS_QUE_MEZCLAN: string[] = [
   "emp.salario_mas_alto@1", // el máximo entre tres fuentes, citando qué registros lo sostienen
   "emp.vigente@1", // el historial sirve sólo si su RUC es el de un empleo actual
   "emp.antiguedad@1", // sólo los aportes, sin cruzar con el mecanizado: a propósito
+  "emp.antiguedad@2", // lo mismo, y la duración más larga cuenta sólo lo que es trabajo (estructura-v39)
 ];
 
 export const DIFERENCIAS_ESPERADAS: DiferenciaEsperada[] = [
@@ -556,12 +557,16 @@ export function emitir(crudoSinTipo: unknown, contexto: Contexto, emisor: Emisor
   emitirHecho("lab.antiguedad.empleo_actual_meses", "emp.antiguedad@1", [TIESS], ganadora ? ganadora.meses : null,
     ganadora ? [refDeFila(consulta, ganadora.fila, "fecIng")] : [], { calidad: "calculado", entidades: ganadora ? clavesDe([ganadora.fila]) : [] });
 
-  const empleosUnicos = new Map<string, { fecIng: unknown; fecSal: unknown; ultimoAnioMesA0: number | null; fila: Fila }>();
+  // Con la misma regla de trabajo que la antigüedad (estructura-v39): sin ella, un aporte voluntario o uno propio de antes de abrir el RUC
+  // salía como el empleo más largo de la persona.
+  const empleosUnicos = new Map<string, { fecIng: unknown; fecSal: unknown; pisoInicio: string; ultimoAnioMesA0: number | null; fila: Fila }>();
   for (const f of tiess) {
-    const clave = `${f.r.nomEmp}|${f.r.fecIng}|${f.r.fecSal}`;
+    const trabajo = esTrabajo(f.r);
+    if (!trabajo) continue;
+    const clave = `${f.r.nomEmp}|${f.r.fecIng}|${f.r.fecSal}|${trabajo.pisoInicio}`;
     const a0 = anioMesA0(f.r);
     const existente = empleosUnicos.get(clave);
-    if (!existente) empleosUnicos.set(clave, { fecIng: f.r.fecIng, fecSal: f.r.fecSal, ultimoAnioMesA0: a0, fila: f });
+    if (!existente) empleosUnicos.set(clave, { fecIng: f.r.fecIng, fecSal: f.r.fecSal, pisoInicio: trabajo.pisoInicio, ultimoAnioMesA0: a0, fila: f });
     else if (a0 !== null && (existente.ultimoAnioMesA0 === null || a0 > existente.ultimoAnioMesA0)) {
       existente.ultimoAnioMesA0 = a0;
       existente.fila = f;
@@ -569,15 +574,18 @@ export function emitir(crudoSinTipo: unknown, contexto: Contexto, emisor: Emisor
   }
   let masLargo: { meses: number; fila: Fila } | null = null;
   for (const e of empleosUnicos.values()) {
-    const inicio = parseFechaDDMMYYYY(e.fecIng);
-    if (!inicio) continue;
+    const ingreso = parseFechaDDMMYYYY(e.fecIng);
+    if (!ingreso) continue;
+    const [anioPiso, mesPiso] = e.pisoInicio.split("-").map(Number);
+    const piso = new Date(anioPiso, mesPiso - 1, 1);
+    const inicio = ingreso < piso ? piso : ingreso;
     const finStr = String(e.fecSal ?? "").trim();
     const fin = finStr ? parseFechaDDMMYYYY(finStr) : e.ultimoAnioMesA0 !== null ? fechaDeAnioMesA0(e.ultimoAnioMesA0) : null;
     if (!fin) continue;
     const duracion = mesesEntreFechas(inicio, fin);
     if (masLargo === null || duracion > masLargo.meses) masLargo = { meses: duracion, fila: e.fila };
   }
-  emitirHecho("lab.duracion.empleo_mas_largo_meses", "emp.antiguedad@1", [TIESS], masLargo ? masLargo.meses : null,
+  emitirHecho("lab.duracion.empleo_mas_largo_meses", "emp.antiguedad@2", [TIESS], masLargo ? masLargo.meses : null,
     masLargo ? [refDeFila(consulta, masLargo.fila, "fecIng")] : [], { calidad: "calculado", entidades: masLargo ? clavesDe([masLargo.fila]) : [] });
 
   // Empleadores con evidencia de actividad en los últimos 24 meses: uno por nombre.

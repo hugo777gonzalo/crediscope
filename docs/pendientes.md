@@ -374,11 +374,9 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    fuera de 0 a 1 que hoy se ignoran), que no se pasaron a `api-v1` porque esa operación suelta
    todavía no está en la puerta. La validación de `POST /evaluaciones` sí cumple
    `additionalProperties: false`. Lo hace Claude; una prueba por promesa.
-4. **Antigüedad: `duracionEmpleoMasLargoMeses` sin la regla.** Cuenta el aporte propio desde
-   la fecha de ingreso, no con `reglaDeTrabajo()` como la antigüedad desde estructura-v14, así
-   que el empleo más largo puede ser el mismo empleo actual con más meses. Lo hace Claude:
-   estructura-v15 y `recalcular-grupos.mjs --grupos=laboral` (`--seco` primero). Se verifica
-   con 0 personas con el empleo más largo mayor que la continuidad.
+4. **El empleo más largo (estructura-v39), construido y sin desplegar** (2026-12-25): cambia en 210 personas
+   (`estructura-estandarizada.md`). Falta el sí del negocio para desplegar y recalcular con
+   `recalcular-grupos.mjs --grupos=laboral` (`--seco` primero).
 5. **Probador de Equifax.** `probar-equifax-tablas.mjs` supone un expediente denso (24 meses
    de historia, score, estado de cartera, consultas de 12 meses) y falla con las personas poco
    bancarizadas del lote del 17/10; además agrupa por la etiqueta `persona-N`

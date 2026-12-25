@@ -966,6 +966,16 @@ interface StandardClientProfile {
 >   (`recalcular-grupos.mjs --grupos=riesgoJudicialCrediticio,riesgoJudicialCivil,riesgoSeguridadCiudadana --bloqueo`),
 >   con el sí del negocio.
 
+> **estructura-v39 (2026-12-25: el empleo más largo cuenta sólo lo que es trabajo)**
+> - **Por qué:** `laboral.duracionEmpleoMasLargoMeses` contaba el aporte voluntario, y el propio desde la fecha de ingreso aunque fuera
+>   anterior al RUC. La antigüedad del empleo actual no lo hace desde estructura-v14 (decisión del negocio, `reglaDeTrabajo()`). El
+>   marco lee ocho años o más como estabilidad.
+> - **Qué cambia:** sólo ese campo. Si la persona no tiene ningún empleo, queda sin dato.
+> - **Medido sin escribir sobre las 3.766 personas:** cambian 210 de 2.649 con dato, todas para abajo (mediana 27 meses); 51 quedan sin
+>   dato, una de ellas con «-1»; 39 dejan de tener ocho años o más. La antigüedad del empleo actual no cambia en ninguna, y en nadie el más largo
+>   queda por debajo del actual. Ninguna regla lee el campo: lo leen la IA y la pantalla.
+> - **Sin aplicar:** se despliega primero y se recalcula después (`recalcular-grupos.mjs --grupos=laboral`), con el sí del negocio.
+
 > **estructura-v38 (negocio, 2026-12-24: un registro de OFAC bloquea sólo si es de la persona)**
 > - **Por qué:** Proveedor_Info_1 busca en OFAC por parecido (le basta con los dos nombres y un apellido) y OFAC no informa la
 >   cédula. De 3.766 personas, 10 tenían registros (40) y todas salían Negar con score 1: en 9 el registro llevaba un apellido
