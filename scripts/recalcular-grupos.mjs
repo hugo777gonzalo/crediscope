@@ -77,6 +77,9 @@ const HALLAZGOS_QUE_CAMBIAN = new Set([
   "providencia_certificacion",
   "lista_control",
   "listas_control_interno",
+  // Desde estructura-v38: un OFAC que no es de la persona deja de ser `lista_control` y sale como uno de estos dos.
+  "posible_coincidencia_ofac",
+  "homonimo_en_lista_control",
 ]);
 
 // Los secretos se leen del archivo y no se imprimen.

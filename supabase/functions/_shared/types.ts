@@ -100,6 +100,9 @@ export type CodigoControlBloqueo =
   | "listas_control_interno"
   | "pep"
   | "homonimo_en_lista_control"
+  // Un registro de OFAC que puede ser de la persona, sin confirmar (estructura-v38, ofac.ts): pide verificar la identidad, no
+  // bloquea. El de otra persona con un nombre parecido sale como homonimo_en_lista_control.
+  | "posible_coincidencia_ofac"
   | "delito_seguridad_ciudadana"
   // Una demanda por un delito de seguridad en la que el demandado no es la
   // persona (estructura-v20, delitos-seguridad.ts): se avisa, no bloquea.

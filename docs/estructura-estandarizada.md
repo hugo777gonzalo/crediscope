@@ -966,6 +966,19 @@ interface StandardClientProfile {
 >   (`recalcular-grupos.mjs --grupos=riesgoJudicialCrediticio,riesgoJudicialCivil,riesgoSeguridadCiudadana --bloqueo`),
 >   con el sí del negocio.
 
+> **estructura-v38 (negocio, 2026-12-24: un registro de OFAC bloquea sólo si es de la persona)**
+> - **Por qué:** Proveedor_Info_1 busca en OFAC por parecido (le basta con los dos nombres y un apellido) y OFAC no informa la
+>   cédula. De 3.766 personas, 10 tenían registros (40) y todas salían Negar con score 1: en 9 el registro llevaba un apellido
+>   distinto; en c-57faa96e coinciden el nombre completo y la fecha de nacimiento.
+> - **La regla** (`ofac.ts`): nombre completo y fecha de nacimiento iguales, bloquea (`lista_control`); nombre completo sin una
+>   fecha igual, pide verificar la identidad (`posible_coincidencia_ofac`, control `ofac_sin_identificacion` del estándar); algún
+>   nombre o apellido distinto, sólo se informa (`homonimo_en_lista_control`). Tolera una letra de diferencia por palabra. Con la
+>   misma fecha y un apellido distinto se verifica, y sin el nombre de la persona bloquea como antes.
+> - **Qué cambia:** `cumplimiento.enListaControl` y el control de bloqueo, sólo en quien tiene registros en `ofacsOpr`. Las
+>   providencias de retención y las listas internas bloquean igual. No sube el marco.
+> - **Sin aplicar:** se despliega junto con marco-v37 (el límite de «verificar» lo pone la salida base, que marco-v36 no usa) y
+>   después se recalcula con `recalcular-grupos.mjs --grupos=cumplimiento --bloqueo`, con el sí del negocio.
+
 > **estructura-v37 (negocio, 2026-12-08: la tarjeta Diners sin buró)**
 > - `comportamientoBancario.deudaEnDiners`: cuánto de `saldoTotalVigente + deudaEnAtraso` es de Diners (saldo por vencer y en
 >   atraso de sus operaciones propias; la que es la misma operación que una de Super se cuenta en Super). Los totales no cambian.

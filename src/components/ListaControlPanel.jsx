@@ -18,6 +18,7 @@ const ETIQUETA_FUENTE = {
   listas_control_interno: "Lista de control interna",
   pep: "Persona expuesta políticamente",
   homonimo_en_lista_control: "Homónimo en lista de control",
+  posible_coincidencia_ofac: "Posible coincidencia en la lista OFAC",
   delito_seguridad_ciudadana: "Delito grave de seguridad ciudadana",
   posible_homonimo_en_demanda_penal: "Posible homónimo en una demanda penal",
   fallecido: "Registro de fallecimiento",
