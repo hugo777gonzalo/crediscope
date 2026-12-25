@@ -91,7 +91,7 @@ mayúsculas). Dos cosas que el negocio también resolvió ese día:
    auditoría.
 2. **El Expediente se ordena como el árbol**: resumen, solicitudes, empleos e
    ingresos, scores, créditos, documentos. Hoy va por «Lo que decide este caso /
-   Con qué paga / Todo lo recopilado / Qué dijo el modelo / Qué pasó con este
+   Con qué paga / Todo lo recopilado / Recomendación / Qué pasó con este
    caso».
 3. **La bandeja gana el estado de la persona** como filtro y columna. Hoy su
    «Estado» es otra cosa: el del análisis (Analizado, Sin analizar, No se

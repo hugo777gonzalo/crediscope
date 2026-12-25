@@ -961,22 +961,6 @@ a {
   flex: 1;
 }
 
-.crediscope-volver {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  color: var(--text-muted);
-  text-decoration: none;
-}
-
-.crediscope-volver:hover {
-  background: var(--panel-muted);
-  color: var(--text);
-}
-
 /* Cliente a la izquierda (ancho fijo: es una ficha, no crece con el
    contenido), dictamen a la derecha. */
 .crediscope-analisis-grid {
@@ -1285,6 +1269,20 @@ a {
   display: flex;
   flex-direction: column;
   gap: 9px;
+}
+
+/* Con título, la línea que separa va arriba del título y no entre él y su lista. */
+.crediscope-acciones-titulo {
+  margin: 14px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid rgba(23, 19, 52, 0.09);
+  font-size: 14px;
+}
+
+.crediscope-acciones-titulo + .crediscope-acciones {
+  margin-top: 8px;
+  padding-top: 0;
+  border-top: 0;
 }
 
 .crediscope-acciones li {
@@ -4179,9 +4177,12 @@ a {
   font-size: 16px;
 }
 
+/* «Debe $… · cuota estimada $…» es una frase y no una cifra: sin partirse, corría la página de costado con la ventana angosta (QA, 2026-12-25). */
 .crediscope-capacidad-fila-tenue > span:last-child {
   font-weight: 400;
   color: var(--text-muted);
+  text-align: right;
+  white-space: normal;
 }
 
 /* La escalera: el nombre y su detalle pueden partir en varias líneas; la cifra y su resultado, a la derecha. */

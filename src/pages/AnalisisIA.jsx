@@ -1,9 +1,12 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, Sparkles, RefreshCw } from "lucide-react";
+import { Sparkles, RefreshCw } from "lucide-react";
 import { analyzeClient, getLatestAnalysis, getLatestProfile, revisionManualDeLaPersona, structureClient, getSegmentConfig } from "../lib/api.js";
 import { setUltimaCedula } from "../lib/ultimaCedula.js";
 import { nombreCorto } from "../lib/perfilClienteCampos.js";
+import { formatearFechaHora } from "../lib/fechas.js";
+import { describirError } from "../lib/mensajesDeError.js";
+import PestanasCliente from "../components/PestanasCliente.jsx";
 import SegmentosPerfil from "../components/SegmentosPerfil.jsx";
 import InfoTooltip from "../components/InfoTooltip.jsx";
 import AnalisisResultado from "../components/AnalisisResultado.jsx";
@@ -16,7 +19,6 @@ import Aviso from "../components/ui/Aviso.jsx";
 import AvisoDeError from "../components/ui/AvisoDeError.jsx";
 import Cargando from "../components/ui/Cargando.jsx";
 import { plural } from "../lib/formatos.js";
-import { useBuro, NOMBRE_DEL_BURO } from "../lib/useBuro.js";
 import {
   completitudDeLaConsulta,
   decisionDeLaConsulta,
@@ -46,18 +48,19 @@ const quedaFrenada = (perfil) => decisionDeLaConsulta(perfil.estado_por_fuente, 
 
 export default function AnalisisIA() {
   const { cedula } = useParams();
-  const { buro } = useBuro();
 
   const [result, setResult] = useState(null);
   const [profile, setProfile] = useState(null);
   const [segmentConfig, setSegmentConfig] = useState(null);
   const [revisionManual, setRevisionManual] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [noCargo, setNoCargo] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [error, setError] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setNoCargo(false);
     setError(null);
     try {
       const [latestAnalysis, latestProfile, segments] = await Promise.all([
@@ -71,6 +74,7 @@ export default function AnalisisIA() {
       setRevisionManual(latestProfile && quedaFrenada(latestProfile) ? await revisionManualDeLaPersona(latestProfile.client_id) : false);
     } catch (err) {
       setError(err.message);
+      setNoCargo(true);
     } finally {
       setLoading(false);
     }
@@ -152,28 +156,25 @@ export default function AnalisisIA() {
 
   return (
     <div>
-      <div className="crediscope-pagina-cabecera">
-        <Link to="/" className="crediscope-volver" title="Buscar otra persona">
-          <ArrowLeft size={19} />
+      <p>
+        <Link to="/" className="crediscope-muted" style={{ textDecoration: "none" }}>
+          Buscar otra persona
         </Link>
-        <h2>Análisis con IA</h2>
-        <Link className="crediscope-tab" to={`/perfil/${cedula}`}>
-          Ver Perfil de la Persona
-        </Link>
-        <Link className="crediscope-tab" to={`/ingresos/${cedula}`}>
-          Ver Fuentes de Ingreso
-        </Link>
-        {/* El buró de la institución (129): decía «Ver Aval» fijo y en una base con
-            Equifax llevaba a la pestaña que no corresponde. */}
-        {buro ? (
-          <Link className="crediscope-tab" to={`/${buro}/${cedula}`}>
-            Ver {NOMBRE_DEL_BURO[buro]}
-          </Link>
-        ) : null}
-      </div>
+      </p>
+      {/* Era la única pantalla de la persona sin las pestañas, y desde acá no se llegaba a Capacidad de pago (QA, 2026-12-24). */}
+      <PestanasCliente cedula={cedula} activa="analisis" />
 
       {error ? (
-        <AvisoDeError error={error} />
+        <AvisoDeError error={error} alReintentar={noCargo ? load : null}>
+          {/* Si no cargó no hay otros botones: el aviso sólo trae el suyo con algunos errores, y con los demás quedaba recargar la página. */}
+          {noCargo && !describirError(error).reintentable ? (
+            <p style={{ margin: "10px 0 0" }}>
+              <button type="button" className="crediscope-btn crediscope-btn-ghost" onClick={load}>
+                Reintentar
+              </button>
+            </p>
+          ) : null}
+        </AvisoDeError>
       ) : null}
 
       <div className="crediscope-analisis-grid">
@@ -192,23 +193,27 @@ export default function AnalisisIA() {
             {/* Si el análisis falló, el marcador queda sin valor: el
                 500 guardado es el valor neutro por defecto, no un
                 puntaje, y dibujarlo lo hacía pasar por resultado. */}
-            <ScoreGauge score={result?.fallo ? null : result?.crediscope_score} />
+            {/* Mientras carga, o si no cargó, no se sabe si está analizada: decía «sin analizar» de quien sí lo estaba (QA, 2026-12-24). */}
+            <ScoreGauge score={result?.fallo ? null : result?.crediscope_score} leyendaSinScore={loading ? "cargando" : noCargo ? "no se pudo leer" : undefined} />
             {result?.fallo ? null : <RangoDelScore banda={result?.banda_del_score} />}
+            {result?.created_at && !result.fallo ? (
+              <p className="crediscope-muted crediscope-rango-del-score">Análisis del {formatearFechaHora(result.created_at)}</p>
+            ) : null}
 
             <div className="crediscope-cliente-acciones">
-              {!loading && sePuedeReutilizar ? (
+              {!loading && !noCargo && sePuedeReutilizar ? (
                 <button className="crediscope-btn" onClick={handleAnalyzeReuse} disabled={analyzing}>
                   <Sparkles size={16} style={{ marginRight: 8, verticalAlign: "-3px" }} />
                   {analyzing ? "Analizando..." : "Analizar"}
                 </button>
               ) : null}
-              {!loading ? (
+              {!loading && !noCargo ? (
                 <button className="crediscope-btn crediscope-btn-ghost" onClick={handleReconsultAndAnalyze} disabled={analyzing}>
                   <RefreshCw size={16} style={{ marginRight: 8, verticalAlign: "-3px" }} />
                   {analyzing ? "Analizando..." : profile ? "Reconsultar y analizar" : "Consultar y analizar"}
                 </button>
               ) : null}
-              {!loading ? (
+              {!loading && !noCargo ? (
                 <p className="crediscope-cliente-aviso">
                   <InfoTooltip texto={avisoReutilizacion} />
                   <span className="crediscope-muted">{etiquetaDeLaConsulta}</span>
@@ -224,7 +229,7 @@ export default function AnalisisIA() {
 
         <div>
           {loading ? <Cargando /> : null}
-          {!loading && !result ? (
+          {!loading && !noCargo && !result ? (
             <div className="crediscope-card">
               <p className="crediscope-muted" style={{ margin: 0 }}>
                 Esta persona todavía no tiene un Análisis con IA. Generalo con los botones de la izquierda.

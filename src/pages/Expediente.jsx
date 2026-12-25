@@ -59,7 +59,7 @@ import { conLosValoresDeAntes } from "../../supabase/functions/_shared/campos-si
 //
 // El orden de las secciones no es arbitrario: va de lo que decide a lo
 // que respalda. Resumen (¿hay que preocuparse?), ingreso (¿con qué
-// paga?), perfil (¿qué más se sabe?), dictamen (¿qué dijo el modelo?),
+// paga?), perfil (¿qué más se sabe?), dictamen (la recomendación),
 // línea de tiempo (¿qué pasó con este caso?) y auditoría (¿quién vio
 // esto?). Un analista apurado lee las dos primeras y cierra; uno que
 // tiene que sustentar una negación baja hasta el final.
@@ -419,7 +419,7 @@ export default function Expediente() {
 
           {/* ---------- ANÁLISIS ---------- */}
           <section id="analisis" className="crediscope-exp-seccion" ref={observarSeccion} style={{ marginTop: 28 }}>
-            <h3 className="crediscope-exp-titulo">Qué dijo el modelo</h3>
+            <h3 className="crediscope-exp-titulo">Recomendación</h3>
             {analisis ? (
               <AnalisisResultado result={analisis} ocultarListaControl perfil={perfil} cedula={cedula} />
             ) : (

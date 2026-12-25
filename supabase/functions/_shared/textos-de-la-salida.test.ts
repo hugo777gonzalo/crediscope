@@ -15,6 +15,14 @@ Deno.test("cada salida, nivel, capacidad, evidencia, historial y requisito tiene
   assertEquals(SALIDAS.map((s) => t.NOMBRE_DE_LA_SALIDA[s]), ["Aprobación Directa", "Aprobar", "Cambio de Condiciones", "Aprobado con Requisitos", "Revisar", "Negar"]);
 });
 
+Deno.test("el motivo se lee como una oración corta, y uno que no se conoce no se muestra", () => {
+  for (const [codigo, texto] of Object.entries(t.TEXTO_DEL_MOTIVO)) {
+    assert(/^[A-ZÁÉÍÓÚ].*\.$/.test(texto) && texto.length <= 80, codigo);
+    assertEquals(t.textoDelMotivo(codigo), texto);
+  }
+  for (const c of [null, undefined, "", "constructor", "uno_que_no_existe"]) assertEquals(t.textoDelMotivo(c), null);
+});
+
 Deno.test("un requisito propio de una institución se lee sin guiones bajos, y una celda rara no se muestra", () => {
   assertEquals(t.textoDelRequisito("carta_del_empleador"), "Carta del empleador");
   assertEquals(t.textoDelRequisito("constructor"), "Constructor");
