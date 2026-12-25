@@ -1,5 +1,8 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "rules": {
+    "no-use-before-define": ["error", { "functions": false, "classes": false, "variables": false }]
+  },
   "overrides": [
     {
       "files": ["src/**/*.js", "src/**/*.jsx"],
