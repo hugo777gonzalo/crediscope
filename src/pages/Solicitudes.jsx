@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Search, X, ChevronLeft, ChevronRight, IdCard, Wallet, Sparkles, ArrowRight, ShieldAlert } from "lucide-react";
+import { Search, X, ChevronLeft, ChevronRight, IdCard, Wallet, ArrowRight, ShieldAlert } from "lucide-react";
 import {
   getBandejaSolicitudes,
   getBandejaConteos,
@@ -481,11 +481,8 @@ function FilaBandeja({ f }) {
               expediente. El panorama por segmento es otra pregunta
               ("quiénes son los independientes") y mandar ahí desde una
               fila sería cambiarle la pregunta al analista. */}
-          <Link className="crediscope-acceso" to={`/solicitudes/${f.cedula}#ingresos`} title="Fuentes de Ingreso" aria-label="Fuentes de Ingreso">
+          <Link className="crediscope-acceso" to={`/solicitudes/${f.cedula}?tab=ingresos`} title="Fuentes de Ingreso" aria-label="Fuentes de Ingreso">
             <Wallet size={15} aria-hidden="true" />
-          </Link>
-          <Link className="crediscope-acceso" to={`/analisis/${f.cedula}`} title="Análisis con IA" aria-label="Análisis con IA">
-            <Sparkles size={15} aria-hidden="true" />
           </Link>
           <Link className="crediscope-abrir" to={`/solicitudes/${f.cedula}`}>
             Abrir <ArrowRight size={13} />

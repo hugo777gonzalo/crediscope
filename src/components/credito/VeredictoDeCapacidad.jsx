@@ -1,6 +1,7 @@
 import { AlertTriangle, CheckCircle2, HelpCircle, XCircle } from "lucide-react";
-import { entero, moneda, porcentaje } from "../../lib/formatos.js";
+import { moneda } from "../../lib/formatos.js";
 import InfoTooltip from "../InfoTooltip.jsx";
+import MedidorDeCarga, { escalaDelMedidor } from "./MedidorDeCarga.jsx";
 import {
   INGRESO_ESTIMADO_MAXIMO,
   NOMBRE_DEL_COMPONENTE,
@@ -43,13 +44,6 @@ function IngresoEstimadoMaximo({ maximo }) {
 export default function VeredictoDeCapacidad({ capacidad: c, ingreso = null, soloIess = null, nivelDeRiesgo = null }) {
   const { titulo, Icono } = VEREDICTOS[c.veredicto];
   const deCien = (fraccion) => moneda(Math.round(fraccion * 100));
-  const nueva = c.ingresoNeto > 0 ? c.cuotaNueva / c.ingresoNeto : 0;
-  // Hay personas que ya pagan por mes más de lo que reciben (medido el
-  // 2026-10-17 con una consulta real de Equifax): con la escala fija en el
-  // ingreso, la barra quedaba llena de gris y la cuota nueva no se veía. La
-  // escala crece hasta que entre todo.
-  const escala = Math.max(1, c.cargaConElCredito ?? 0);
-  const ancho = (fraccion) => `${Math.max(0, Math.min(100, (fraccion / escala) * 100))}%`;
   const yaSupera = (c.cargaActual ?? 0) >= 1;
   // Con la escalera, la cuenta es sobre el peldaño que sostiene o, si ninguno, el más fuerte que puede sostener.
   const quienDecide = ingreso?.sostieneElCalculo?.numero ?? ingreso?.escalera.find((x) => !x.hipotetico && x.veredicto !== "no_sostiene")?.numero;
@@ -106,31 +100,12 @@ export default function VeredictoDeCapacidad({ capacidad: c, ingreso = null, sol
             </p>
           )}
 
-          <div className="crediscope-capacidad-medidor" role="img" aria-label={`Cuotas: ${porcentaje(c.cargaConElCredito)} ${deSuIngreso}; tope ${porcentaje(c.cargaMaxima)}`}>
-            <span className="crediscope-capacidad-tramo-actual" style={{ width: ancho(c.cargaActual) }} />
-            <span className="crediscope-capacidad-tramo-nuevo" style={{ left: ancho(c.cargaActual), width: ancho(nueva) }} />
-            {escala > 1 ? <span className="crediscope-capacidad-ingreso" style={{ left: ancho(1) }} /> : null}
-            <span className="crediscope-capacidad-tope" style={{ left: ancho(c.cargaMaxima) }} />
-          </div>
-          <div className="crediscope-capacidad-leyenda">
-            <span>
-              <i className="crediscope-credito-punto crediscope-capacidad-punto-actual" aria-hidden="true" />
-              Ya paga {moneda(c.obligacionesActuales, 2)}
-            </span>
-            <span>
-              <i className="crediscope-credito-punto crediscope-capacidad-punto-nuevo" aria-hidden="true" />
-              Este crédito {moneda(c.cuotaNueva, 2)}
-            </span>
-            <span>
-              <i className="crediscope-capacidad-marca" aria-hidden="true" />
-              Tope {entero(Math.round(c.cargaMaxima * 100))}%
-            </span>
-          </div>
+          <MedidorDeCarga c={c} deSuIngreso={deSuIngreso} />
           <p className="crediscope-capacidad-pie">
             {c.disponibleDespues >= 0
               ? `Le quedarían ${moneda(c.disponibleDespues, 2)} por mes ${deSuIngreso}${ingreso ? "" : ` de ${moneda(c.ingresoNeto, 2)}`}.`
               : `Con este crédito le faltarían ${moneda(-c.disponibleDespues, 2)} por mes para cubrir todas sus cuotas.`}
-            {escala > 1 ? ` La línea punteada marca todo ${suIngreso}.` : ""}
+            {escalaDelMedidor(c) > 1 ? ` La línea punteada marca todo ${suIngreso}.` : ""}
           </p>
         </>
       )}

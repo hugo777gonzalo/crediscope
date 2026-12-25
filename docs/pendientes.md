@@ -993,6 +993,15 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
     legal de la cartera, contrato con Equifax, atributos protegidos, Básico y Pro sin buró, meta de tiempo y
     gastos) y el archivo del comportamiento mensual para la fase 0, que no cuesta.
 
+22. **Verificar los requisitos y las políticas de crédito** (negocio, 2026-12-25). El Expediente muestra los
+    requisitos de cada solicitud, pero no guarda cuáles se recibieron: el negocio lo dejó para después, porque
+    todavía no hay una institución operando. La idea es una pantalla siguiente donde se verifican los requisitos y se
+    validan las políticas de crédito. Falta decidir quién los marca, si se adjunta el documento y si un requisito
+    sin recibir frena la decisión. Necesita una tabla nueva, con RLS y sumada a los derechos del titular.
+23. **El Expediente nuevo (2026-12-25): lo que falta.** Se probó con datos inventados, no con una sesión real.
+    Faltan verlo con una sesión real y ordenar el menú: «Análisis con IA» lleva a la misma pantalla que
+    «Solicitudes». Hasta aplicar la migración 160, la tarjeta de Ingreso dice que no pudo leer la estimación.
+
 ## 3. Espera a terceros
 
 1. **Equifax: el diccionario de datos.** Lo consigue el negocio; lo que hay que pedir, con la

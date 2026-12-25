@@ -14,7 +14,7 @@ cuentan lo mismo y dicen cosas distintas.
 |---|---|---|---|---|
 | `/` | `ClientSearch.jsx` | todos | «Buscar persona»: una cédula (valida el dígito verificador, acepta el RUC de persona natural) y **abre el Expediente**, también el de quien nunca se consultó. Es el «Inicio» | Expediente |
 | `/perfil/:cedula` | `PerfilCliente.jsx` | todos | Perfil de la Persona: lo recopilado, por grupos plegables; botón Consultar/Reconsultar | Expediente › Perfil del Cliente (la misma información en una sola página) |
-| `/analisis/:cedula` | `AnalisisIA.jsx` | todos | Análisis con IA: score, recomendación, puntos positivos/negativos; botones Analizar / Reconsultar y analizar | Expediente › Qué dijo el modelo |
+| `/analisis/:cedula` | (redirige a `/solicitudes/:cedula`) | todos | **Se retiró el 2026-12-25**: el análisis es la pestaña Resumen del Expediente, y reconsultar y volver a analizar están en su cabecera | — |
 | `/ingresos/:cedula` | `IngresosCliente.jsx` | todos | Fuentes de Ingreso de la persona: segmento, estabilidad, fuentes vigentes, indicios | Expediente › Con qué paga; Panorama (mismo vocabulario) |
 | `/aval/:cedula` | `PerfilAval.jsx` | todos | Reporte de la fuente Aval (buró). **No está en el Expediente** | — |
 | `/equifax/:cedula` | `PerfilEquifax.jsx`, `components/equifax/`, `lib/equifaxPantalla.js` | todos | Reporte de Equifax (buró): cuatro indicadores (Score de Equifax, deuda, atraso y cuota como titular, que son los totales), la deuda por sistema sin fila de total, 24 meses de pagos, operaciones separadas en «Como titular» y «Lo que respalda de otras personas»; el resto plegado, sin repetir lo de arriba (revisión del 2026-10-18); «Descargar reporte (PDF)» imprime la pantalla; «Consultar a Equifax» (sólo admin, sin consulta vigente, con confirmación porque se cobra; `ConsultarEquifax.jsx`). **No está en el Expediente** (F1). La pestaña aparece cuando el buró de la institución es Equifax | Aval |
@@ -35,9 +35,9 @@ agrupa en «Solicitudes»).
 | Ruta | Archivo | Quién | Qué hace | Se tiene que parecer a |
 |---|---|---|---|---|
 | `/solicitud/nueva` | `NuevaSolicitud.jsx`, `_shared/modalidades.ts` | todos | Nueva solicitud: cédula, la modalidad en tarjetas (Básico / Pro / Plus, con sus pasos; Plus apagada si el buró no es Equifax), las condiciones y el Ingreso declarado (Pro y Plus) y las solicitudes recientes | Simulador de crédito (el mismo formulario) |
-| `/solicitud/:id` | `Solicitud.jsx`, función `evaluar-solicitud` | todos | La solicitud, con el estado de la persona y la Decisión de la institución (Aprobado, Rechazado o Desistió, con motivo; 134): los pasos con su estado (avanza sola mientras está abierta; Reintentar si uno falla), lo que dice el modelo y lo que dicen los números, por separado. Todavía no muestra el estado de la persona ni deja marcar la decisión de la institución | Análisis con IA (el score), Capacidad de pago (el veredicto) |
+| `/solicitud/:id` | `Solicitud.jsx`, función `evaluar-solicitud` | todos | La solicitud mientras se evalúa: los pasos con su estado (avanza sola mientras está abierta; Reintentar si uno falla) y la Decisión de la institución (con motivo; 134). Terminada y sin fallas, redirige al Expediente con esa solicitud elegida | Expediente (las mismas piezas) |
 | `/solicitudes` | `Solicitudes.jsx` | todos | **La bandeja**: una fila por persona consultada, filtros en la URL, franja de totales que filtra | Monitoreo (cantidades por recomendación), Panorama (segmentos) |
-| `/solicitudes/:cedula` | `Expediente.jsx` | todos | **El expediente**: todo lo que se sabe de una persona, en una pantalla con ruta propia | Perfil, Análisis y Fuentes de Ingreso por separado (dicen lo mismo con otro marco) |
+| `/solicitudes/:cedula` | `Expediente.jsx`, `components/persona/`, `lib/solicitudDeLaPersona.js` | todos | **El expediente**, la pantalla principal del analista (2026-12-25): las solicitudes de la persona, la recomendación de la elegida siempre a la vista y seis pestañas. De la solicitud: Resumen y Capacidad de pago. De la persona: Fuentes de Ingreso, Deudas, Perfil de la Persona y Cronología. La dirección guarda `?solicitud=` y `?tab=`; sin solicitudes muestra el crédito de referencia | Fuentes de Ingreso (`PanelDeIngresos`), Solicitud (`CapacidadDeLaSolicitud`, `PasosDeLaEvaluacion`) y Equifax (sólo el resumen, con enlace al reporte) |
 | `/historial` | (redirige a `/`) | todos | **Se retiró el 2026-10-12**: el Expediente ya trae la línea de tiempo y la búsqueda del Inicio lleva a él | — |
 | `/historial/perfil/:id`, `/historial/analisis/:id` | `HistorialPerfilDetalle.jsx`, `HistorialAnalisisDetalle.jsx` | todos | Cómo quedó un perfil o un análisis ese día (sólo lectura). Se llega desde la línea de tiempo del Expediente | Perfil y Análisis |
 
@@ -113,7 +113,7 @@ parecen y tienen consecuencias distintas. No fundirlas.
 | Recomendaciones | Franja de la Bandeja · Monitoreo › Recomendación | Mismos Aprobar / Revisar / Negar |
 | Segmentos | Filtro de la Bandeja · Panorama · Personas por segmento · Sello del Expediente | Mismos nombres (`ETIQUETA_SEGMENTO`) |
 | Perfil laboral | Sólo Panorama (Monitoreo lo enlaza) | No reinstalar una segunda tabla con otra clasificación |
-| Una persona | Expediente · Perfil · Análisis · Fuentes de Ingreso | Score, recomendación, segmento e ingreso son los mismos |
+| Una persona | Expediente (cabecera y pestañas) · Perfil · Fuentes de Ingreso | Score, recomendación, segmento e ingreso son los mismos |
 | Gasto de modelo | Panorama de Costos · Detalle de llamadas · Corridas | El total medido coincide |
 | Menú y barra superior | `navegacion.js` | Un solo origen |
 

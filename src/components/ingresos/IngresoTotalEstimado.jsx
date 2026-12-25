@@ -11,19 +11,28 @@ const CONFIANZA = {
 
 // Cuánto gana en total según CrediScope. Va aparte del ingreso reportado y dice que no entra en la capacidad: son dos números distintos
 // y sumarlos cuenta el sueldo dos veces.
-export default function IngresoTotalEstimado({ estimacion }) {
+//
+// En el Resumen de la persona va con `reportado` (el texto del ingreso reportado al IESS) y `fuentes` (fuentesIdentificadas()): la
+// estimación se lee al lado de lo que consta y de qué vive la persona (negocio, 2026-12-25). `fallo`: no se pudo leer, que no es lo mismo
+// que no tener una.
+export default function IngresoTotalEstimado({ estimacion, fallo = false, reportado = null, fuentes = null, pie = null }) {
   const c = CONFIANZA[estimacion?.confianza];
   return (
     <div className="crediscope-card">
-      <TituloTarjeta Icono={Calculator}>Ingreso total estimado</TituloTarjeta>
-      {c ? (
-        <>
-          <div className="crediscope-aval-cifras crediscope-aval-cifras-chicas">
-            <Cifra etiqueta="Estimado por mes">{moneda(estimacion.total)}</Cifra>
-            <Cifra etiqueta="Rango">
+      <TituloTarjeta Icono={Calculator}>{fuentes ? "Ingreso" : "Ingreso total estimado"}</TituloTarjeta>
+      {c || reportado ? (
+        <div className={`crediscope-aval-cifras${fuentes ? "" : " crediscope-aval-cifras-chicas"}`}>
+          {reportado ? <Cifra etiqueta="Reportado al IESS">{reportado}</Cifra> : null}
+          {c ? <Cifra etiqueta={fuentes ? "Total estimado por mes" : "Estimado por mes"}>{moneda(estimacion.total)}</Cifra> : null}
+          {c ? (
+            <Cifra etiqueta={fuentes ? "Rango de la estimación" : "Rango"}>
               {moneda(estimacion.desde)} a {moneda(estimacion.hasta)}
             </Cifra>
-          </div>
+          ) : null}
+        </div>
+      ) : null}
+      {c ? (
+        <>
           <p>
             <span className={`crediscope-tag ${c.clase}`}>Confianza {c.nombre}</span> {c.porque}
           </p>
@@ -35,9 +44,34 @@ export default function IngresoTotalEstimado({ estimacion }) {
         </>
       ) : (
         <p className="crediscope-muted" style={{ marginBottom: 0 }}>
-          Esta consulta todavía no tiene una estimación. Reconsultá a la persona para calcularla.
+          {fallo
+            ? "No se pudo leer el ingreso total estimado. Volvé a cargar la página para intentarlo de nuevo."
+            : "Esta consulta todavía no tiene una estimación. Reconsultá a la persona para calcularla."}
         </p>
       )}
+      {fuentes ? (
+        <div className="crediscope-persona-fuentes">
+          <h4>Fuentes de Ingreso identificadas</h4>
+          {fuentes.length ? (
+            <ul>
+              {fuentes.map((x, i) => (
+                <li key={i}>
+                  <span>
+                    <strong>{x.nombre}</strong>
+                    {x.detalle ? <span className="crediscope-muted"> · {x.detalle}</span> : null}
+                  </span>
+                  <span className={x.monto ? "crediscope-num" : "crediscope-muted"}>{x.monto ? moneda(x.monto) : "sin monto"}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="crediscope-muted" style={{ margin: 0 }}>
+              No se identificó una fuente de ingreso vigente.
+            </p>
+          )}
+          {pie}
+        </div>
+      ) : null}
     </div>
   );
 }

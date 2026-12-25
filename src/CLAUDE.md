@@ -71,6 +71,11 @@ regla, `docs/revision-ux.md`.
   se calculó. `src/lib/capacidad.js` lee el estándar vigente y la estimación con
   las mismas funciones que el servicio, aparte de `api.js` para que la escalera
   no entre en el paquete principal.
+- `src/pages/Expediente.jsx` y `src/components/persona/` — la pantalla principal del
+  analista: una persona, sus solicitudes y seis pestañas. Lo que decide sin React
+  (qué solicitud se muestra, la recomendación de arriba, la cronología) está en
+  `src/lib/solicitudDeLaPersona.js` y se prueba con `node scripts/probar-persona.mjs`.
+  Una solicitud vieja se muestra con los datos de su análisis, no con los de hoy.
 - `.claude/skills/revision-ux/` — la revisión de UX: flujo, glosario con el
   porqué, mapa de pantallas, criterios y un verificador para el navegador de
   QA. Se corre al cambiar una pantalla.
