@@ -7,9 +7,9 @@
 // prueba en producción no hace (CLAUDE.md). Con el cerrojo, el doble clic se mide
 // (cuántos envíos salieron) sin que salga ninguno.
 //
-// Se carga igual que el verificador de revision-ux, una vez por carga completa de la
+// Se carga igual que el verificador (verificar-pantalla.js), una vez por carga completa de la
 // página (navigate o recarga lo borran; history.pushState no):
-//   const r = await fetch('/.claude/skills/qa-crediscope/cerrojo.js'); (0, eval)(await r.text());
+//   const r = await fetch('/.claude/skills/revision-ux/cerrojo.js'); (0, eval)(await r.text());
 //
 // supabase-js resuelve `fetch` en cada llamada (resolveFetch, 2.117), así que
 // reemplazar window.fetch alcanza. Si una versión nueva lo capturara al crear el
@@ -23,14 +23,14 @@
   // Funciones que no consultan fuentes ni al modelo (cálculo puro).
   const FUNCIONES_PERMITIDAS = new Set(["simular-credito", "capacidad-de-pago"]);
 
-  // RPC de sólo lectura que usa la pantalla (src/lib/api.js). Una RPC nueva queda
+  // RPC de sólo lectura que usa la pantalla (src/lib/, y lo de _shared/ que importa). Una RPC nueva queda
   // frenada hasta sumarla acá: mejor un falso aviso que una escritura.
   // registrar_evento pasa: que la auditoría registre la revisión de QA es correcto.
   const RPC_PERMITIDAS = new Set([
     "agregar_por_campo", "bandeja_conteos", "metricas_gerenciales", "resumen_fuentes_ingreso",
     "lab_calidad_de_la_carga", "lab_centro_de_datos", "lab_cobertura_de_la_estructura",
     "lab_motivos_de_cada_malo", "lab_volumen_de_analisis", "lab_simular_politica",
-    "registrar_evento",
+    "estandar_vigente", "registrar_evento",
   ]);
 
   const original = window.fetch;
