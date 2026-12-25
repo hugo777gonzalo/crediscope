@@ -354,8 +354,17 @@ Deno.test({
   ...sinSanitizar,
   async fn() {
     // Sin esto, «cero salidas» podría querer decir sólo que el cliente no estaba configurado.
-    const { consultarTodasLasFuentes } = await import("./proveedor-info-1-client.ts");
-    assert((await conTrampaEnLaRed(() => consultarTodasLasFuentes(CEDULA_INVENTADA, { username: "u", password: "c" }, new Set(), 50))).length > 0);
+    // Cada cliente lee su configuración al cargarse: se importa aparte («?sandbox») con el entorno puesto. Sin eso, Proveedor_Info_1 quedaba
+    // configurado sólo si antes corría su propia prueba, y ésta fallaba corrida sola.
+    const ENTORNO_DE_PROVEEDOR_INFO_1 = { PROVEEDOR_INFO_1_BASE_URL: "https://proveedor-info-1.prueba", PROVEEDOR_INFO_1_ESPACIO: "espacio-de-prueba" };
+    const previo = Object.keys(ENTORNO_DE_PROVEEDOR_INFO_1).map((k) => [k, Deno.env.get(k)] as const);
+    for (const [k, v] of Object.entries(ENTORNO_DE_PROVEEDOR_INFO_1)) Deno.env.set(k, v);
+    try {
+      const { consultarTodasLasFuentes } = await import("./proveedor-info-1-client.ts?sandbox");
+      assert((await conTrampaEnLaRed(() => consultarTodasLasFuentes(CEDULA_INVENTADA, { username: "u", password: "c" }, new Set(), 50))).length > 0);
+    } finally {
+      for (const [k, v] of previo) v === undefined ? Deno.env.delete(k) : Deno.env.set(k, v);
+    }
 
     const ENTORNO_DE_EQUIFAX: Record<string, string> = {
       EQUIFAX_BASE_URL: "https://equifax.prueba", EQUIFAX_CLIENT_ID: "u", EQUIFAX_CLIENT_SECRET: "c", EQUIFAX_BILL_TO: "F", EQUIFAX_SHIP_TO: "E",
