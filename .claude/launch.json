@@ -9,6 +9,13 @@
       "autoPort": false
     },
     {
+      "name": "crediscope-dev-worktree",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["--env-file=../../../.env", "node_modules/vite/bin/vite.js", "--port", "5184", "--strictPort"],
+      "port": 5184,
+      "autoPort": false
+    },
+    {
       "name": "crediscope-preview",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "preview", "--", "--port", "5185"],
