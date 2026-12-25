@@ -213,3 +213,28 @@ vez, con freno automático; el crudo queda en disco, fuera de git, y en la base 
 - La mayoría son créditos aprobados de la cartera. Con rechazados o con otra institución puede cambiar.
 - Los grupos chicos (99 obligados a contabilidad, 199 sin sueldo ni RUC) tienen un margen de 7 a 10 puntos.
 - Con más personas cruzadas mejora, cada vez menos: el error pasó de 32,8% con 250 a 28,7% con 2.069.
+
+## 10. El examen (2026-12-24)
+
+El modelo `total-v1` se entrenó con 4.126 personas (las ya miradas y la mitad «entrenamiento» de la tanda), se congeló con sus metas y se examinó **una sola
+vez** con 1.254 personas nuevas, todas OK FACTURAR o condicionado. No está publicado ni conectado. Fuera de git: `C:\datos\ingresos\modelos\total-v1\`
+(`CONGELADO.json`, `EXAMEN.json`) y los guiones `p1` a `p6` de `scripts\definitivo\`.
+
+| Camino | Personas | A ±25% sin / con Equifax | Meta | Estimado / real | Rango (76 a 84%) | Veredicto sin / con |
+|---|---|---|---|---|---|---|
+| Dependiente | 233 | 68,2% / 70,4% | 65 / 65 | 0,99 / 1,00 | 79% / 78% | Pasa / Pasa |
+| Dependiente con RUC activo | 234 | 40,6% / 48,7% | 38 / 44 | **1,20 / 1,16** | 81% / 81% | No / No: estima de más |
+| Independiente | 440 | 37,7% / 44,1% | 36 / 41 | 1,04 / 1,02 | 80% / 79% | Pasa / Pasa |
+| Sin sueldo ni RUC activo | 262 | 52,7% / 55,3% | 42 / 42 | 1,04 / 1,05 | **84,4% / 87,0%** | No / No: rango más ancho de lo debido |
+| Jubilado (marca, repite personas) | 328 | 45,4% / 48,2% | 40 / 44 | **1,08** / 1,06 | 78% / 83% | No por poco / Pasa |
+| Obligado a contabilidad | 85 | 30,6% / 32,9% | sin meta | 1,10 / 1,08 | 73% / 77% | Pocos casos |
+| Rentista | 68 | 44,1% / 47,1% | sin meta | 0,96 / 0,95 | 88% / 78% | Pocos casos |
+
+- En total: 46,6% sin Equifax y 51,4% con. La cifra de Equifax da 52,6%, pero parte de esos ingresos son esa misma cifra copiada: sin las copias da 36,4%, contra
+  49,0% y 53,3%.
+- **La versión sin Equifax se examinó con el saldo de Equifax a la fecha.** En producción leerá el de Proveedor_Info_1. Con ese saldo, capturado hasta tres años
+  después, acierta 43,6% en total: el dependiente queda en 65,2% pero su rango baja a 74,2% (no pasa) y el independiente en 36,1% (pasa justo). En las 266 personas
+  con menos de 120 días entre las dos fechas, 42,5% contra 48,5%.
+- La meta del jubilado se fijó al congelar, antes del examen. Las demás son las aprobadas en la sección 6.
+- El impuesto a la renta quedó afuera: la fuente falla en cerca del 90% de las consultas.
+- **Este examen ya se usó.** Corregir el dependiente con RUC activo mirándolo pide otras personas para volver a examinar.
