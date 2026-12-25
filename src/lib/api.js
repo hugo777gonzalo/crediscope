@@ -86,28 +86,6 @@ export async function getIngresoTotalEstimado(perfilId) {
   return data;
 }
 
-export async function getLatestAnalysis(cedula) {
-  const { data: client, error: clientError } = await supabase
-    .from("clients")
-    .select("id, cedula")
-    .eq("cedula", cedula)
-    .maybeSingle();
-  if (clientError) throw clientError;
-  if (!client) return null;
-
-  // El estado de su perfil dice si la consulta fue parcial, y ese perfil puede no
-  // ser el último: la persona se pudo reconsultar después.
-  const { data: result, error: resultError } = await supabase
-    .from("analysis_results")
-    .select("*, client_profiles(estado_por_fuente)")
-    .eq("client_id", client.id)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (resultError) throw resultError;
-  return result;
-}
-
 // Perfil del Cliente por id (snapshot puntual, no "el más reciente") —
 // incluye la cédula del cliente vía join para el header del visor.
 export async function getPerfilPorId(id) {
@@ -327,12 +305,12 @@ export async function getSolicitudesRecientes({ limite = 8 } = {}) {
 }
 
 // Los hechos de cada solicitud de una persona, para calcular su estado
-// (_shared/estado-de-la-persona.ts, 134). Sin el resultado entero: sólo la
-// recomendación del modelo.
+// (_shared/estado-de-la-persona.ts, 134), y lo que las distingue en la pantalla
+// de la persona. Sin el resultado entero: sólo la recomendación del modelo.
 export async function getSolicitudesDeLaPersona(identificacion) {
   const { data, error } = await supabase
     .from("solicitudes")
-    .select("id, creada_el, estado, evaluada_el, decision, decidida_el, recomendacion:resultado->analisis->>recomendacion")
+    .select("id, creada_el, modalidad, monto, plazo_meses, estado, evaluada_el, analysis_result_id, decision, decision_motivo, decidida_el, decisiones, recomendacion:resultado->analisis->>recomendacion")
     .eq("identificacion", identificacion)
     .order("creada_el", { ascending: true });
   if (error) throw error;
@@ -1149,7 +1127,7 @@ export async function getExpediente(cedula) {
   if (!client) return null;
   registrarEvento("expediente.vista", client.id);
 
-  const [perfiles, analisis, auditoria, cabecera, perfilCompleto, analisisCompleto] = await Promise.all([
+  const [perfiles, analisis, auditoria, cabecera, perfilCompleto] = await Promise.all([
     supabase
       .from("client_profiles")
       .select("id, created_at, structure_version, origen, lote_id, fuente_segmento, fuente_piso_ingreso, fuente_estado, fuente_corte, duracion_ms, estado_por_fuente")
@@ -1157,7 +1135,7 @@ export async function getExpediente(cedula) {
       .order("created_at", { ascending: false }),
     supabase
       .from("analysis_results")
-      .select("id, created_at, crediscope_score, recomendacion, rules_version, fallo, fallo_tipo, veredicto_origen, indicador_riesgo, indicador_historial, duracion_llm_ms, client_profile_id")
+      .select("id, created_at, crediscope_score, recomendacion, salida, veredicto_riesgo, condiciones_medidas, fallo, fallo_tipo, veredicto_origen, client_profile_id")
       .eq("client_id", client.id)
       .order("created_at", { ascending: false }),
     supabase
@@ -1169,10 +1147,10 @@ export async function getExpediente(cedula) {
     // La fila de la bandeja: ya trae resumido lo que la cabecera
     // necesita, sin volver a derivarlo acá.
     supabase.from("bandeja_solicitudes").select("*").eq("cedula", cedula).maybeSingle(),
-    // El último perfil y el último análisis COMPLETOS. Los dos primeros
-    // traen solo columnas livianas para la línea de tiempo: pedir el
-    // standard_profile entero de las veinte consultas de una persona
-    // serían megabytes para mostrar uno.
+    // El último perfil COMPLETO. Los dos primeros traen solo columnas
+    // livianas para la cronología: pedir el standard_profile entero de las
+    // veinte consultas de una persona serían megabytes para mostrar uno. El
+    // análisis completo lo pide la pantalla: es el de la solicitud elegida.
     supabase
       .from("client_profiles")
       .select("*")
@@ -1180,16 +1158,9 @@ export async function getExpediente(cedula) {
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
-    supabase
-      .from("analysis_results")
-      .select("*")
-      .eq("client_id", client.id)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
   ]);
 
-  for (const r of [perfiles, analisis, auditoria, cabecera, perfilCompleto, analisisCompleto]) {
+  for (const r of [perfiles, analisis, auditoria, cabecera, perfilCompleto]) {
     if (r.error) throw r.error;
   }
 
@@ -1197,7 +1168,6 @@ export async function getExpediente(cedula) {
     client,
     cabecera: cabecera.data ? (await conMarcaDePosterior([cabecera.data]))[0] : cabecera.data,
     perfil: perfilCompleto.data,
-    analisis: analisisCompleto.data,
     consultas: perfiles.data || [],
     analisisPrevios: analisis.data || [],
     auditoria: auditoria.data || [],

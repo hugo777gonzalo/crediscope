@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { Bot, Calculator, CheckCircle2, Circle, Loader2, RotateCcw, XCircle } from "lucide-react";
+import { Link, Navigate, useParams } from "react-router-dom";
+import { Bot, Calculator, RotateCcw } from "lucide-react";
 import { evaluarSolicitud, getSolicitud, getSolicitudesDeLaPersona } from "../lib/api.js";
 import { moneda, plural, porcentaje } from "../lib/formatos.js";
 import { formatearFechaHora } from "../lib/fechas.js";
 import { ETIQUETA_SEGMENTO } from "../lib/fuentesIngresoConsolidado.js";
 import DetalleDeLaSalida from "../components/DetalleDeLaSalida.jsx";
 import RecomendacionBadge from "../components/RecomendacionBadge.jsx";
-import CuotaDestacada from "../components/credito/CuotaDestacada.jsx";
-import VeredictoDeCapacidad from "../components/credito/VeredictoDeCapacidad.jsx";
-import EscaleraDelIngreso, { AvisosDeLaCapacidad, DiferenciasDelIngreso } from "../components/credito/EscaleraDelIngreso.jsx";
+import CapacidadDeLaSolicitud from "../components/credito/CapacidadDeLaSolicitud.jsx";
+import PasosDeLaEvaluacion from "../components/credito/PasosDeLaEvaluacion.jsx";
 import Aviso from "../components/ui/Aviso.jsx";
 import AvisoDeError from "../components/ui/AvisoDeError.jsx";
 import Cargando from "../components/ui/Cargando.jsx";
@@ -17,24 +16,18 @@ import DecisionDeLaSolicitud from "../components/credito/DecisionDeLaSolicitud.j
 import EstadoDeLaPersona from "../components/persona/EstadoDeLaPersona.jsx";
 import { MODALIDADES, NOMBRE_DEL_PASO } from "../../supabase/functions/_shared/modalidades.ts";
 import { estadoDeLaPersona, hechosDeLaFila } from "../../supabase/functions/_shared/estado-de-la-persona.ts";
-import { simularCredito } from "../../supabase/functions/_shared/simulador-credito.ts";
-import { NOMBRE_DEL_PELDANO, peldanoDelMontoMaximo } from "../../supabase/functions/_shared/textos-de-la-capacidad.ts";
 
 // Una solicitud y su evaluación (133). Mientras está «en evaluación», la
 // pantalla le pide al servidor el paso siguiente hasta que no quede ninguno:
 // cada llamada corre uno (evaluar-solicitud). Si se cierra la pestaña, la
 // evaluación sigue donde quedó la próxima vez que alguien la abra.
 //
+// Terminada sin fallas, la solicitud se lee en la pantalla de la persona, que tiene
+// todo lo demás (negocio, 2026-12-25): acá queda la que está en curso, la que no se
+// completó y la que no tiene una persona registrada (las simuladas de la API).
+//
 // La recomendación y lo que dicen los números van en dos tarjetas, sin
 // combinarse en una decisión (negocio, 2026-10-17).
-
-const ICONO_DEL_PASO = {
-  pendiente: { Icono: Circle, clase: "crediscope-paso-pendiente", texto: "Pendiente" },
-  en_curso: { Icono: Loader2, clase: "crediscope-paso-en_curso", texto: "En curso" },
-  hecho: { Icono: CheckCircle2, clase: "crediscope-paso-hecho", texto: "Hecho" },
-  fallido: { Icono: XCircle, clase: "crediscope-paso-fallido", texto: "No se completó" },
-};
-
 
 export default function Solicitud() {
   const { id } = useParams();
@@ -103,14 +96,6 @@ export default function Solicitud() {
     }
   }
 
-  // La tabla mes a mes no se guarda: se rehace con las mismas condiciones y el mismo simulador.
-  const peldanoDelMonto = peldanoDelMontoMaximo(s?.resultado?.capacidad?.ingreso);
-  const simulacion = useMemo(() => {
-    if (!s?.monto) return null;
-    const r = simularCredito({ monto: Number(s.monto), plazoMeses: s.plazo_meses, tasaNominalAnualPorcentaje: Number(s.tasa_nominal_anual), sistema: s.sistema, desgravamen: s.desgravamen });
-    return r.ok ? r.simulacion : null;
-  }, [s?.monto, s?.plazo_meses, s?.tasa_nominal_anual, s?.sistema, s?.desgravamen]);
-
   // Esta solicitud con lo último que se sabe de ella (avanza y se decide en la pantalla), y las demás como se leyeron.
   const estadoPersona = useMemo(() => {
     if (!s || !otras) return null;
@@ -134,24 +119,7 @@ export default function Solicitud() {
   const r = s.resultado ?? {};
   const fallido = s.pasos.find((p) => p.estado === "fallido");
 
-  const listaDePasos = (
-    <ol className="crediscope-pasos">
-      {s.pasos.map((p) => {
-        const { Icono, clase, texto } = ICONO_DEL_PASO[p.estado] ?? ICONO_DEL_PASO.pendiente;
-        return (
-          <li key={p.paso} className={`crediscope-paso ${clase}`}>
-            <Icono size={20} aria-hidden="true" className="crediscope-paso-icono" />
-            <div>
-              <p className="crediscope-paso-nombre">
-                {NOMBRE_DEL_PASO[p.paso]} <span className="crediscope-solo-lectores">({texto})</span>
-              </p>
-              {p.detalle ? <p className="crediscope-paso-detalle">{p.detalle}</p> : null}
-            </div>
-          </li>
-        );
-      })}
-    </ol>
-  );
+  if (s.estado === "evaluada" && !fallido && s.client_id) return <Navigate to={`/solicitudes/${encodeURIComponent(s.identificacion)}?solicitud=${s.id}`} replace />;
 
   return (
     <div>
@@ -178,7 +146,7 @@ export default function Solicitud() {
           ) : null}
         </div>
         {s.client_id ? (
-          <Link className="crediscope-btn crediscope-btn-ghost" to={`/solicitudes/${s.identificacion}`}>
+          <Link className="crediscope-btn crediscope-btn-ghost" to={`/solicitudes/${s.identificacion}?solicitud=${s.id}`}>
             Ver el Expediente
           </Link>
         ) : null}
@@ -189,13 +157,13 @@ export default function Solicitud() {
         <details className="crediscope-card crediscope-plegable">
           <summary>Cómo se evaluó · {plural(s.pasos.length, "paso")}</summary>
           <div style={{ marginTop: 12 }}>
-            {listaDePasos}
+            <PasosDeLaEvaluacion pasos={s.pasos} />
           </div>
         </details>
       ) : (
         <section className="crediscope-card">
           <h3 style={{ marginTop: 0 }}>Evaluación</h3>
-          {listaDePasos}
+          <PasosDeLaEvaluacion pasos={s.pasos} />
           {avanzando ? <p className="crediscope-credito-ayuda">Consultar a la persona y al modelo puede tardar uno o dos minutos por paso.</p> : null}
         </section>
       )}
@@ -250,7 +218,7 @@ export default function Solicitud() {
             <p className="crediscope-capacidad-origen">
               Es una recomendación: la decisión la toma una persona de la institución.{" "}
               {/* El de esta solicitud: la pantalla del análisis muestra el último de la persona, que puede ser otro. */}
-              <Link to={s.analysis_result_id ? `/historial/analisis/${s.analysis_result_id}` : `/analisis/${s.identificacion}`}>Ver el análisis completo</Link>
+              {s.analysis_result_id ? <Link to={`/historial/analisis/${s.analysis_result_id}`}>Ver el análisis completo</Link> : null}
             </p>
           </section>
         ) : null}
@@ -282,36 +250,7 @@ export default function Solicitud() {
             <Calculator size={17} aria-hidden="true" />
             Lo que dicen los números
           </h3>
-          <div className="crediscope-credito-grid">
-            {simulacion ? <CuotaDestacada simulacion={simulacion} titulo="Cuota del crédito pedido" /> : <div />}
-            <VeredictoDeCapacidad capacidad={r.capacidad.capacidad} ingreso={r.capacidad.ingreso} soloIess={r.capacidad.capacidadSoloIess} nivelDeRiesgo={r.capacidad.nivelDeRiesgo} />
-          </div>
-          {r.capacidad.capacidad.veredicto !== "sin_ingreso" && r.capacidad.montoMaximo ? (
-            <p className="crediscope-credito-ayuda">
-              Con el mismo plazo y la misma tasa, le alcanzaría hasta {moneda(Math.floor(r.capacidad.montoMaximo))}
-              {peldanoDelMonto ? ` (sale de: ${NOMBRE_DEL_PELDANO[peldanoDelMonto] ?? peldanoDelMonto})` : ""}.{" "}
-              <Link to={`/capacidad/${s.identificacion}`}>Ver el detalle de la capacidad de pago</Link>
-            </p>
-          ) : null}
-          {/* La escalera va desde capacidad-v9; lo calculado antes se lee como se guardó. */}
-          {r.capacidad.ingreso ? (
-            <>
-              <DiferenciasDelIngreso ingreso={r.capacidad.ingreso} />
-              <AvisosDeLaCapacidad capacidad={r.capacidad.capacidad} />
-              <EscaleraDelIngreso
-                ingreso={r.capacidad.ingreso}
-                datos={r.capacidad.datos}
-                estandar={r.capacidad.estandar}
-                aportePersonalIess={r.capacidad.capacidad.parametros?.aportePersonalIess}
-              />
-            </>
-          ) : null}
-          {r.buro ? (
-            <p className="crediscope-capacidad-origen">
-              Cuotas del buró Equifax, consulta del {formatearFechaHora(r.buro.consultadoEl)}
-              {r.buro.reutilizada ? " (se reutilizó)" : ""}.
-            </p>
-          ) : null}
+          <CapacidadDeLaSolicitud s={s} />
         </>
       ) : null}
 

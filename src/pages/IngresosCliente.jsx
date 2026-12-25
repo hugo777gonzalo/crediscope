@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { useParams, Link } from "react-router-dom";
-import { RefreshCw, ChevronDown, ChevronUp } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { getIngresoTotalEstimado, getLatestProfile, structureClient } from "../lib/api.js";
 import { supabase } from "../lib/supabaseClient.js";
 import { loadCorteIess } from "../../supabase/functions/_shared/runtime-config.ts";
@@ -9,12 +9,7 @@ import { formatearFecha } from "../lib/fechas.js";
 import { setUltimaCedula } from "../lib/ultimaCedula.js";
 import PestanasCliente from "../components/PestanasCliente.jsx";
 import EncabezadoIngresos from "../components/ingresos/EncabezadoIngresos.jsx";
-import ClasificacionIngresos from "../components/ingresos/ClasificacionIngresos.jsx";
-import FuentesVigentes from "../components/ingresos/FuentesVigentes.jsx";
-import Estabilidad from "../components/ingresos/Estabilidad.jsx";
-import DetalleIngresos from "../components/ingresos/DetalleIngresos.jsx";
-import IngresoTotalEstimado from "../components/ingresos/IngresoTotalEstimado.jsx";
-import IndiciosIngreso from "../components/ingresos/IndiciosIngreso.jsx";
+import PanelDeIngresos from "../components/ingresos/PanelDeIngresos.jsx";
 import AvisoDeError from "../components/ui/AvisoDeError.jsx";
 import Cargando from "../components/ui/Cargando.jsx";
 import { conLosValoresDeAntes } from "../../supabase/functions/_shared/campos-sin-dato.ts";
@@ -37,7 +32,6 @@ export default function IngresosCliente() {
   const [consultando, setConsultando] = useState(false);
   const [error, setError] = useState(null);
   const [estimacion, setEstimacion] = useState({ perfilId: null, datos: null });
-  const [detalleAbierto, setDetalleAbierto] = useState(false);
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -90,7 +84,6 @@ export default function IngresosCliente() {
 
   // Esta pantalla lee los valores de antes: un campo sin dato de la fuente que no contestó (v30) no cambia lo que muestra.
   const perfil = conLosValoresDeAntes(fila?.standard_profile ?? null);
-  const f = perfil?.fuentesIngreso ?? null;
 
   const acciones = !cargando ? (
     <button className="crediscope-btn" onClick={reconsultar} disabled={consultando}>
@@ -125,43 +118,7 @@ export default function IngresosCliente() {
         <AvisoDeError error={error} />
       ) : null}
 
-      {!cargando && fila && !f ? (
-        <div className="crediscope-card" style={{ borderColor: "var(--warn)" }}>
-          <p style={{ margin: 0 }}>
-            Este perfil es anterior al módulo de fuentes de ingreso y no trae la clasificación. Reconsultá para generarla.
-          </p>
-        </div>
-      ) : null}
-
-      {f ? (
-        <>
-          {/* Orden pedido por el negocio (2026-09-26): de qué vive y cuánto
-              se reporta; qué tan sostenido es; y recién después el porqué y
-              el desglose de las fuentes. Los indicios de ingreso mayor van
-              pegados al monto que matizan (2026-09-28). */}
-          {estimacion.perfilId === fila.id ? <IngresoTotalEstimado estimacion={estimacion.datos} /> : null}
-          <IndiciosIngreso f={f} />
-          <Estabilidad f={f} laboral={perfil.laboral} />
-
-          <div className="crediscope-ing-fila">
-            <ClasificacionIngresos f={f} perfil={perfil} corteVigente={corteVigente} />
-            <FuentesVigentes f={f} perfil={perfil} />
-          </div>
-
-          <button
-            type="button"
-            className="crediscope-aval-boton-reporte"
-            onClick={() => setDetalleAbierto((v) => !v)}
-            aria-expanded={detalleAbierto}
-          >
-            {detalleAbierto ? <ChevronUp size={17} /> : <ChevronDown size={17} />}
-            {detalleAbierto ? "Ocultar detalle completo" : "Ver detalle completo"}
-            {!detalleAbierto ? <small>· empleos, actividad económica, renta, seguridad social</small> : null}
-          </button>
-
-          {detalleAbierto ? <DetalleIngresos perfil={perfil} /> : null}
-        </>
-      ) : null}
+      {!cargando && fila ? <PanelDeIngresos perfil={perfil} corteVigente={corteVigente} estimacion={estimacion.perfilId === fila.id ? estimacion.datos : undefined} /> : null}
     </div>
   );
 }

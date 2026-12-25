@@ -226,7 +226,7 @@ Se revisa a **1280**, **768** y **414**. La barra lateral pasa a barra superior 
   de `docs/`.
 - Toda exportación y cada apertura de expediente quedan en `audit_log`: una pantalla nueva que saca
   datos de la persona llama a `registrarEvento()`. **Y la acción nueva lleva su nombre en
-  `ETIQUETA_ACCION` de `Expediente.jsx`**: la descarga del PDF de Equifax salía en la Auditoría
+  `ETIQUETA_ACCION` de `components/persona/PestanaCronologia.jsx`**: la descarga del PDF de Equifax salía en la Auditoría
   del Expediente como «exportacion.reporte_equifax», y otras seis acciones (Equifax, Aval, la
   solicitud) tampoco tenían nombre (2026-10-18). Una que falte se rotula «Otra acción».
 

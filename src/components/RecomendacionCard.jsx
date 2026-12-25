@@ -27,11 +27,19 @@ const PRESENTACION = {
 const PRESENTACION_DE_LA_SALIDA = {
   aprobacion_directa: { Icono: CheckCircle2, fondo: "#f0fdf4" },
   aprobar: { Icono: CheckCircle2, fondo: "#f0fdf4" },
-  cambio_de_condiciones: { Icono: SlidersHorizontal, fondo: "#f5f4fb" },
-  condicionado: { Icono: ClipboardCheck, fondo: "#f5f4fb" },
+  cambio_de_condiciones: { Icono: SlidersHorizontal, fondo: "var(--brand-suave)" },
+  condicionado: { Icono: ClipboardCheck, fondo: "var(--brand-suave)" },
   revisar: { Icono: AlertTriangle, fondo: "#fffbeb" },
   negar: { Icono: XCircle, fondo: "#fef2f2" },
 };
+
+/** Cómo se presenta una recomendación: { titulo, color, Icono, fondo }, o null si no hay. La usa también la persona. */
+export function presentacionDeLaRecomendacion(recomendacion, salida = null) {
+  const deLaSalida = etiquetaDeLaSalida(salida);
+  if (deLaSalida) return { titulo: deLaSalida.texto, color: deLaSalida.color, ...PRESENTACION_DE_LA_SALIDA[salida] };
+  const base = ETIQUETAS_RECOMENDACION[recomendacion];
+  return base && PRESENTACION[recomendacion] ? { color: base.color, ...PRESENTACION[recomendacion] } : null;
+}
 
 // `origen` se usa cuando el dictamen no lo puso el modelo. Decirlo no
 // es un detalle técnico: un "Negación" que salió de una regla de
@@ -40,23 +48,20 @@ const PRESENTACION_DE_LA_SALIDA = {
 // `children`: lo que acompaña a la salida (DetalleDeLaSalida), entre el dictamen y las acciones.
 // `tituloDeLasAcciones`: con requisitos arriba, la lista sin título se leía como parte de lo obligatorio (QA, 2026-12-24).
 export default function RecomendacionCard({ recomendacion, salida = null, acciones = [], origen = null, tituloDeLasAcciones = null, children = null }) {
-  const deLaSalida = etiquetaDeLaSalida(salida);
-  const base = deLaSalida ?? ETIQUETAS_RECOMENDACION[recomendacion];
-  const extra = deLaSalida ? { titulo: deLaSalida.texto, ...PRESENTACION_DE_LA_SALIDA[salida] } : PRESENTACION[recomendacion];
-  if (!base && !acciones.length) return null;
-  if (!base || !extra) return null;
-  const { Icono } = extra;
+  const p = presentacionDeLaRecomendacion(recomendacion, salida);
+  if (!p) return null;
+  const { Icono } = p;
 
   return (
-    <div className="crediscope-recomendacion-card" style={{ borderColor: base.color, background: extra.fondo }}>
+    <div className="crediscope-recomendacion-card" style={{ borderColor: p.color, background: p.fondo }}>
       <div className="crediscope-recomendacion-card-cabecera">
-        <span style={{ color: base.color, flexShrink: 0 }}>
+        <span style={{ color: p.color, flexShrink: 0 }}>
           <Icono size={34} strokeWidth={2.2} />
         </span>
         <div>
           <p className="crediscope-recomendacion-card-label">Recomendación</p>
-          <p className="crediscope-recomendacion-card-titulo" style={{ color: base.color }}>
-            {extra.titulo}
+          <p className="crediscope-recomendacion-card-titulo" style={{ color: p.color }}>
+            {p.titulo}
           </p>
           {origen ? (
             <p className="crediscope-muted" style={{ margin: "2px 0 0", fontSize: 13 }}>{origen}</p>
@@ -71,7 +76,7 @@ export default function RecomendacionCard({ recomendacion, salida = null, accion
         <ul className="crediscope-acciones">
           {acciones.map((accion, i) => (
             <li key={i}>
-              <span style={{ color: base.color }}>
+              <span style={{ color: p.color }}>
                 <ArrowRight size={15} />
               </span>
               <span>{accion}</span>

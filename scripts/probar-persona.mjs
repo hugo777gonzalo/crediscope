@@ -1,0 +1,64 @@
+// Prueba lo que la pantalla de la persona decide sin React (src/lib/solicitudDeLaPersona.js): qué solicitud se muestra, qué
+// recomendación va arriba y qué dice la cronología. Sin navegador, sin base y con datos inventados.
+//
+// Hasta el 2026-12-25 la línea de tiempo cerraba siempre con «Nadie registró qué se resolvió», aunque la decisión estuviera anotada: nada
+// lo probaba.
+//
+// Uso: node scripts/probar-persona.mjs
+
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+const RAIZ = path.resolve(import.meta.dirname, "..");
+const P = await import(pathToFileURL(path.join(RAIZ, "src/lib/solicitudDeLaPersona.js")).href);
+
+let fallas = 0;
+function igual(nombre, obtenido, esperado) {
+  const ok = JSON.stringify(obtenido) === JSON.stringify(esperado);
+  if (!ok) fallas++;
+  console.log(`${ok ? "ok   " : "FALLA"} ${nombre}${ok ? "" : `: salió ${JSON.stringify(obtenido)}, se esperaba ${JSON.stringify(esperado)}`}`);
+}
+
+// ---- La dirección
+igual("pestaña: la de la dirección", P.pestanaDeLaDireccion("deudas", ""), "deudas");
+igual("pestaña: un ancla del Expediente anterior", P.pestanaDeLaDireccion(null, "#ingresos"), "ingresos");
+igual("pestaña: «Línea de tiempo» y «Auditoría» son la Cronología", [P.pestanaDeLaDireccion(null, "#tiempo"), P.pestanaDeLaDireccion(null, "#auditoria")], ["cronologia", "cronologia"]);
+igual("pestaña: una que no existe abre el Resumen", P.pestanaDeLaDireccion("constructor", "#nada"), "resumen");
+
+// ---- Qué solicitud se mira. De la más nueva a la más vieja
+const s2 = { id: "s2", creada_el: "2026-12-20T15:00:00Z", estado: "evaluada", monto: "8000.00", plazo_meses: 36, analysis_result_id: "a3", decision: null, decisiones: [] };
+const s1 = {
+  id: "s1", creada_el: "2026-11-01T15:00:00Z", estado: "evaluada", monto: "20000.00", plazo_meses: 24, analysis_result_id: "a2", decision: "desistido",
+  decisiones: [{ decision: "rechazado", decididaEl: "2026-11-02T15:00:00Z", motivo: "Monto alto." }, { decision: "desistido", decididaEl: "2026-11-03T15:00:00Z", motivo: "No sigue." }],
+};
+const analisis = (id, dia, mas = {}) => ({ id, created_at: `${dia}T16:00:00Z`, crediscope_score: 700, recomendacion: "aprobar", salida: "aprobar", client_profile_id: null, ...mas });
+const previos = [analisis("a3", "2026-12-20"), analisis("a2", "2026-11-01"), analisis("a1", "2026-09-01", { condiciones_medidas: { monto: 5000, plazoMeses: 36, esDeReferencia: true } })];
+igual("elegida: la última si la dirección no dice", P.elegida([s2, s1], null), "s2");
+igual("elegida: la de la dirección", P.elegida([s2, s1], "s1"), "s1");
+igual("elegida: una de otra persona no se muestra", P.elegida([s2, s1], "ajena"), "s2");
+igual("elegida: sin solicitudes, el crédito de referencia", P.elegida([], null), P.REFERENCIA);
+igual("referencia: el último análisis sin solicitud", P.analisisDeReferencia(previos, [s2, s1])?.id, "a1");
+igual("referencia: ninguno si todos son de solicitudes", P.analisisDeReferencia(previos.slice(0, 2), [s2, s1]), null);
+
+// ---- La recomendación de arriba
+const condiciones = { tasa_nominal_anual: 15.6, sistema: "frances", desgravamen: { tasaPorcentaje: 0.6, periodicidad: "anual", base: "saldo" } };
+const deLaSolicitud = (mas) => ({ ...s2, ...condiciones, resultado: { analisis: { score: 712, recomendacion: "revisar", salida: "cambio_de_condiciones", ...mas }, capacidad: { capacidad: { cuotaNueva: 283.68 } } } });
+igual("caso: nada que mostrar sin análisis", P.casoDeLaPersona({ solicitud: { ...s2, resultado: {} } }), null);
+igual("caso: un análisis que falló no lleva recomendación", P.casoDeLaPersona({ analisis: { fallo: "caído", crediscope_score: 500, recomendacion: "revisar" } }), { fallo: true });
+igual("caso: la cuota pedida", P.casoDeLaPersona({ solicitud: deLaSolicitud({}) }).cuota, 283.68);
+const conOferta = P.casoDeLaPersona({ solicitud: deLaSolicitud({ oferta: { monto: 5000, plazoMeses: 48 } }) });
+igual("caso: con una oferta, la cuota es la de la oferta", conOferta.cuota > 100 && conOferta.cuota < 200, true);
+igual("caso: el crédito pedido no se pierde", conOferta.pedido, { monto: 8000, plazoMeses: 36, esDeReferencia: false });
+
+// ---- La cronología
+const hitos = P.cronologia({ client: { created_at: "2026-08-01T15:00:00Z" }, consultas: [], analisisPrevios: previos, auditoria: [], solicitudes: [s2, s1] });
+igual("cronología: las decisiones salen todas", hitos.filter((h) => h.que.startsWith("Decisión")).map((h) => h.que), ["Decisión: Desistió", "Decisión: Rechazado"]);
+igual("cronología: de lo último a lo primero", hitos.map((h) => h.cuando), [...hitos.map((h) => h.cuando)].sort().reverse());
+igual("cronología: nunca inventa que nadie decidió", hitos.some((h) => /nadie/i.test(`${h.que} ${h.detalle ?? ""}`)), false);
+const comparados = P.comparacionDeAnalisis({ analisisPrevios: [analisis("a4", "2026-12-21", { fallo_tipo: "proveedor" }), ...previos], solicitudes: [s2, s1], consultas: [] });
+igual("comparación: del más viejo al más nuevo, sin los que fallaron", comparados.map((c) => c.id), ["a1", "a2", "a3"]);
+igual("comparación: la decisión de cada una", comparados.map((c) => c.decision), [null, "Desistió", "Sin decidir"]);
+igual("comparación: con uno solo no hay nada que comparar", P.comparacionDeAnalisis({ analisisPrevios: previos.slice(0, 1), solicitudes: [], consultas: [] }), []);
+
+console.log(fallas ? `\n${fallas} fallas.` : "\nTodo cuadra.");
+process.exit(fallas ? 1 : 0);
