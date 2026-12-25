@@ -92,6 +92,8 @@ cambia la regla misma.
   - **Quien ya paga por mes más que lo verificado no recibe ese margen** (`capacidad-v10`, 2026-12-24): lo decide `capacidadVigente()` con
     `margenSinSustentoHastaVecesLoVerificado` y lo dice `yaPagaMasQueLoVerificado`. Sin un ingreso verificado, el margen vale.
     `capacidadConElMargen()` es sólo para la salida base.
+  - **La carga máxima es la del nivel de riesgo** (`capacidad-v10`; `parametrosSegunElRiesgo()`): `leerElNivelDeRiesgo()` lo calcula del crudo guardado,
+    igual que la salida base. La pantalla no puede leer el crudo y le pide sólo el nivel a `capacidad-de-pago` (`soloNivelDeRiesgo`).
   - El **Ingreso declarado** ya no reemplaza al sueldo (D4): es el peldaño 5 y sólo sostiene sin un ingreso
     verificado y si es coherente con las demás evidencias (la coherencia no usa el componente con margen).
   - **V7**: se calcula con lo que se vio aunque una fuente no haya contestado, y el aviso las nombra todas (error

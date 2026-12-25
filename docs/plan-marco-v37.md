@@ -412,9 +412,9 @@ reconsultaron y ya cuentan. Ninguna respuesta falló, ningún score salió de la
 1. Fusionar los PR de los pasos 3 a 6.
 2. Migrar con el corredor (`--seco` y después `--aplicar`), recién fusionado en `main`.
 3. Desplegar con `--funciones` desde una copia limpia de `origin/main`.
-   **Antes, la carga según el riesgo en la capacidad que se muestra** (V5, decidida el 2026-12-24): la salida base ya mide con 60/50/40, pero
-   `capacidadDeLaSolicitud()` y la función `capacidad-de-pago` no calculan el nivel de riesgo y siguen en 40%. Publicar así mostraría «no alcanza»
-   al lado de «Aprobar».
+   **La carga según el riesgo en la capacidad que se muestra** (V5) va en el PR de `capacidad-v10`, que se fusiona con este paso: la pantalla, la
+   solicitud, la API y el sandbox miden con el nivel de la persona, leído de su crudo guardado (120 de 120 personas dan el mismo nivel que la salida base;
+   1,5 s por persona). Las funciones se despliegan enseguida de fusionar: hasta entonces la pantalla avisa que no pudo leer el nivel y usa 40%.
 4. Una llamada para comprobar el despliegue (aceptada sin preguntar).
 5. Recalcular F16 en las 19 personas.
 6. `auditar-seguridad.mjs` y `revisar-datos.mjs`.

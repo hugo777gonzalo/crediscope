@@ -359,7 +359,7 @@ esto (F14):
   `minimo_certificado`, `declarado_coherente`, `declarado_sin_respaldo`).
 - `capacidad.cargaMaximaPorRiesgo` (C2; **aceptada por el negocio el 2026-11-23**: 60/50/40 en la Base, 50/45/35 en la Conservadora y 60/55/45 en la Optimista): 60, 50 y 40% para riesgo bajo, con observaciones y
   deteriorado (el mal comportamiento no tiene carga), sobre el ingreso neto. La lee la salida base desde
-  el 2026-12-24 (7.10); la pantalla de capacidad sigue con `cargaMaxima` (40%) hasta el despliegue de marco-v37. La carga extendida queda apagada en las tres plantillas (C2 la reemplaza)
+  el 2026-12-24 (7.10) y, desde `capacidad-v10`, también la pantalla, la solicitud y la API (`parametrosSegunElRiesgo()`; el nivel, del crudo guardado: `riesgo/nivel-de-la-persona.ts`). Sin un nivel rige `cargaMaxima` (40%). La carga extendida queda apagada en las tres plantillas (C2 la reemplaza)
   para no cambiar lo que mide la escalera de hoy.
 - `capacidad.cuotaEstimadaDeDeudaSinCuota` es el factor por tramo de saldo de C1 (2,5 a 6,5%) y
   el del hipotecario sin plazo, no el 3,5% parejo. Las tres plantillas lo comparten. **La prueba de
@@ -1179,7 +1179,8 @@ incompleta (`c-40d771e1` y `c-659ed9c8`). Los otros cinco muestran dos huecos de
   está verificado (la regla de abajo de la tabla).
 - El resultado depende de una cuota estimada cuando cambia de escalón al quitarla, para mejor o para peor. Si mejora sin ella no se ofrece
   un monto: saldría de una cuenta sin esa deuda.
-- Lo que hoy bloquea sigue bloqueando entero: la capa de hechos no separa el OFAC sin identificación ni el mal pagador del fraude documental.
+- Lo que hoy bloquea sigue bloqueando entero: la capa de hechos no separa el mal pagador del fraude documental. El OFAC sí se separa desde
+  estructura-v38: sólo bloquea si el registro es de la persona, y la coincidencia por nombre pide verificar la identidad.
 - Las casas comerciales no cuentan para el historial probado (su dato es de julio de 2025).
 - **Sin construir:** `aclaracion_entre_fuentes` (no se mide si una diferencia cambia un veredicto), las multas de tránsito y
   `certificado_laboral_vigente`, que hoy se pide como sustento de ingreso.

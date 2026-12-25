@@ -127,6 +127,9 @@ reglas no pesaron o pesaron mal en esta persona, cambia la decisión.
   contados.
 - Con margen.citaUnAtenuanteDe, subir pide uno de esos atenuantes, en
   atenuante.
+- posible_coincidencia_ofac es un nombre parecido al de un registro de esa
+  lista, sin confirmar que sea la misma persona: pedí verificar la identidad y
+  no digas que está en la lista.
 - Ir a condicionado desde otra salida pide un requisito del catálogo, el que
   resuelve la duda, en requisito. De condicionado a aprobar se sube sólo si
   lo que el requisito pedía ya está en el perfil.
