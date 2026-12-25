@@ -264,7 +264,9 @@ function dentroUltimos12Meses(fecha: unknown): boolean {
 // `deudaEnDiners` (saldo por vencer y en atraso de sus operaciones propias). La capacidad de pago cuenta esa deuda, sin
 // Equifax, con la cuota de una tarjeta (9% del saldo) y no con el factor por tramo de cualquier deuda de bancos. Los totales
 // no cambian y el campo nuevo no llega al modelo; un perfil anterior no lo trae.
-export const PROCESS_VERSION = "estructura-v37"; // ver docs/estructura-estandarizada.md
+// estructura-v38 (negocio, 2026-12-24): un registro de OFAC cuenta como lista de control sólo si es de la persona (ofac.ts). Cambian
+// `cumplimiento.enListaControl` y el control de bloqueo, sólo en quien tiene registros en `ofacsOpr` (10 de 3.766; 9 dejan de bloquearse).
+export const PROCESS_VERSION = "estructura-v38"; // ver docs/estructura-estandarizada.md
 
 // corteIess: el corte vigente del registro del IESS. Llega de afuera
 // porque se deduce de los datos ya consultados (ver loadCorteIess) en

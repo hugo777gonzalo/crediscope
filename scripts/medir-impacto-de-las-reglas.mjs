@@ -7,6 +7,7 @@
 //                                                                 personales: fuera de git). En partes a la vez.
 //   node scripts/medir-impacto-de-las-reglas.mjs [--escribir]     mide con esas entradas, en varios hilos. --escribir deja los conteos
 //                                                                 (sin personas) en _shared/reglas/impacto-medido.json.
+//   --deposito=<carpeta de research/>   otro depósito, para medir una rama que cambia los hallazgos o los datos sin pisar el de todos.
 //   --meses=1|3|6|12   sólo quienes se consultaron en esa ventana, hasta el último día con consultas.
 //
 // SOLO LEE la base. No llama al modelo, a Equifax ni a Proveedor_Info_1. Mide la salida de las reglas, antes de la IA: una regla que sólo
@@ -27,7 +28,7 @@ import { carpetaDeResearch } from "./_comun/entorno.mjs";
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const COMPARTIDO = path.join(RAIZ, "supabase/functions/_shared");
 const importar = (ruta) => import(pathToFileURL(path.join(COMPARTIDO, ruta)).href);
-const CARPETA = carpetaDeResearch(RAIZ, "levantamiento-de-reglas");
+const CARPETA = carpetaDeResearch(RAIZ, workerData?.deposito ?? process.argv.find((a) => a.startsWith("--deposito="))?.split("=")[1] ?? "levantamiento-de-reglas");
 const PARTES = 4;
 const archivoDe = (n) => path.join(CARPETA, `entradas-${n}.jsonl`);
 
@@ -46,7 +47,7 @@ else {
 
 async function depositar() {
   const codigos = await Promise.all(Array.from({ length: PARTES }, (_, n) =>
-    new Promise((listo) => spawn(process.execPath, [fileURLToPath(import.meta.url), `--parte=${n}`], { stdio: "inherit" }).on("exit", listo))));
+    new Promise((listo) => spawn(process.execPath, [fileURLToPath(import.meta.url), `--parte=${n}`, `--deposito=${path.basename(CARPETA)}`], { stdio: "inherit" }).on("exit", listo))));
   if (codigos.some((c) => c !== 0)) throw new Error("Una de las partes falló: el depósito quedó incompleto.");
 }
 
@@ -134,7 +135,7 @@ async function medir(args) {
   // Menos hilos que procesadores: la computadora se sigue usando mientras mide.
   const hilos = Math.max(1, Math.min(8, Math.floor(os.cpus().length / 2)));
   const partes = await Promise.all(Array.from({ length: hilos }, (_, n) =>
-    new Promise((listo, falla) => new Worker(fileURLToPath(import.meta.url), { workerData: { n, hilos, meses: args.meses ? Number(args.meses) : null } }).on("message", listo).on("error", falla))));
+    new Promise((listo, falla) => new Worker(fileURLToPath(import.meta.url), { workerData: { n, hilos, deposito: path.basename(CARPETA), meses: args.meses ? Number(args.meses) : null } }).on("message", listo).on("error", falla))));
 
   const suma = (campo) => partes.reduce((a, p) => a + p[campo], 0);
   const [medidas, analizables] = [suma("medidas"), suma("analizables")];
@@ -150,7 +151,7 @@ async function medir(args) {
   }
   const plantillas = {};
   for (const p of partes) for (const [nombre, s] of Object.entries(p.plantillas)) for (const [k, n] of Object.entries(s)) (plantillas[nombre] ??= {})[k] = (plantillas[nombre][k] ?? 0) + n;
-  const salida = { medidoEl: new Date().toISOString().slice(0, 10), plantilla: "base", mesesDeLaVentana: args.meses ? Number(args.meses) : null, personas: medidas, analizables, plantillas, reglas };
+  const salida = { medidoEl: new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10), plantilla: "base", mesesDeLaVentana: args.meses ? Number(args.meses) : null, personas: medidas, analizables, plantillas, reglas };
   const salidas = {};
   for (const p of partes) for (const [k, n] of Object.entries(p.salidas)) salidas[k] = (salidas[k] ?? 0) + n;
   console.log(`${medidas} personas, ${analizables} analizables, ${hilos} hilos. Con la Base: ${JSON.stringify(salidas)}`);

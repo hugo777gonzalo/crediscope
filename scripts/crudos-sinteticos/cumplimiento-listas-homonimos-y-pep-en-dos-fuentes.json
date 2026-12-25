@@ -1,13 +1,13 @@
 {
-  "descripcion": "Grupo de cumplimiento: un OFAC y una providencia de retención bloquean, una providencia de certificación y un homónimo se descartan; la base interna trae una lista interna, una providencia de retención y otra de certificación; el mismo PEP viene en las dos fuentes (se suman sin unir, queda la diferencia) y uno más reciente sólo en la base interna",
+  "descripcion": "Grupo de cumplimiento: un OFAC con su nombre y su fecha de nacimiento y una providencia de retención bloquean, un OFAC con otro apellido se descarta, una providencia de certificación y un homónimo se descartan; la base interna trae una lista interna, una providencia de retención y otra de certificación; el mismo PEP viene en las dos fuentes (se suman sin unir, queda la diferencia) y uno más reciente sólo en la base interna",
   "cedula": "0000000000",
   "capturadoEl": "2026-10-01T12:00:00-05:00",
   "raw": {
-    "general": { "status": "ok", "data": { "personaNatural": { "nombre": "PRUEBA FICTICIO NUEVE", "identificacion": "0000000000" } } },
+    "general": { "status": "ok", "data": { "personaNatural": { "nombre": "PRUEBA FICTICIO NUEVE", "fechaNacimiento": "1980-03-05", "identificacion": "0000000000" } } },
     "listasControl": {
       "status": "ok",
       "data": {
-        "ofacsOpr": [{ "nombre": "INVENTADO UNO" }],
+        "ofacsOpr": [{ "nombre": "PRUEBA FICTICIO NUEVE", "observaciones": "DOB 05 MAR 1980" }, { "nombre": "PRUEBA CUALQUIERA NUEVE", "observaciones": null }],
         "providenciasOpr": [
           { "notificacion": "ORDEN DE RETENCION", "enteEmisor": "JUZGADO INVENTADO" },
           { "notificacion": "CERTIFICACION", "enteEmisor": "FISCALIA INVENTADA" }
@@ -36,17 +36,19 @@
     "denuncias": { "status": "ok", "data": { "denuncias": [] } },
     "antecedentesPenales": { "status": "ok", "data": { "antecedentes": { "descripcion": "NO" } } }
   },
-  "esperado": {},
+  "esperado": { "ofac-de-otra-persona-bloquea": "no-dispara" },
   "reglas": {
-    "cum.listas@1": "aplica",
+    "cum.listas@2": "aplica",
     "cum.pep@1": "aplica"
   },
   "hechos": {
     "cum.listas.registros.cantidad": {
       "valor": 2,
       "registros": ["listasControl.ofacsOpr#0", "listasControl.providenciasOpr#0"],
-      "descartados": ["listasControl.providenciasOpr#1:providencia_de_certificacion", "listasControl.homonimosOpr#0:homonimo_de_otra_persona"]
+      "descartados": ["listasControl.ofacsOpr#1:ofac_de_otra_persona", "listasControl.providenciasOpr#1:providencia_de_certificacion", "listasControl.homonimosOpr#0:homonimo_de_otra_persona"]
     },
+    "cum.ofac.nombre_parecido.cantidad": { "valor": 1, "registros": ["listasControl.ofacsOpr#1"] },
+    "cum.ofac.por_verificar.cantidad": { "valor": 0 },
     "cum.listas_internas.registros.cantidad": {
       "valor": 2,
       "registros": ["basesInternas.tofac#0", "basesInternas.tprovidencias#0"],

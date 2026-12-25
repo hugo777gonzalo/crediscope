@@ -470,8 +470,10 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    (paso b) es Configuración › Modelo de riesgo, sólo consulta y sólo para la administración. Sigue el paso c: editar,
    simular y aprobar, con marco-v37 en producción; antes de darle acceso a una institución, sus reglas «sólo
    CrediScope» no pueden viajar en el paquete de la pantalla. Falta decidir:
-   - **Los 14 parámetros que no hacen nada**, uno por uno: conectar o quitar (la lista, en el levantamiento). El
-     que importa: la coincidencia de OFAC sólo por nombre, que hoy bloquea. El RUC suspendido se quitó el 2026-12-24.
+   - **Los 13 parámetros que no hacen nada**, uno por uno: conectar o quitar (la lista, en el levantamiento).
+   - **OFAC en tres casos (estructura-v38, negocio, 2026-12-24)**: hoy bloquea a 10 personas y 9 son otras. Se despliega
+     junto con marco-v37 y después se recalcula (`recalcular-grupos.mjs --grupos=cumplimiento --bloqueo`). Falta que el
+     responsable de cumplimiento de la institución confirme que un registro con otro apellido no limita.
    - **La carga según el riesgo (60/50/40) rige con marco-v37** (el negocio corrigió la pausa el 2026-12-24): con la Base, los Aprobar suben de 515 a
      592. Falta conectarla en la capacidad que se muestra (`plan-marco-v37.md`, paso 7) y medir cómo paga quien ya tiene una carga de 50% o 60%.
    - **La pantalla de Fuentes**: pasar al módulo el nivel y el encendido de cada fuente, con versión y simulación;

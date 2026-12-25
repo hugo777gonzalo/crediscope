@@ -676,6 +676,11 @@ Las de seguridad y de la auditoría externa del 2026-10-09 están acá; el detal
   el MISMO perfil, sin consultar de nuevo: la fila nueva trae
   `reutiliza_analisis_id` y `duracion_llm_ms` nulo.
 
+- **Una coincidencia en una lista no es la persona hasta compararla** (2026-12-24). El proveedor busca en OFAC por parecido y el
+  control contaba registros sin mirar el nombre: de 10 personas negadas con score 1, 9 tenían otro apellido que el registro. La regla
+  que el negocio había aceptado sin ver los registros (sin cédula, verificar la identidad) le habría sacado el bloqueo de OFAC a la única
+  que coincide en nombre y fecha de nacimiento, porque OFAC no informa la cédula de nadie.
+
 ## Pantalla
 
 - **Una pantalla que espera la sesión no es una pantalla sin sesión.**
