@@ -296,6 +296,32 @@ Deno.test("decisión 11: el decaimiento es de 6, 12 y 24 meses; en la conservado
   assertEquals(filaDelDecaimiento(16, true, DEFECTO), 1);
 });
 
+// ---------------------------------------------------------------- los atrasos repetidos (negocio, 2026-12-24)
+
+Deno.test("atrasos repetidos: dos meses de más de 30 días en 24 no dejan el riesgo en Bajo, aunque hoy esté al día", () => {
+  type Mes = NonNullable<EntradaDeRiesgo["historialMensual"]>[number];
+  const mes = (m: string, extra: Partial<Mes> = {}): Mes => ({ mes: m, sector: "sbs", diasDeMoraMaxima: 52, vencido: 0, ...extra });
+  const ver = (h: Mes[] | null, e = DEFECTO) => calcularVeredictoDeRiesgo(entrada([bancoAlDia()], { conBuro: h !== null, historialMensual: h }), e);
+  // c-5837b8d9: abril y junio de 2025, con USD 0 vencidos.
+  const v = ver([mes("2025-04"), mes("2025-06")]);
+  assertEquals(v.nivel, "con_observaciones");
+  assertEquals(v.motivos.map((m) => m.codigo), ["atrasos_repetidos"]);
+  assertEquals(v.atrasosRepetidos, { meses: 2, diasMaximos: 52, ultimoMes: "2025-06" });
+  // Un solo mes, dos sectores en el mismo mes, montos tolerados, 30 días justos, o uno fuera de la ventana: no alcanza.
+  for (const h of [
+    [mes("2025-06")],
+    [mes("2025-06"), mes("2025-06", { sector: "seps" })],
+    [mes("2025-04", { vencido: 20 }), mes("2025-06", { vencido: 20 })],
+    [mes("2025-04", { diasDeMoraMaxima: 30 }), mes("2025-06")],
+    [mes("2024-03"), mes("2025-06")],
+  ]) assertEquals(ver(h).nivel, "bajo", JSON.stringify(h));
+  assertEquals(ver(null).atrasosRepetidos, null);
+  // Si el historial ya limita, no se suma otro motivo.
+  assertEquals(ver([mes("2026-07", { vencido: 150 }), mes("2026-08", { vencido: 150 })]).motivos.map((m) => m.codigo), ["historial"]);
+  // La institución ajusta la cantidad.
+  assertEquals(ver([mes("2025-04"), mes("2025-06")], estandarCon({ riesgo: { historial: { atrasosRepetidos: { mesesConAtraso: 3 } } } })).nivel, "bajo");
+});
+
 // ---------------------------------------------------------------- decisión 12
 
 Deno.test("decisión 12: la demanda de cobro, superado, baja un tramo de R1, salvo reincidencia", () => {

@@ -317,7 +317,7 @@ function validar(raiz: unknown): string[] {
   }
 
   // ---- riesgo.historial (R4) ----
-  const h = r ? objeto("riesgo.historial", r.historial, ["decaimientoEnMeses", "superado", "demandaDeCobroSuperadoBajaUnTramo", "atrasoLargoDesdeDias"]) : null;
+  const h = r ? objeto("riesgo.historial", r.historial, ["decaimientoEnMeses", "superado", "demandaDeCobroSuperadoBajaUnTramo", "atrasoLargoDesdeDias", "atrasosRepetidos"]) : null;
   if (h) {
     // Decisión 11: cuatro filas separadas por tres cortes que crecen (6, 12 y 24 meses; la conservadora, 12, 24 y 48).
     if (!Array.isArray(h.decaimientoEnMeses) || h.decaimientoEnMeses.length !== 3) {
@@ -333,6 +333,12 @@ function validar(raiz: unknown): string[] {
     }
     booleano("riesgo.historial.demandaDeCobroSuperadoBajaUnTramo", h.demandaDeCobroSuperadoBajaUnTramo);
     numero("riesgo.historial.atrasoLargoDesdeDias", h.atrasoLargoDesdeDias, 31, 365, { entero: true });
+    const re = objeto("riesgo.historial.atrasosRepetidos", h.atrasosRepetidos, ["mesesConAtraso", "enLosUltimosMeses"]);
+    if (re) {
+      numero("riesgo.historial.atrasosRepetidos.mesesConAtraso", re.mesesConAtraso, 1, 12, { entero: true });
+      // Equifax trae 24 meses: una ventana mayor prometería una historia que no se tiene.
+      numero("riesgo.historial.atrasosRepetidos.enLosUltimosMeses", re.enLosUltimosMeses, 6, 24, { entero: true });
+    }
   }
 
   // ---- malComportamiento ----

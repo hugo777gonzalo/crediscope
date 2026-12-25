@@ -9,7 +9,7 @@ import type { EstadoDeLaRegla, FichaDeRegla, Flujo, Nivel, QuienLaAjusta } from 
 
 export const NOMBRE_DEL_NIVEL: Record<Nivel, string> = { alto: "Alto", medio: "Medio", bajo: "Bajo" };
 export const QUIEN_LA_AJUSTA: Record<QuienLaAjusta, string> = { fija: "Nadie: es fija", con_topes: "La institución, con topes", libre: "La institución, libre", crediscope: "CrediScope" };
-export const ESTADO: Record<EstadoDeLaRegla, string> = { en_produccion: "En producción", con_la_v37: "Lista, entra con marco-v37", sin_construir: "Sin construir" };
+export const ESTADO: Record<EstadoDeLaRegla, string> = { en_produccion: "En producción", sin_desplegar: "Lista, falta publicarla", sin_construir: "Sin construir" };
 export const FLUJO: Record<Flujo, string> = { ambos: "Con y sin buró", sin_buro: "Sólo sin buró", con_buro: "Sólo con buró" };
 export const ALCANCE: Record<FichaDeRegla["alcance"], string> = { persona: "Igual para todos los productos", producto: "Puede cambiar por producto" };
 

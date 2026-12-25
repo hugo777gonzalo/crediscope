@@ -21,6 +21,8 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   - **Los guiones ya arman la v37:** `analizar-en-lote.mjs` y `armar-carpetas.mjs`, con `_comun/analisis-del-perfil.mjs`. `comparar-razonamiento.mjs` queda
     frenado: para comparar versiones está el banco de casos. El sandbox no cambia: la v1 de la API no entrega la salida ni los requisitos.
   - **Falta:** un análisis desde la pantalla con una sesión real.
+  - **Construido y sin desplegar: atrasos repetidos** (`riesgo-v4`; `estandar-de-la-institucion.md`, 2.6). No pide migración ni recálculo. Al
+    desplegar, su ficha pasa a `en_produccion`. Por decidir: si la tabla de decaimiento también cuenta los meses que Equifax informa con USD 0.
 - **El predictor de ingresos, primer examen hecho (2026-12-24):** `propuesta-predictor-de-ingresos-para-todos.md`, sección 10. La segunda versión está congelada y
   se examina con 600 personas nuevas. No está publicado ni conectado.
 - **En producción desde el 2026-12-23: capacidad-v9, estructura-v37, fuentes-v12 y la migración 157** (PR 244, 254, 243, 242 y
