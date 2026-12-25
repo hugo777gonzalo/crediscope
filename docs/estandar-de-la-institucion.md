@@ -1311,7 +1311,20 @@ hay un problema de pago de hoy y ningún atenuante de la lista se cumple:
 2.997 personas que se pueden analizar:
 - **La carga máxima según el riesgo rige** (`capacidad.cargaMaximaPorRiesgo`: 60/50/40 en la Base), para aprobar más. Se calcula sobre el ingreso
   neto aceptado y no sobre lo que queda después de los gastos del hogar, que ninguna fuente trae. `cargaMaxima` queda como su mínimo y para quien no
-  tiene un nivel. Falta medir cómo pagan quienes ya tienen una carga de 50% o 60%.
+  tiene un nivel. Cómo pagan quienes ya la tienen, abajo.
+- **Cómo pagó quien pidió con más carga (2026-12-24, sin costo).** 677 créditos de la cartera de la institución, con el ingreso que ella validó y las cuotas
+  de Equifax a la fecha de la solicitud; el crédito se reconoce por plazo, cuota y meses, y lleva seis cuotas o más. Carga = (esas cuotas + la del crédito) / ingreso.
+
+  | Carga con el crédito | Créditos | Más de 30 días de atraso alguna vez | Más de 60 días |
+  |---|---|---|---|
+  | Hasta 40% | 177 | 11,3% | 4,5% |
+  | 40 a 50% | 94 | 7,4% | 3,2% |
+  | 50 a 60% | 104 | 7,7% | 1,0% |
+  | Más de 60% | 302 | 6,0% | 2,0% |
+
+  No aparece que una carga de 50 a 60% pague peor: contra la de 40 a 50%, +0,2 puntos (entre −7,1 y +7,5). **No prueba que suba sin riesgo:** son
+  créditos que la institución ya aprobó (con más carga pudo pedir mejor perfil), con prenda, ingreso validado y una mediana de 7 cuotas. Con
+  ingreso menor a USD 1.500 hay sólo 97. Se repite con más meses. Guion, fuera de git: `c2_carga_y_pago.py`.
 - **Una pensión alimenticia impaga de hasta USD 5.000, con todos sus créditos al día, no hace negar** (`problemaDePagoDeHoy.pensionSolaHastaUsd`): 37
   personas quedan en Revisar. El monto sale de los seis casos de la revisión a ciegas, no de cómo pagaron. Sin saber si está al día, niega.
 - **La mora como garante tampoco** (`cuentaLaMoraComoGarante`): 8 personas. Si además tiene una mora propia que pesa lo mismo, niega.

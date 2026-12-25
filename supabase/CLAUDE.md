@@ -155,5 +155,5 @@ leer la sección antes de tocar esa área.** Equifax: `docs/equifax.md`.
   `analysis_results.mensaje_al_modelo` (`validar-perfil-del-modelo.mjs`).
 - El mismo perfil dos veces mueve el score ~40 puntos y cambia 1 de cada 13
   recomendaciones: una diferencia menor no se atribuye a un cambio.
-- Muchos análisis: `analizar-en-lote.mjs` (mitad de precio). `max_tokens` es
+- Muchos análisis: `analizar-en-lote.mjs` (mitad de precio; los movimientos que no valen van a `por-repetir.json`). `max_tokens` es
   también techo de tiempo (Supabase corta a 150 s).

@@ -9,13 +9,17 @@
 //   - no corre dentro de Supabase, así que no lo corta a los 150 s: el tope
 //     de salida sube a 16.000 tokens (con 10.000 ya se cortaron análisis).
 //
-// El pedido lo arma armarPedidoScoring() y la fila de analysis_results
-// filaDelAnalisis(): los mismos que usa analyze-client. Un análisis en lote
+// El pedido lo arma prepararAnalisisV37() (_comun/analisis-del-perfil.mjs) y la fila de
+// analysis_results filaDelAnalisis(): los mismos que usa analyze-client. Un análisis en lote
 // queda igual que uno de la pantalla, atado a su perfil y con lo que leyó el
 // modelo. Reutiliza perfiles guardados: no reconsulta Proveedor_Info_1. Con
 // CONFIG_LLM.buroDeLaInstitucion encendido (marco-v33) lee la última consulta
 // del buró de la institución anterior a la fecha del lote, vigente o no, igual
 // que analyze-client (buro-de-la-institucion.ts); nunca consulta a Equifax.
+//
+// Lo que un lote no puede hacer: cuando el modelo propone un movimiento que no vale, la pantalla
+// le vuelve a preguntar, y eso sería otra llamada que nadie autorizó. Esos no se guardan
+// (su texto explicaría una salida que no quedó): van a por-repetir.json.
 //
 // Las repeticiones (--ruido) miden cuánto cambia el modelo con el mismo
 // perfil. Sólo la primera de cada perfil se guarda como análisis; las demás
@@ -31,6 +35,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { createClient } from "@supabase/supabase-js";
+import { cargarEntorno } from "./_comun/entorno.mjs";
+import { armadorDeAnalisis } from "./_comun/analisis-del-perfil.mjs";
 import { abrirEjecucion } from "./_comun/ejecucion.mjs";
 import { CONFIRMO_COSTO, exigirConfirmoCosto } from "./_comun/costo-del-modelo.mjs";
 
@@ -44,17 +50,14 @@ const leer = (nombre) => JSON.parse(fs.readFileSync(archivo(nombre), "utf8"));
 const escribir = (nombre, datos) => fs.writeFileSync(archivo(nombre), JSON.stringify(datos, null, 1));
 
 // Los secretos se leen del archivo y no se imprimen.
-const env = Object.fromEntries(
-  fs.readFileSync(path.join(RAIZ, ".env.functions"), "utf8").split(/\r?\n/)
-    .filter((l) => l.includes("=") && !l.startsWith("#"))
-    .map((l) => { const i = l.indexOf("="); return [l.slice(0, i).trim(), l.slice(i + 1).trim()]; }),
-);
+cargarEntorno(RAIZ);
+const env = process.env;
 globalThis.Deno = { env: { get: (k) => env[k] } };
 
 const compartido = (a) => import(pathToFileURL(path.join(RAIZ, "supabase/functions/_shared", a)).href);
-const { armarPedidoScoring, huellaDelPedido, interpretar, CONFIG_LLM, versionDelMarco, MODELO } = await compartido("llm-scoring.ts");
-const { buroDeLaBase, ultimaConsultaDeEquifax } = await compartido("buro-de-la-institucion.ts");
-const { loadDisabledFields } = await compartido("runtime-config.ts");
+const { huellaDelPedido, CONFIG_LLM, MODELO } = await compartido("llm-scoring.ts");
+const { columnasDeLaV37, interpretarV37 } = await compartido("analisis-v37.ts");
+const { MARCO_V37_VERSION } = await compartido("marco-interpretativo-v37.ts");
 const { registrarLlamadaLlm } = await compartido("llm-log.ts");
 const { elPerfilSePuedeAnalizar, elPerfilSirve } = await compartido("calidad-de-la-consulta.ts");
 const { filaDelAnalisis } = await compartido("fila-del-analisis.ts");
@@ -68,14 +71,8 @@ const ANTHROPIC = {
   "anthropic-version": "2023-06-01",
   ...(env.ANTHROPIC_WORKSPACE_ID ? { "anthropic-workspace-id": env.ANTHROPIC_WORKSPACE_ID } : {}),
 };
-// marco-v37 parte de la salida de las reglas (preparar-analisis-v37.ts) y este guion todavía arma el pedido de marco-v36: un lote nuevo
-// dejaría análisis de otro criterio al lado de los de la pantalla. «recoger» sigue, para un lote ya enviado.
-if (PASO === "preparar" || PASO === "enviar") {
-  console.error("Este guion todavía analiza con marco-v36 y rige marco-v37: falta pasarlo a prepararAnalisisV37() antes de otro lote.");
-  process.exit(1);
-}
 const CONFIG_LOTE = { ...CONFIG_LLM, maxTokens: 16_000, cachearMarco: true };
-const MARCO_DEL_LOTE = versionDelMarco(CONFIG_LOTE);
+const MARCO_DEL_LOTE = MARCO_V37_VERSION;
 
 // Un error de PostgREST es un objeto plano: String(err) lo aplasta.
 const motivo = (e) => [e?.message, e?.details, e?.hint, e?.code].filter(Boolean).join(" · ") || String(e);
@@ -177,17 +174,12 @@ async function enviar() {
   const responsable = arg("responsable", null);
   if (!/^[0-9a-f-]{36}$/.test(responsable ?? "")) throw new Error("Falta --responsable=<uuid>: quién ordena el lote (auditoría)");
   const seleccion = leer("seleccion.json");
-  const camposDeshabilitados = await loadDisabledFields(supabase);
-  // El buró de la institución (marco-v33), con la misma regla que
-  // analyze-client: sólo con el interruptor encendido, la consulta vigente a
-  // la fecha del envío y nunca una consulta nueva a Equifax.
-  const ahora = new Date();
-  const conBuro = CONFIG_LOTE.buroDeLaInstitucion ? (await buroDeLaBase(supabase)) === "equifax" : false;
+  const { preparar: prepararPedido, estandar } = await armadorDeAnalisis(supabase, compartido, { config: CONFIG_LOTE });
 
   const datos = new Map();
   for (let i = 0; i < seleccion.length; i += 100) {
     const ids = seleccion.slice(i, i + 100).map((s) => s.perfilId);
-    const { data, error } = await supabase.from("client_profiles").select("id, standard_profile, control_bloqueo, estado_por_fuente").in("id", ids);
+    const { data, error } = await supabase.from("client_profiles").select("id, standard_profile, control_bloqueo, estado_por_fuente, crudo_ruta").in("id", ids);
     if (error) throw new Error(motivo(error));
     for (const d of data) datos.set(d.id, d);
   }
@@ -196,22 +188,24 @@ async function enviar() {
   const meta = {};
   let yaAnalizados = 0;
   let incompletos = 0;
-  for (const s of seleccion) {
+  const sinArmar = [];
+  const armarUno = async (s) => {
     const d = datos.get(s.perfilId);
-    if (!d) { console.log(`${s.cedula}: el perfil ya no existe, se salta`); continue; }
+    if (!d) { console.log(`${s.cedula}: el perfil ya no existe, se salta`); return; }
     // Una selección puede ser de antes de que cambiara la lista de obligatorias.
-    if (!elPerfilSePuedeAnalizar(d.estado_por_fuente)) { incompletos++; continue; }
+    if (!elPerfilSePuedeAnalizar(d.estado_por_fuente)) { incompletos++; return; }
     const control = d.control_bloqueo ?? { bloqueado: false, hallazgos: [] };
-    const buro = conBuro ? await ultimaConsultaDeEquifax(supabase, { id: s.clientId, cedula: s.cedula }, ahora) : null;
-    const params = armarPedidoScoring(d.standard_profile, control, camposDeshabilitados, CONFIG_LOTE, buro);
+    let armado;
+    try { armado = await prepararPedido(d, { id: s.clientId, cedula: s.cedula }); } catch (e) { sinArmar.push(`${s.cedula}: ${motivo(e)}`); return; }
+    const { pedido: params, base, condiciones, buro } = armado;
     // El mismo pedido que un análisis que ya existe da el mismo resultado
     // (huellaDelPedido, auditoría externa E1): no se paga dos veces. Salvo
     // que el perfil esté para medir el ruido, que es repetir a propósito.
     const huellaPedido = await huellaDelPedido(params);
     if (s.repeticiones === 1) {
       const { data: igual } = await supabase.from("analysis_results").select("id")
-        .eq("client_id", s.clientId).eq("huella_pedido", huellaPedido).is("fallo", null).limit(1).maybeSingle();
-      if (igual) { yaAnalizados++; continue; }
+        .eq("client_id", s.clientId).eq("huella_pedido", huellaPedido).eq("estandar_huella", estandar.huella).is("fallo", null).limit(1).maybeSingle();
+      if (igual) { yaAnalizados++; return; }
     }
     for (let rep = 1; rep <= s.repeticiones; rep++) {
       const customId = `${s.perfilId}_${rep}`;
@@ -220,8 +214,12 @@ async function enviar() {
     }
     // Lo que leyó el modelo y el control de bloqueo, una vez por perfil:
     // los necesita filaDelAnalisis al recoger.
-    meta[s.perfilId] = { mensajeAlModelo: JSON.parse(params.messages[0].content), controlBloqueo: control, huellaPedido, consultaBuro: buro ? (buro.consultaId ?? buro.crudoAws) : null };
-  }
+    meta[s.perfilId] = { mensajeAlModelo: JSON.parse(params.messages[0].content), controlBloqueo: control, huellaPedido, base, condiciones, consultaBuro: buro ? (buro.consultaId ?? buro.crudoAws) : null };
+  };
+  // De a seis: cada persona baja su consulta completa del depósito.
+  const cola = [...seleccion];
+  await Promise.all(Array.from({ length: 6 }, async () => { for (let s = cola.shift(); s; s = cola.shift()) await armarUno(s); }));
+  if (sinArmar.length) console.log(`${sinArmar.length} no se pudieron armar y no se mandan:\n  ${sinArmar.join("\n  ")}`);
   if (incompletos) console.log(`${incompletos} tienen la consulta incompleta: no se mandan.`);
   if (yaAnalizados) console.log(`${yaAnalizados} ya tenían un análisis con este mismo pedido: no se mandan.`);
   if (requests.length === 0) {
@@ -241,10 +239,12 @@ async function enviar() {
   escribir("estado.json", {
     batchId: lote.id, enviadoEl: new Date().toISOString(), pedidos: requests.length,
     marco: MARCO_DEL_LOTE, modelo: CONFIG_LOTE.modelo ?? MODELO, config: CONFIG_LOTE,
+    // Con el que se armó: si la institución lo cambia antes de recoger, las respuestas se leen igual con éste.
+    estandar,
     responsable,
   });
   const conConsulta = Object.values(meta).filter((x) => x.consultaBuro).length;
-  console.log(`Lote ${lote.id} enviado: ${requests.length} pedidos (${MARCO_DEL_LOTE}, ${CONFIG_LOTE.modelo ?? MODELO}${conBuro ? `, ${conConsulta} con el buró de la institución` : ""}). Estado: ${lote.processing_status}`);
+  console.log(`Lote ${lote.id} enviado: ${requests.length} pedidos (${MARCO_DEL_LOTE}, ${CONFIG_LOTE.modelo ?? MODELO}, ${conConsulta} con el buró de la institución). Estado: ${lote.processing_status}`);
 }
 
 // -------------------------------------------------------------- recoger
@@ -267,25 +267,28 @@ async function recoger() {
 
   const hechos = new Set(fs.existsSync(archivo("procesados.json")) ? leer("procesados.json") : []);
   fs.mkdirSync(archivo("respuestas"), { recursive: true });
-  const cuenta = { guardados: 0, repeticiones: 0, fallidos: 0, yaHechos: 0 };
+  const cuenta = { guardados: 0, porRepetir: 0, repeticiones: 0, fallidos: 0, yaHechos: 0 };
 
   for (const linea of lineas) {
     const customId = linea.custom_id;
     if (hechos.has(customId)) { cuenta.yaHechos++; continue; }
     const m = meta[customId];
-    // huellaPedido falta en los lotes enviados antes del 2026-10-09: esos
-    // análisis quedan sin huella, como todos los anteriores.
-    const { mensajeAlModelo, controlBloqueo, huellaPedido, consultaBuro } = meta[m.perfilId];
+    const { mensajeAlModelo, controlBloqueo, huellaPedido, consultaBuro, base, condiciones } = meta[m.perfilId];
     const data = linea.result?.type === "succeeded" ? linea.result.message : null;
     const modelo = data?.model ?? estado.modelo;
-    const resultado = data ? { ...interpretar(data, modelo), mensajeAlModelo, huellaPedido } : null;
+    const resultado = data ? { ...interpretarV37(data, modelo, base, estado.estandar.estandar, mensajeAlModelo), mensajeAlModelo, huellaPedido } : null;
     const fallo = data ? resultado.fallo ?? null : `lote: ${linea.result?.type} ${JSON.stringify(linea.result?.error ?? {}).slice(0, 300)}`;
     fs.writeFileSync(archivo(`respuestas/${customId}.json`), JSON.stringify({ ...m, respuesta: data, resultado, fallo }, null, 1));
 
     let analysisId = null;
     // Sólo la primera repetición es el análisis del cliente. Una que no
     // trajo respuesta no se guarda: queda para volver a correrla.
-    if (m.repeticion === 1 && data) {
+    const noVale = resultado?.movimiento?.noVale ?? null;
+    if (m.repeticion === 1 && noVale) {
+      cuenta.porRepetir++;
+      const lista = fs.existsSync(archivo("por-repetir.json")) ? leer("por-repetir.json") : [];
+      if (!lista.some((x) => x.perfilId === m.perfilId)) escribir("por-repetir.json", [...lista, { perfilId: m.perfilId, clientId: m.clientId, noVale }]);
+    } else if (m.repeticion === 1 && data) {
       const { data: existente } = await supabase.from("analysis_results").select("id")
         .eq("client_profile_id", m.perfilId).eq("llm_request_id", data.id).maybeSingle();
       if (existente) {
@@ -294,11 +297,11 @@ async function recoger() {
         const { data: run, error: e1 } = await supabase.from("ingestion_runs")
           .insert({ client_id: m.clientId, status: "en_progreso", requested_by: estado.responsable }).select("id").single();
         if (e1) throw new Error(motivo(e1));
-        const fila = filaDelAnalisis({
+        const fila = { ...filaDelAnalisis({
           runId: run.id, clientId: m.clientId, clientProfileId: m.perfilId, marcoVersion: estado.marco,
           llmResult: resultado, controlBloqueo,
           duracionIngestaMs: null, duracionLlmMs: null,
-        });
+        }), ...columnasDeLaV37(resultado, base, estado.estandar, condiciones) };
         const { data: guardado, error: e2 } = await supabase.from("analysis_results").insert(fila).select("id").single();
         if (e2) throw new Error(`${m.cedula}: ${motivo(e2)}`);
         analysisId = guardado.id;
@@ -349,8 +352,8 @@ function resumir() {
   console.log(`Respuestas: ${rs.length}, completas ${ok.length}, con fallo ${rs.length - ok.length}`);
   console.log(`Tokens: entrada ${suma("input_tokens")}, caché leída ${suma("cache_read_input_tokens")}, caché escrita ${suma("cache_creation_input_tokens")}, salida ${suma("output_tokens")}`);
   const recs = {};
-  for (const x of ok.filter((x) => x.repeticion === 1)) recs[x.resultado.recomendacion] = (recs[x.resultado.recomendacion] ?? 0) + 1;
-  console.log("Recomendaciones (primera corrida):", recs);
+  for (const x of ok.filter((x) => x.repeticion === 1)) recs[x.resultado.salida] = (recs[x.resultado.salida] ?? 0) + 1;
+  console.log("Salidas (primera corrida):", recs);
   const porPerfil = new Map();
   for (const x of ok) {
     if (!porPerfil.has(x.perfilId)) porPerfil.set(x.perfilId, []);

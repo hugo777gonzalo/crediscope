@@ -19,7 +19,7 @@
 //   - la última estimación del predictor de `research/estimaciones-en-lote/`.
 //
 // SÓLO LECTURA. No escribe en la base, no abre ejecución operativa y no llama a Anthropic,
-// Equifax ni Proveedor_Info_1: el pedido del marco vigente se ARMA con armarPedidoScoring()
+// Equifax ni Proveedor_Info_1: el pedido del marco vigente se ARMA con prepararAnalisisV37()
 // pero no se envía, y el crudo se lee del depósito propio.
 //
 // Los datos de las carpetas son completos (cédulas, nombres): salen a research/, fuera de
@@ -46,6 +46,7 @@ import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { createClient } from "@supabase/supabase-js";
 import { PRINCIPAL, RAIZ, accesoASupabase, corto, lectorDeCrudos, motivo } from "./comun.mjs";
+import { armadorDeAnalisis } from "../_comun/analisis-del-perfil.mjs";
 
 const arg = (nombre, porDefecto) => process.argv.find((a) => a.startsWith(`--${nombre}=`))?.slice(nombre.length + 3) ?? porDefecto;
 if (!arg("carpeta")) {
@@ -61,11 +62,11 @@ const RESULTADO_DE_PAGO = path.join(PRINCIPAL, "research", "revision-del-analisi
 const acceso = accesoASupabase();
 globalThis.Deno = { env: { get: (k) => process.env[k] } };
 const compartido = (a) => import(pathToFileURL(path.join(RAIZ, "supabase/functions/_shared", a)).href);
-const { armarPedidoScoring, CONFIG_LLM } = await compartido("llm-scoring.ts");
-const { buroDeLaBase, buroDeLaPersonaParaElAnalisis } = await compartido("buro-de-la-institucion.ts");
+const { CONFIG_LLM } = await compartido("llm-scoring.ts");
+const { buroDeLaBase } = await compartido("buro-de-la-institucion.ts");
 const { loadDisabledFields } = await compartido("runtime-config.ts");
 const marcoVigente = await compartido("marco-interpretativo.ts");
-const { MARCO_VERSION: MARCO_SIN_BURO, MARCO_VERSION_CON_BURO: MARCO_CON_BURO } = marcoVigente;
+const { MARCO_V37_VERSION, marcoV37 } = await compartido("marco-interpretativo-v37.ts");
 
 const supabase = createClient(acceso.url, acceso.clave, { auth: { persistSession: false } });
 const crudoDelPerfil = lectorDeCrudos(acceso);
@@ -117,6 +118,7 @@ function textosDeLaVersion(modulo, version, origen) {
 
 /** Los textos del marco de esa versión; null si no se encuentra. */
 async function buscarTextosDelMarco(version) {
+  if (version === MARCO_V37_VERSION) return { conEquifax: marcoV37(true), sinEquifax: marcoV37(false), origen: "el árbol (vigente)" };
   const delArbol = textosDeLaVersion(marcoVigente, version, "el árbol (vigente)");
   if (delArbol) return delArbol;
   for (const constante of ["MARCO_VERSION_CON_BURO", "MARCO_VERSION"]) {
@@ -337,9 +339,11 @@ const estimaciones = archivoDelPredictor
 
 const camposDeshabilitados = await loadDisabledFields(supabase);
 const hayBuro = (await buroDeLaBase(supabase)) === "equifax";
-console.log(`Buró de la base: ${hayBuro ? "equifax" : "ninguno de Equifax"}; campos deshabilitados: ${camposDeshabilitados.size}; marco vigente: ${hayBuro ? MARCO_CON_BURO : MARCO_SIN_BURO} (interruptor del buró ${hayBuro ? "encendido" : "apagado"})`);
+console.log(`Buró de la base: ${hayBuro ? "equifax" : "ninguno de Equifax"}; campos deshabilitados: ${camposDeshabilitados.size}; marco vigente: ${MARCO_V37_VERSION} (interruptor del buró ${hayBuro ? "encendido" : "apagado"})`);
 console.log(`Predictor: ${archivoDelPredictor ?? "sin archivo en research/estimaciones-en-lote/"}; resultado de pago: ${resultadoDePago ? "sí" : "sin archivo (resultado-de-pago.mjs)"}`);
 const ahora = new Date();
+// Con el buró de la base aunque el interruptor diga otra cosa: sin buró en la base no hay nada que leer.
+const { preparar } = await armadorDeAnalisis(supabase, compartido, { config: { ...CONFIG_LLM, buroDeLaInstitucion: CONFIG_LLM.buroDeLaInstitucion && hayBuro }, ahora });
 
 // ------------------------------------------------------------------- las fases
 // Las claves que sólo pueden estar en las fases 2 y 3, y los archivos de la fase 1 que se revisan.
@@ -409,15 +413,10 @@ for (const caso of seleccion) {
 
   // 2. lo que leería hoy el marco vigente (sin enviar nada)
   const control = perfil.control_bloqueo ?? { bloqueado: false, hallazgos: [] };
-  // La misma función que producción: la última consulta, vigente o no (negocio, 2026-11-09). Hasta el
-  // 2026-12-21 acá se pedía la vigente, y a quien la tenía vencida se le armaba un pedido sin buró que
-  // el modelo ya no recibe.
-  const buro = hayBuro ? await buroDeLaPersonaParaElAnalisis(supabase, { id: caso.clientId, cedula: caso.cedula }, ahora) : null;
-  // Con el interruptor del buró encendido todas las personas quedan con la versión del buró, tengan o no una consulta.
-  const vigente = abreviar(hayBuro ? MARCO_CON_BURO : MARCO_SIN_BURO);
-  // La misma fecha que la consulta del buró: es lo que leería hoy (las demandas de cobro con sus años, marco-v36).
-  const params = armarPedidoScoring(perfil.standard_profile, control, camposDeshabilitados, CONFIG_LLM, buro, ahora);
-  const leeria = JSON.parse(params.messages[0].content);
+  // El mismo armado que producción: el crudo, el estándar, la estimación y la última consulta del buró, vigente o no (negocio, 2026-11-09).
+  const vigente = abreviar(MARCO_V37_VERSION);
+  const { pedido, buro } = await preparar(perfil, { id: caso.clientId, cedula: caso.cedula });
+  const leeria = JSON.parse(pedido.messages[0].content);
   escribirJson(f(`leeria-${vigente}.json`), leeria);
   const conBuro = Object.hasOwn(leeria.perfilDelModelo ?? {}, "buroEquifax");
   if (!buro) notas.push(`Sin ninguna consulta de Equifax, ni en consultas_equifax ni entre las migradas de AWS: \`leeria-${vigente}.json\` no trae \`buroEquifax\` y le llega el texto de ${vigente} sin la sección de Equifax.`);
@@ -527,7 +526,7 @@ for (const caso of seleccion) {
 
   // 12. los marcos de este caso, a la carpeta de la corrida (el vigente, los dos textos, siempre)
   const marcoLeido = await escribirMarco(marco);
-  const marcoDeHoy = await escribirMarco(hayBuro ? MARCO_CON_BURO : MARCO_SIN_BURO);
+  const marcoDeHoy = await escribirMarco(MARCO_V37_VERSION);
   const marcoDelOtro = vOtro ? await escribirMarco(`marco-${vOtro}`) : null;
   const archivoLeido = archivoDelMarcoQueLeyo(marcoLeido, leido);
   const archivoDeHoy = archivoDelMarcoQueLeyo(marcoDeHoy, leeria);

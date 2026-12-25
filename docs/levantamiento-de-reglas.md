@@ -1468,7 +1468,7 @@ La suma de todas las cuotas, con la nueva, puede llegar a 60% del ingreso acepta
 - **Si se endurece**: Todos vuelven cerca del 40%.
 - **Si se afloja**: Más monto para los de mejor riesgo.
 - **Ejemplo**: Gana 1.000 dólares y paga 250 en cuotas: con riesgo Bajo puede tomar una nueva de hasta 350; con Deteriorado, de hasta 150.
-- **A tener en cuenta**: Se calcula sobre el ingreso: los gastos del hogar no los trae ninguna fuente. Falta medir cómo pagan quienes ya tienen una carga de 50% o 60%. Si la consulta de la persona no quedó guardada, no se conoce su nivel y rige la carga máxima general (40%).
+- **A tener en cuenta**: Se calcula sobre el ingreso: los gastos del hogar no los trae ninguna fuente. Medido sobre 677 créditos: quienes lo pidieron con una carga de 50% o más no se atrasaron más que el resto, con 7 meses de historia a lo sumo en la mitad de los casos. Si la consulta de la persona no quedó guardada, no se conoce su nivel y rige la carga máxima general (40%).
 - **De dónde sale**: los aportes al IESS, el buró de bancos, las cooperativas, los préstamos del BIESS, las pensiones alimenticias, Equifax, la solicitud de crédito
 - **Impacto**: Medio: a 51 personas (1,7%) les cambia la salida al moverla un paso. A otras 119 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Pasar de 40% a 60% aumenta la deuda de la mayoría.
