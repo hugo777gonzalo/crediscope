@@ -37,6 +37,7 @@ function derivar(cambios: Record<string, unknown> = {}) {
 const hecho = (doc: ReturnType<typeof derivarHechos>, codigo: string): Hecho => doc.hechos.find((h) => h.codigo === codigo)!;
 const perfilDelCrudo = () => buildStandardProfile(ultimoCrudo as never, CEDULA).profile.cumplimiento;
 const codigos = (doc: ReturnType<typeof derivarHechos>) => controlesDesdeHechos(doc).map((h) => `${h.code}${h.bloqueante ? "*" : ""}`);
+const conFecha = ok({ personaNatural: { nombre: "PRUEBA FICTICIO", identificacion: CEDULA, fechaNacimiento: "1980-03-05" } });
 const retencion = { notificacion: "ORDEN DE RETENCION", enteEmisor: "JUZGADO INVENTADO" };
 const certificacion = { notificacion: "CERTIFICACION", enteEmisor: "FISCALIA INVENTADA" };
 
@@ -62,8 +63,9 @@ Deno.test("sin coincidencias no hay hallazgos, y el perfil es el de siempre", ()
 
 Deno.test("las listas del proveedor bloquean todas (D7); homónimos y providencias de certificación se descartan con su motivo", () => {
   const doc = derivar({
+    general: conFecha,
     listasControl: listas({
-      ofacsOpr: [{ nombre: "INVENTADO UNO" }],
+      ofacsOpr: [{ nombre: "PRUEBA FICTICIO", observaciones: "DOB 05 MAR 1980" }],
       providenciasOpr: [retencion, certificacion],
       homonimosOpr: [{ nombre: "INVENTADO DOS", identificacion: "0100000001" }],
     }),
@@ -80,6 +82,34 @@ Deno.test("las listas del proveedor bloquean todas (D7); homónimos y providenci
   assertEquals(perfilDesdeHechos(doc, "cumplimiento"), perfilDelCrudo());
   // El resultado entero del control es el de los hechos.
   assertEquals(evaluarControlesBloqueo(ultimoCrudo as never, CEDULA).hallazgos.map((x) => x.code), ["lista_control", "homonimo_en_lista_control", "providencia_certificacion"]);
+});
+
+// Negocio, 2026-12-24 (estructura-v38): el proveedor busca por parecido y OFAC no informa la cédula.
+Deno.test("OFAC en tres casos: bloquea el de la persona, se verifica el que puede serlo y se informa el de otra", () => {
+  const suyoSinFecha = { nombre: "PRUEBA FICTICIO" };
+  const suyoConFecha = { nombre: "PRUEBA FICTICIO", observaciones: "DOB 05 MAR 1980" };
+  const deOtra = { nombre: "PRUEBA CUALQUIERA" };
+  const ver = (ofacsOpr: unknown[]) => {
+    const doc = derivar({ general: conFecha, listasControl: listas({ ofacsOpr }) });
+    assertEquals(perfilDesdeHechos(doc, "cumplimiento"), perfilDelCrudo());
+    assertEquals(evaluarControlesBloqueo(ultimoCrudo as never, CEDULA).bloqueado, codigos(doc).some((c) => c.endsWith("*")));
+    return { doc, codigos: codigos(doc), enLista: perfilDelCrudo().enListaControl };
+  };
+  // La fecha viene en uno solo de los registros: confirmado uno, los dos con su nombre bloquean, y el de otra persona no.
+  const confirmada = ver([suyoSinFecha, suyoConFecha, deOtra]);
+  assertEquals([confirmada.codigos, confirmada.enLista], [["lista_control*", "homonimo_en_lista_control"], true]);
+  assertEquals(hecho(confirmada.doc, "cum.listas.registros.cantidad").valor, 2);
+
+  const porVerificar = ver([suyoSinFecha, deOtra]);
+  assertEquals([porVerificar.codigos, porVerificar.enLista], [["posible_coincidencia_ofac", "homonimo_en_lista_control"], false]);
+  const h = hecho(porVerificar.doc, "cum.listas.registros.cantidad");
+  assertEquals((h.descartados ?? []).map((d) => `${d.registro.lista}#${d.registro.indice}:${d.motivo}`), ["ofacsOpr#0:ofac_por_verificar", "ofacsOpr#1:ofac_de_otra_persona"]);
+
+  assertEquals([ver([deOtra]).codigos, ver([deOtra]).enLista], [["homonimo_en_lista_control"], false]);
+});
+
+Deno.test("OFAC sin la fuente de identidad: no hay nombre con qué comparar y sigue bloqueando", () => {
+  assertEquals(codigos(derivar({ general: caida, listasControl: listas({ ofacsOpr: [{ nombre: "PRUEBA CUALQUIERA" }] }) })), ["lista_control*"]);
 });
 
 Deno.test("las listas internas bloquean y el perfil nunca las contó: lista, registro suelto y providencia de retención", () => {
@@ -165,8 +195,8 @@ Deno.test("fuente caída: sin evidencia en las que contestaron no sale hallazgo,
     assertEquals(controlesDesdeHechos(doc), []);
     assertEquals(evaluarControlesBloqueo(ultimoCrudo as never, CEDULA).bloqueado, false);
   }
-  // Una caída de listaNegra no borra un OFAC que sí contestó.
-  const doc = derivar({ listaNegra: caida, listasControl: listas({ ofacsOpr: [{ nombre: "A" }] }) });
+  // Una caída de listaNegra no borra un OFAC de la persona que sí contestó.
+  const doc = derivar({ general: conFecha, listaNegra: caida, listasControl: listas({ ofacsOpr: [{ nombre: "PRUEBA FICTICIO", observaciones: "DOB 05 MAR 1980" }] }) });
   assertEquals(codigos(doc), ["lista_control*"]);
 });
 

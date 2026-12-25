@@ -82,7 +82,7 @@ export function controlesDesdeHechos(doc: HechosDeLaPersona): HallazgoDesdeHecho
     });
   }
 
-  // ---- Listas de control del proveedor: bloquean todas, sin distinguir de qué lista viene (D7) ----
+  // ---- Listas de control del proveedor: bloquean todas, sin distinguir de qué lista viene (D7); de OFAC, sólo lo que es de la persona ----
   const enListas = numero("cum.listas.registros.cantidad");
   if (enListas > 0) {
     hallazgos.push({
@@ -90,6 +90,17 @@ export function controlesDesdeHechos(doc: HechosDeLaPersona): HallazgoDesdeHecho
       message: `Aparece en ${enListas} registro(s) de listas de control (OFAC/providencias)`,
       bloqueante: true,
       derivaDe: ["cum.listas.registros.cantidad"],
+    });
+  }
+  // OFAC no informa la cédula. Lo que puede ser de la persona pide verificar la identidad (el efecto lo pone el estándar,
+  // `ofac_sin_identificacion`); lo de otra persona se informa más abajo, con los homónimos.
+  const ofacPorVerificar = numero("cum.ofac.por_verificar.cantidad");
+  if (ofacPorVerificar > 0) {
+    hallazgos.push({
+      code: "posible_coincidencia_ofac",
+      message: `Posible coincidencia en la lista OFAC: ${ofacPorVerificar} registro(s) que pueden ser de esta persona, sin confirmar (OFAC no informa la cédula). Verificar la identidad contra el registro antes de decidir`,
+      bloqueante: false,
+      derivaDe: ["cum.ofac.por_verificar.cantidad"],
     });
   }
   if (leer<boolean>("cum.lista_negra.existe")) {
@@ -105,6 +116,16 @@ export function controlesDesdeHechos(doc: HechosDeLaPersona): HallazgoDesdeHecho
       message: `Aparece ${homonimos} homónimo(s) (mismo nombre, cédula distinta: ${cedulas}) en listas de control — no es el cliente, requiere revisión manual si se sospecha relación`,
       bloqueante: false,
       derivaDe: ["cum.homonimos.cantidad", "cum.homonimos.identificaciones"],
+    });
+  }
+
+  const ofacParecidos = numero("cum.ofac.nombre_parecido.cantidad");
+  if (ofacParecidos > 0) {
+    hallazgos.push({
+      code: "homonimo_en_lista_control",
+      message: `La lista OFAC trae ${ofacParecidos} registro(s) con un nombre parecido, de otra persona: algún nombre o apellido es distinto`,
+      bloqueante: false,
+      derivaDe: ["cum.ofac.nombre_parecido.cantidad"],
     });
   }
 

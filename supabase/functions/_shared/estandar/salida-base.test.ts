@@ -151,6 +151,9 @@ Deno.test("un posible homónimo pide verificar la identidad; un PEP, debida dili
   assertEquals([pep.salida, pide(pep)], ["aprobar", ["debida_diligencia_reforzada"]]);
   const providencia = calcular({ sueldo: 1500, hallazgos: [{ code: "providencia_certificacion", message: "", bloqueante: false, salidaMaxima: "revisar" }] });
   assertEquals(providencia.salida, "revisar");
+  // OFAC sin confirmar (negocio, 2026-12-24): lo mismo que el posible homónimo, por su propio control del estándar.
+  const ofac = calcular({ sueldo: 1500, hallazgos: [{ code: "posible_coincidencia_ofac", message: "", bloqueante: false }] });
+  assertEquals([ofac.salida, ofac.requisitos.map((r) => r.codigo)], ["condicionado", ["verificacion_de_identidad"]]);
   const enLista = calcular({ sueldo: 1500, hallazgos: [{ code: "homonimo_en_lista_control", message: "", bloqueante: false }] });
   assertEquals([enLista.salida, enLista.limites], ["aprobar", []]);
 });

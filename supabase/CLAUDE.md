@@ -142,6 +142,7 @@ leer la sección antes de tocar esa área.** Equifax: `docs/equifax.md`.
   (`demandas.ts`): listas únicas. `quienDemanda()`: una marca nueva de entidad
   lleva su caso, su prueba y la medida sobre todos los demandantes. Una
   demanda de otro demandado no cuenta (`atribuirDemandas()`).
+- OFAC: el proveedor busca por parecido y no trae la cédula; de quién es el registro lo dice sólo `ofac.ts`.
 - Palabras clave como palabras completas (MORAL contiene MORA).
 
 **El modelo**

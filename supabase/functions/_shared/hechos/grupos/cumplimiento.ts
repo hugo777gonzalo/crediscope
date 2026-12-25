@@ -11,8 +11,10 @@
 // mismos hechos.
 //
 // Las listas siguen bloqueando por TODAS las listas del proveedor (D7, negocio, 2026-11-18, que
-// recomendó pedir de qué lista viene cada coincidencia): un registro de `ofacsOpr`, una providencia
-// de retención o un registro de las listas internas bloquea sin distinguir de qué lista salió. Los
+// recomendó pedir de qué lista viene cada coincidencia): una providencia de retención o un registro
+// de las listas internas bloquea sin distinguir de qué lista salió. Desde estructura-v38 un registro
+// de `ofacsOpr` bloquea sólo si es de la persona (ofac.ts; negocio, 2026-12-24): el proveedor busca por
+// parecido, y 9 de las 10 personas que bloqueaba eran otras. Los
 // homónimos (otra persona con el mismo nombre, cédula distinta) y las providencias de certificación
 // (un pedido de información, R5) no cuentan para el bloqueo, y quedan como descartados con su motivo.
 //
@@ -30,7 +32,7 @@
 //     tampoco queda «limpia» (`listasControl` es obligatoria: la consulta queda incompleta y el modelo
 //     no corre). Una lista que sí contestó (`basesInternas`, `listaNegra`) sigue bloqueando.
 //   - `basesInternas` caída: lo mismo para `listas_control_interno`, y para lo que suma de tprovidencias,
-//     tconsephomonimos y tpeps. Un OFAC en `listasControl` sigue bloqueando.
+//     tconsephomonimos y tpeps. Un OFAC de la persona en `listasControl` sigue bloqueando.
 //   - `listaNegra` caída: no sale `lista_negra`. Es obligatoria: la consulta queda incompleta.
 //     (Hay personas en las que `listaNegra` queda en `faltante` aun reconsultando: calidad-de-la-consulta.ts.)
 //   - `general` caída: no salen `fallecido` ni `cedula_inconsistente`. Es obligatoria.
@@ -41,6 +43,7 @@
 import { ayudanteDelGrupo, type Emisor } from "../emisor.ts";
 import { type AnyRecord, citar, type Fila, filasDe, num, obj, ref, refDeFila, refDeRespuesta, respuestaDe } from "../lectura-del-crudo.ts";
 import type { CodigoDelCatalogo, Contexto, Descarte, DiferenciaEsperada, ElementoDeLista, Hecho, MotivoDeNoDisponible, RefDeRegistro } from "../tipos.ts";
+import { type CoincidenciaConOfac, coincidenciaConOfac } from "../../ofac.ts";
 import { separarProvidencias } from "../../providencias.ts";
 
 const CUM = "cumplimiento.";
@@ -60,6 +63,9 @@ export const CATALOGO: CodigoDelCatalogo[] = [
   // Listas de control del proveedor (`listasControl`): bloquean
   codigo("cum.listas.en_lista_control", "si_no", "Figura en alguna lista de control del proveedor (OFAC o providencia de retención)", { campo: "enListaControl", sinValor: false }),
   codigo("cum.listas.registros.cantidad", "cantidad", "Registros de las listas de control del proveedor que bloquean", { recuento: "conteo" }),
+  // OFAC no informa la cédula: lo que no se confirma que sea la persona no bloquea (ofac.ts)
+  codigo("cum.ofac.por_verificar.cantidad", "cantidad", "Registros de OFAC que pueden ser de la persona y falta verificar", { recuento: "conteo" }),
+  codigo("cum.ofac.nombre_parecido.cantidad", "cantidad", "Registros de OFAC de otra persona, con un nombre parecido", { recuento: "conteo" }),
   // Listas internas (`basesInternas`): bloquean y el perfil nunca las contó
   codigo("cum.listas_internas.registros.cantidad", "cantidad", "Registros de las listas internas de control (OFAC, CONSEP, providencias) que bloquean"),
   // Providencias de certificación: un pedido de información, no bloquean
@@ -86,7 +92,7 @@ export const CATALOGO: CodigoDelCatalogo[] = [
 
 // Las que unen, eligen o descartan registros: un crudo inventado en que aplica y uno en que no.
 export const REGLAS_QUE_MEZCLAN: string[] = [
-  "cum.listas@1", // cuenta lo que bloquea (OFAC, retención, listas internas) y descarta homónimos y providencias de certificación
+  "cum.listas@2", // cuenta lo que bloquea (OFAC de la persona, retención, listas internas) y descarta el OFAC ajeno o por verificar, los homónimos y las providencias de certificación
   "cum.pep@1", // suma las dos fuentes sin unir y elige el registro más reciente
 ];
 
@@ -100,6 +106,12 @@ export const DIFERENCIAS_ESPERADAS: DiferenciaEsperada[] = [
     aprobadaEl: "pendiente: la aprueba el negocio con el PR de estructura-v28",
     motivo: "una fuente que no contestó deja el campo sin dato en vez del parcial o false",
     cuando: "sin_dato",
+  },
+  {
+    campo: "cumplimiento.enListaControl",
+    detector: "ofac-de-otra-persona-bloquea",
+    aprobadaEl: "2026-12-24",
+    motivo: "un registro de OFAC que no es de la persona, o que falta verificar, deja de contar como lista de control",
   },
 ];
 
@@ -165,11 +177,21 @@ export function emitir(crudoSinTipo: unknown, contexto: Contexto, emisor: Emisor
   const ofacs = filasDeLasListas("ofacsOpr");
   const providenciasOpr = partirProvidencias(filasDeLasListas("providenciasOpr"));
   const homonimosOpr = filasDeLasListas("homonimosOpr");
-  const bloqueanListas = [...ofacs, ...providenciasOpr.bloquean];
+  const coincidencias = new Map(ofacs.map((f) => [f, coincidenciaConOfac(f.r, persona)]));
+  const deOfac = (c: CoincidenciaConOfac) => ofacs.filter((f) => coincidencias.get(f) === c);
+  // La fecha de nacimiento viene en uno solo de los registros de una misma sanción: confirmado uno, los demás con su nombre también bloquean.
+  const ofacPorVerificar = deOfac("es_la_persona").length > 0 ? [] : deOfac("por_verificar");
+  const ofacParecidos = deOfac("otra_persona");
+  const ofacBloquean = ofacs.filter((f) => !ofacPorVerificar.includes(f) && !ofacParecidos.includes(f));
+  const bloqueanListas = [...ofacBloquean, ...providenciasOpr.bloquean];
   const respuestaListas = respuestas([[FUENTE_LISTAS, "ofacsOpr"], [FUENTE_LISTAS, "providenciasOpr"]]);
-  const descartadosListas = [...descarte(providenciasOpr.certificacion, "providencia_de_certificacion"), ...descarte(homonimosOpr, "homonimo_de_otra_persona")];
-  emitirHecho("cum.listas.registros.cantidad", "cum.listas@1", [FUENTE_LISTAS], bloqueanListas.length, citar(refs(bloqueanListas), [], respuestaListas), descartadosListas);
-  emitirHecho("cum.listas.en_lista_control", "cum.listas@1", [FUENTE_LISTAS], bloqueanListas.length > 0, citar(refs(bloqueanListas), [], respuestaListas), descartadosListas);
+  const descartadosListas = [...descarte(ofacPorVerificar, "ofac_por_verificar"), ...descarte(ofacParecidos, "ofac_de_otra_persona"), ...descarte(providenciasOpr.certificacion, "providencia_de_certificacion"), ...descarte(homonimosOpr, "homonimo_de_otra_persona")];
+  emitirHecho("cum.listas.registros.cantidad", "cum.listas@2", [FUENTE_LISTAS], bloqueanListas.length, citar(refs(bloqueanListas), [], respuestaListas), descartadosListas);
+  emitirHecho("cum.listas.en_lista_control", "cum.listas@2", [FUENTE_LISTAS], bloqueanListas.length > 0, citar(refs(bloqueanListas), [], respuestaListas), descartadosListas);
+
+  const respuestaOfac = respuestas([[FUENTE_LISTAS, "ofacsOpr"]]);
+  emitirHecho("cum.ofac.por_verificar.cantidad", "cum.listas@2", [FUENTE_LISTAS], ofacPorVerificar.length, citar(refs(ofacPorVerificar), [], respuestaOfac));
+  emitirHecho("cum.ofac.nombre_parecido.cantidad", "cum.listas@2", [FUENTE_LISTAS], ofacParecidos.length, citar(refs(ofacParecidos), [], respuestaOfac));
 
   // Las listas internas que bloquean: tofac, tofac2, tconsepvinculados (una lista, o un registro suelto
   // que cuenta como uno) y las providencias internas que no son de certificación. El perfil nunca las contó.
@@ -189,7 +211,7 @@ export function emitir(crudoSinTipo: unknown, contexto: Contexto, emisor: Emisor
   const totalInternas = bloqueanInternas.length + internasSueltas.length;
   emitirHecho(
     "cum.listas_internas.registros.cantidad",
-    "cum.listas@1",
+    "cum.listas@2",
     [FUENTE_INTERNAS],
     totalInternas,
     citar([...refs(bloqueanInternas), ...internasSueltas], [], [ref(consulta, FUENTE_INTERNAS)]),
@@ -199,19 +221,19 @@ export function emitir(crudoSinTipo: unknown, contexto: Contexto, emisor: Emisor
   // ---- Providencias de certificación: un pedido de información, no bloquean ----
   const certificacion = [...providenciasOpr.certificacion, ...providenciasInternas.certificacion];
   const respuestaCertificacion = respuestas([[FUENTE_LISTAS, "providenciasOpr"], [FUENTE_INTERNAS, "tprovidencias"]]);
-  emitirHecho("cum.providencias.certificacion.cantidad", "cum.listas@1", [FUENTE_LISTAS, FUENTE_INTERNAS], certificacion.length, citar(refs(certificacion), [], respuestaCertificacion));
-  emitirHecho("cum.providencias.certificacion.existe", "cum.listas@1", [FUENTE_LISTAS, FUENTE_INTERNAS], certificacion.length > 0, citar(refs(certificacion), [], respuestaCertificacion));
+  emitirHecho("cum.providencias.certificacion.cantidad", "cum.listas@2", [FUENTE_LISTAS, FUENTE_INTERNAS], certificacion.length, citar(refs(certificacion), [], respuestaCertificacion));
+  emitirHecho("cum.providencias.certificacion.existe", "cum.listas@2", [FUENTE_LISTAS, FUENTE_INTERNAS], certificacion.length > 0, citar(refs(certificacion), [], respuestaCertificacion));
 
   // ---- Homónimos: mismo nombre, cédula distinta. No es la persona ----
   const homonimosInternos = filasDeLasInternas("tconsephomonimos");
   const homonimos = [...homonimosOpr, ...homonimosInternos];
   const respuestaHomonimos = respuestas([[FUENTE_LISTAS, "homonimosOpr"], [FUENTE_INTERNAS, "tconsephomonimos"]]);
   const fuentesHomonimos = [FUENTE_LISTAS, FUENTE_INTERNAS];
-  emitirHecho("cum.homonimos.cantidad", "cum.listas@1", fuentesHomonimos, homonimos.length, citar(refs(homonimos), [], respuestaHomonimos));
-  emitirHecho("cum.homonimos.existe", "cum.listas@1", fuentesHomonimos, homonimos.length > 0, citar(refs(homonimos), [], respuestaHomonimos));
+  emitirHecho("cum.homonimos.cantidad", "cum.listas@2", fuentesHomonimos, homonimos.length, citar(refs(homonimos), [], respuestaHomonimos));
+  emitirHecho("cum.homonimos.existe", "cum.listas@2", fuentesHomonimos, homonimos.length > 0, citar(refs(homonimos), [], respuestaHomonimos));
   // Las identificaciones que traen los homónimos, para el texto del hallazgo: las que vienen vacías no se listan.
   const identificaciones = homonimos.map((f) => (f.r.identificacion as string) ?? (f.r.cedula as string)).filter(Boolean).map(String);
-  emitirHecho("cum.homonimos.identificaciones", "cum.listas@1", fuentesHomonimos, identificaciones, citar(refs(homonimos), [], respuestaHomonimos));
+  emitirHecho("cum.homonimos.identificaciones", "cum.listas@2", fuentesHomonimos, identificaciones, citar(refs(homonimos), [], respuestaHomonimos));
 
   // ---- Lista negra interna ----
   const datosNegra = (crudo[FUENTE_NEGRA] as AnyRecord | undefined)?.data as AnyRecord | undefined;
