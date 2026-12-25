@@ -241,6 +241,23 @@ export const FICHAS_DE_RIESGO = delPaso("riesgo", [
     prueba: { masEstricto: historial({ atrasoLargoDesdeDias: 60 }), masFlexible: historial({ atrasoLargoDesdeDias: 180 }) }, rechaza: historial({ atrasoLargoDesdeDias: 20 }).cambios,
   },
   {
+    ...R, id: "rie.atrasos_repetidos", seccion: "Atrasos pasados", nombre: "Atrasos repetidos", ajusta: "con_topes", estado: "sin_desplegar",
+    queDice: "Con 2 meses o más de atrasos de más de 30 días en los últimos 24, el riesgo es como mínimo Con observaciones, aunque hoy esté al día.",
+    queMide: "Los meses distintos con más de 30 días de atraso que trae el reporte de Equifax.",
+    paraQue: "Que quien se atrasó más de una vez no quede igual que quien nunca se atrasó.",
+    siSeEndurece: "Con 1 mes, un solo atraso ya saca del riesgo Bajo.", siSeAfloja: "Con más meses, sólo cuenta quien se atrasó casi siempre.",
+    ejemplo: "Está al día y tuvo atrasos de 52 días en abril y en junio de 2025: el score no pasa de 749 y la carga máxima baja de 60% a 50%.",
+    aTenerEnCuenta: [
+      "Un mes informado con 0 dólares vencidos cuenta: no es un monto chico. O el monto no vino, o la deuda está castigada o en juicio.",
+      "Los montos chicos que la institución ya acepta siguen sin contar.",
+      "Es un criterio de prudencia: no se midió si estas personas pagan peor.",
+      "Sin un reporte de Equifax no se puede medir y no actúa.",
+    ],
+    fuentes: ["equifax"], topes: "De 1 a 12 meses con atraso, en una ventana de 6 a 24 meses.", unidad: "meses", riesgo: { nivel: "medio", porque: "Con 1 mes frena a buenos pagadores que tuvieron un solo mal mes." },
+    claves: ["riesgo.historial.atrasosRepetidos"], codigo: ["riesgo/historial.ts#atrasosRepetidos"],
+    prueba: { masEstricto: historial({ atrasosRepetidos: { mesesConAtraso: 1 } }), masFlexible: historial({ atrasosRepetidos: { mesesConAtraso: 4 } }) }, rechaza: historial({ atrasosRepetidos: { enLosUltimosMeses: 36 } }).cambios,
+  },
+  {
     ...R, id: "rie.casas_comerciales", seccion: "Atrasos pasados", nombre: "Las casas comerciales son historial", ajusta: "crediscope",
     queDice: "La mora en casas comerciales que informa Proveedor_Info_1 cuenta como un atraso pasado, a la fecha de su corte, y no como mora de hoy.",
     queMide: "La fecha del corte de esa fuente, que es de julio de 2025.",

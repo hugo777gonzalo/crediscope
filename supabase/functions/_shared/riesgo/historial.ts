@@ -168,6 +168,36 @@ export function historialDeLaPersona(entrada: EntradaDeRiesgo, estandar: Estanda
   return { eventos, mandaElEvento: manda, superado, fila, efecto, tramo, seMenciona: efecto === "antecedente" || tramo !== "no_cuenta" };
 }
 
+// ---------------------------------------------------------------- los atrasos repetidos (negocio, 2026-12-24)
+
+export interface AtrasosRepetidos {
+  /** Los meses distintos con atrasos de más de `masDeDias` días dentro de la ventana. */
+  meses: number;
+  diasMaximos: number;
+  /** aaaa-mm */
+  ultimoMes: string;
+}
+
+/**
+ * Quien se atrasó más de una vez no es riesgo Bajo aunque hoy esté al día. null: no llega a la cantidad, o no hay reporte de Equifax.
+ *
+ * Un mes informado con USD 0 vencidos cuenta: son 484 de los 1.886 meses con más de 30 días, y no es un monto chico: o no
+ * vino, o la deuda figura castigada o en juicio (c-5837b8d9 salía como si nunca se hubiera atrasado). El decaimiento, que compara montos, los sigue dejando afuera.
+ */
+export function atrasosRepetidos(entrada: EntradaDeRiesgo, estandar: EstandarDeLaInstitucion): AtrasosRepetidos | null {
+  const e = exigirEstandarValido(estandar);
+  const mv = e.riesgo.moraVigente;
+  const r = e.riesgo.historial.atrasosRepetidos;
+  const cuentan = (entrada.historialMensual ?? []).filter((m) =>
+    m.diasDeMoraMaxima > mv.masDeDias && (m.vencido === 0 || m.vencido > mv.sectores[m.sector].aceptarHastaUsd) &&
+    mesesEntre(`${m.mes}-01T00:00:00Z`, entrada.fechaDeLaConsulta) <= r.enLosUltimosMeses
+  );
+  // Dos sectores atrasados el mismo mes son un solo mes malo.
+  const meses = [...new Set(cuentan.map((m) => m.mes))].sort();
+  if (meses.length < r.mesesConAtraso) return null;
+  return { meses: meses.length, diasMaximos: Math.max(...cuentan.map((m) => m.diasDeMoraMaxima)), ultimoMes: meses[meses.length - 1] };
+}
+
 // ---------------------------------------------------------------- la demanda de cobro (R1 y decisión 12)
 
 export interface ResultadoDeLaDemanda {
