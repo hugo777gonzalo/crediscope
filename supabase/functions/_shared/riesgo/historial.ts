@@ -2,7 +2,7 @@
 // negocio del 2026-11-22). Función pura sobre `EntradaDeRiesgo` y el estándar.
 //
 // Un evento de mal comportamiento histórico es: un mes con más de 30 días de mora y lo vencido por encima de la tolerancia
-// de Aceptar de su sector (sólo con buró), el retail con más de 30 días a su corte (julio de 2025: es historial, decisión 6) y
+// de Aceptar de su sector, o informado con USD 0 (sólo con buró), el retail con más de 30 días a su corte (julio de 2025: es historial, decisión 6) y
 // una demanda de cobro (sus tramos los fija R1). «Superado» es hoy al día en todo y con una deuda formal al día de USD 500 o
 // más (decisión 10); con buró, además, 6 meses seguidos sin mora de más de 30 días desde el evento.
 //
@@ -69,6 +69,13 @@ export function mesesEntre(desde: string, hasta: string): number {
   return m;
 }
 
+/**
+ * Un mes con más de 30 días cuenta si lo vencido supera lo tolerado, o si viene en USD 0. El cero no es un monto chico (negocio, 2026-12-25): de las
+ * 691 filas así, en 465 toda la deuda figura «por vencer» y en 226 está castigada o en juicio. Es un monto que no se conoce.
+ */
+const cuentaElMes = (m: { diasDeMoraMaxima: number; vencido: number; sector: Sector }, mv: EstandarDeLaInstitucion["riesgo"]["moraVigente"]) =>
+  m.diasDeMoraMaxima > mv.masDeDias && (m.vencido === 0 || m.vencido > mv.sectores[m.sector].aceptarHastaUsd);
+
 const AL_DIA = (calificacion: string | null) => calificacion === null || calificacion === "A1" || calificacion === "AL";
 
 export function eventosHistoricos(entrada: EntradaDeRiesgo, estandar: EstandarDeLaInstitucion): EventoHistorico[] {
@@ -91,11 +98,11 @@ export function eventosHistoricos(entrada: EntradaDeRiesgo, estandar: EstandarDe
 
   // Con buró: un mes con más de 30 días de mora y lo vencido por encima de la tolerancia de Aceptar de su sector.
   for (const m of entrada.historialMensual ?? []) {
-    if (m.diasDeMoraMaxima <= mv.masDeDias || m.vencido <= mv.sectores[m.sector].aceptarHastaUsd) continue;
+    if (!cuentaElMes(m, mv)) continue;
     const fecha = `${m.mes}-01T00:00:00Z`;
     eventos.push({
       tipo: "mora_con_buro", sector: m.sector, fecha, mesesDesde: mesesEntre(fecha, entrada.fechaDeLaConsulta), diasMaximos: m.diasDeMoraMaxima,
-      vencidoUsd: m.vencido, esLargo: m.diasDeMoraMaxima > e.riesgo.historial.atrasoLargoDesdeDias, operaciones: [],
+      vencidoUsd: m.vencido === 0 ? null : m.vencido, esLargo: m.diasDeMoraMaxima > e.riesgo.historial.atrasoLargoDesdeDias, operaciones: [],
     });
   }
   return eventos;
@@ -134,6 +141,7 @@ export function filaDelDecaimiento(mesesDesde: number, esLargo: boolean, estanda
   return (esLargo ? Math.max(0, fila - 1) : fila) as 0 | 1 | 2 | 3;
 }
 
+const PESO_DEL_TRAMO: Record<Tramo, number> = { no_cuenta: 0, aceptar: 1, revisar: 2, negar: 3 };
 const TABLA_SUPERADO: EfectoDelHistorial[] = ["revisar", "aceptar", "antecedente", "no_se_menciona"];
 const TABLA_NO_SUPERADO: EfectoDelHistorial[] = ["tramo_de_r2", "revisar", "aceptar", "antecedente"];
 
@@ -143,28 +151,26 @@ export function historialDeLaPersona(entrada: EntradaDeRiesgo, estandar: Estanda
   const superado = estaSuperado(entrada, e, mora, eventos);
   if (eventos.length === 0) return { eventos, mandaElEvento: null, superado, fila: null, efecto: null, tramo: "no_cuenta", seMenciona: false };
 
-  let manda = eventos[0];
-  let fila = filaDelDecaimiento(manda.mesesDesde, manda.esLargo, e);
-  for (const ev of eventos.slice(1)) {
-    const f = filaDelDecaimiento(ev.mesesDesde, ev.esLargo, e);
-    if (f < fila) {
-      manda = ev;
-      fila = f;
+  const pesar = (evento: EventoHistorico) => {
+    const fila = filaDelDecaimiento(evento.mesesDesde, evento.esLargo, e);
+    // «No superado» incluye lo que no se pudo decir: no se afirma un perdón con una fuente caída.
+    const efecto = (superado.superado === true ? TABLA_SUPERADO : TABLA_NO_SUPERADO)[fila];
+    let tramo: Tramo = "no_cuenta";
+    if (efecto === "revisar") tramo = "revisar";
+    else if (efecto === "aceptar") tramo = "aceptar";
+    else if (efecto === "tramo_de_r2") {
+      // El tramo de R2 con lo vencido de entonces (puede ser Negar): sin el monto, Revisar.
+      const u = e.riesgo.moraVigente.sectores[evento.sector];
+      tramo = evento.vencidoUsd === null ? "revisar" : evento.vencidoUsd <= u.aceptarHastaUsd ? "aceptar" : evento.vencidoUsd <= u.revisarHastaUsd ? "revisar" : "negar";
+      // Más de 90 días con un monto tolerable nunca queda en Aceptar (decisión 5).
+      if (tramo === "aceptar" && evento.esLargo) tramo = e.riesgo.moraVigente.masDeNoventaDiasConMontoTolerable === "negar" ? "negar" : "revisar";
     }
-  }
-  // «No superado» incluye lo que no se pudo decir: no se afirma un perdón con una fuente caída.
-  const efecto = (superado.superado === true ? TABLA_SUPERADO : TABLA_NO_SUPERADO)[fila];
-
-  let tramo: Tramo = "no_cuenta";
-  if (efecto === "revisar") tramo = "revisar";
-  else if (efecto === "aceptar") tramo = "aceptar";
-  else if (efecto === "tramo_de_r2") {
-    // El tramo de R2 con lo vencido de entonces (puede ser Negar): sin el monto, Revisar.
-    const u = e.riesgo.moraVigente.sectores[manda.sector];
-    tramo = manda.vencidoUsd === null ? "revisar" : manda.vencidoUsd <= u.aceptarHastaUsd ? "aceptar" : manda.vencidoUsd <= u.revisarHastaUsd ? "revisar" : "negar";
-    // Más de 90 días con un monto tolerable nunca queda en Aceptar (decisión 5).
-    if (tramo === "aceptar" && manda.esLargo) tramo = e.riesgo.moraVigente.masDeNoventaDiasConMontoTolerable === "negar" ? "negar" : "revisar";
-  }
+    return { evento, fila, efecto, tramo };
+  };
+  // Manda la fila más reciente. En la misma fila, un mes sin monto no tapa a uno con monto que pesa más: hacía pasar a una persona de Negar a Revisar.
+  const { evento: manda, fila, efecto, tramo } = eventos.map(pesar).reduce((a, b) =>
+    b.fila < a.fila || (b.fila === a.fila && a.evento.vencidoUsd === null && PESO_DEL_TRAMO[b.tramo] > PESO_DEL_TRAMO[a.tramo]) ? b : a
+  );
   return { eventos, mandaElEvento: manda, superado, fila, efecto, tramo, seMenciona: efecto === "antecedente" || tramo !== "no_cuenta" };
 }
 
@@ -181,15 +187,14 @@ export interface AtrasosRepetidos {
 /**
  * Quien se atrasó más de una vez no es riesgo Bajo aunque hoy esté al día. null: no llega a la cantidad, o no hay reporte de Equifax.
  *
- * Un mes informado con USD 0 vencidos cuenta: son 484 de los 1.886 meses con más de 30 días, y no es un monto chico: o no
- * vino, o la deuda figura castigada o en juicio (c-5837b8d9 salía como si nunca se hubiera atrasado). El decaimiento, que compara montos, los sigue dejando afuera.
+ * Un mes informado con USD 0 vencidos cuenta (`cuentaElMes()`): son 484 de los 1.886 meses, y c-5837b8d9 salía como si nunca se hubiera atrasado.
  */
 export function atrasosRepetidos(entrada: EntradaDeRiesgo, estandar: EstandarDeLaInstitucion): AtrasosRepetidos | null {
   const e = exigirEstandarValido(estandar);
   const mv = e.riesgo.moraVigente;
   const r = e.riesgo.historial.atrasosRepetidos;
   const cuentan = (entrada.historialMensual ?? []).filter((m) =>
-    m.diasDeMoraMaxima > mv.masDeDias && (m.vencido === 0 || m.vencido > mv.sectores[m.sector].aceptarHastaUsd) &&
+    cuentaElMes(m, mv) &&
     mesesEntre(`${m.mes}-01T00:00:00Z`, entrada.fechaDeLaConsulta) <= r.enLosUltimosMeses
   );
   // Dos sectores atrasados el mismo mes son un solo mes malo.

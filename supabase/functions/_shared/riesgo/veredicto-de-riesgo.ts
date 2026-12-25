@@ -16,7 +16,7 @@ import { moraVigente, type MoraVigenteDeLaPersona, salidaPorLaMora, type SalidaP
 import { type SenalDeRiesgo, senalesDeRiesgo } from "./senales.ts";
 import type { Agravante, Atenuante, AtenuanteDelDeteriorado } from "../estandar/estandar.ts";
 
-export const RIESGO_VERSION = "riesgo-v4";
+export const RIESGO_VERSION = "riesgo-v5";
 
 const GRAVEDAD: Record<NivelDeRiesgo, number> = { bajo: 0, con_observaciones: 1, deteriorado: 2, mal_comportamiento: 3 };
 const NIVEL_DEL_TRAMO: Record<Tramo, NivelDeRiesgo> = { no_cuenta: "bajo", aceptar: "con_observaciones", revisar: "deteriorado", negar: "mal_comportamiento" };

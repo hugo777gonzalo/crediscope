@@ -155,7 +155,7 @@ Proveedor_Info_1 ya tiene un campo equivalente (`afiliacionSalud`), aunque con d
 ## 6. Meta y regla, fijadas ahora
 
 **El examen.** Las 2.869 personas ya se miraron muchas veces, así que no sirven como examen final. El modelo se congela y se mide **una sola vez** con personas
-nuevas (sección 8, decisión 2). Se activa por camino: el que no pasa no muestra ninguna estimación.
+nuevas (sección 8, decisión 2). Se activa por camino: el que no pasa no muestra ninguna estimación (reemplazado el 2026-12-25: sección 12).
 
 | Camino | A ±25%, sin Equifax | A ±25%, con Equifax |
 |---|---|---|
@@ -185,7 +185,7 @@ ingresos que no la copian. Son metas de primera versión, puestas cerca de lo ya
 | 2 | Consultar en Proveedor_Info_1 a unas 2.500 personas más de la base de originación | **Sí, de a poco**, sin saturar; si una fuente se estanca, se para y se avisa |
 | 3 | Pedir la base de 3,8 millones | **No por ahora.** Sí se puede ampliar la muestra de 10.000 |
 | 4 | Sacar sexo, estado civil e hijos | **Sí, del ingreso.** El estado civil y los hijos quedan para estimar el gasto del núcleo familiar |
-| 5 | Mostrar la referencia del INEC al informal sin rastro | **No.** Sin información suficiente no se muestra ningún monto |
+| 5 | Mostrar la referencia del INEC al informal sin rastro | **No.** ~~Sin información suficiente no se muestra ningún monto~~: desde el 2026-12-25, toda persona lleva un ingreso estimado (sección 12) |
 | 6 | Pedir autorización para la página de cobertura de salud | **No hace falta**: es de acceso público |
 | 7 | Que las instituciones devuelvan el ingreso que validaron | **Sí, anotado como mejora.** Mientras tanto, la referencia es la base de originación |
 
@@ -259,3 +259,22 @@ conectado. Fuera de git: `C:\datos\ingresos\modelos\total-v2\` y los guiones `q1
 - La mejora contra el primer examen no se puede atribuir toda al modelo: son otras personas.
 - **Por decidir (negocio):** aceptar un rango que cubre de más. Sería cambiar la vara después de ver el resultado, y por eso queda dicho acá.
 - **Este examen ya se usó.** Angostar los rangos con él pide otras personas para volver a examinar.
+
+## 12. Toda persona lleva un ingreso estimado (negocio, 2026-12-25)
+
+Reemplaza la decisión 5 y la regla de no mostrar el camino que no pasa. La recomendación de dejar sin monto a quien no tiene sueldo ni RUC activo, sin
+Equifax, se apoyaba en 70 personas. Con más casos no se sostiene:
+
+| Sin Equifax, OK FACTURAR y condicionado | Personas | A ±25% | A ±50% | Estimado / real |
+|---|---|---|---|---|
+| Con sueldo, RUC activo o pensión | 4.224 | 45,6% | 74,9% | 1,01 |
+| Sin eso, con deuda o bienes | 258 | 45,0% | 72,1% | 1,06 |
+| Sin ningún rastro | 5 | muy pocas para medir | | |
+| El camino «sin sueldo ni RUC activo» completo | 661 | 45,7% | 74,4% | 1,05 |
+
+- Es validación cruzada: exploratoria, no un examen. En el segundo examen ese camino dio 0,87, con un margen de 0,78 a 1,07: no se distingue de 1.
+- **Quien no deja ningún rastro es 2 de 2.566 en la cartera.** Se le puede estimar, pero casi no hay con quién comprobarlo, y el modelo aprendió de
+  personas que pidieron un crédito, casi todas para un auto: puede dar de más.
+- **Propuesta:** siempre un monto y su rango, con un nivel de confianza que diga de qué sale. Alta: dependiente. Media: los demás con sueldo, RUC, pensión,
+  deuda o bienes. Baja: sin ningún rastro. **Por decidir (negocio):** los tres niveles.
+- Sin la edad (la consulta básica no contestó) no se estima: falta reconsultar, no es una persona sin ingreso.

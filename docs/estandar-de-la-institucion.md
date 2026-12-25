@@ -621,16 +621,17 @@ o el retail con más de 30 días a su corte (si lo vencido llega a USD 50). Seg�
 Un atraso de más de 90 días empieza una fila más arriba. Un mal comportamiento que sólo viene del historial es **histórico**: con la
 persona hoy al día, la IA puede llegar hasta lo más alto que el estándar le deja recomendar.
 
-**Los atrasos repetidos (negocio, 2026-12-24; `riesgo-v4`, sin desplegar).** Con 2 meses o más de atrasos de más de 30 días en los últimos 24
+**Los atrasos repetidos (negocio, 2026-12-24; `riesgo-v4`).** Con 2 meses o más de atrasos de más de 30 días en los últimos 24
 (`riesgo.historial.atrasosRepetidos`), el riesgo es como mínimo Con observaciones aunque hoy esté al día. Cuenta el mes que Equifax informa con USD 0
 vencidos: son 484 de 1.886 y no son montos chicos (`c-5837b8d9`, dos meses de 52 días, salía como si nunca se hubiera atrasado). No cuentan los montos que
 la institución tolera. De 194 personas en Bajo con Equifax, 19 pasan a Con observaciones: con el crédito de referencia ninguna cambia de salida; con
 USD 20.000 a 60 meses, 2. No se midió si pagan peor.
 
-**Abierto: la tabla de decaimiento sigue sin ver los meses con USD 0** (medido el 2026-12-25). De las 691 filas de Equifax con más de 30 días y USD 0
-vencidos, en 465 toda la deuda figura «por vencer» (el monto no vino) y en 226 está castigada o en juicio. Contarlos como «sin monto» (Revisar)
-cambia la salida de 30 de las 403 personas con Equifax: 28 a Revisar o a algo peor, casi todas desde Aprobado con Requisitos (25). Con USD 20.000 a 60
-meses, 31. Al construirlo: un mes sin monto no puede tapar a otro que hace negar (pasa con 1 persona).
+**Los meses con USD 0 también cuentan en la tabla de decaimiento (negocio, 2026-12-25; `riesgo-v5`, sin desplegar).** De las 691 filas de Equifax con
+más de 30 días y USD 0 vencidos, en 465 toda la deuda figura «por vencer» (el monto no vino) y en 226 está castigada o en juicio. Se toman como un monto
+desconocido: Revisar mientras el atraso es reciente, y en la misma fila de la tabla no tapan a otro mes con monto que pesa más. Sobre 2.997 personas,
+con el crédito de referencia: Revisar 116 → 143, Aprobado con Requisitos 1.654 → 1.630, Aprobar 570 → 567, Negar igual (404). El atenuante «atraso
+chico» queda sin medir si a algún mes le falta el monto.
 
 **Los atenuantes, de mayor a menor peso:** deuda vigente al día en un banco o el BIESS (USD 500 o más); deuda vigente al día en una
 cooperativa (USD 500 o más, sumando las operaciones a 0 días); 12 meses o más al día desde el último atraso (con buró; sin él, no medido); el atraso pasado fue chico (dentro de la

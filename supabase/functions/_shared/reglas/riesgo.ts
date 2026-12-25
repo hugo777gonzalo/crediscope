@@ -212,7 +212,7 @@ export const FICHAS_DE_RIESGO = delPaso("riesgo", [
     paraQue: "Que un problema viejo y resuelto no persiga a la persona para siempre.",
     siSeEndurece: "Con 12, 24 y 48 meses, un atraso de hace dos años todavía pesa.", siSeAfloja: "Con cortes más cortos, un atraso de hace pocos meses deja de verse.",
     ejemplo: "Un atraso de 40 días hace 9 meses, ya superado: pesa como Con observaciones. El mismo sin superar: Revisar.",
-    aTenerEnCuenta: ["Sin buró casi no hay historia: sólo lo de casas comerciales a su corte.", "El primer corte también decide hasta cuándo vale un reporte de buró."],
+    aTenerEnCuenta: ["Sin buró casi no hay historia: sólo lo de casas comerciales a su corte.", "El primer corte también decide hasta cuándo vale un reporte de buró.", "Un mes informado con 0 dólares vencidos cuenta como monto desconocido: mientras es reciente lleva a Revisar."],
     fuentes: ["equifax", "retails"], topes: "De 1 a 120 meses, en orden creciente.", unidad: "meses", riesgo: { nivel: "alto", porque: "Con cortes cortos se aprueba a quien salió de mora hace poco." },
     claves: ["riesgo.historial.decaimientoEnMeses"], codigo: ["riesgo/historial.ts#filaDelDecaimiento"],
     prueba: { masEstricto: historial({ decaimientoEnMeses: [12, 24, 48] }), masFlexible: historial({ decaimientoEnMeses: [3, 6, 12] }) }, rechaza: historial({ decaimientoEnMeses: [12, 6, 24] }).cambios,
@@ -241,7 +241,7 @@ export const FICHAS_DE_RIESGO = delPaso("riesgo", [
     prueba: { masEstricto: historial({ atrasoLargoDesdeDias: 60 }), masFlexible: historial({ atrasoLargoDesdeDias: 180 }) }, rechaza: historial({ atrasoLargoDesdeDias: 20 }).cambios,
   },
   {
-    ...R, id: "rie.atrasos_repetidos", seccion: "Atrasos pasados", nombre: "Atrasos repetidos", ajusta: "con_topes", estado: "sin_desplegar",
+    ...R, id: "rie.atrasos_repetidos", seccion: "Atrasos pasados", nombre: "Atrasos repetidos", ajusta: "con_topes",
     queDice: "Con 2 meses o más de atrasos de más de 30 días en los últimos 24, el riesgo es como mínimo Con observaciones, aunque hoy esté al día.",
     queMide: "Los meses distintos con más de 30 días de atraso que trae el reporte de Equifax.",
     paraQue: "Que quien se atrasó más de una vez no quede igual que quien nunca se atrasó.",
