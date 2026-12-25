@@ -20,7 +20,7 @@ export const FICHAS_DE_DECISION = delPaso("decision", [
   },
   {
     ...D, id: "dec.riesgo_con_observaciones", seccion: CRUCE, nombre: "Con riesgo Con observaciones", ajusta: "con_topes",
-    queDice: "Igual que con riesgo Bajo, salvo que «alcanza justo» va a Revisar.",
+    queDice: "Igual que con riesgo Bajo, salvo que «alcanza justo» va a Revisar. Si el ingreso no está verificado, Aprobado con Requisitos: sustentarlo.",
     queMide: "El resultado de la capacidad con alguna señal leve.", paraQue: "Un atraso leve con la capacidad al límite sí pide criterio.",
     siSeEndurece: "Pasar «alcanza» a Aprobado con Requisitos pide papeles por un atraso de días.", siSeAfloja: "Pasar «justo» a Aprobar suma dos señales de alerta y las deja pasar.",
     aTenerEnCuenta: ["Se combina con «Cuándo alcanza justo»: mover las dos multiplica el efecto."],
@@ -50,7 +50,7 @@ export const FICHAS_DE_DECISION = delPaso("decision", [
     ...D, id: "dec.no_negar_sin_ingreso_verificado", seccion: CRUCE, nombre: "No negar por un ingreso sin verificar", ajusta: "crediscope",
     queDice: "Si no alcanza, pero el ingreso no está verificado o se sabe que es mayor, no se niega: se pide sustentarlo.",
     queMide: "Si el ingreso con que se midió es de verdad todo el ingreso.", paraQue: "Negar por capacidad sólo es justo cuando se conoce el ingreso.",
-    aTenerEnCuenta: ["Con riesgo Deteriorado queda en Revisar: nadie queda mejor por no alcanzar."],
+    aTenerEnCuenta: ["Con riesgo Deteriorado queda en Revisar: nadie queda mejor por no alcanzar.", "Tampoco queda peor quien alcanza justo que quien no alcanza."],
     fuentes: ["basesInternas", "sriImpuestoRenta", "equifax"], riesgo: { nivel: "medio", porque: "Sin ella se niega a independientes que ganan más de lo que se ve." },
     claves: [], codigo: ["estandar/salida-base.ts#no_alcanza_con_un_ingreso_sin_verificar"], sinMedida: "Es una forma de decidir: no tiene un valor que correr.",
   },

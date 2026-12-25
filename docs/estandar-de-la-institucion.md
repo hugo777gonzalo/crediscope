@@ -358,9 +358,8 @@ esto (F14):
   (`verificado_por_un_tercero`, `verificado_con_documento`, `cota_por_credito_otorgado`,
   `minimo_certificado`, `declarado_coherente`, `declarado_sin_respaldo`).
 - `capacidad.cargaMaximaPorRiesgo` (C2; **aceptada por el negocio el 2026-11-23**: 60/50/40 en la Base, 50/45/35 en la Conservadora y 60/55/45 en la Optimista): 60, 50 y 40% para riesgo bajo, con observaciones y
-  deteriorado (el mal comportamiento no tiene carga), sobre el neto disponible. **Propuesta sin
-  medir** (el negocio pidió validar los porcentajes) y **no la lee nada**: la escalera sigue con
-  `cargaMaxima` (40%). La carga extendida queda apagada en las tres plantillas (C2 la reemplaza)
+  deteriorado (el mal comportamiento no tiene carga), sobre el ingreso neto. La lee la salida base desde
+  el 2026-12-24 (7.10); la pantalla de capacidad sigue con `cargaMaxima` (40%) hasta el despliegue de marco-v37. La carga extendida queda apagada en las tres plantillas (C2 la reemplaza)
   para no cambiar lo que mide la escalera de hoy.
 - `capacidad.cuotaEstimadaDeDeudaSinCuota` es el factor por tramo de saldo de C1 (2,5 a 6,5%) y
   el del hipotecario sin plazo, no el 3,5% parejo. Las tres plantillas lo comparten. **La prueba de
@@ -1304,6 +1303,25 @@ hay un problema de pago de hoy y ningún atenuante de la lista se cumple:
   Aprobar 515, Cambio de Condiciones 257, Aprobado con Requisitos 1.662, Revisar 99 y Negar 464.
 - Sólo toca lo que era Revisar. Con la capacidad que alcanza, la matriz da Aprobado con Requisitos (el certificado de estar al día) aunque haya
   mora de hoy: con la Base son 21 personas sin un atenuante. **Por decidir** si también se niegan.
+
+**Cuatro cambios antes de publicar (negocio, 2026-12-24; `salida-base-v6`, `riesgo-v3`).** Con el crédito de referencia, antes de la IA, sobre las
+2.997 personas que se pueden analizar:
+- **La carga máxima según el riesgo rige** (`capacidad.cargaMaximaPorRiesgo`: 60/50/40 en la Base), para aprobar más. Se calcula sobre el ingreso
+  neto aceptado y no sobre lo que queda después de los gastos del hogar, que ninguna fuente trae. `cargaMaxima` queda como su mínimo y para quien no
+  tiene un nivel. Falta medir cómo pagan quienes ya tienen una carga de 50% o 60%.
+- **Una pensión alimenticia impaga de hasta USD 5.000, con todos sus créditos al día, no hace negar** (`problemaDePagoDeHoy.pensionSolaHastaUsd`): 37
+  personas quedan en Revisar. El monto sale de los seis casos de la revisión a ciegas, no de cómo pagaron. Sin saber si está al día, niega.
+- **La mora como garante tampoco** (`cuentaLaMoraComoGarante`): 8 personas. Si además tiene una mora propia que pesa lo mismo, niega.
+- **Alcanzar justo con un ingreso sin verificar no sale peor que no alcanzar**: con observaciones era Revisar contra Aprobado con Requisitos. Con la
+  carga de 40% eran 24 personas. Con el ingreso verificado sigue en Revisar, salvo que dependa de una cuota estimada: ahí se pide el detalle de esa deuda.
+
+| Salida | Base, antes | Base | Conservadora, antes | Conservadora | Optimista, antes | Optimista |
+|---|---|---|---|---|---|---|
+| Aprobar | 515 | 592 | 99 | 155 | 731 | 767 |
+| Cambio de Condiciones | 257 | 228 | 124 | 107 | 153 | 138 |
+| Aprobado con Requisitos | 1.662 | 1.650 | 2.070 | 2.052 | 1.639 | 1.624 |
+| Revisar | 99 | 116 | 164 | 162 | 54 | 96 |
+| Negar | 464 | 411 | 540 | 521 | 420 | 372 |
 
 **El RUC suspendido sale del riesgo (negocio, 2026-12-24; `riesgo-v2`).** La regla buscaba «suspendido» en un estado que nunca lo dice, así que no se
 cumplía. Arreglarla ponía Con observaciones a 419 personas que cerraron un negocio, 294 hace dos años o más. Cerrar un negocio no muestra que pague

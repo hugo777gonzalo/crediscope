@@ -470,16 +470,10 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    (paso b) es Configuración › Modelo de riesgo, sólo consulta y sólo para la administración. Sigue el paso c: editar,
    simular y aprobar, con marco-v37 en producción; antes de darle acceso a una institución, sus reglas «sólo
    CrediScope» no pueden viajar en el paquete de la pantalla. Falta decidir:
-   - **Los 15 parámetros que no hacen nada**, uno por uno: conectar o quitar (la lista, en el levantamiento). El
+   - **Los 14 parámetros que no hacen nada**, uno por uno: conectar o quitar (la lista, en el levantamiento). El
      que importa: la coincidencia de OFAC sólo por nombre, que hoy bloquea. El RUC suspendido se quitó el 2026-12-24.
-   - **La carga según el riesgo (60/50/40) queda sin efecto por ahora** (negocio, 2026-12-24). Medida con el crédito de
-     referencia pedido, antes de la IA y sobre todo el ingreso aceptado: cambia la salida de 127 de 2.997 personas (99
-     mejoran, 7 empeoran) y 79 pasan a aprobarse. Con 50/45/40, 87. Aceptada era sobre lo que queda después de los gastos
-     del hogar, que ninguna fuente trae: suponiendo gastos del 20%, 46. Antes de retomarla: medir cómo paga quien ya
-     tiene una carga de 50% o 60%, y empezar por 50/45/40.
-   - **Con riesgo Con observaciones, alcanzar justo sale peor que no alcanzar**: justo es Revisar, y no alcanzar con el
-     ingreso sin verificar o por una cuota estimada es Aprobado con Requisitos. Falta medir a cuántas toca con el 40%; lo
-     lleva la sesión de marco-v37.
+   - **La carga según el riesgo (60/50/40) rige con marco-v37** (el negocio corrigió la pausa el 2026-12-24): con la Base, los Aprobar suben de 515 a
+     592. Falta conectarla en la capacidad que se muestra (`plan-marco-v37.md`, paso 7) y medir cómo paga quien ya tiene una carga de 50% o 60%.
    - **La pantalla de Fuentes**: pasar al módulo el nivel y el encendido de cada fuente, con versión y simulación;
      los campos que lee la IA, sólo CrediScope; lo que ve el analista queda donde está.
    - **Enviar al modelo sólo la parte del marco que le toca a la persona** (`componerMarco()`): falta llevarla a

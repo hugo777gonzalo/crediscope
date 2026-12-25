@@ -16,7 +16,7 @@ import { moraVigente, type MoraVigenteDeLaPersona, salidaPorLaMora, type SalidaP
 import { type SenalDeRiesgo, senalesDeRiesgo } from "./senales.ts";
 import type { Agravante, Atenuante, AtenuanteDelDeteriorado } from "../estandar/estandar.ts";
 
-export const RIESGO_VERSION = "riesgo-v2";
+export const RIESGO_VERSION = "riesgo-v3";
 
 const GRAVEDAD: Record<NivelDeRiesgo, number> = { bajo: 0, con_observaciones: 1, deteriorado: 2, mal_comportamiento: 3 };
 const NIVEL_DEL_TRAMO: Record<Tramo, NivelDeRiesgo> = { no_cuenta: "bajo", aceptar: "con_observaciones", revisar: "deteriorado", negar: "mal_comportamiento" };
@@ -141,10 +141,15 @@ export function calcularVeredictoDeRiesgo(entrada: EntradaDeRiesgo, estandar: Es
   // Un atraso de hasta 30 días no es un problema de pago de hoy, tampoco con la institución (c-0da029c8).
   const deterioran = motivos.filter((m) => m.nivel === "deteriorado").map((m) => m.codigo);
   const anio = new Date(entrada.fechaDeLaConsulta).getUTCFullYear();
+  // Los dos casos en que el problema existe y se muestra, pero no alcanza para negar (negocio, 2026-12-24). Un atraso no medido no es estar al día.
+  const reglaDeHoy = e.riesgo.problemaDePagoDeHoy;
+  const noAlcanzaParaNegar = (x: string) =>
+    (x === "mora_vigente" && mora.soloComoGarante && !reglaDeHoy.cuentaLaMoraComoGarante) ||
+    (x === "pension_alimenticia_sobre_la_tolerancia" && mora.hoyAlDia === true && (p.deudaUsd ?? Infinity) <= reglaDeHoy.pensionSolaHastaUsd);
   const problemaDePagoDeHoy = atenuantesDelDeteriorado === null ? null : {
     causas: [
-      ...deterioran.filter((x): x is ProblemaDePagoDeHoy & typeof x => SON_PROBLEMAS_DE_PAGO.includes(x)),
-      ...(deterioran.includes("demanda_de_cobro") && demanda.anioMasReciente !== null && anio - demanda.anioMasReciente <= e.riesgo.problemaDePagoDeHoy.demandaDeCobroHastaAnios ? ["demanda_de_cobro" as const] : []),
+      ...deterioran.filter((x): x is ProblemaDePagoDeHoy & typeof x => SON_PROBLEMAS_DE_PAGO.includes(x) && !noAlcanzaParaNegar(x)),
+      ...(deterioran.includes("demanda_de_cobro") && demanda.anioMasReciente !== null && anio - demanda.anioMasReciente <= reglaDeHoy.demandaDeCobroHastaAnios ? ["demanda_de_cobro" as const] : []),
       ...((entrada.diasDeMoraConLaInstitucion ?? 0) > e.riesgo.moraVigente.masDeDias ? ["mora_con_la_institucion" as const] : []),
     ],
     loCompensan: atenuantesDelDeteriorado.filter((x) => x.alcanzaSolo && x.estado === "se_cumple").map((x) => x.id),

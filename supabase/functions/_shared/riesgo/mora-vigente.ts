@@ -41,6 +41,8 @@ export interface MoraDelSector {
   conOperacionSinMonto: boolean;
   /** El sector quedó en lo que dice un garante (bajó un tramo). */
   esDeUnGarante: boolean;
+  /** El tramo sin contar las deudas ajenas que garantiza. */
+  tramoPropio: Tramo;
   /** Las operaciones que lo causan (claves de la capa de hechos). */
   operaciones: string[];
   fechaDelDato: string | null;
@@ -59,6 +61,8 @@ export interface MoraVigenteDeLaPersona {
   castigoOCobroJudicial: boolean;
   /** Un garante de una operación en atraso, de cualquier tramo. */
   garanteDeUnaOperacionEnAtraso: boolean;
+  /** La mora que cuenta es sólo la de deudas ajenas que garantiza: sin ellas no llegaría al mismo tramo. */
+  soloComoGarante: boolean;
   /** Hoy al día en todo: A1 en bancos; 0 días en cooperativas, IESS y BIESS; sin castigo ni cobro judicial. */
   hoyAlDia: boolean | null;
 }
@@ -92,7 +96,7 @@ export function moraVigente(entrada: EntradaDeRiesgo, estandar: EstandarDeLaInst
   for (const sector of SECTORES) {
     const m: MoraDelSector = {
       sector, tramo: "no_cuenta", montoUsd: null, diasMaximos: null, peorLetra: null, atrasoCorto: false, subioPorElAtrasoLargo: false,
-      conOperacionSinMonto: false, esDeUnGarante: false, operaciones: [], fechaDelDato: null, sinMedir: [],
+      conOperacionSinMonto: false, esDeUnGarante: false, tramoPropio: "no_cuenta", operaciones: [], fechaDelDato: null, sinMedir: [],
     };
     sectores[sector] = m;
     const fuente = sector === "sbs" ? ["bancos", "biess"] : sector === "seps" ? ["cooperativas"] : ["comercial"];
@@ -184,7 +188,8 @@ export function moraVigente(entrada: EntradaDeRiesgo, estandar: EstandarDeLaInst
     }
     m.conOperacionSinMonto = sinMonto;
     m.esDeUnGarante = tramoDeGarante !== "no_cuenta" && RANGO[tramoDeGarante] >= RANGO[peorTramo(tramoDeLosTitulares, tramoPorLetraODias)];
-    m.tramo = peorTramo(peorTramo(tramoDeLosTitulares, tramoPorLetraODias), tramoDeGarante);
+    m.tramoPropio = peorTramo(tramoDeLosTitulares, tramoPorLetraODias);
+    m.tramo = peorTramo(m.tramoPropio, tramoDeGarante);
     // El atraso corto de un sector sin tramo de R2 es «con observaciones» y no tramo: se informa aparte.
   }
 
@@ -205,6 +210,8 @@ export function moraVigente(entrada: EntradaDeRiesgo, estandar: EstandarDeLaInst
     }
   }
 
+  // Con `suma_los_montos` el tramo puede venir de la suma de lo propio y no de un sector: ahí no hay un garante que lo cause.
+  const soloComoGarante = tramo !== "no_cuenta" && SECTORES.some((s) => sectores[s].tramo === tramo) && SECTORES.every((s) => RANGO[sectores[s].tramoPropio] < RANGO[tramo]);
   const sectoresConMora = SECTORES.filter((s) => sectores[s].tramo !== "no_cuenta");
   const castigoOCobroJudicial = entrada.operaciones.some((o) => (o.sector === "sbs" || o.sector === "seps") && o.sistema !== "iess_biess" && ((o.saldoCastigado ?? 0) > 0 || (o.saldoEnDemanda ?? 0) > 0));
   const garanteDeUnaOperacionEnAtraso = entrada.operaciones.some((o) => o.rol === "garante" && enAtraso(o));
@@ -216,7 +223,7 @@ export function moraVigente(entrada: EntradaDeRiesgo, estandar: EstandarDeLaInst
   // No se afirma con una fuente que no contestó, salvo que ya se vea un atraso.
   const hoyAlDia = hayAtraso ? false : faltaUna ? null : true;
 
-  return { tramo, sectores, mandaElSector: manda, sectoresConMora, castigoOCobroJudicial, garanteDeUnaOperacionEnAtraso, hoyAlDia };
+  return { tramo, sectores, mandaElSector: manda, sectoresConMora, castigoOCobroJudicial, garanteDeUnaOperacionEnAtraso, soloComoGarante, hoyAlDia };
 }
 
 // ---------------------------------------------------------------- R3: de los tramos a la salida

@@ -11,6 +11,7 @@
 import { obligatoriasSinRespuesta, secundariasDePesoConError } from "../calidad-de-la-consulta.ts";
 import { cuotaPorFactorDeSaldo } from "../capacidad-de-pago.ts";
 import { type CapacidadVigente, capacidadVigente, type EntradaDeLaCapacidad } from "../capacidad-vigente.ts";
+import { cargaMaximaSegunElRiesgo } from "./lectura-de-la-escalera.ts";
 import type { EntradaDeRiesgo, OperacionDeRiesgo } from "../riesgo/entrada.ts";
 import { calcularVeredictoDeRiesgo, type VeredictoDeRiesgo } from "../riesgo/veredicto-de-riesgo.ts";
 import { montoMaximoParaCuota, PRODUCTO_CONSUMO } from "../simulador-credito.ts";
@@ -20,7 +21,7 @@ import type {
 } from "./estandar.ts";
 import { cargarEstandar, exigirEstandarValido } from "./validar-estandar.ts";
 
-export const SALIDA_BASE_VERSION = "salida-base-v5";
+export const SALIDA_BASE_VERSION = "salida-base-v6";
 
 export type CodigoDeRequisito = (typeof REQUISITOS_FIJOS)[number];
 
@@ -43,6 +44,7 @@ export type MotivoDeLaSalida =
   | "el_monto_no_entra"
   | "no_alcanza"
   | "no_alcanza_con_un_ingreso_sin_verificar"
+  | "alcanza_justo_con_un_ingreso_sin_verificar"
   | "ya_paga_mas_que_lo_verificado"
   | "la_deuda_crece_sin_un_ingreso_verificado"
   | "sin_ingreso_con_que_medir"
@@ -244,6 +246,13 @@ function laDeudaCrece(r: EntradaDeRiesgo, e: EstandarDeLaInstitucion): boolean {
   return suba > 0 && suba >= c.subaMinimaUsd && suba >= r.deudaDelBuro.hace12MesesUsd * c.subaMinima;
 }
 
+// La carga máxima según el riesgo (C2; rige desde el 2026-12-24). El nivel no depende de la capacidad: se puede calcular antes. Con mal
+// comportamiento no hay una carga propia y rige la general, que sólo sirve para mostrar la cuenta. Si el pedido trae su carga, manda esa.
+function conLaCargaDelRiesgo(entrada: EntradaDeLaSalidaBase, e: EstandarDeLaInstitucion): EntradaDeLaSalidaBase {
+  const cargaMaxima = entrada.capacidad.parametros?.cargaMaxima ?? cargaMaximaSegunElRiesgo(e, calcularVeredictoDeRiesgo(entrada.riesgo, e).nivel) ?? e.capacidad.cargaMaxima;
+  return { ...entrada, capacidad: { ...entrada.capacidad, parametros: { ...entrada.capacidad.parametros, cargaMaxima } } };
+}
+
 function nucleo(entrada: EntradaDeLaSalidaBase, e: EstandarDeLaInstitucion, datos: EntradaDeLaCapacidad["datos"]): Nucleo {
   const condiciones = entrada.capacidad.condiciones;
   const conElMargen = capacidadVigente({ ...entrada.capacidad, datos, estandar: e });
@@ -318,12 +327,19 @@ function nucleo(entrada: EntradaDeLaSalidaBase, e: EstandarDeLaInstitucion, dato
   const pedirElIngreso = () => pedir(yaPagaDemasiado ? "confirmacion_del_ingreso" : "sustento_de_ingreso");
 
   if (riesgo.nivel !== "mal_comportamiento") {
+    // Alcanzar justo tampoco puede salir peor que no alcanzar (negocio, 2026-12-24): con observaciones era Revisar contra Aprobado con Requisitos.
+    const { justo, sin_medir } = e.matriz[riesgo.nivel];
+    const justoSinVerificar = ESCALON[justo] < ESCALON[sin_medir] ? sin_medir : justo;
+    if (veredicto === "justo" && evidencia !== "verificado" && justoSinVerificar !== salida) {
+      mover(justoSinVerificar, "alcanza_justo_con_un_ingreso_sin_verificar");
+      pedirElIngreso();
+    }
     // Negar por capacidad sólo es honesto si el ingreso es de verdad el que se midió. Sin eso vale lo mismo que «sin medir», y nunca más:
     // quien tiene un riesgo deteriorado no puede quedar mejor por no alcanzar.
     const cotaMayor = capacidad.ingreso.diferencias.some((d) => d.clave === "cota_supera_lo_verificado");
     if (veredicto === "no_alcanza" && (evidencia !== "verificado" || cotaMayor)) {
-      // Quien ya paga demasiado tampoco puede quedar mejor que con el margen (con observaciones y «justo» es Revisar).
-      const conMargen = yaPagaDemasiado ? e.matriz[riesgo.nivel][conElMargen.veredicto === "no_alcanza" ? "alcanza_con_cambio" : conElMargen.veredicto] : "aprobar";
+      // Quien ya paga demasiado tampoco puede quedar mejor que con el margen .
+      const conMargen = !yaPagaDemasiado ? "aprobar" : conElMargen.veredicto === "justo" ? justoSinVerificar : e.matriz[riesgo.nivel][conElMargen.veredicto === "no_alcanza" ? "alcanza_con_cambio" : conElMargen.veredicto];
       mover(limitar(e.matriz[riesgo.nivel].sin_medir, conMargen), yaPagaDemasiado ? "ya_paga_mas_que_lo_verificado" : "no_alcanza_con_un_ingreso_sin_verificar");
       pedirElIngreso();
     }
@@ -440,8 +456,9 @@ function margenDeLaIA(salida: Salida, techo: Salida, n: Nucleo, e: EstandarDeLaI
 
 // ---------------------------------------------------------------- la salida base
 
-export function calcularSalidaBase(entrada: EntradaDeLaSalidaBase): SalidaBase {
-  const e = exigirEstandarValido(entrada.estandar);
+export function calcularSalidaBase(pedido: EntradaDeLaSalidaBase): SalidaBase {
+  const e = exigirEstandarValido(pedido.estandar);
+  const entrada = conLaCargaDelRiesgo(pedido, e);
   const datos = entrada.capacidad.datos;
   const con = nucleo(entrada, e, datos);
 
@@ -462,7 +479,9 @@ export function calcularSalidaBase(entrada: EntradaDeLaSalidaBase): SalidaBase {
       const mejor = mejorSinEllas ? sin : con;
       // Mejor sin ellas: falta el documento, así que es Aprobado con Requisitos y nunca Cambio de Condiciones (esa oferta sale de una
       // cuenta sin la deuda). Mejor con ellas: el ingreso se prueba con lo que estimamos que paga; vale su oferta, con el documento.
-      const nueva = mejorSinEllas && ESCALON[sin.salida] >= ESCALON.condicionado ? "condicionado" : limitar(mejor.salida, "condicionado");
+      // Ni a Revisar porque sin ellas alcanza justo: con más carga admitida, 5 personas salían peor que con el 40%.
+      const quedaJusto = sin.motivo === "riesgo_con_observaciones_y_capacidad_justa";
+      const nueva = mejorSinEllas && (quedaJusto || ESCALON[sin.salida] >= ESCALON.condicionado) ? "condicionado" : limitar(mejor.salida, "condicionado");
       requisitos = [...mejor.requisitos, "detalle_de_la_deuda_sin_cuota"];
       if (nueva !== salida || mejorSinEllas) {
         salida = nueva;

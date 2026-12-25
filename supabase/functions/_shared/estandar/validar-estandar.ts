@@ -200,10 +200,12 @@ function validar(raiz: unknown): string[] {
   let bandaBajoDesde = 750;
   let bandaDeterioradoHasta = 599;
   if (r) {
-    const hoy = objeto("riesgo.problemaDePagoDeHoy", r.problemaDePagoDeHoy, ["sinAtenuante", "demandaDeCobroHastaAnios"]);
+    const hoy = objeto("riesgo.problemaDePagoDeHoy", r.problemaDePagoDeHoy, ["sinAtenuante", "demandaDeCobroHastaAnios", "pensionSolaHastaUsd", "cuentaLaMoraComoGarante"]);
     if (hoy) {
       de("riesgo.problemaDePagoDeHoy.sinAtenuante", hoy.sinAtenuante, ["revisar", "negar"] as const);
       numero("riesgo.problemaDePagoDeHoy.demandaDeCobroHastaAnios", hoy.demandaDeCobroHastaAnios, 0, 5, { entero: true });
+      numero("riesgo.problemaDePagoDeHoy.pensionSolaHastaUsd", hoy.pensionSolaHastaUsd, 0, 10000);
+      booleano("riesgo.problemaDePagoDeHoy.cuentaLaMoraComoGarante", hoy.cuentaLaMoraComoGarante);
     }
     listaDe("riesgo.evitanNegarElDeteriorado", r.evitanNegarElDeteriorado, ATENUANTES_DEL_DETERIORADO, { vacia: true });
     const b = objeto("riesgo.bandasDelScore", r.bandasDelScore, NIVELES_DE_RIESGO);
@@ -471,7 +473,7 @@ function validar(raiz: unknown): string[] {
     }
     const cr = objeto("capacidad.cargaMaximaPorRiesgo", cap.cargaMaximaPorRiesgo, ["baseDeLaCarga", "porNivel"]);
     if (cr) {
-      if (cr.baseDeLaCarga !== "neto_disponible") error("capacidad.cargaMaximaPorRiesgo.baseDeLaCarga", "la carga (C2) se calcula sobre el neto disponible: tiene que ser «neto_disponible».");
+      if (cr.baseDeLaCarga !== "ingreso_neto") error("capacidad.cargaMaximaPorRiesgo.baseDeLaCarga", "la carga (C2) se calcula sobre el ingreso neto: tiene que ser «ingreso_neto».");
       const pn = objeto("capacidad.cargaMaximaPorRiesgo.porNivel", cr.porNivel, ["bajo", "con_observaciones", "deteriorado"]);
       if (pn) {
         const v = (["bajo", "con_observaciones", "deteriorado"] as const).map((n) => fraccion(`capacidad.cargaMaximaPorRiesgo.porNivel.${n}`, pn[n], cm ?? CARGA_MINIMA_ADMITIDA, CARGA_MAXIMA_DEL_NEGOCIO));
