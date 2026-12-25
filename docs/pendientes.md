@@ -377,12 +377,7 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
 4. **El empleo más largo (estructura-v39), construido y sin desplegar** (2026-12-25): cambia en 210 personas
    (`estructura-estandarizada.md`). Falta el sí del negocio para desplegar y recalcular con
    `recalcular-grupos.mjs --grupos=laboral` (`--seco` primero).
-5. **Probador de Equifax.** `probar-equifax-tablas.mjs` supone un expediente denso (24 meses
-   de historia, score, estado de cartera, consultas de 12 meses) y falla con las personas poco
-   bancarizadas del lote del 17/10; además agrupa por la etiqueta `persona-N`
-   (`consultar-equifax-local.mjs`) y el lote nuevo pisó a `persona-1` a `persona-25` del
-   anterior, así que ya no prueba todas. Hay que ajustarlo y etiquetar los lotes por fecha.
-   Lo hace Claude; se verifica corriéndolo sobre todo `research/equifax/crudo/` con todo en ok.
+5. **Probador de Equifax:** hecho el 2026-12-25; prueba las 279 respuestas guardadas y todas dan bien.
 6. **Cobertura de deuda de Proveedor_Info_1 contra Equifax.** Medido el 2026-10-31 sobre 91 personas con
    las dos fuentes, con el crudo guardado: en bancos, con el mismo corte, 20 de 23 cuadran al dólar.
    Las 3 restantes tienen atrasos y difieren entre 1,5% y 2,7%, sin explicar. Unas 60 tienen cortes
