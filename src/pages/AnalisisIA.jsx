@@ -5,6 +5,7 @@ import { analyzeClient, getLatestAnalysis, getLatestProfile, revisionManualDeLaP
 import { setUltimaCedula } from "../lib/ultimaCedula.js";
 import { nombreCorto } from "../lib/perfilClienteCampos.js";
 import { formatearFechaHora } from "../lib/fechas.js";
+import { describirError } from "../lib/mensajesDeError.js";
 import PestanasCliente from "../components/PestanasCliente.jsx";
 import SegmentosPerfil from "../components/SegmentosPerfil.jsx";
 import InfoTooltip from "../components/InfoTooltip.jsx";
@@ -164,7 +165,16 @@ export default function AnalisisIA() {
       <PestanasCliente cedula={cedula} activa="analisis" />
 
       {error ? (
-        <AvisoDeError error={error} />
+        <AvisoDeError error={error} alReintentar={noCargo ? load : null}>
+          {/* Si no cargó no hay otros botones: el aviso sólo trae el suyo con algunos errores, y con los demás quedaba recargar la página. */}
+          {noCargo && !describirError(error).reintentable ? (
+            <p style={{ margin: "10px 0 0" }}>
+              <button type="button" className="crediscope-btn crediscope-btn-ghost" onClick={load}>
+                Reintentar
+              </button>
+            </p>
+          ) : null}
+        </AvisoDeError>
       ) : null}
 
       <div className="crediscope-analisis-grid">
