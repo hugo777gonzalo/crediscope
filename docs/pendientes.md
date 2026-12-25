@@ -22,11 +22,12 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
     frenado: para comparar versiones está el banco de casos. El sandbox no cambia: la v1 de la API no entrega la salida ni los requisitos.
   - **Falta:** un análisis desde la pantalla con una sesión real.
   - **Desplegado el 2026-12-25: atrasos repetidos** (`riesgo-v4`, PR 285), sello `c7ec35ffaae5`.
-  - **Desplegado el 2026-12-25: los meses con USD 0 en la tabla de decaimiento** (`riesgo-v5`, PR 288; `estandar-de-la-institucion.md`, 2.6). **Sello vigente
-    `ce653e51cbae`**, 13 de 13; auditoría de seguridad, 82 de 82.
+  - **Desplegado el 2026-12-25: los meses con USD 0 en la tabla de decaimiento** (`riesgo-v5`, PR 288; `estandar-de-la-institucion.md`, 2.6), sello
+    `ce653e51cbae`.
 - **El predictor de ingresos, segundo examen hecho (2026-12-24):** `propuesta-predictor-de-ingresos-para-todos.md`, secciones 11 y 12. El negocio
-  decidió (2026-12-25) que toda persona lleva un ingreso estimado y aprobó los tres niveles de confianza. **La conexión está construida y sin publicar**
-  (sección 13, con el orden para publicarla: migración 160, modelos, funciones y cartera). 673 de 3.766 consultas están incompletas y piden reconsulta.
+  decidió (2026-12-25) que toda persona lleva un ingreso estimado y aprobó los tres niveles de confianza. **En producción desde el 2026-12-25** (PR 289,
+  sección 13): migración 160, los dos modelos `total-v2` vigentes y las funciones con el **sello vigente `3e6ba7cfc1c6`**, 13 de 13; auditoría de
+  seguridad, 83 de 83. Guardada la estimación de 3.093 personas. Las 673 con la consulta incompleta se reconsultan desde el 2026-12-25 (@@AVANCE@@).
 - **En producción desde el 2026-12-23: capacidad-v9, estructura-v37, fuentes-v12 y la migración 157** (PR 244, 254, 243, 242 y
   238). Funciones con el sello **`ed9665444d25`**, 13 de 13. Cartera recalculada: 3.765 de 3.766 perfiles; en uno el crudo no
   reproduce el perfil (`c-f059ebe9`, `numeroSiniestros`) y sigue en estructura-v33 hasta reconsultarlo. Los segmentos no cambiaron en nadie.

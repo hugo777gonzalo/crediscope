@@ -152,7 +152,7 @@ export const FICHAS_DE_INGRESO = delPaso("ingreso", [
     claves: [], codigo: ["escalera-del-ingreso.ts#aniosFiscalesDeAntiguedad", "fuentes-ingreso.ts#IMPUESTO_MINIMO_PARA_INDICIO"], sinMedida: "No es un parámetro: no se puede correr sin tocar el código.",
   },
   {
-    ...I, id: "ing.total_estimado", seccion: "Otras evidencias", nombre: "Ingreso total estimado", ajusta: "crediscope", estado: "sin_desplegar",
+    ...I, id: "ing.total_estimado", seccion: "Otras evidencias", nombre: "Ingreso total estimado", ajusta: "crediscope", estado: "en_produccion",
     queDice: "A toda persona consultada se le estima cuánto gana en total por mes, con su rango. Informa: no entra en la capacidad de pago.",
     queMide: "La edad, los estudios, el sueldo y los aportes, el RUC, la pensión, los bienes y la deuda; con buró, también lo que informa Equifax.",
     paraQue: "Que nadie quede sin una idea de su ingreso. La institución decide cómo lo valida.",
@@ -165,7 +165,7 @@ export const FICHAS_DE_INGRESO = delPaso("ingreso", [
     claves: [], codigo: ["ingreso-total.ts#export function estimarElIngresoTotal"], sinMedida: "Informa: no cambia ninguna salida.",
   },
   {
-    ...I, id: "ing.confianza_del_total", seccion: "Otras evidencias", nombre: "Confianza de la estimación", ajusta: "crediscope", estado: "sin_desplegar",
+    ...I, id: "ing.confianza_del_total", seccion: "Otras evidencias", nombre: "Confianza de la estimación", ajusta: "crediscope", estado: "en_produccion",
     queDice: "Alta: dependiente sin RUC activo. Media: quien tiene RUC activo, pensión, deudas, bienes o aportes de los últimos años. Baja: quien no tiene nada de eso, o sólo deudas de menos de 500 dólares.",
     queMide: "Qué información económica dejó la persona.",
     paraQue: "Decir cuánto pesa la cifra en vez de callarla.",
