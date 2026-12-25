@@ -83,7 +83,7 @@ export function veredictosParaElModelo(e: EntradaDeLosVeredictos): Registro | nu
   const hechoDe = (codigo: string): Registro => {
     const hoy = riesgo.mora.mandaElSector ? riesgo.mora.sectores[riesgo.mora.mandaElSector] : null;
     const antes = riesgo.historial.mandaElEvento;
-    if (codigo === "mora_vigente" && hoy) return { sector: hoy.sector, vencidoUsd: dolares(hoy.montoUsd), diasDeMoraMaxima: hoy.diasMaximos };
+    if (codigo === "mora_vigente" && hoy) return { sector: hoy.sector, vencidoUsd: dolares(hoy.montoUsd), diasDeMoraMaxima: hoy.diasMaximos, ...(hoy.esDeUnGarante ? { comoGarante: true } : {}) };
     if (codigo === "historial" && antes) return { sector: antes.sector, vencidoUsd: dolares(antes.vencidoUsd), diasDeMoraMaxima: antes.diasMaximos, mes: antes.fecha.slice(0, 7) };
     return {};
   };

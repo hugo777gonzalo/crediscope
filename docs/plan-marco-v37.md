@@ -359,8 +359,20 @@ Ningún fallo, ningún movimiento descartado y ningún score fuera de la banda. 
   instrucción; en `c-0da029c8` contó un atraso de 12 días con la institución. Ahora la instrucción pide más de 30 días, como las reglas.
 - **1 de Aprobar a Aprobado con Requisitos** (`c-006b7909`): 13 meses sin aportar y un ingreso que sólo prueba lo que paga.
 - No subió a nadie. La condición de 7.1 («no siempre hacia el mismo lado») no se cumple, y es por la instrucción de negar. Desde el
-  2026-12-24 la aplica la regla (`salida-base-v5`, 7.10 del estándar): 132 personas con la Base. La IA todavía no se probó con esa instrucción nueva.
-- Las respuestas se leyeron una por una en los 13 que cambian. Falta la revisión a ciegas.
+  2026-12-24 la aplica la regla (`salida-base-v5`, 7.10 del estándar): 132 personas con la Base. Con la instrucción nueva, 10
+  casos (USD 0,41): la IA quedó en la salida de las reglas en los 10. En `c-298aebb8` explicó mal la causa: la mora es de una deuda que
+  garantiza y el pedido no lo decía (`comoGarante`, corregido y sin volver a probar).
+- **La revisión a ciegas (2026-12-24):** cuatro revisores con la pauta de `revision-del-analisis` leyeron 15 casos sin ver qué dio la IA ni la regla.
+  De los 11 que la regla niega, coinciden en 5 (`c-02fe4a02`, `c-086ac777`, `c-096a4666`, `c-0f476def`, `c-1017a4cd`); en 5 darían Revisar y en
+  uno Aprobado con Requisitos (`c-0cadaf13`). De los otros 4, coinciden en `c-0da029c8` y `c-00422c31`; en `c-06707b83` darían Aprobado con
+  Requisitos en vez de Revisar, y en `c-006b7909` Negar por capacidad en vez de Aprobar. Las diferencias con la regla que niega:
+  - **Pensión alimenticia, 4 de 6:** niegan con USD 9.199 y 6.110 impagos, y no con 998 a 4.654 y lo financiero al día. La regla no mira el monto
+    por encima de la tolerancia. Es la causa única en 62 de las 132; 54 están al día en lo financiero y 37 de ésas deben hasta USD 5.000.
+  - **Garante, `c-298aebb8`:** la mora es de otra persona. Es así en 8 de las 132.
+  - `c-048bf228`: un B2 sin nada vencido y las demás operaciones en A1.
+  **Por decidir:** si la pensión de hasta USD 5.000 con lo financiero al día, y la mora como garante, quedan en Revisar. El corte de USD 5.000 sale
+  de estos 6 casos: es una propuesta, no una medición de pago.
+  Un revisor dijo que la deuda con la institución no se sumaba en `c-006b7909`: es falso, ya figura en la de bancos (`capa-de-hechos.md`, E9).
 
 - **Antes, sin costo**, un PR del banco:
   - casos nuevos:

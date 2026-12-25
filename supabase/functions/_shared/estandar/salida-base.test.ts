@@ -388,6 +388,14 @@ Deno.test("una pensión en mora le llega a la IA como de hoy, con los atenuantes
   assertEquals("atenuantesDelDeteriorado" in (leeria(calcular({ sueldo: 1500 }))! as { riesgo: object }).riesgo, false);
 });
 
+Deno.test("la mora de una deuda que garantiza le llega a la IA como ajena (c-298aebb8, 2026-12-24)", () => {
+  const mora = (rol: "titular" | "garante") => {
+    const v = leeria(calcular({ sueldo: 1500, operaciones: [alDia(), op({ sistema: "bancos", calificacion: "E", rol })] }))! as { riesgo: { motivos: Array<{ codigo: string; comoGarante?: boolean }> } };
+    return v.riesgo.motivos.find((m) => m.codigo === "mora_vigente")?.comoGarante;
+  };
+  assertEquals([mora("garante"), mora("titular")], [true, undefined]);
+});
+
 Deno.test("sin ingreso no hay carga ni ingreso en cero, y una consulta incompleta no lleva veredictos", () => {
   // deno-lint-ignore no-explicit-any
   const v = leeria(calcular({})) as any;
