@@ -481,7 +481,7 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
      junto con marco-v37 y después se recalcula (`recalcular-grupos.mjs --grupos=cumplimiento --bloqueo`). Falta que el
      responsable de cumplimiento de la institución confirme que un registro con otro apellido no limita.
    - **La carga según el riesgo (60/50/40) rige con marco-v37** (el negocio corrigió la pausa el 2026-12-24): con la Base, los Aprobar suben de 515 a
-     592. La capacidad que se muestra ya la usa en el PR de `capacidad-v10`, que espera al despliegue (`plan-marco-v37.md`, paso 7). Falta medir cómo paga quien ya tiene una carga de 50% o 60%.
+     592. La capacidad que se muestra ya la usa (`capacidad-v10`, en producción). Cómo paga quien ya tiene una carga de 50% o 60%: medido, no paga peor (`estandar-de-la-institucion.md`, 7.10); repetirlo con más meses de historia.
    - **La pantalla de Fuentes**: pasar al módulo el nivel y el encendido de cada fuente, con versión y simulación;
      los campos que lee la IA, sólo CrediScope; lo que ve el analista queda donde está.
    - **Enviar al modelo sólo la parte del marco que le toca a la persona** (`componerMarco()`): falta llevarla a

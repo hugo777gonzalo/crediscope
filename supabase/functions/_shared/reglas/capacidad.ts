@@ -42,7 +42,7 @@ export const FICHAS_DE_CAPACIDAD = delPaso("capacidad", [
     paraQue: "Dar más espacio a quien paga mejor y aprobar más. Lo decidió el negocio el 2026-12-24.",
     siSeEndurece: "Todos vuelven cerca del 40%.", siSeAfloja: "Más monto para los de mejor riesgo.",
     ejemplo: "Gana 1.000 dólares y paga 250 en cuotas: con riesgo Bajo puede tomar una nueva de hasta 350; con Deteriorado, de hasta 150.",
-    aTenerEnCuenta: ["Se calcula sobre el ingreso: los gastos del hogar no los trae ninguna fuente.", "Falta medir cómo pagan quienes ya tienen una carga de 50% o 60%.", "Si la consulta de la persona no quedó guardada, no se conoce su nivel y rige la carga máxima general (40%)."],
+    aTenerEnCuenta: ["Se calcula sobre el ingreso: los gastos del hogar no los trae ninguna fuente.", "Medido sobre 677 créditos: quienes lo pidieron con una carga de 50% o más no se atrasaron más que el resto, con 7 meses de historia a lo sumo en la mitad de los casos.", "Si la consulta de la persona no quedó guardada, no se conoce su nivel y rige la carga máxima general (40%)."],
     fuentes: ["basesInternas", "buroCreditoSuper", "buroCreditoCoop", "creditoQuirografario", "creditoHipotecario", "pensionAlimenticiaProveedorInfo1", "equifax", "solicitud"], topes: "Entre la carga máxima y 60%; nunca más carga con más riesgo.", unidad: "porcentaje", riesgo: { nivel: "alto", porque: "Pasar de 40% a 60% aumenta la deuda de la mayoría." },
     claves: ["capacidad.cargaMaximaPorRiesgo"], codigo: ["estandar/lectura-de-la-escalera.ts#cargaMaximaSegunElRiesgo"],
     prueba: { masEstricto: cap({ cargaMaximaPorRiesgo: { porNivel: { bajo: 0.5, con_observaciones: 0.45 } } }) }, rechaza: cap({ cargaMaximaPorRiesgo: { porNivel: { bajo: 0.45 } } }).cambios,
