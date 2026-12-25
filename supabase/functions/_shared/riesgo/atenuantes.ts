@@ -86,6 +86,8 @@ export function evaluarAtenuantes(entrada: EntradaDeRiesgo, estandar: EstandarDe
         if (historial.eventos.length === 0) return { ...base, estado: "no_medido", valor: null, porque: "sin_atraso_pasado_conocido" };
         if (ev.length === 0) return { ...base, estado: "no_medido", valor: null, porque: "atraso_pasado_sin_monto" };
         const chico = ev.every((x) => (x.vencidoUsd as number) <= e.riesgo.moraVigente.sectores[x.sector].revisarHastaUsd);
+        // Un atraso sin monto no prueba que haya sido chico.
+        if (chico && ev.length < historial.eventos.length) return { ...base, estado: "no_medido", valor: null, porque: "atraso_pasado_sin_monto" };
         return { ...base, estado: chico ? "se_cumple" : "no_se_cumple", valor: chico, porque: null, derivaDe: ev.flatMap((x) => x.operaciones) };
       }
       case "estabilidad":
@@ -142,7 +144,9 @@ export function evaluarAgravantes(entrada: EntradaDeRiesgo, estandar: EstandarDe
         const ev = historial.eventos.filter((x) => x.vencidoUsd !== null);
         if (historial.eventos.length === 0) return si(false);
         if (ev.length === 0) return { ...base, estado: "no_medido", valor: null, porque: "atraso_pasado_sin_monto" };
-        return si(ev.some((x) => (x.vencidoUsd as number) > mv.sectores[x.sector].revisarHastaUsd));
+        const pasa = ev.some((x) => (x.vencidoUsd as number) > mv.sectores[x.sector].revisarHastaUsd);
+        if (!pasa && ev.length < historial.eventos.length) return { ...base, estado: "no_medido", valor: null, porque: "atraso_pasado_sin_monto" };
+        return si(pasa);
       }
       case "atraso_en_los_ultimos_6_meses":
         // Un atraso reciente aunque hoy esté al día: el primer corte de la tabla de decaimiento.
