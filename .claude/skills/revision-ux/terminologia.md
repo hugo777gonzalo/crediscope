@@ -77,6 +77,7 @@ El resto de pantallas, pestañas y botones, en oración: «Personas por segmento
 | Lo que dice el modelo (Solicitud) · Qué dijo el modelo (Expediente) | **Recomendación** | Negocio, 2026-12-25. Desde marco-v37 la salida la dan las reglas; la IA sólo puede moverla. |
 | (las sugerencias de la IA iban sin título debajo de «Requisitos») | **Se recomienda Revisión Manual** | Negocio, 2026-12-25. Sólo cuando hay requisitos arriba: sin título se leían como obligatorias. |
 | (Capacidad de pago no aclaraba un ingreso que sale de lo que la persona ya paga) | **Ingreso sin verificar** | Negocio, 2026-12-25. Igual que en el Análisis. |
+| (la recomendación no decía qué regla dio la salida) | **Por qué: …**, con los 23 textos de `TEXTO_DEL_MOTIVO` (`textos-de-la-salida.ts`) | Negocio, 2026-12-25: los aprobó como están. Cambiar uno necesita su sí. |
 
 Se conservan, con el aviso «(retirado)», los nombres de procesos que tienen historial
 en Costos (`analizar-feedback`, `proponer-ajustes`, `correr-backtest`).
