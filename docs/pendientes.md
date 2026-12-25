@@ -13,6 +13,9 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
 
 ## Estado vigente (cada línea dice cuándo se midió)
 
+- **Una fuente obligatoria apagada cuenta como que falta (2026-12-24).** fuentes-obligatorias-v3 y la
+  migración 158; la pantalla de Fuentes ya no deja apagarla. Medido: 0 de 6.770 consultas con detalle cambian. Fusionado
+  (PR 275) y con la 158 aplicada. Las funciones se despliegan junto con marco-v37 (negocio, 2026-12-24).
 - **En producción desde el 2026-12-23: capacidad-v9, estructura-v37, fuentes-v12 y la migración 157** (PR 244, 254, 243, 242 y
   238). Funciones con el sello **`ed9665444d25`**, 13 de 13. Cartera recalculada: 3.765 de 3.766 perfiles; en uno el crudo no
   reproduce el perfil (`c-f059ebe9`, `numeroSiniestros`) y sigue en estructura-v33 hasta reconsultarlo. Los segmentos no cambiaron en nadie.
@@ -458,6 +461,23 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
      cifra; no se tocó.
 
 ## 2. Espera una decisión del negocio
+
+000. **El módulo de reglas (2026-12-24).** El levantamiento está hecho: `docs/levantamiento-de-reglas.md`, desde
+   `_shared/reglas/`. El negocio aceptó: la institución propone y activa dentro de topes, queda el usuario que
+   hace el cambio y, en texto, quién lo autorizó; simulación obligatoria con ventana de tiempo; rige desde el
+   día siguiente y sólo para análisis nuevos; estructura por producto; el texto del marco, el margen y los
+   parámetros de la IA los ajusta sólo CrediScope. La pantalla para ver y comparar
+   (paso b) es Configuración › Modelo de riesgo, sólo consulta y sólo para la administración. Sigue el paso c: editar,
+   simular y aprobar, con marco-v37 en producción; antes de darle acceso a una institución, sus reglas «sólo
+   CrediScope» no pueden viajar en el paquete de la pantalla. Falta decidir:
+   - **Los 14 parámetros que no hacen nada**, uno por uno: conectar o quitar (la lista, en el levantamiento). El
+     que importa: la coincidencia de OFAC sólo por nombre, que hoy bloquea. El RUC suspendido se quitó el 2026-12-24.
+   - **La carga según el riesgo (60/50/40) rige con marco-v37** (el negocio corrigió la pausa el 2026-12-24): con la Base, los Aprobar suben de 515 a
+     592. Falta conectarla en la capacidad que se muestra (`plan-marco-v37.md`, paso 7) y medir cómo paga quien ya tiene una carga de 50% o 60%.
+   - **La pantalla de Fuentes**: pasar al módulo el nivel y el encendido de cada fuente, con versión y simulación;
+     los campos que lee la IA, sólo CrediScope; lo que ve el analista queda donde está.
+   - **Enviar al modelo sólo la parte del marco que le toca a la persona** (`componerMarco()`): falta llevarla a
+     marco-v37 y validarla con el banco de casos.
 
 00. **Lo que dejó la primera revisión de datos (habilidad `revision-de-datos`, 2026-11-05).**
    - **estructura-v19: aplicada el 2026-11-05** (PR 133, funciones en `6d30f65ed598`, 3.766 perfiles

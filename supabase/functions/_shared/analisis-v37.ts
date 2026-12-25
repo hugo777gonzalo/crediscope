@@ -9,7 +9,7 @@
 
 import { ATENUANTES, type EstandarDeLaInstitucion, REQUISITOS_FIJOS, type Salida, SALIDAS } from "./estandar/estandar.ts";
 import { type CodigoDeRequisito, ESCALON, type OfertaDeLaSalida, type RequisitoPedido, type SalidaBase } from "./estandar/salida-base.ts";
-import { armarPedidoScoring, CONFIG_LLM, type ConfigRazonamiento, ESQUEMA_RESPUESTA, interpretar, objetoDeLaRespuesta } from "./llm-scoring.ts";
+import { armarPedidoScoring, CONFIG_LLM, type ConfigRazonamiento, ESQUEMA_RESPUESTA, interpretar, objetoDeLaRespuesta, puntuarPedido } from "./llm-scoring.ts";
 import { MARCO_V37_VERSION, marcoV37 } from "./marco-interpretativo-v37.ts";
 import { armarPerfilDelModeloV37, type EntradaDelPerfilV37 } from "./perfil-del-modelo-v37.ts";
 import type { LlmScoringResult, RecomendacionAccion, ResultadoControlBloqueo } from "./types.ts";
@@ -126,6 +126,15 @@ export function existeEnElMensaje(dato: string, mensaje: Registro): boolean {
   return v !== null && v !== undefined;
 }
 
+/**
+ * De lo que citó, lo que existe; null si nada. El modelo cita a veces varios datos juntos: en la primera corrida del banco (2026-12-24)
+ * citó tres reales separados con «;», se buscó la frase entera como una sola ruta y el movimiento se descartó.
+ */
+function loQueExiste(dato: string | null, mensaje: Registro): string | null {
+  const partes = (dato ?? "").split(/[;,\n]|\s+y\s+/).map((x) => x.trim()).filter((x) => x && existeEnElMensaje(x, mensaje));
+  return partes.length > 0 ? partes.join("; ") : null;
+}
+
 function resolver(crudo: Registro, base: Salida, s: SalidaBase, mensaje: Registro): { movimiento: MovimientoDeLaIA | null; requisito: CodigoDeRequisito | null } {
   const propuso = (SALIDAS as readonly string[]).includes(String(crudo.salida)) ? (crudo.salida as Salida) : null;
   if (propuso === base) return { movimiento: null, requisito: null };
@@ -142,12 +151,13 @@ function resolver(crudo: Registro, base: Salida, s: SalidaBase, mensaje: Registr
   if (propuso === null) return no("salida_fuera_de_la_lista");
   if (!salidasPosibles(s).includes(propuso)) return no("fuera_del_margen");
   if (!movimiento.motivo) return no("sin_motivo");
-  if (!movimiento.dato || !existeEnElMensaje(movimiento.dato, mensaje)) return no("sin_un_dato_del_perfil");
+  const dato = loQueExiste(movimiento.dato, mensaje);
+  if (!dato) return no("sin_un_dato_del_perfil");
   const citables = s.margen.citaUnAtenuanteDe;
   if (ESCALON[propuso] > ESCALON[base] && citables.length > 0 && !(atenuante && citables.includes(atenuante))) return no("sin_el_atenuante");
   // Sin citarla queda la base y no el escalón del medio: ésa no la propuso nadie.
   if (propuso === "condicionado" && !requisito) return no("sin_un_requisito");
-  return { movimiento: { ...movimiento, hasta: propuso }, requisito };
+  return { movimiento: { ...movimiento, dato, hasta: propuso }, requisito };
 }
 
 /**
@@ -182,6 +192,29 @@ export function interpretarV37(data: Registro, modelo: string, s: SalidaBase, es
     movimiento,
     requisitos,
     oferta: salida === base ? s.oferta : salida === "cambio_de_condiciones" ? s.ofertaSiSube : null,
+  };
+}
+
+/**
+ * Llama al modelo. Si propuso un movimiento que no vale, la salida vuelve a la base pero su texto explica la otra (c-9f697868, primera corrida del
+ * 2026-12-24): se pregunta una vez más, con la salida base como única respuesta posible. Se conserva qué había propuesto y por qué no valió.
+ */
+export async function puntuarV37(
+  pedido: Registro,
+  leer: (data: Registro, modelo: string) => ResultadoV37,
+  puntuar: typeof puntuarPedido = puntuarPedido,
+): Promise<ResultadoV37> {
+  const primera = await puntuar(pedido, leer) as ResultadoV37;
+  if (!primera.movimiento?.noVale) return primera;
+  const config = pedido.output_config as { format: Registro };
+  const properties = { ...ESQUEMA_RESPUESTA_V37.properties, salida: { type: "string", enum: [primera.movimiento.desde] } };
+  const segunda = await puntuar({ ...pedido, output_config: { ...config, format: { ...config.format, schema: { ...ESQUEMA_RESPUESTA_V37, properties } } } }, leer) as ResultadoV37;
+  return {
+    ...segunda,
+    movimiento: primera.movimiento,
+    llamadas: [...(primera.llamadas ?? []), ...(segunda.llamadas ?? [])],
+    // La del pedido original: es la que se busca para reutilizar el análisis.
+    huellaPedido: primera.huellaPedido,
   };
 }
 

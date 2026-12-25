@@ -8,7 +8,7 @@
 // quienes lo calculan (`exigirEstandarValido()`): un objeto armado a mano no pasa de contrabando.
 
 import {
-  AGRAVANTES, ATENUANTES, CALIFICACIONES_DE_BANCOS, CLAVES_DE_CELDA, CONTROLES_CONFIGURABLES, CONTROLES_FIJOS, EFECTOS_DE_UN_CONTROL, EVIDENCIAS_DE_LA_CELDA,
+  AGRAVANTES, ATENUANTES, ATENUANTES_DEL_DETERIORADO, CALIFICACIONES_DE_BANCOS, CLAVES_DE_CELDA, CONTROLES_CONFIGURABLES, CONTROLES_FIJOS, EFECTOS_DE_UN_CONTROL, EVIDENCIAS_DE_LA_CELDA,
   FORMA_DEL_ESTANDAR, HISTORIALES_DE_LA_CELDA, MOMENTOS_DE_UN_REQUISITO, NIVELES_DE_RIESGO, PELDANOS_ACEPTADOS, PLANTILLAS, REQUISITOS_FIJOS,
   SALIDAS, VEREDICTOS_DE_CAPACIDAD, type EstandarDeLaInstitucion, type NivelDeRiesgo, type Salida,
 } from "./estandar.ts";
@@ -196,10 +196,18 @@ function validar(raiz: unknown): string[] {
   }
 
   // ---- riesgo ----
-  const r = objeto("riesgo", e.riesgo, ["bandasDelScore", "scoreMaximoSinHistorial", "senales", "moraVigente", "historial"]);
+  const r = objeto("riesgo", e.riesgo, ["bandasDelScore", "scoreMaximoSinHistorial", "senales", "moraVigente", "historial", "problemaDePagoDeHoy", "evitanNegarElDeteriorado"]);
   let bandaBajoDesde = 750;
   let bandaDeterioradoHasta = 599;
   if (r) {
+    const hoy = objeto("riesgo.problemaDePagoDeHoy", r.problemaDePagoDeHoy, ["sinAtenuante", "demandaDeCobroHastaAnios", "pensionSolaHastaUsd", "cuentaLaMoraComoGarante"]);
+    if (hoy) {
+      de("riesgo.problemaDePagoDeHoy.sinAtenuante", hoy.sinAtenuante, ["revisar", "negar"] as const);
+      numero("riesgo.problemaDePagoDeHoy.demandaDeCobroHastaAnios", hoy.demandaDeCobroHastaAnios, 0, 5, { entero: true });
+      numero("riesgo.problemaDePagoDeHoy.pensionSolaHastaUsd", hoy.pensionSolaHastaUsd, 0, 10000);
+      booleano("riesgo.problemaDePagoDeHoy.cuentaLaMoraComoGarante", hoy.cuentaLaMoraComoGarante);
+    }
+    listaDe("riesgo.evitanNegarElDeteriorado", r.evitanNegarElDeteriorado, ATENUANTES_DEL_DETERIORADO, { vacia: true });
     const b = objeto("riesgo.bandasDelScore", r.bandasDelScore, NIVELES_DE_RIESGO);
     if (b) {
       const bandas = Object.fromEntries(NIVELES_DE_RIESGO.map((n) => [n, par(`riesgo.bandasDelScore.${n}`, b[n], 1, 999)])) as Record<NivelDeRiesgo, [number, number] | null>;
@@ -220,7 +228,7 @@ function validar(raiz: unknown): string[] {
 
     const s = objeto("riesgo.senales", r.senales, [
       "calificacionEnBancos", "diasDeMoraIessBiess", "retailAlCorte", "operacionCastigadaOEnCobroJudicial", "listaDeMalPagador",
-      "comoGaranteBajaUnNivel", "pensionAlimenticiaEnMora", "multasDeTransito", "impedimentoParaCargosPublicos", "rucSuspendidoNoDepurado",
+      "comoGaranteBajaUnNivel", "pensionAlimenticiaEnMora", "multasDeTransito", "impedimentoParaCargosPublicos",
     ]);
     if (s) {
       const letras = objeto("riesgo.senales.calificacionEnBancos", s.calificacionEnBancos, ["con_observaciones", "deteriorado", "mal_comportamiento"]);
@@ -264,8 +272,8 @@ function validar(raiz: unknown): string[] {
       }
       const mt = objeto("riesgo.senales.multasDeTransito", s.multasDeTransito, ["conObservacionesDesdeSalariosBasicos"]);
       if (mt) numero("riesgo.senales.multasDeTransito.conObservacionesDesdeSalariosBasicos", mt.conObservacionesDesdeSalariosBasicos, 0.5, 20);
-      // Regla vigente del marco: ni el impedimento para cargos públicos ni un RUC suspendido alcanzan para negar.
-      for (const k of ["impedimentoParaCargosPublicos", "rucSuspendidoNoDepurado"] as const) de(`riesgo.senales.${k}`, s[k], ["bajo", "con_observaciones", "deteriorado"] as const);
+      // Regla vigente del marco: el impedimento para cargos públicos no alcanza para negar.
+      de("riesgo.senales.impedimentoParaCargosPublicos", s.impedimentoParaCargosPublicos, ["bajo", "con_observaciones", "deteriorado"] as const);
     }
 
     const m = objeto("riesgo.moraVigente", r.moraVigente, [
@@ -415,7 +423,7 @@ function validar(raiz: unknown): string[] {
   }
 
   // ---- ingreso ----
-  const ing = objeto("ingreso", e.ingreso, ["aceptadoPorPeldano", "declaradoCoherenteHastaVeces", "cargaParaLaCotaPorCuotas", "margenSobreLoQuePagaAlDia", "margenSinSustentoHastaVecesLoVerificado", "cuotaEstimadaDeBancosCuentaComoPagada", "aceptadoDelAdicionalDelDependiente"]);
+  const ing = objeto("ingreso", e.ingreso, ["aceptadoPorPeldano", "declaradoCoherenteHastaVeces", "cargaParaLaCotaPorCuotas", "margenSobreLoQuePagaAlDia", "margenSinSustentoHastaVecesLoVerificado", "confirmarSiLaDeudaCrece", "cuotaEstimadaDeBancosCuentaComoPagada", "aceptadoDelAdicionalDelDependiente"]);
   if (ing) {
     const ap = objeto("ingreso.aceptadoPorPeldano", ing.aceptadoPorPeldano, PELDANOS_ACEPTADOS);
     if (ap) {
@@ -435,6 +443,12 @@ function validar(raiz: unknown): string[] {
     fraccion("ingreso.margenSobreLoQuePagaAlDia", ing.margenSobreLoQuePagaAlDia, 0, 0.5);
     // Más de 2 veces lo verificado deja la regla sin efecto en casi todos; menos de 0,4 (la carga máxima) sería apagar el 3a con margen.
     numero("ingreso.margenSinSustentoHastaVecesLoVerificado", ing.margenSinSustentoHastaVecesLoVerificado, 0.4, 2);
+    const crece = objeto("ingreso.confirmarSiLaDeudaCrece", ing.confirmarSiLaDeudaCrece, ["subaMinima", "subaMinimaUsd", "conSobreendeudamientoAlto"]);
+    if (crece) {
+      numero("ingreso.confirmarSiLaDeudaCrece.subaMinima", crece.subaMinima, 0.1, 5);
+      numero("ingreso.confirmarSiLaDeudaCrece.subaMinimaUsd", crece.subaMinimaUsd, 0, 50000);
+      booleano("ingreso.confirmarSiLaDeudaCrece.conSobreendeudamientoAlto", crece.conSobreendeudamientoAlto);
+    }
     booleano("ingreso.cuotaEstimadaDeBancosCuentaComoPagada", ing.cuotaEstimadaDeBancosCuentaComoPagada);
     // Sin buró también: el negocio decidió los dos diseños (2026-11-29), y hasta 75% sobrestiman casi lo mismo (9.4).
     fraccion("ingreso.aceptadoDelAdicionalDelDependiente", ing.aceptadoDelAdicionalDelDependiente, 0, 1);
@@ -459,7 +473,7 @@ function validar(raiz: unknown): string[] {
     }
     const cr = objeto("capacidad.cargaMaximaPorRiesgo", cap.cargaMaximaPorRiesgo, ["baseDeLaCarga", "porNivel"]);
     if (cr) {
-      if (cr.baseDeLaCarga !== "neto_disponible") error("capacidad.cargaMaximaPorRiesgo.baseDeLaCarga", "la carga (C2) se calcula sobre el neto disponible: tiene que ser «neto_disponible».");
+      if (cr.baseDeLaCarga !== "ingreso_neto") error("capacidad.cargaMaximaPorRiesgo.baseDeLaCarga", "la carga (C2) se calcula sobre el ingreso neto: tiene que ser «ingreso_neto».");
       const pn = objeto("capacidad.cargaMaximaPorRiesgo.porNivel", cr.porNivel, ["bajo", "con_observaciones", "deteriorado"]);
       if (pn) {
         const v = (["bajo", "con_observaciones", "deteriorado"] as const).map((n) => fraccion(`capacidad.cargaMaximaPorRiesgo.porNivel.${n}`, pn[n], cm ?? CARGA_MINIMA_ADMITIDA, CARGA_MAXIMA_DEL_NEGOCIO));

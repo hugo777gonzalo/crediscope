@@ -39,6 +39,9 @@ leer la sección antes de tocar esa área.** Equifax: `docs/equifax.md`.
   (se miden con `medir-riesgo.mjs` y `medir-salida-base.mjs`). Una decisión nueva
   del negocio sobre el estándar o el riesgo es un dato del estándar (forma,
   plantillas, validador) con su prueba.
+- `reglas/`: **la ficha de cada regla de negocio** (qué mide, impacto, riesgo, quién la ajusta). Una regla nueva o
+  cambiada lleva su ficha, su medida (`medir-impacto-de-las-reglas.mjs`) y el documento vuelto a escribir
+  (`escribir-levantamiento-de-reglas.mjs`); `reglas.test.ts` corta si un parámetro del estándar no la tiene.
 - `modalidades.ts` y `evaluar-solicitud`: la solicitud en Básico, Pro o Plus,
   UN paso por llamada; el paso se toma con la fila que devolvió la actualización.
 - `estado-de-la-persona.ts` → `estadoDeLaPersona()`: calculado, nunca guardado.

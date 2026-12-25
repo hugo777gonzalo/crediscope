@@ -22,6 +22,9 @@ opciones a la persona dueña del producto, no eligiendo.
 | Textos técnicos | Nunca en la tarjeta principal: versiones (`marco-v28`), códigos (`expediente.vista`), identificadores (`canal_aviso`), JSON del proveedor. Van en `title`, en «Detalle técnico» plegado, o no van. | Pedido del negocio sobre la pestaña Fuentes de ingreso (2026-09-26): «los datos de versión no van en la tarjeta principal». |
 | Desarrollo en pantalla | Una pantalla no cuenta qué falta construir («eso llega con la solicitud como entidad», «decisión pendiente, porque toca permisos»). Dice **qué** no hay y **qué** hacer. | El analista lee un hecho sobre su caso, no el plan del equipo. Eso va a `docs/pendientes.md`. |
 
+Excepción a «no se explican conceptos»: **Modelo de riesgo** explica cada paso y cada regla (qué mide, qué regula, qué pasa al
+moverla), porque la usa quien configura el modelo (negocio, 2026-12-24).
+
 ### Nombres comerciales (Title Case, tal cual)
 
 Evaluación Crediticia · Perfil de la Persona · Análisis con IA · Fuentes de Ingreso ·

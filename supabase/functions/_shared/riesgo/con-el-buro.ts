@@ -78,6 +78,9 @@ export function conElBuro(entrada: EntradaDeRiesgo, buro: { estructura: Registro
 
   const evolucion = (buro.estructura.evolucion ?? null) as Registro | null;
   const variacion = evolucion?.variacionDeLaDeuda12MesesPorcentaje;
+  const hoyUsd = evolucion?.deudaActualUsd;
+  const hace12MesesUsd = evolucion?.deudaHace12MesesUsd;
+  const sobreendeudamiento = ((buro.estructura.scores ?? null) as Registro | null)?.nivelDeSobreendeudamiento;
   const creditos = (buro.estructura.creditosOtorgados ?? null) as Registro | null;
   const ultimaConcesion = creditos?.fechaDeLaUltimaConcesion;
   const tomoOtroCredito = typeof ultimaConcesion === "string" && mesesEntre(ultimaConcesion, buro.consultadoEl) < 12;
@@ -93,6 +96,8 @@ export function conElBuro(entrada: EntradaDeRiesgo, buro: { estructura: Registro
       ? redondear(delBuro.filter((o) => o.sistema === "cooperativas" && o.rol === "titular").reduce((a, o) => a + (o.saldoTotal ?? 0), 0))
       : entrada.saldoTotalCooperativas,
     historialMensual: [...historia.values()].sort((a, b) => a.mes.localeCompare(b.mes)),
+    deudaDelBuro: typeof hoyUsd === "number" && typeof hace12MesesUsd === "number" ? { hoyUsd, hace12MesesUsd } : null,
+    sobreendeudamientoAlto: typeof sobreendeudamiento === "string" ? sobreendeudamiento === "alto" : null,
     // Con una operación nueva en el año, una deuda menor no es endeudamiento a la baja. Equifax calcula la serie con todos los roles.
     bajaDelEndeudamiento12Meses: typeof variacion !== "number" ? null : tomoOtroCredito ? 0 : Math.max(0, -variacion / 100),
   };

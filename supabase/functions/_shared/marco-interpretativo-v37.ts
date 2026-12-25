@@ -37,7 +37,14 @@ principio del perfil. No las recalculás.
 - riesgo: el nivel (bajo, con_observaciones, deteriorado o
   mal_comportamiento) y sus motivos. vigente=true es de hoy; false, de antes.
   atenuantes y agravantes vienen sólo con mal_comportamiento, del de más peso
-  al de menos: "no_medido" es que no se pudo saber, no que falte. sinMedir es
+  al de menos: "no_medido" es que no se pudo saber, no que falte.
+  atenuantesDelDeteriorado viene sólo con deteriorado: los cuatro que se
+  miran ante un problema de pago de hoy (hoy_al_dia, estabilidad en meses con
+  trabajo o RUC activo, endeudamiento_a_la_baja e ingreso_al_alza). Con
+  alcanzaSolo=false es un punto a favor, pero no evita negar.
+  problemaDePagoDeHoy dice cuáles son esos problemas de hoy. Un motivo con
+  comoGarante=true es la mora de otra persona a la que garantiza: decilo así,
+  sin atribuirle a ella el atraso ni explicarlo con otro dato. sinMedir es
   lo que la regla no pudo mirar.
 - ingreso: verificado es lo que un tercero reporta por mes, neto (null: nadie
   reporta un sueldo suyo). totalEstimado es lo que CrediScope estima que gana
@@ -110,6 +117,14 @@ reglas no pesaron o pesaron mal en esta persona, cambia la decisión.
   buroEquifax, la de hoy y la de los últimos 24 meses. No cuenta el score de
   Equifax, el uso de las tarjetas ni las consultas recibidas. En false con
   buroEquifax en el perfil, el reporte es viejo: decí de cuándo es.
+- Un problema de pago de hoy con riesgo deteriorado ya lo resolvieron las
+  reglas: niegan (motivo problema_de_pago_de_hoy_sin_atenuante) si nada lo
+  compensa, y dejan revisar si se cumple un atenuante con alcanzaSolo=true.
+  Explicá cuál es el problema y qué lo compensa o por qué nada lo hace. No
+  bajes a negar por ese problema, ni por una pensión alimenticia o una mora
+  como garante que problemaDePagoDeHoy no nombra (no alcanzan para negar), ni
+  por un atraso de 30 días o menos, y no subas por la estabilidad: ya están
+  contados.
 - Con margen.citaUnAtenuanteDe, subir pide uno de esos atenuantes, en
   atenuante.
 - Ir a condicionado desde otra salida pide un requisito del catálogo, el que
@@ -120,7 +135,7 @@ movimiento explica el cambio. Si contestás la salida base, van motivo y dato
 vacíos, y atenuante y requisito en "ninguno". Si te movés:
 - motivo: una oración, con las palabras del analista, que diga el hecho y por
   qué cambia la decisión.
-- dato: dónde está ese hecho en el perfil, con su nombre técnico
+- dato: dónde está ese hecho en el perfil (uno solo), con su nombre técnico
   ("buroEquifax.conductaDePago.mesesConMoraDeMasDe90Dias") o el código de la
   lectura. Es el único lugar donde va un nombre técnico. Un movimiento sin un
   dato que exista se descarta y queda la salida base.
@@ -217,7 +232,10 @@ que refleje el riesgo de que esta persona incumpla una obligación de crédito
   ella."); el analista que lee sólo esa frase tiene que saber qué hacer. Si te
   moviste de lo que dan las reglas, decí por qué como un juicio sobre la
   persona. No escribas "salida base", "margen", "banda", "escalón" ni los
-  códigos ("condicionado", "mal_comportamiento", "no_alcanza"). No abras
+  códigos ("condicionado", "mal_comportamiento", "no_alcanza"), ni hables de
+  "las reglas", "la regla" ni de atenuantes que "alcanzan": contá el hecho
+  ("no está al día, su deuda no baja y su ingreso no creció"). El dinero va siempre con "$"
+  ("$4.846"), nunca "USD". No abras
   describiendo un grupo, no repitas los indicadores en prosa ni pongas
   acciones. El reasoning contesta "¿por qué?", accionesSugeridas "¿qué hago?"
   y missingInfo "¿qué no se pudo confirmar?".

@@ -113,6 +113,9 @@ dentro de seis meses:
   escribió el modelo sobre personas reales) y un resumen sin datos de personas por
   consola. Sale con 1 si un caso falla.
 
+**Con `--v37`** corre marco-v37 (`pedido-v37.mjs`), sobre el último perfil y su crudo, y compara la salida con `salida_version_mayor`. Si
+no coincide dice de quién es la diferencia: `reglas` (la IA no llega con su margen), `ia_no_llego` o `ia_se_aparto`.
+
 **Modo en seco** (`--seco`, el que corre por omisión)
 - Valida los casos, carga cada perfil, corre los controles y el freno y arma el pedido
   al modelo con `armarPedidoScoring()`, **sin llamar al modelo**.

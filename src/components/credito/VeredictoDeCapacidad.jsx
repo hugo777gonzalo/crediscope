@@ -5,6 +5,7 @@ import {
   INGRESO_ESTIMADO_MAXIMO,
   NOMBRE_DEL_COMPONENTE,
 } from "../../../supabase/functions/_shared/textos-de-la-capacidad.ts";
+import { NOMBRE_DEL_NIVEL_DE_RIESGO } from "../../../supabase/functions/_shared/textos-de-la-salida.ts";
 
 // El resultado de la capacidad de pago: el veredicto, la frase de lo que lo sostiene, un medidor con lo que ya paga,
 // lo que sumaría este crédito y el tope, y el Ingreso Estimado Máximo. Con `ingreso` (capacidad-v9) la frase sale de
@@ -39,7 +40,7 @@ function IngresoEstimadoMaximo({ maximo }) {
   );
 }
 
-export default function VeredictoDeCapacidad({ capacidad: c, ingreso = null, soloIess = null }) {
+export default function VeredictoDeCapacidad({ capacidad: c, ingreso = null, soloIess = null, nivelDeRiesgo = null }) {
   const { titulo, Icono } = VEREDICTOS[c.veredicto];
   const deCien = (fraccion) => moneda(Math.round(fraccion * 100));
   const nueva = c.ingresoNeto > 0 ? c.cuotaNueva / c.ingresoNeto : 0;
@@ -54,6 +55,8 @@ export default function VeredictoDeCapacidad({ capacidad: c, ingreso = null, sol
   const quienDecide = ingreso?.sostieneElCalculo?.numero ?? ingreso?.escalera.find((x) => !x.hipotetico && x.veredicto !== "no_sostiene")?.numero;
   // Sólo con el sueldo la cuenta es sobre lo que recibe; con otro peldaño, sobre lo que se acepta de él.
   const sobreElSueldo = !ingreso || quienDecide === 1;
+  // Con mal comportamiento no hay una carga propia: rige la general y no se dice que sale del riesgo.
+  const porSuRiesgo = nivelDeRiesgo && nivelDeRiesgo !== "mal_comportamiento" ? ` por su riesgo ${NOMBRE_DEL_NIVEL_DE_RIESGO[nivelDeRiesgo]}` : "";
   const suIngreso = sobreElSueldo ? (c.ingresoDeclarado ? "su ingreso declarado" : "su ingreso neto") : "el ingreso aceptado";
   const deSuIngreso = sobreElSueldo ? `de ${suIngreso}` : "del ingreso aceptado";
   // Lo calculado con capacidad-v7 no trae la escalera: la cifra del ingreso va en la frase.
@@ -91,7 +94,7 @@ export default function VeredictoDeCapacidad({ capacidad: c, ingreso = null, sol
             <p className="crediscope-capacidad-frase">
               Con este crédito, de cada {moneda(100)} {sobreElSueldo ? "que recibe" : "del ingreso aceptado"} se irían{" "}
               <strong>{deCien(c.cargaConElCredito)}</strong> en cuotas.{" "}
-              {c.veredicto === "extendida" ? `La carga máxima es de ${deCien(c.cargaMaxima)}: pasa con la extendida.` : `La institución acepta hasta ${deCien(c.cargaMaxima)}.`}
+              {c.veredicto === "extendida" ? `La carga máxima es de ${deCien(c.cargaMaxima)}: pasa con la extendida.` : `La institución acepta hasta ${deCien(c.cargaMaxima)}${porSuRiesgo}.`}
             </p>
           )}
 

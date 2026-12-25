@@ -14,6 +14,9 @@
 // del ingreso (capacidadVigente()), con el estándar vigente: lo mismo que ve el
 // analista en la pantalla.
 //
+// La carga máxima es la del nivel de riesgo de la persona (60/50/40 en la Base), que sale del crudo guardado. La pantalla calcula sola en
+// cada tecla y no puede leer el crudo: pide sólo el nivel con { cedula, soloNivelDeRiesgo: true }.
+//
 // Exige sesión (analista o admin) antes de leer el cuerpo (regla 6).
 //
 // Body: { "cedula": "...", "solicitud": { "monto": 5000, "plazoMeses": 36,
@@ -29,9 +32,13 @@ import { exigirEsquema } from "../_shared/version-esquema.ts";
 import { exigirRol, identificarActor } from "../_shared/autorizacion.ts";
 import { clasificarIdentificacion } from "../_shared/identificacion.ts";
 import { condicionesDelPedidoExterno, simularCredito } from "../_shared/simulador-credito.ts";
+import { buroDeLaPersonaParaElAnalisis } from "../_shared/buro-de-la-institucion.ts";
 import { type DatosDeCapacidad, datosDeCapacidad, type ParametrosCapacidad } from "../_shared/capacidad-de-pago.ts";
 import { capacidadVigente, leerLaEstimacionDelPerfil } from "../_shared/capacidad-vigente.ts";
 import { type EstandarAplicado, leerElEstandarVigente } from "../_shared/estandar/estandar-vigente.ts";
+import type { NivelDeRiesgo } from "../_shared/estandar/estandar.ts";
+import { parametrosSegunElRiesgo } from "../_shared/estandar/lectura-de-la-escalera.ts";
+import { leerElNivelDeRiesgo } from "../_shared/riesgo/nivel-de-la-persona.ts";
 import type { RespuestaDeEstimacion } from "../_shared/estimacion-de-ingreso.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -82,7 +89,9 @@ Deno.serve(async (req) => {
   // Sin la tasa máxima del cuerpo: el tope es del producto (condicionesDelPedidoExterno).
   const solicitud = condicionesDelPedidoExterno(cuerpo.solicitud);
   const simulacion = simularCredito(solicitud);
-  if (!simulacion.ok) return responder({ error: "Las condiciones del crédito no son válidas.", errores: simulacion.errores, detalles: simulacion.detalles }, 400);
+  const soloNivel = cuerpo.soloNivelDeRiesgo === true;
+  if (soloNivel && typeof cuerpo.cedula !== "string") return responder({ error: "Para el nivel de riesgo hace falta la cédula de la persona." }, 400);
+  if (!simulacion.ok && !soloNivel) return responder({ error: "Las condiciones del crédito no son válidas.", errores: simulacion.errores, detalles: simulacion.detalles }, 400);
   const parametros = parametrosDelCuerpo(cuerpo.parametros);
 
   const declarado = cuerpo.ingresoDeclarado;
@@ -103,6 +112,7 @@ Deno.serve(async (req) => {
   let perfilEstandar: Record<string, unknown> | null = null;
   let estructuraEquifax: Record<string, unknown> | null = null;
   let estimacion: RespuestaDeEstimacion | null = null;
+  let nivelDeRiesgo: NivelDeRiesgo | null = null;
   let procedencia: Record<string, unknown> = { modo: "datos_del_pedido" };
 
   if (typeof cuerpo.cedula === "string" || typeof cuerpo.identificacion === "string") {
@@ -119,7 +129,7 @@ Deno.serve(async (req) => {
 
     const { data: perfil, error: errorPerfil } = await serviceClient
       .from("client_profiles")
-      .select("id, created_at, standard_profile, estado_por_fuente")
+      .select("id, created_at, standard_profile, estado_por_fuente, crudo_ruta")
       .eq("client_id", cliente.id)
       .order("created_at", { ascending: false })
       .limit(1)
@@ -152,6 +162,15 @@ Deno.serve(async (req) => {
 
     perfilEstandar = perfil.standard_profile as Record<string, unknown>;
     estructuraEquifax = equifax?.estructura ?? null;
+    try {
+      // El mismo reporte que lee el análisis, también si es uno migrado de AWS: el nivel no puede ser otro que el de la recomendación.
+      const delAnalisis = await buroDeLaPersonaParaElAnalisis(serviceClient, { id: cliente.id, cedula });
+      nivelDeRiesgo = await leerElNivelDeRiesgo(serviceClient, perfil, cedula, delAnalisis, estandar.estandar);
+    } catch (e) {
+      console.error("capacidad-de-pago:", e instanceof Error ? e.message : e);
+      return responder({ error: "No se pudo leer el nivel de riesgo de la persona." }, 500);
+    }
+    if (soloNivel) return responder({ nivelDeRiesgo });
     datos = datosDeCapacidad(perfilEstandar, estructuraEquifax, new Date(), (perfil.estado_por_fuente ?? null) as Record<string, string> | null);
     try {
       estimacion = await leerLaEstimacionDelPerfil(serviceClient, perfil.id);
@@ -197,8 +216,10 @@ Deno.serve(async (req) => {
     datos = { ...datos, ingresos: datos.ingresos.filter((x) => x.tipo !== "declarado") };
   }
 
+  if (!simulacion.ok) return responder({ error: "Las condiciones del crédito no son válidas." }, 400);
   const r = capacidadVigente({
-    perfil: perfilEstandar, datos, estructuraEquifax, estimacion, condiciones: solicitud, ingresoDeclarado, parametros, estandar: estandar.estandar,
+    perfil: perfilEstandar, datos, estructuraEquifax, estimacion, condiciones: solicitud, ingresoDeclarado,
+    parametros: parametrosSegunElRiesgo(estandar.estandar, nivelDeRiesgo, parametros), estandar: estandar.estandar,
   });
   const { tabla: _tabla, ...resumenSimulacion } = simulacion.simulacion;
   const { origen, plantilla, version, huella } = estandar;
@@ -209,6 +230,7 @@ Deno.serve(async (req) => {
     montoMaximo: r.montoMaximo,
     // Desde capacidad-v9 el declarado no reemplaza al sueldo: no hay un «sólo con el IESS» que comparar.
     capacidadSoloIess: null,
+    nivelDeRiesgo,
     datos,
     procedencia,
     estandar: { origen, plantilla, version, huella },

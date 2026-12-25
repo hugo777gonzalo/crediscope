@@ -280,8 +280,12 @@ export function interpretar(data: Record<string, unknown>, modelo: string): LlmS
 
 // Una llamada concreta al modelo. Devuelve el resultado ya interpretado
 // más la metadata de consumo, que el llamador registra (ver llm-log.ts).
+/** Cómo se lee la respuesta. La v37 pasa la suya (`interpretarV37()`), con los mismos reintentos. */
+export type LectorDeLaRespuesta = (data: Record<string, unknown>, modelo: string) => LlmScoringResult;
+
 async function pedirScoring(
-  cuerpo: Record<string, unknown>
+  cuerpo: Record<string, unknown>,
+  leer: LectorDeLaRespuesta,
 ): Promise<{ resultado: LlmScoringResult; llamada: LlamadaRealizada }> {
   const modelo = cuerpo.model as string;
   const respaldo = MODELOS_CON_RESPALDO.has(modelo);
@@ -312,7 +316,7 @@ async function pedirScoring(
   }
 
   const data = await res.json();
-  const resultado = interpretar(data, modelo);
+  const resultado = leer(data, modelo);
   return {
     resultado,
     llamada: {
@@ -358,14 +362,15 @@ function esperaDelIntento(intento: number): number {
 }
 
 async function pedirScoringConReintentos(
-  cuerpo: Record<string, unknown>
+  cuerpo: Record<string, unknown>,
+  leer: LectorDeLaRespuesta,
 ): Promise<{ resultado: LlmScoringResult; llamadas: LlamadaRealizada[] }> {
   const arranque = Date.now();
   const llamadas: LlamadaRealizada[] = [];
   let ultimo: { resultado: LlmScoringResult; llamada: LlamadaRealizada } | null = null;
 
   for (let intento = 1; intento <= REINTENTOS.intentosMaximos; intento++) {
-    ultimo = await pedirScoring(cuerpo);
+    ultimo = await pedirScoring(cuerpo, leer);
     llamadas.push({ ...ultimo.llamada, intento });
 
     if (!ultimo.resultado.fallo) return { resultado: ultimo.resultado, llamadas };
@@ -487,7 +492,7 @@ export async function huellaDelPedido(cuerpo: Record<string, unknown>): Promise<
 // Llama al modelo con un pedido ya armado (armarPedidoScoring). Separado de
 // scoreWithLlm para que analyze-client pueda calcular la huella y buscar un
 // análisis igual ANTES de gastar la llamada.
-export async function puntuarPedido(cuerpo: Record<string, unknown>): Promise<LlmScoringResult> {
+export async function puntuarPedido(cuerpo: Record<string, unknown>, leer: LectorDeLaRespuesta = interpretar): Promise<LlmScoringResult> {
   const huellaPedido = await huellaDelPedido(cuerpo);
   if (!ANTHROPIC_API_KEY) {
     return { ...resultadoPorDefecto("falta ANTHROPIC_API_KEY en las secrets de la Edge Function", MODELO), huellaPedido };
@@ -495,7 +500,7 @@ export async function puntuarPedido(cuerpo: Record<string, unknown>): Promise<Ll
 
   // Los reintentos de una falla pasajera ya los hace
   // pedirScoringConReintentos; con un solo modelo no hay a quién escalar.
-  const { resultado, llamadas } = await pedirScoringConReintentos(cuerpo);
+  const { resultado, llamadas } = await pedirScoringConReintentos(cuerpo, leer);
   // Se devuelve lo que salió en el pedido, no un segundo armado: es la única
   // forma de que lo guardado sea exactamente lo que leyó el modelo.
   const mensajeAlModelo = JSON.parse((cuerpo.messages as Array<{ content: string }>)[0].content);

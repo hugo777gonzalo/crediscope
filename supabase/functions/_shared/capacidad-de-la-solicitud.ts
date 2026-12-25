@@ -6,7 +6,9 @@
 import { datosDeCapacidad } from "./capacidad-de-pago.ts";
 import { capacidadVigente } from "./capacidad-vigente.ts";
 import type { RespuestaDeEstimacion } from "./estimacion-de-ingreso.ts";
+import type { NivelDeRiesgo } from "./estandar/estandar.ts";
 import type { EstandarAplicado } from "./estandar/estandar-vigente.ts";
+import { parametrosSegunElRiesgo } from "./estandar/lectura-de-la-escalera.ts";
 import { simularCredito } from "./simulador-credito.ts";
 import type { ResultadoDelPaso } from "./cola-de-evaluaciones.ts";
 
@@ -19,6 +21,8 @@ export interface ContextoDeLaCapacidad {
   estimacion?: RespuestaDeEstimacion | null;
   /** `client_profiles.estado_por_fuente`: qué fuentes no contestaron. */
   estadoPorFuente?: Record<string, string> | null;
+  /** De él sale la carga máxima (`leerElNivelDeRiesgo()`); null si no se conoce: rige la general. */
+  nivelDeRiesgo: NivelDeRiesgo | null;
 }
 
 export function capacidadDeLaSolicitud(s: Fila, perfil: Fila, estructura: Record<string, unknown> | null, contexto: ContextoDeLaCapacidad): ResultadoDelPaso {
@@ -29,6 +33,7 @@ export function capacidadDeLaSolicitud(s: Fila, perfil: Fila, estructura: Record
   const declarado = s.ingreso_declarado === null || s.ingreso_declarado === undefined ? null : Number(s.ingreso_declarado);
   const r = capacidadVigente({
     perfil, datos, estructuraEquifax: estructura, estimacion: contexto.estimacion, condiciones, ingresoDeclarado: declarado, estandar: contexto.estandar.estandar,
+    parametros: parametrosSegunElRiesgo(contexto.estandar.estandar, contexto.nivelDeRiesgo),
   });
   const { tabla: _tabla, ...resumenSimulacion } = simulacion.simulacion;
   const { origen, plantilla, version, huella } = contexto.estandar;
@@ -44,6 +49,7 @@ export function capacidadDeLaSolicitud(s: Fila, perfil: Fila, estructura: Record
         montoMaximo: r.montoMaximo,
         // Desde capacidad-v9 el declarado no reemplaza al sueldo: no hay un «sólo con el IESS» que comparar.
         capacidadSoloIess: null,
+        nivelDeRiesgo: contexto.nivelDeRiesgo,
         datos,
         estandar: { origen, plantilla, version, huella },
       },

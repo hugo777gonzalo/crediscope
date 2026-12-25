@@ -275,7 +275,7 @@ export default function Solicitud() {
           </h3>
           <div className="crediscope-credito-grid">
             {simulacion ? <CuotaDestacada simulacion={simulacion} titulo="Cuota del crédito pedido" /> : <div />}
-            <VeredictoDeCapacidad capacidad={r.capacidad.capacidad} ingreso={r.capacidad.ingreso} soloIess={r.capacidad.capacidadSoloIess} />
+            <VeredictoDeCapacidad capacidad={r.capacidad.capacidad} ingreso={r.capacidad.ingreso} soloIess={r.capacidad.capacidadSoloIess} nivelDeRiesgo={r.capacidad.nivelDeRiesgo} />
           </div>
           {r.capacidad.capacidad.veredicto !== "sin_ingreso" && r.capacidad.montoMaximo ? (
             <p className="crediscope-credito-ayuda">

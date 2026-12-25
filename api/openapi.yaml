@@ -697,6 +697,12 @@ paths:
         `ingreso.explicacion` dice qué ingreso neto tendría que confirmar la
         institución.
 
+        También desde `capacidad-v10`, con `identificacion` la carga máxima depende
+        del nivel de riesgo de la persona (`nivelDeRiesgo`): en la plantilla Base,
+        60% con `bajo`, 50% con `con_observaciones` y 40% con `deteriorado`. Con
+        los datos que manda la IFI no hay un nivel y rige la carga general.
+        `parametros.cargaMaxima` manda sobre las dos.
+
         Una deuda sin cuota informada no se cuenta como cero: se devuelve en
         `datos.deudasSinCuota` y `obligacionesIncompletas` es `true`. Si tiene
         saldo, su cuota se estima con un porcentaje del saldo por mes (de 2,5% a 6,5% según el tramo de saldo por operación; 1,07% si es hipotecario; 9% si es una tarjeta) y entra en
@@ -2751,8 +2757,7 @@ components:
           type: number
           minimum: 0
           maximum: 1
-          default: 0.4
-          description: Tope de las cuotas sobre el ingreso neto, como fracción.
+          description: Tope de las cuotas sobre el ingreso neto, como fracción. Si no va, rige la del estándar de la institución según el nivel de riesgo o, sin un nivel, la general (0.4 en la plantilla Base).
         margenJusto:
           type: number
           minimum: 0
@@ -2899,6 +2904,13 @@ components:
           oneOf:
             - $ref: '#/components/schemas/Capacidad'
             - type: 'null'
+        nivelDeRiesgo:
+          description: |
+            El nivel de riesgo del que sale `capacidad.cargaMaxima`. Va desde
+            `capacidad-v10`. `null` si no se conoce (por ejemplo, con los datos que
+            manda la IFI): rige la carga general. Con `mal_comportamiento` también.
+          type: [string, 'null']
+          enum: [bajo, con_observaciones, deteriorado, mal_comportamiento, null]
         ingreso:
           $ref: '#/components/schemas/IngresoDeLaEscalera'
           description: La escalera de evidencia del ingreso. Va desde `capacidad-v9`.

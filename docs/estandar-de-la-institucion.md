@@ -209,8 +209,7 @@ fracciones van como fracción (0,40 es 40%) y los montos en dólares.
       "comoGaranteBajaUnNivel": true,
       "pensionAlimenticiaEnMora": "deteriorado",
       "multasDeTransito": { "conObservacionesDesdeSalariosBasicos": 1 },
-      "impedimentoParaCargosPublicos": "con_observaciones",
-      "rucSuspendidoNoDepurado": "con_observaciones"
+      "impedimentoParaCargosPublicos": "con_observaciones"
     }
   },
 
@@ -359,9 +358,8 @@ esto (F14):
   (`verificado_por_un_tercero`, `verificado_con_documento`, `cota_por_credito_otorgado`,
   `minimo_certificado`, `declarado_coherente`, `declarado_sin_respaldo`).
 - `capacidad.cargaMaximaPorRiesgo` (C2; **aceptada por el negocio el 2026-11-23**: 60/50/40 en la Base, 50/45/35 en la Conservadora y 60/55/45 en la Optimista): 60, 50 y 40% para riesgo bajo, con observaciones y
-  deteriorado (el mal comportamiento no tiene carga), sobre el neto disponible. **Propuesta sin
-  medir** (el negocio pidió validar los porcentajes) y **no la lee nada**: la escalera sigue con
-  `cargaMaxima` (40%). La carga extendida queda apagada en las tres plantillas (C2 la reemplaza)
+  deteriorado (el mal comportamiento no tiene carga), sobre el ingreso neto. La lee la salida base desde
+  el 2026-12-24 (7.10); la pantalla de capacidad sigue con `cargaMaxima` (40%) hasta el despliegue de marco-v37. La carga extendida queda apagada en las tres plantillas (C2 la reemplaza)
   para no cambiar lo que mide la escalera de hoy.
 - `capacidad.cuotaEstimadaDeDeudaSinCuota` es el factor por tramo de saldo de C1 (2,5 a 6,5%) y
   el del hipotecario sin plazo, no el 3,5% parejo. Las tres plantillas lo comparten. **La prueba de
@@ -435,7 +433,7 @@ otro, pero la obligación es suya si el otro no paga.
 | Nivel | Banda del score | Entra con cualquiera de estas señales |
 |---|---|---|
 | **Bajo** | 750 a 999 | Ninguna de las de abajo. Todas las operaciones en A1, cooperativas en 0 días, sin demanda de cobro en los últimos 5 años |
-| **Con observaciones** | 600 a 749 | A2 o A3 en bancos; 1 a 30 días en cooperativas o en el IESS; multas de tránsito por más de un Salario Básico Unificado; impedimento para cargos públicos sin problema de pago; RUC suspendido que no es una depuración del SRI; demanda de cobro de una persona natural de entre 2 y 5 años |
+| **Con observaciones** | 600 a 749 | A2 o A3 en bancos; 1 a 30 días en cooperativas o en el IESS; multas de tránsito por más de un Salario Básico Unificado; impedimento para cargos públicos sin problema de pago; demanda de cobro de una persona natural de entre 2 y 5 años |
 | **Deteriorado** | 400 a 599 | B1 a C2 en bancos; 31 a 90 días en cooperativas o en el IESS; retail con 31 a 90 días a su corte; demanda de cobro de entre 2 y 5 años; demanda de cobro de hasta 2 años puesta por una persona natural; pensión alimenticia en mora; una D o E como garante |
 | **Mal comportamiento** | 1 a 399 | La definición de 2.3 |
 
@@ -1001,7 +999,7 @@ en varias filas, y entonces manda la salida más restrictiva.
 | Negocio propio con RUC activo, sin monto de ingreso | 148 | Aprobado con Requisitos. Con base imponible calculable desde el impuesto causado, pasa a inferido y sigue la matriz | `sustento_de_ingreso`: declaraciones del IVA de 6 meses o la de renta |
 | Dirección o teléfono sin actualizar | 100 | No cambia la salida | `actualizacion_de_datos`, antes de desembolsar |
 | Multas de tránsito | 84 | Hasta un Salario Básico Unificado: no mueve. Por encima: con observaciones | Nada |
-| RUC suspendido o reactivado | 53 | Depurado por el SRI: neutro (regla vigente). Suspendido y es la única fuente de ingreso: Aprobado con Requisitos. Reactivado hace menos de 12 meses: no hay estabilidad; no mueve la salida | `ruc_activo_y_declaraciones` |
+| RUC suspendido o reactivado | 53 | Depurado por el SRI: neutro (regla vigente). Suspendido: no cuenta en el riesgo (negocio, 2026-12-24; 7.10). Reactivado hace menos de 12 meses: no hay estabilidad; no mueve la salida | `ruc_activo_y_declaraciones` |
 | Pensión alimenticia en mora | 47 | R6 (2026-11-18): tolerancia de USD 300, por encima Revisar; agravante menor si la persona está al día, estable y con capacidad aceptable (ni Deteriorado ni mal comportamiento directo); casos del banco `c-0ec2827c` y `c-659ed9c8` por revisar | `certificado_de_pension_alimenticia` al día |
 
 ### 6.3 Las observaciones del negocio
@@ -1275,6 +1273,61 @@ Condiciones 261 (8,7%), Aprobado con Requisitos 1.638 (54,7%), Revisar 216 (7,2%
 
 **Los casos de oro:** 5 coinciden (entra `c-3cec8b5f`), a 6 llega la IA y a 6 no. `c-b9fc9a82` pasa a riesgo deteriorado por USD 141 a 31 días, que R2
 manda a Revisar y no a Negar; con su capacidad sale Aprobado con Requisitos y la IA llega hasta Revisar.
+
+### 7.10 Las dos decisiones del 2026-12-24 (salida-base-v4; sin conectar)
+
+**Las cifras de 7.7 a 7.9 no usaban las cuotas de Equifax en la capacidad** (sí en el riesgo): `medir-salida-base.mjs` se corrigió el 2026-12-24 y desde
+entonces coincide con el pedido real en los 40 casos comparados; antes difería en 104 de las 419 personas con reporte. Corregido, con la Base y sobre 2.997:
+Aprobar 515 (17,2%), Cambio de Condiciones 257 (8,6%), Aprobado con Requisitos 1.662 (55,5%), Revisar 231 (7,7%) y Negar 332 (11,1%).
+
+**1. Una deuda que crece sin un ingreso verificado** (`ingreso.confirmarSiLaDeudaCrece`). Quien sale Aprobar con un ingreso que sólo prueba lo que
+paga al día pasa a Aprobado con Requisitos (`confirmacion_del_ingreso`) si su deuda subió en 12 meses 50% o más y USD 2.000 o más, o si Equifax da un
+sobreendeudamiento alto. El criterio es del negocio; los dos números los puso CrediScope y cada institución los cambia. Sin reporte no se mide y no
+cuenta en contra. En la cartera, con la Base, 56 personas pasan de Aprobar a Aprobado con Requisitos y no cambia nadie más. La regla va después de resolver
+las cuotas estimadas: adentro del núcleo, 4 personas cambiaban un requisito por una oferta.
+
+**2. Deteriorado con un problema de pago de hoy.** La IA niega si no se cumple ninguno de cuatro atenuantes, que le llegan calculados
+(`riesgo.atenuantesDelDeteriorado`): hoy al día, 12 meses de estabilidad, deuda a la baja, ingreso al alza. Quien debe una pensión alimenticia no
+está «al día». Una pensión en mora y un impedimento le llegan ahora como de hoy: antes decían «de antes».
+
+**La estabilidad sola no alcanza (negocio, 2026-12-24; `riesgo.evitanNegarElDeteriorado`).** Le llega a la IA como un punto a favor, con
+`alcanzaSolo=false`. Frenaba casi todos los Negar: con la Base, 163 personas en Revisar con riesgo deteriorado tienen un
+problema de pago de hoy (mora, pensión, o demanda de cobro de este año o del anterior; sin contar el Comportamiento Interno). 10 no tienen ningún
+atenuante y 122 tienen sólo la estabilidad. En el mal comportamiento la estabilidad ya no alcanza sola para subir (decisión 14).
+
+**Ese Negar lo decide la regla, no la IA (negocio, 2026-12-24; `salida-base-v5`, `riesgo.problemaDePagoDeHoy`).** La IA lo aplicaba leyendo su
+instrucción, y en la muestra negó a `c-0da029c8` por un atraso de 12 días. Ahora, con riesgo deteriorado, lo que iba a quedar en Revisar es Negar si
+hay un problema de pago de hoy y ningún atenuante de la lista se cumple:
+- **Problema de hoy:** la mora vigente, la pensión alimenticia por encima de la tolerancia, una demanda de cobro de este año o del anterior que pese
+  como deteriorado, o más de 30 días de mora con la institución (`diasDeMoraConLaInstitucion`, que la regla no miraba).
+- Un atenuante no medido no compensa. La IA conserva su margen: puede volver a Revisar si cita un hecho.
+- Medido: 132 personas con la Base, 73 con la Conservadora y 103 con la Optimista pasan de Revisar a Negar, y no cambia nadie más. Con la Base quedan
+  Aprobar 515, Cambio de Condiciones 257, Aprobado con Requisitos 1.662, Revisar 99 y Negar 464.
+- Sólo toca lo que era Revisar. Con la capacidad que alcanza, la matriz da Aprobado con Requisitos (el certificado de estar al día) aunque haya
+  mora de hoy: con la Base son 21 personas sin un atenuante. **Por decidir** si también se niegan.
+
+**Cuatro cambios antes de publicar (negocio, 2026-12-24; `salida-base-v6`, `riesgo-v3`).** Con el crédito de referencia, antes de la IA, sobre las
+2.997 personas que se pueden analizar:
+- **La carga máxima según el riesgo rige** (`capacidad.cargaMaximaPorRiesgo`: 60/50/40 en la Base), para aprobar más. Se calcula sobre el ingreso
+  neto aceptado y no sobre lo que queda después de los gastos del hogar, que ninguna fuente trae. `cargaMaxima` queda como su mínimo y para quien no
+  tiene un nivel. Falta medir cómo pagan quienes ya tienen una carga de 50% o 60%.
+- **Una pensión alimenticia impaga de hasta USD 5.000, con todos sus créditos al día, no hace negar** (`problemaDePagoDeHoy.pensionSolaHastaUsd`): 37
+  personas quedan en Revisar. El monto sale de los seis casos de la revisión a ciegas, no de cómo pagaron. Sin saber si está al día, niega.
+- **La mora como garante tampoco** (`cuentaLaMoraComoGarante`): 8 personas. Si además tiene una mora propia que pesa lo mismo, niega.
+- **Alcanzar justo con un ingreso sin verificar no sale peor que no alcanzar**: con observaciones era Revisar contra Aprobado con Requisitos. Con la
+  carga de 40% eran 24 personas. Con el ingreso verificado sigue en Revisar, salvo que dependa de una cuota estimada: ahí se pide el detalle de esa deuda.
+
+| Salida | Base, antes | Base | Conservadora, antes | Conservadora | Optimista, antes | Optimista |
+|---|---|---|---|---|---|---|
+| Aprobar | 515 | 592 | 99 | 155 | 731 | 767 |
+| Cambio de Condiciones | 257 | 228 | 124 | 107 | 153 | 138 |
+| Aprobado con Requisitos | 1.662 | 1.650 | 2.070 | 2.052 | 1.639 | 1.624 |
+| Revisar | 99 | 116 | 164 | 162 | 54 | 96 |
+| Negar | 464 | 411 | 540 | 521 | 420 | 372 |
+
+**El RUC suspendido sale del riesgo (negocio, 2026-12-24; `riesgo-v2`).** La regla buscaba «suspendido» en un estado que nunca lo dice, así que no se
+cumplía. Arreglarla ponía Con observaciones a 419 personas que cerraron un negocio, 294 hace dos años o más. Cerrar un negocio no muestra que pague
+mal, y el ingreso perdido ya se ve en la capacidad. El requisito `ruc_activo_y_declaraciones` sigue en el catálogo: lo puede pedir la IA.
 
 ## 8. Decisiones que quedan para el negocio
 

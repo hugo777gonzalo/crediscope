@@ -90,6 +90,10 @@ export const MOMENTOS_DE_UN_REQUISITO = ["antes_de_aprobar", "antes_de_desembols
 
 // R4 (decisión 13, 2026-11-22): los atenuantes y los agravantes, y su orden de mayor a menor peso. El orden es un dato del
 // estándar, no un texto: el modelo los recibe así, cada uno con su estado (medido o no medido).
+/** Los que se miran con riesgo deteriorado y un problema de pago de hoy (negocio, 2026-12-24). */
+export const ATENUANTES_DEL_DETERIORADO = ["hoy_al_dia", "estabilidad", "endeudamiento_a_la_baja", "ingreso_al_alza"] as const;
+export type AtenuanteDelDeteriorado = (typeof ATENUANTES_DEL_DETERIORADO)[number];
+
 export const ATENUANTES = [
   "deuda_al_dia_en_banco_o_biess",
   "deuda_al_dia_en_cooperativa",
@@ -188,10 +192,20 @@ export interface RiesgoDelEstandar {
     pensionAlimenticiaEnMora: { toleranciaUsd: number; porEncima: Salida };
     multasDeTransito: { conObservacionesDesdeSalariosBasicos: number };
     impedimentoParaCargosPublicos: NivelDeRiesgo;
-    rucSuspendidoNoDepurado: NivelDeRiesgo;
   };
   moraVigente: MoraVigente;
   historial: HistorialDelEstandar;
+  /** Con riesgo deteriorado y un problema de pago de hoy que nada compensa, la salida que habría sido Revisar. `demandaDeCobroHastaAnios`: hasta cuándo una demanda es de hoy. */
+  problemaDePagoDeHoy: {
+    sinAtenuante: Salida;
+    demandaDeCobroHastaAnios: number;
+    /** Con todos sus créditos al día, una pensión alimenticia impaga de hasta este monto no hace negar: queda en Revisar. */
+    pensionSolaHastaUsd: number;
+    /** Si la mora de una deuda ajena que garantiza alcanza, por sí sola, para negar. */
+    cuentaLaMoraComoGarante: boolean;
+  };
+  /** Los que compensan un problema de pago de hoy. Los demás se muestran, pero no alcanzan solos. */
+  evitanNegarElDeteriorado: AtenuanteDelDeteriorado[];
 }
 
 export interface MalComportamientoDelEstandar {
@@ -250,6 +264,11 @@ export interface IngresoDelEstandar {
    */
   margenSinSustentoHastaVecesLoVerificado: number;
   /**
+   * Con un ingreso que sólo prueba lo que paga al día, Aprobar pasa a Aprobado con Requisitos si la deuda subió en 12 meses al menos esta
+   * fracción y estos dólares, o si Equifax da un sobreendeudamiento alto (negocio, 2026-12-24). Sin reporte de Equifax no se mide.
+   */
+  confirmarSiLaDeudaCrece: { subaMinima: number; subaMinimaUsd: number; conSobreendeudamientoAlto: boolean };
+  /**
    * Sin buró de la institución, si la cuota de bancos estimada sobre el saldo cuenta como pagada en el 3a con margen cuando
    * Proveedor_Info_1 no muestra atraso (negocio, 2026-12-01, V16): sí en la Base y la Optimista, con aviso; no en la Conservadora.
    */
@@ -276,11 +295,11 @@ export interface CapacidadDelEstandar {
   /** La previa de la recomendación (4.1): sólo con evidencia verificada. La que lee la escalera de hoy. */
   cargaExtendida: { habilitada: boolean; hasta: number; exigeRiesgo: NivelDeRiesgo; exigeHistorial: HistorialDeLaCelda; exigeEvidencia: EvidenciaDeLaCelda };
   /**
-   * C2 (negocio, 2026-11-18): la carga máxima va del 40 al 60% según el riesgo (más riesgo, menos capacidad), sobre el
-   * neto disponible. «mal_comportamiento» no tiene carga: la base es Negar. Los porcentajes por nivel los aceptó el
-   * negocio el 2026-11-23 (Base 60/50/40, Conservadora 50/45/35, Optimista 60/55/45). NO la lee nada todavía: la escalera mide con `cargaMaxima` y `cargaExtendida`.
+   * C2 (negocio, 2026-11-18): la carga máxima va del 40 al 60% según el riesgo (más riesgo, menos capacidad). «mal_comportamiento» no tiene carga: la base es Negar. Los porcentajes por nivel los aceptó el
+   * negocio el 2026-11-23 (Base 60/50/40, Conservadora 50/45/35, Optimista 60/55/45) y los puso a regir con marco-v37 el 2026-12-24, sobre el
+   * ingreso neto: los gastos del hogar no los trae ninguna fuente. La lee la salida base; sin un nivel de riesgo rige `cargaMaxima`.
    */
-  cargaMaximaPorRiesgo: { baseDeLaCarga: "neto_disponible"; porNivel: Record<Exclude<NivelDeRiesgo, "mal_comportamiento">, number> };
+  cargaMaximaPorRiesgo: { baseDeLaCarga: "ingreso_neto"; porNivel: Record<Exclude<NivelDeRiesgo, "mal_comportamiento">, number> };
   /** C1 (2026-11-18): la cuota de una deuda sin cuota se estima por tramo de saldo; el hipotecario sin plazo, con un factor propio. */
   /**
    * `fraccionParaLaAprobacionDirecta` es el factor de la prueba de estrés de la Aprobación Directa (4.4, criterio 6): la capacidad sigue alcanzando si

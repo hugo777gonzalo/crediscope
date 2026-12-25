@@ -4,7 +4,7 @@
 // deno test --allow-env --allow-read=supabase/functions supabase/functions/
 
 import { assert, assertEquals, assertMatch } from "jsr:@std/assert@1";
-import { armarPedidoV37, ESQUEMA_RESPUESTA_V37, existeEnElMensaje, interpretarV37, RECOMENDACION_DE_LA_SALIDA } from "./analisis-v37.ts";
+import { armarPedidoV37, ESQUEMA_RESPUESTA_V37, existeEnElMensaje, interpretarV37, puntuarV37, RECOMENDACION_DE_LA_SALIDA, type ResultadoV37 } from "./analisis-v37.ts";
 import { plantillaCompleta } from "./estandar/configurar-estandar.ts";
 import type { Salida } from "./estandar/estandar.ts";
 import type { SalidaBase } from "./estandar/salida-base.ts";
@@ -104,8 +104,34 @@ Deno.test("un movimiento vale con motivo, dato y requisito; si le falta algo que
   assertEquals(porque("condicionado", { requisito, dato: "laboral.inventado" }), "sin_un_dato_del_perfil");
   assertEquals(porque("condicionado", { requisito, dato: "laboral.vacio" }), "sin_un_dato_del_perfil");
   assertEquals(porque("negar", {}), "fuera_del_margen");
+  // Varios datos juntos (c-9f697868): valen los que existen, y se guardan sólo ésos.
+  const varios = contesta(aprobar, "condicionado", { requisito, dato: "laboral.inventado; perfilDelModelo.demandas[0].anio; laboral.numero" });
+  assertEquals([varios.salida, varios.movimiento?.dato], ["condicionado", "perfilDelModelo.demandas[0].anio; laboral.numero"]);
+  assertEquals(porque("condicionado", { requisito, dato: "laboral.inventado; laboral.vacio" }), "sin_un_dato_del_perfil");
   assertEquals(porque("aprobacion_directa", {}), "fuera_del_margen");
   assertEquals(porque("observar", {}), "salida_fuera_de_la_lista");
+});
+
+Deno.test("un movimiento que no vale se vuelve a preguntar con la salida base como única respuesta, y uno que vale no", async () => {
+  const falso = (respuestas: Array<Partial<ResultadoV37>>) => {
+    const pedidos: Array<Record<string, unknown>> = [];
+    // deno-lint-ignore no-explicit-any
+    const puntuar = ((p: Record<string, unknown>) => { pedidos.push(p); return Promise.resolve({ huellaPedido: `h${pedidos.length}`, llamadas: [{}], ...respuestas[pedidos.length - 1] }); }) as any;
+    return { pedidos, puntuar };
+  };
+  const movimiento = { desde: "aprobar" as const, propuso: "negar" as const, hasta: "aprobar" as const, motivo: "m", dato: null, atenuante: null, noVale: "fuera_del_margen" as const };
+  const leer = () => { throw new Error("no se usa"); };
+  const f = falso([{ movimiento, reasoning: "Negar: ..." }, { movimiento: null, salida: "aprobar", reasoning: "Aprobar: ..." }]);
+  const original = pedido();
+  const r = await puntuarV37(original, leer, f.puntuar);
+  assertEquals([r.reasoning, r.movimiento, r.huellaPedido, r.llamadas?.length], ["Aprobar: ...", movimiento, "h1", 2]);
+  // deno-lint-ignore no-explicit-any
+  const esquema = (p: any) => p.output_config.format.schema.properties.salida.enum;
+  assertEquals([esquema(f.pedidos[0]).length, esquema(f.pedidos[1])], [6, ["aprobar"]]);
+  assertEquals(f.pedidos[1].messages, original.messages);
+  const vale = falso([{ movimiento: { ...movimiento, noVale: null } }]);
+  await puntuarV37(original, leer, vale.puntuar);
+  assertEquals(vale.pedidos.length, 1);
 });
 
 Deno.test("subir desde un mal comportamiento pide un atenuante de los que lo sostienen, y la oferta es la de las reglas", () => {

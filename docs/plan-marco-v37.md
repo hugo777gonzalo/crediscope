@@ -334,6 +334,48 @@ anota el estado en `pendientes.md`.
 
 **Paso 6. El banco de casos de oro con el modelo.**
 
+**Lo hecho sin costo (2026-12-24):** `node scripts/correr-banco-de-casos.mjs --v37` arma el pedido de la v37 de cada caso y compara la salida
+con `salida_version_mayor`; si no coincide, dice si la diferencia es de las reglas o de la IA. En seco: 17 de 25 casos llegan al modelo y una
+corrida cuesta unos USD 1,23. La salida base contra la que fijó el negocio, cuando la IA no llega con su margen:
+- `c-40d771e1` y `c-659ed9c8`: su última consulta está incompleta; hay que reconsultarlos para que cuenten.
+- `c-9f697868` y `c-e464c766`: conocidos (`docs/estandar-de-la-institucion.md`, 7.8).
+- `c-d7182582`: Cambio de Condiciones y se esperaba Aprobado con Requisitos. **Por mirar.**
+- `sandbox-0000000001` y `0000000007`: sin historial, la matriz da los USD 5.000 a 24 meses y no a 36: Cambio de Condiciones, que
+  equivale a aprobar. `0000000002`: faltó una secundaria de peso, y las reglas dan Revisar.
+- En `c-96d58626` y `c-b03f091d` el score que pide el caso no entra en la banda de las reglas, aunque la IA puede llegar a la salida.
+
+**La segunda corrida (2026-12-24),** con las dos decisiones (`docs/estandar-de-la-institucion.md`, 7.10): 19 casos, USD 1,61; el paso 6 lleva USD 3,26
+de los USD 6 autorizados. Ningún movimiento descartado, ningún «USD» y ninguna mención a «las reglas» en los textos (antes, 2 y 5 casos).
+- `c-b9fc9a82` pasa a Negar, por la IA: mora de hoy y ningún atenuante. `c-4c815a74` y `c-9f697868` pasan a Aprobado con Requisitos por las reglas.
+  `c-5dfb1e00` queda en Aprobar, que es lo que ahora se espera.
+- Cuatro que el negocio fijó en Negar siguen en Revisar (`c-0ec2827c`, `c-40d771e1`, `c-659ed9c8`, `c-b03f091d`): tienen más de 12 meses de
+  estabilidad, y la IA lo dice. El negocio decidió ese día que la estabilidad sola no alcanza; repetidos con esa regla (USD 0,38; van USD 3,64),
+  **los cuatro salen Negar**, con score de 430 a 450. `c-b03f091d` queda arriba del máximo del caso (350): la banda del deteriorado empieza en 400.
+- `c-0ec2827c` debe una pensión y le llegaba «hoy al día»: corregido, y comprobado en esa repetición.
+- Cuando un movimiento no vale, se pregunta una vez más con la salida base como única respuesta (`puntuarV37()`), para que el texto la explique.
+  Probado sin el modelo: desde la primera corrida no volvió a pasar.
+
+**La muestra (2026-12-24),** `scripts/muestra-v37.mjs`: 60 personas repartidas por salida, riesgo y reporte, por la API de lotes, USD 1,93 (0,032 cada una).
+Ningún fallo, ningún movimiento descartado y ningún score fuera de la banda. La IA quedó en la salida de las reglas en 47 y movió 13:
+- **12 de Revisar a Negar,** de 16 en Revisar: deteriorado, con un problema de pago de hoy y sin un atenuante que alcance. En 11, como manda la
+  instrucción; en `c-0da029c8` contó un atraso de 12 días con la institución. Ahora la instrucción pide más de 30 días, como las reglas.
+- **1 de Aprobar a Aprobado con Requisitos** (`c-006b7909`): 13 meses sin aportar y un ingreso que sólo prueba lo que paga.
+- No subió a nadie. La condición de 7.1 («no siempre hacia el mismo lado») no se cumple, y es por la instrucción de negar. Desde el
+  2026-12-24 la aplica la regla (`salida-base-v5`, 7.10 del estándar): 132 personas con la Base. Con la instrucción nueva, 10
+  casos (USD 0,41): la IA quedó en la salida de las reglas en los 10. En `c-298aebb8` explicó mal la causa: la mora es de una deuda que
+  garantiza y el pedido no lo decía (`comoGarante`, corregido y sin volver a probar).
+- **La revisión a ciegas (2026-12-24):** cuatro revisores con la pauta de `revision-del-analisis` leyeron 15 casos sin ver qué dio la IA ni la regla.
+  De los 11 que la regla niega, coinciden en 5 (`c-02fe4a02`, `c-086ac777`, `c-096a4666`, `c-0f476def`, `c-1017a4cd`); en 5 darían Revisar y en
+  uno Aprobado con Requisitos (`c-0cadaf13`). De los otros 4, coinciden en `c-0da029c8` y `c-00422c31`; en `c-06707b83` darían Aprobado con
+  Requisitos en vez de Revisar, y en `c-006b7909` Negar por capacidad en vez de Aprobar. Las diferencias con la regla que niega:
+  - **Pensión alimenticia, 4 de 6:** niegan con USD 9.199 y 6.110 impagos, y no con 998 a 4.654 y lo financiero al día. La regla no mira el monto
+    por encima de la tolerancia. Es la causa única en 62 de las 132; 54 están al día en lo financiero y 37 de ésas deben hasta USD 5.000.
+  - **Garante, `c-298aebb8`:** la mora es de otra persona. Es así en 8 de las 132.
+  - `c-048bf228`: un B2 sin nada vencido y las demás operaciones en A1.
+  **Decidido el mismo día:** la pensión de hasta USD 5.000 con lo financiero al día, y la mora como garante, quedan en Revisar (7.10 del estándar). El corte de USD 5.000 sale
+  de estos 6 casos: es una propuesta, no una medición de pago.
+  Un revisor dijo que la deuda con la institución no se sumaba en `c-006b7909`: es falso, ya figura en la de bancos (`capa-de-hechos.md`, E9).
+
 - **Antes, sin costo**, un PR del banco:
   - casos nuevos:
     - un dependiente con RUC activo al que lo sostiene el 4 compuesto;
@@ -353,11 +395,26 @@ anota el estado en `pendientes.md`.
   - la IA mueve una minoría y no siempre hacia el mismo lado;
   - ninguna de «negar» llega a Aprobar sin explicación.
 
+**La primera corrida con el modelo (2026-12-24):** 19 casos, USD 1,65 (USD 0,087 por llamada). `c-40d771e1` y `c-659ed9c8` se
+reconsultaron y ya cuentan. Ninguna respuesta falló, ningún score salió de la banda y la IA quedó en la salida de las reglas en los 19:
+- **Un error nuestro, corregido:** en `c-9f697868` quiso pasar de Aprobar a Aprobado con Requisitos y citó tres datos reales juntos; se
+  buscaron como uno solo y el movimiento se descartó.
+- **Por resolver antes del paso 7:** cuando un movimiento no vale, la salida vuelve a la de las reglas pero el texto sigue explicando la otra.
+- **Cinco casos que el negocio fijó en Negar quedan en Revisar** (`c-0ec2827c`, `c-40d771e1`, `c-659ed9c8`, `c-b03f091d`, `c-b9fc9a82`):
+  las reglas dan Revisar con riesgo Deteriorado y la IA, que puede bajar, no baja. El marco le dice que no se mueva por lo ya contado.
+- **Tres que fijó en Aprobado con Requisitos o Revisar por un ingreso sin documentar salen Aprobar** (`c-4c815a74`, `c-5dfb1e00`,
+  `c-9f697868`): su ingreso lo prueba sólo lo que pagan al día. En la cartera son 468 de los 560 Aprobar.
+- `c-d7182582`: Cambio de Condiciones por USD 170 de diferencia (la oferta es de USD 4.830 sobre 5.000).
+- El texto nombra «las reglas» en algunos casos, y mezcla «$» con «USD».
+
 **Paso 7. El despliegue de la v37**, en este orden y con el sí de cada acción:
 
 1. Fusionar los PR de los pasos 3 a 6.
 2. Migrar con el corredor (`--seco` y después `--aplicar`), recién fusionado en `main`.
 3. Desplegar con `--funciones` desde una copia limpia de `origin/main`.
+   **Antes, la carga según el riesgo en la capacidad que se muestra** (V5, decidida el 2026-12-24): la salida base ya mide con 60/50/40, pero
+   `capacidadDeLaSolicitud()` y la función `capacidad-de-pago` no calculan el nivel de riesgo y siguen en 40%. Publicar así mostraría «no alcanza»
+   al lado de «Aprobar».
 4. Una llamada para comprobar el despliegue (aceptada sin preguntar).
 5. Recalcular F16 en las 19 personas.
 6. `auditar-seguridad.mjs` y `revisar-datos.mjs`.
@@ -403,7 +460,7 @@ el 2026-12-01, con el 3a con margen, y quedaron decididas ese mismo día, igual 
 | V2 | La etapa 5 del estándar, «en sombra» dos semanas | (a) Saltarla: la reemplazan el seco de las 3.766, los casos de oro, la muestra con la IA y la revisión a ciegas. (b) Hacerla después del despliegue | **(a)**: no hubo ningún análisis desde el 2026-10-31, así que dos semanas en sombra no miden nada | El paso 7 |
 | V3 | La plantilla del estándar de la base de producción | Base, Conservadora u Optimista | **Base**. Es la primera fila de `estandares_de_institucion` y escribe en producción (con su sí) | Los pasos 1 y 3 |
 | V4 | La Aprobación Directa al lanzar. La plantilla Base la trae habilitada y C3 (2026-11-18) dijo «apagada, activable por institución» | (a) Apagada al lanzar. (b) Encendida angosta (los criterios de 4.4) | **(a)**: 7.3 pide revisar a mano todas las que salgan, y sin análisis nuevos y con el proveedor caído no hay con qué. Se enciende con datos | El paso 3 |
-| V5 | La carga según el riesgo sobre el neto disponible (C2: 60, 50 y 40% en la Base) | (a) Entra con la v37. (b) La v37 mide con la carga de la plantilla sobre el ingreso aceptado, como hoy, y C2 espera | **(b)**: el neto disponible pide el gasto del hogar, que ninguna fuente trae, y cambia todas las capacidades: necesita su propio diseño y su seco | Nada, si es (b) |
+| V5 (**el negocio eligió (a) el 2026-12-24, sobre el ingreso neto**) | La carga según el riesgo sobre el neto disponible (C2: 60, 50 y 40% en la Base) | (a) Entra con la v37. (b) La v37 mide con la carga de la plantilla sobre el ingreso aceptado, como hoy, y C2 espera | **(b)**: el neto disponible pide el gasto del hogar, que ninguna fuente trae, y cambia todas las capacidades: necesita su propio diseño y su seco | Nada, si es (b) |
 | V6 (**reemplazada el 2026-12-23**: el riesgo mira Equifax; estándar, 7.9) | El riesgo de quien tiene buró | (a) Se calcula como sin buró, y el modelo lee además el bloque de Equifax como hoy, hasta el contrato neutro. (b) Esperar al contrato neutro para conectar el riesgo | **(a)**: el contrato neutro no está construido, y con (b) la v37 se corre semanas | Los pasos 3 y 4a |
 | V7 | Si la capacidad deja de leer los valores de antes cuando una fuente de deudas no contestó | (a) Calcula con lo que se vio y el aviso nombra toda fuente que no contestó, error o faltante. (b) La capacidad lee el null: con una deuda que no se vio, «alcanza» y «justo» pasan a «sin medir» | **(a)**. Medido el 2026-12-01: 694 personas tienen un dato sin respuesta que la capacidad lee, todas por los aportes al IESS. (a) no cambia veredictos y corrige el aviso de las 694 (a 676 hoy les dice «no hay ingreso»; 74 tienen una deuda faltante que hoy no se nombra). (b) cambia 18, los mismos 18 que ya cambia la escalera por el ingreso; por una deuda sola, 0. Explicación con casos para el negocio: `v7-explicacion-con-casos.md`, en las notas de la coordinación | El paso 1 |
 | V8 | Los textos de la escalera (`escalera-del-ingreso.md`, 3.2) | Los de la tabla de abajo, u otros | Los de la tabla. **El nombre del tipo de persona ya está decidido** (2026-12-01, #236): «Dependiente con Ingresos Adicionales» | Los pasos 1 y 5 |

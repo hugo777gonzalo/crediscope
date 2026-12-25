@@ -11,6 +11,7 @@
 import { obligatoriasSinRespuesta, secundariasDePesoConError } from "../calidad-de-la-consulta.ts";
 import { cuotaPorFactorDeSaldo } from "../capacidad-de-pago.ts";
 import { capacidadConElMargen, type CapacidadVigente, capacidadVigente, type EntradaDeLaCapacidad } from "../capacidad-vigente.ts";
+import { parametrosSegunElRiesgo } from "./lectura-de-la-escalera.ts";
 import type { EntradaDeRiesgo, OperacionDeRiesgo } from "../riesgo/entrada.ts";
 import { calcularVeredictoDeRiesgo, type VeredictoDeRiesgo } from "../riesgo/veredicto-de-riesgo.ts";
 import { montoMaximoParaCuota, PRODUCTO_CONSUMO } from "../simulador-credito.ts";
@@ -20,7 +21,7 @@ import type {
 } from "./estandar.ts";
 import { exigirEstandarValido } from "./validar-estandar.ts";
 
-export const SALIDA_BASE_VERSION = "salida-base-v3";
+export const SALIDA_BASE_VERSION = "salida-base-v6";
 
 export type CodigoDeRequisito = (typeof REQUISITOS_FIJOS)[number];
 
@@ -36,13 +37,16 @@ export type MotivoDeLaSalida =
   | "limite_de_un_control"
   | "mal_comportamiento"
   | "riesgo_deteriorado"
+  | "problema_de_pago_de_hoy_sin_atenuante"
   | "riesgo_con_observaciones_y_capacidad_justa"
   | "pension_alimenticia_en_mora"
   | "alcanza"
   | "el_monto_no_entra"
   | "no_alcanza"
   | "no_alcanza_con_un_ingreso_sin_verificar"
+  | "alcanza_justo_con_un_ingreso_sin_verificar"
   | "ya_paga_mas_que_lo_verificado"
+  | "la_deuda_crece_sin_un_ingreso_verificado"
   | "sin_ingreso_con_que_medir"
   | "depende_de_una_cuota_estimada"
   | "supera_la_mayor_cuota_que_ya_paga"
@@ -213,6 +217,22 @@ interface Nucleo {
   yaPagaDemasiado: boolean;
 }
 
+// Sin reporte de Equifax no se sabe, y no saberlo no es un punto en contra.
+function laDeudaCrece(r: EntradaDeRiesgo, e: EstandarDeLaInstitucion): boolean {
+  const c = e.ingreso.confirmarSiLaDeudaCrece;
+  if (c.conSobreendeudamientoAlto && r.sobreendeudamientoAlto === true) return true;
+  if (!r.deudaDelBuro) return false;
+  const suba = r.deudaDelBuro.hoyUsd - r.deudaDelBuro.hace12MesesUsd;
+  return suba > 0 && suba >= c.subaMinimaUsd && suba >= r.deudaDelBuro.hace12MesesUsd * c.subaMinima;
+}
+
+// La carga máxima según el riesgo (C2; rige desde el 2026-12-24). El nivel no depende de la capacidad: se puede calcular antes. Con mal
+// comportamiento no hay una carga propia y rige la general, que sólo sirve para mostrar la cuenta. Si el pedido trae su carga, manda esa.
+function conLaCargaDelRiesgo(entrada: EntradaDeLaSalidaBase, e: EstandarDeLaInstitucion): EntradaDeLaSalidaBase {
+  const parametros = parametrosSegunElRiesgo(e, calcularVeredictoDeRiesgo(entrada.riesgo, e).nivel, entrada.capacidad.parametros);
+  return { ...entrada, capacidad: { ...entrada.capacidad, parametros } };
+}
+
 function nucleo(entrada: EntradaDeLaSalidaBase, e: EstandarDeLaInstitucion, datos: EntradaDeLaCapacidad["datos"]): Nucleo {
   const condiciones = entrada.capacidad.condiciones;
   const capacidad = capacidadVigente({ ...entrada.capacidad, datos, estandar: e });
@@ -287,19 +307,23 @@ function nucleo(entrada: EntradaDeLaSalidaBase, e: EstandarDeLaInstitucion, dato
   const pedirElIngreso = () => pedir(yaPagaDemasiado ? "confirmacion_del_ingreso" : "sustento_de_ingreso");
 
   if (riesgo.nivel !== "mal_comportamiento") {
+    // Alcanzar justo tampoco puede salir peor que no alcanzar (negocio, 2026-12-24): con observaciones era Revisar contra Aprobado con Requisitos.
+    const { justo, sin_medir } = e.matriz[riesgo.nivel];
+    const justoSinVerificar = ESCALON[justo] < ESCALON[sin_medir] ? sin_medir : justo;
+    if (veredicto === "justo" && evidencia !== "verificado" && justoSinVerificar !== salida) {
+      mover(justoSinVerificar, "alcanza_justo_con_un_ingreso_sin_verificar");
+      pedirElIngreso();
+    }
     // Negar por capacidad sólo es honesto si el ingreso es de verdad el que se midió. Sin eso vale lo mismo que «sin medir», y nunca más:
     // quien tiene un riesgo deteriorado no puede quedar mejor por no alcanzar.
     const cotaMayor = capacidad.ingreso.diferencias.some((d) => d.clave === "cota_supera_lo_verificado");
     if (veredicto === "no_alcanza" && (evidencia !== "verificado" || cotaMayor)) {
-      // Quien ya paga demasiado tampoco puede quedar mejor que con el margen (con observaciones y «justo» es Revisar).
-      const conMargen = yaPagaDemasiado ? e.matriz[riesgo.nivel][conElMargen.veredicto === "no_alcanza" ? "alcanza_con_cambio" : conElMargen.veredicto] : "aprobar";
+      // Quien ya paga demasiado tampoco puede quedar mejor que con el margen .
+      const conMargen = !yaPagaDemasiado ? "aprobar" : conElMargen.veredicto === "justo" ? justoSinVerificar : e.matriz[riesgo.nivel][conElMargen.veredicto === "no_alcanza" ? "alcanza_con_cambio" : conElMargen.veredicto];
       mover(limitar(e.matriz[riesgo.nivel].sin_medir, conMargen), yaPagaDemasiado ? "ya_paga_mas_que_lo_verificado" : "no_alcanza_con_un_ingreso_sin_verificar");
       pedirElIngreso();
     }
-    if (veredicto === "sin_medir") {
-      pedirElIngreso();
-      if (riesgo.motivos.some((m) => m.codigo === "ruc_suspendido_no_depurado")) pedir("ruc_activo_y_declaraciones");
-    }
+    if (veredicto === "sin_medir") pedirElIngreso();
     if (riesgo.nivel === "deteriorado") {
       for (const m of riesgo.motivos.filter((y) => y.nivel === "deteriorado")) {
         if (m.codigo === "demanda_de_cobro") pedir("certificado_del_juicio");
@@ -412,8 +436,9 @@ function margenDeLaIA(salida: Salida, techo: Salida, n: Nucleo, e: EstandarDeLaI
 
 // ---------------------------------------------------------------- la salida base
 
-export function calcularSalidaBase(entrada: EntradaDeLaSalidaBase): SalidaBase {
-  const e = exigirEstandarValido(entrada.estandar);
+export function calcularSalidaBase(pedido: EntradaDeLaSalidaBase): SalidaBase {
+  const e = exigirEstandarValido(pedido.estandar);
+  const entrada = conLaCargaDelRiesgo(pedido, e);
   const datos = entrada.capacidad.datos;
   const con = nucleo(entrada, e, datos);
 
@@ -434,7 +459,9 @@ export function calcularSalidaBase(entrada: EntradaDeLaSalidaBase): SalidaBase {
       const mejor = mejorSinEllas ? sin : con;
       // Mejor sin ellas: falta el documento, así que es Aprobado con Requisitos y nunca Cambio de Condiciones (esa oferta sale de una
       // cuenta sin la deuda). Mejor con ellas: el ingreso se prueba con lo que estimamos que paga; vale su oferta, con el documento.
-      const nueva = mejorSinEllas && ESCALON[sin.salida] >= ESCALON.condicionado ? "condicionado" : limitar(mejor.salida, "condicionado");
+      // Ni a Revisar porque sin ellas alcanza justo: con más carga admitida, 5 personas salían peor que con el 40%.
+      const quedaJusto = sin.motivo === "riesgo_con_observaciones_y_capacidad_justa";
+      const nueva = mejorSinEllas && (quedaJusto || ESCALON[sin.salida] >= ESCALON.condicionado) ? "condicionado" : limitar(mejor.salida, "condicionado");
       requisitos = [...mejor.requisitos, "detalle_de_la_deuda_sin_cuota"];
       if (nueva !== salida || mejorSinEllas) {
         salida = nueva;
@@ -442,6 +469,15 @@ export function calcularSalidaBase(entrada: EntradaDeLaSalidaBase): SalidaBase {
         recorrido.push({ motivo, salida });
       }
     }
+  }
+
+  // Pagar al día prueba un ingreso, no que alcance para una deuda que crece (negocio, 2026-12-24). La institución lo confirma a su manera.
+  // Va después de las cuotas estimadas: adentro del núcleo empataba las dos cuentas y 4 personas cambiaban un requisito por una oferta.
+  if (salida === "aprobar" && con.evidencia === "inferido" && laDeudaCrece(entrada.riesgo, e)) {
+    salida = "condicionado";
+    motivo = "la_deuda_crece_sin_un_ingreso_verificado";
+    recorrido.push({ motivo, salida });
+    requisitos = [...requisitos, "confirmacion_del_ingreso"];
   }
 
   // ---- los límites por encima de la matriz (4.3) ----
@@ -458,6 +494,15 @@ export function calcularSalidaBase(entrada: EntradaDeLaSalidaBase): SalidaBase {
     recorrido.push({ motivo, salida });
   }
   requisitos = [...requisitos, ...controles.requisitos];
+
+  // Riesgo deteriorado, un problema de pago de hoy y nada que lo compense (negocio, 2026-12-24). Va al final porque sólo mueve lo que iba a
+  // quedar en Revisar. La IA puede volver a Revisar con su margen, si cita un hecho.
+  const hoy = con.riesgo.problemaDePagoDeHoy;
+  if (salida === "revisar" && e.riesgo.problemaDePagoDeHoy.sinAtenuante === "negar" && hoy && hoy.causas.length > 0 && hoy.loCompensan.length === 0) {
+    salida = "negar";
+    motivo = "problema_de_pago_de_hoy_sin_atenuante";
+    recorrido.push({ motivo, salida });
+  }
 
   // ---- la Aprobación Directa ----
   const sabeQueContestaron = !!entrada.estadoPorFuente && Object.keys(entrada.estadoPorFuente).length > 0;

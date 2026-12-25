@@ -10,6 +10,17 @@ export function getEstandarVigente() {
   return leerElEstandarVigente(supabase);
 }
 
+// El nivel de riesgo define la carga máxima y sale del crudo de la consulta, que la pantalla no puede leer: se lo pide al servicio. Con una
+// falla se sigue con la carga general y la pantalla lo avisa: mejor una cuenta más estricta y dicha que ninguna.
+export async function getNivelDeRiesgo(cedula) {
+  const { data, error } = await supabase.functions.invoke("capacidad-de-pago", { body: { cedula, soloNivelDeRiesgo: true } });
+  if (error) {
+    console.error("getNivelDeRiesgo:", error.message);
+    return { nivel: null, fallo: true };
+  }
+  return { nivel: data?.nivelDeRiesgo ?? null, fallo: false };
+}
+
 export function getEstimacionDelPerfil(clientProfileId) {
   return leerLaEstimacionDelPerfil(supabase, clientProfileId);
 }

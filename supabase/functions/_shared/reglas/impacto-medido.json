@@ -1,0 +1,1086 @@
+{
+ "medidoEl": "2026-12-25",
+ "plantilla": "base",
+ "mesesDeLaVentana": null,
+ "personas": 3766,
+ "analizables": 2997,
+ "plantillas": {
+  "base": {
+   "negar": 411,
+   "condicionado": 1650,
+   "aprobar": 569,
+   "cambio_de_condiciones": 228,
+   "revisar": 116,
+   "aprobacion_directa": 23
+  },
+  "conservadora": {
+   "negar": 521,
+   "condicionado": 2052,
+   "aprobar": 155,
+   "cambio_de_condiciones": 107,
+   "revisar": 162
+  },
+  "optimista": {
+   "negar": 372,
+   "condicionado": 1624,
+   "aprobar": 729,
+   "cambio_de_condiciones": 138,
+   "aprobacion_directa": 38,
+   "revisar": 96
+  }
+ },
+ "reglas": {
+  "inf.fuentes_obligatorias": {
+   "masEstricto": null,
+   "masFlexible": {
+    "cambianDeSalida": 769,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   }
+  },
+  "inf.fuentes_de_peso": {
+   "masEstricto": {
+    "cambianDeSalida": 6,
+    "mejoran": 0,
+    "empeoran": 6,
+    "cambianSoloElDetalle": 3
+   },
+   "masFlexible": {
+    "cambianDeSalida": 6,
+    "mejoran": 6,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   }
+  },
+  "con.fallecido": {
+   "masEstricto": null,
+   "masFlexible": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 2
+   }
+  },
+  "con.listas_de_control": {
+   "masEstricto": null,
+   "masFlexible": {
+    "cambianDeSalida": 7,
+    "mejoran": 7,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 2
+   }
+  },
+  "con.lista_negra": {
+   "masEstricto": null,
+   "masFlexible": {
+    "cambianDeSalida": 1,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 43
+   }
+  },
+  "con.delito_de_seguridad": {
+   "masEstricto": null,
+   "masFlexible": {
+    "cambianDeSalida": 13,
+    "mejoran": 13,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 8
+   }
+  },
+  "con.efectos": {
+   "masEstricto": {
+    "cambianDeSalida": 21,
+    "mejoran": 0,
+    "empeoran": 21,
+    "cambianSoloElDetalle": 19
+   },
+   "masFlexible": null
+  },
+  "con.cedula_inconsistente": {
+   "masEstricto": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   },
+   "masFlexible": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   }
+  },
+  "con.posible_homonimo_penal": {
+   "masEstricto": {
+    "cambianDeSalida": 9,
+    "mejoran": 0,
+    "empeoran": 9,
+    "cambianSoloElDetalle": 0
+   },
+   "masFlexible": {
+    "cambianDeSalida": 3,
+    "mejoran": 3,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 6
+   }
+  },
+  "con.providencia_de_certificacion": {
+   "masEstricto": {
+    "cambianDeSalida": 2,
+    "mejoran": 0,
+    "empeoran": 2,
+    "cambianSoloElDetalle": 0
+   },
+   "masFlexible": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   }
+  },
+  "con.pep": {
+   "masEstricto": {
+    "cambianDeSalida": 38,
+    "mejoran": 0,
+    "empeoran": 38,
+    "cambianSoloElDetalle": 0
+   },
+   "masFlexible": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 38
+   }
+  },
+  "con.homonimo_en_lista": {
+   "masEstricto": {
+    "cambianDeSalida": 6,
+    "mejoran": 0,
+    "empeoran": 6,
+    "cambianSoloElDetalle": 38
+   },
+   "masFlexible": null
+  },
+  "con.ofac_sin_identificacion": {
+   "masEstricto": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   },
+   "masFlexible": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   }
+  },
+  "con.providencia_de_retencion": {
+   "masEstricto": null,
+   "masFlexible": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   }
+  },
+  "rie.bandas_del_score": {
+   "masEstricto": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 2467
+   },
+   "masFlexible": null
+  },
+  "rie.score_sin_historial": {
+   "masEstricto": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 45
+   },
+   "masFlexible": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 45
+   }
+  },
+  "rie.mora_desde_cuantos_dias": {
+   "masEstricto": {
+    "cambianDeSalida": 1,
+    "mejoran": 0,
+    "empeoran": 1,
+    "cambianSoloElDetalle": 4
+   },
+   "masFlexible": {
+    "cambianDeSalida": 14,
+    "mejoran": 14,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 5
+   }
+  },
+  "rie.atraso_corto": {
+   "masEstricto": {
+    "cambianDeSalida": 64,
+    "mejoran": 0,
+    "empeoran": 64,
+    "cambianSoloElDetalle": 17
+   },
+   "masFlexible": {
+    "cambianDeSalida": 2,
+    "mejoran": 2,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 71
+   }
+  },
+  "rie.mora_en_dolares": {
+   "masEstricto": {
+    "cambianDeSalida": 9,
+    "mejoran": 0,
+    "empeoran": 9,
+    "cambianSoloElDetalle": 13
+   },
+   "masFlexible": {
+    "cambianDeSalida": 5,
+    "mejoran": 5,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 8
+   }
+  },
+  "rie.que_monto_se_compara": {
+   "masEstricto": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 1
+   },
+   "masFlexible": null
+  },
+  "rie.mora_larga_y_chica": {
+   "masEstricto": {
+    "cambianDeSalida": 2,
+    "mejoran": 0,
+    "empeoran": 2,
+    "cambianSoloElDetalle": 10
+   },
+   "masFlexible": null
+  },
+  "rie.mora_media_con_capacidad": {
+   "masEstricto": {
+    "cambianDeSalida": 31,
+    "mejoran": 0,
+    "empeoran": 31,
+    "cambianSoloElDetalle": 0
+   },
+   "masFlexible": null
+  },
+  "rie.varios_sectores": {
+   "masEstricto": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   },
+   "masFlexible": null
+  },
+  "rie.calificacion_en_bancos": {
+   "masEstricto": {
+    "cambianDeSalida": 14,
+    "mejoran": 0,
+    "empeoran": 14,
+    "cambianSoloElDetalle": 16
+   },
+   "masFlexible": {
+    "cambianDeSalida": 28,
+    "mejoran": 28,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 19
+   }
+  },
+  "rie.bancos_sin_dias": {
+   "masEstricto": null,
+   "masFlexible": {
+    "cambianDeSalida": 3,
+    "mejoran": 2,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 7
+   }
+  },
+  "rie.mora_iess_biess": {
+   "masEstricto": {
+    "cambianDeSalida": 1,
+    "mejoran": 0,
+    "empeoran": 1,
+    "cambianSoloElDetalle": 1
+   },
+   "masFlexible": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 2
+   }
+  },
+  "rie.castigo_o_cobro_judicial": {
+   "masEstricto": null,
+   "masFlexible": {
+    "cambianDeSalida": 2,
+    "mejoran": 2,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 3
+   }
+  },
+  "rie.lista_de_mal_pagador": {
+   "masEstricto": null,
+   "masFlexible": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 12
+   }
+  },
+  "rie.garante": {
+   "masEstricto": {
+    "cambianDeSalida": 22,
+    "mejoran": 0,
+    "empeoran": 22,
+    "cambianSoloElDetalle": 15
+   },
+   "masFlexible": null
+  },
+  "rie.garante_repetido": {
+   "masEstricto": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   },
+   "masFlexible": null
+  },
+  "rie.decaimiento": {
+   "masEstricto": {
+    "cambianDeSalida": 45,
+    "mejoran": 0,
+    "empeoran": 45,
+    "cambianSoloElDetalle": 33
+   },
+   "masFlexible": {
+    "cambianDeSalida": 20,
+    "mejoran": 20,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 39
+   }
+  },
+  "rie.superado": {
+   "masEstricto": {
+    "cambianDeSalida": 11,
+    "mejoran": 0,
+    "empeoran": 11,
+    "cambianSoloElDetalle": 0
+   },
+   "masFlexible": {
+    "cambianDeSalida": 6,
+    "mejoran": 6,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   }
+  },
+  "rie.atraso_largo": {
+   "masEstricto": {
+    "cambianDeSalida": 5,
+    "mejoran": 1,
+    "empeoran": 4,
+    "cambianSoloElDetalle": 7
+   },
+   "masFlexible": {
+    "cambianDeSalida": 8,
+    "mejoran": 8,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 8
+   }
+  },
+  "rie.casas_comerciales": {
+   "masEstricto": {
+    "cambianDeSalida": 32,
+    "mejoran": 0,
+    "empeoran": 32,
+    "cambianSoloElDetalle": 35
+   },
+   "masFlexible": null
+  },
+  "rie.casas_comerciales_minimo": {
+   "masEstricto": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 5
+   },
+   "masFlexible": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 2
+   }
+  },
+  "rie.casas_comerciales_dias": {
+   "masEstricto": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   },
+   "masFlexible": null
+  },
+  "rie.demanda_ventana": {
+   "masEstricto": {
+    "cambianDeSalida": 18,
+    "mejoran": 0,
+    "empeoran": 18,
+    "cambianSoloElDetalle": 3
+   },
+   "masFlexible": {
+    "cambianDeSalida": 19,
+    "mejoran": 19,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 6
+   }
+  },
+  "rie.demanda_de_una_persona": {
+   "masEstricto": {
+    "cambianDeSalida": 15,
+    "mejoran": 0,
+    "empeoran": 15,
+    "cambianSoloElDetalle": 13
+   },
+   "masFlexible": {
+    "cambianDeSalida": 7,
+    "mejoran": 7,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 3
+   }
+  },
+  "rie.demandas_reiteradas": {
+   "masEstricto": {
+    "cambianDeSalida": 20,
+    "mejoran": 0,
+    "empeoran": 20,
+    "cambianSoloElDetalle": 4
+   },
+   "masFlexible": {
+    "cambianDeSalida": 12,
+    "mejoran": 12,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 1
+   }
+  },
+  "rie.demanda_superada": {
+   "masEstricto": {
+    "cambianDeSalida": 75,
+    "mejoran": 0,
+    "empeoran": 75,
+    "cambianSoloElDetalle": 28
+   },
+   "masFlexible": null
+  },
+  "rie.quien_cuenta_como_entidad": {
+   "masEstricto": null,
+   "masFlexible": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   }
+  },
+  "rie.pension_alimenticia": {
+   "masEstricto": {
+    "cambianDeSalida": 69,
+    "mejoran": 0,
+    "empeoran": 69,
+    "cambianSoloElDetalle": 39
+   },
+   "masFlexible": {
+    "cambianDeSalida": 24,
+    "mejoran": 24,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 2
+   }
+  },
+  "rie.impedimento_publico": {
+   "masEstricto": {
+    "cambianDeSalida": 57,
+    "mejoran": 0,
+    "empeoran": 57,
+    "cambianSoloElDetalle": 35
+   },
+   "masFlexible": {
+    "cambianDeSalida": 13,
+    "mejoran": 13,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 59
+   }
+  },
+  "rie.problema_de_pago_de_hoy": {
+   "masEstricto": {
+    "cambianDeSalida": 50,
+    "mejoran": 0,
+    "empeoran": 50,
+    "cambianSoloElDetalle": 0
+   },
+   "masFlexible": {
+    "cambianDeSalida": 88,
+    "mejoran": 88,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   }
+  },
+  "rie.multas_de_transito": {
+   "masEstricto": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   },
+   "masFlexible": null
+  },
+  "ing.cota_por_cuotas": {
+   "masEstricto": {
+    "cambianDeSalida": 622,
+    "mejoran": 0,
+    "empeoran": 417,
+    "cambianSoloElDetalle": 564
+   },
+   "masFlexible": {
+    "cambianDeSalida": 2,
+    "mejoran": 2,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   }
+  },
+  "ing.margen_sobre_lo_que_paga": {
+   "masEstricto": {
+    "cambianDeSalida": 502,
+    "mejoran": 0,
+    "empeoran": 255,
+    "cambianSoloElDetalle": 303
+   },
+   "masFlexible": {
+    "cambianDeSalida": 268,
+    "mejoran": 163,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 194
+   }
+  },
+  "ing.cuota_estimada_como_pagada": {
+   "masEstricto": {
+    "cambianDeSalida": 528,
+    "mejoran": 0,
+    "empeoran": 376,
+    "cambianSoloElDetalle": 534
+   },
+   "masFlexible": null
+  },
+  "ing.ya_paga_mas_que_lo_verificado": {
+   "masEstricto": {
+    "cambianDeSalida": 90,
+    "mejoran": 0,
+    "empeoran": 80,
+    "cambianSoloElDetalle": 38
+   },
+   "masFlexible": {
+    "cambianDeSalida": 117,
+    "mejoran": 108,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 66
+   }
+  },
+  "ing.la_deuda_crece": {
+   "masEstricto": {
+    "cambianDeSalida": 7,
+    "mejoran": 0,
+    "empeoran": 7,
+    "cambianSoloElDetalle": 0
+   },
+   "masFlexible": {
+    "cambianDeSalida": 24,
+    "mejoran": 24,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   }
+  },
+  "cap.carga_maxima": {
+   "masEstricto": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   },
+   "masFlexible": {
+    "cambianDeSalida": 13,
+    "mejoran": 12,
+    "empeoran": 1,
+    "cambianSoloElDetalle": 3
+   }
+  },
+  "cap.margen_justo": {
+   "masEstricto": {
+    "cambianDeSalida": 28,
+    "mejoran": 0,
+    "empeoran": 28,
+    "cambianSoloElDetalle": 11
+   },
+   "masFlexible": {
+    "cambianDeSalida": 48,
+    "mejoran": 48,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 28
+   }
+  },
+  "cap.carga_por_riesgo": {
+   "masEstricto": {
+    "cambianDeSalida": 51,
+    "mejoran": 0,
+    "empeoran": 43,
+    "cambianSoloElDetalle": 119
+   },
+   "masFlexible": null
+  },
+  "cap.carga_extendida": {
+   "masEstricto": null,
+   "masFlexible": {
+    "cambianDeSalida": 1,
+    "mejoran": 0,
+    "empeoran": 1,
+    "cambianSoloElDetalle": 0
+   }
+  },
+  "cap.cuota_estimada": {
+   "masEstricto": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   },
+   "masFlexible": null
+  },
+  "cap.historial_probado": {
+   "masEstricto": {
+    "cambianDeSalida": 15,
+    "mejoran": 1,
+    "empeoran": 1,
+    "cambianSoloElDetalle": 54
+   },
+   "masFlexible": {
+    "cambianDeSalida": 13,
+    "mejoran": 6,
+    "empeoran": 2,
+    "cambianSoloElDetalle": 25
+   }
+  },
+  "lim.producto": {
+   "masEstricto": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   },
+   "masFlexible": null
+  },
+  "lim.colateral_del_producto": {
+   "masEstricto": null,
+   "masFlexible": {
+    "cambianDeSalida": 586,
+    "mejoran": 169,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 634
+   }
+  },
+  "lim.sobre_el_monto_sin_colateral": {
+   "masEstricto": {
+    "cambianDeSalida": 349,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 1934
+   },
+   "masFlexible": null
+  },
+  "lim.verificado_probado": {
+   "masEstricto": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 113
+   },
+   "masFlexible": {
+    "cambianDeSalida": 264,
+    "mejoran": 71,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 251
+   }
+  },
+  "lim.verificado_corto": {
+   "masEstricto": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 31
+   },
+   "masFlexible": {
+    "cambianDeSalida": 17,
+    "mejoran": 17,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 20
+   }
+  },
+  "lim.verificado_sin_historial": {
+   "masEstricto": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 14
+   },
+   "masFlexible": {
+    "cambianDeSalida": 11,
+    "mejoran": 11,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 3
+   }
+  },
+  "lim.inferido_probado": {
+   "masEstricto": {
+    "cambianDeSalida": 478,
+    "mejoran": 0,
+    "empeoran": 429,
+    "cambianSoloElDetalle": 1283
+   },
+   "masFlexible": {
+    "cambianDeSalida": 11,
+    "mejoran": 6,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   }
+  },
+  "lim.inferido_corto": {
+   "masEstricto": {
+    "cambianDeSalida": 4,
+    "mejoran": 0,
+    "empeoran": 3,
+    "cambianSoloElDetalle": 34
+   },
+   "masFlexible": {
+    "cambianDeSalida": 16,
+    "mejoran": 10,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 13
+   }
+  },
+  "lim.inferido_sin_historial": {
+   "masEstricto": {
+    "cambianDeSalida": 7,
+    "mejoran": 0,
+    "empeoran": 7,
+    "cambianSoloElDetalle": 0
+   },
+   "masFlexible": {
+    "cambianDeSalida": 6,
+    "mejoran": 6,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 1
+   }
+  },
+  "lim.sin_evidencia_con_historial": {
+   "masEstricto": {
+    "cambianDeSalida": 133,
+    "mejoran": 0,
+    "empeoran": 133,
+    "cambianSoloElDetalle": 179
+   },
+   "masFlexible": null
+  },
+  "lim.sin_evidencia_sin_historial": {
+   "masEstricto": {
+    "cambianDeSalida": 24,
+    "mejoran": 0,
+    "empeoran": 24,
+    "cambianSoloElDetalle": 2
+   },
+   "masFlexible": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 24
+   }
+  },
+  "dec.riesgo_bajo": {
+   "masEstricto": {
+    "cambianDeSalida": 834,
+    "mejoran": 0,
+    "empeoran": 830,
+    "cambianSoloElDetalle": 187
+   },
+   "masFlexible": null
+  },
+  "dec.riesgo_con_observaciones": {
+   "masEstricto": {
+    "cambianDeSalida": 36,
+    "mejoran": 0,
+    "empeoran": 31,
+    "cambianSoloElDetalle": 91
+   },
+   "masFlexible": {
+    "cambianDeSalida": 21,
+    "mejoran": 21,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 23
+   }
+  },
+  "dec.riesgo_deteriorado": {
+   "masEstricto": {
+    "cambianDeSalida": 39,
+    "mejoran": 0,
+    "empeoran": 39,
+    "cambianSoloElDetalle": 0
+   },
+   "masFlexible": null
+  },
+  "dec.directa_encendida": {
+   "masEstricto": {
+    "cambianDeSalida": 23,
+    "mejoran": 0,
+    "empeoran": 23,
+    "cambianSoloElDetalle": 0
+   },
+   "masFlexible": null
+  },
+  "dec.directa_monto_y_plazo": {
+   "masEstricto": {
+    "cambianDeSalida": 23,
+    "mejoran": 0,
+    "empeoran": 23,
+    "cambianSoloElDetalle": 0
+   },
+   "masFlexible": {
+    "cambianDeSalida": 1,
+    "mejoran": 1,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   }
+  },
+  "dec.directa_ingreso": {
+   "masEstricto": {
+    "cambianDeSalida": 1,
+    "mejoran": 0,
+    "empeoran": 1,
+    "cambianSoloElDetalle": 0
+   },
+   "masFlexible": {
+    "cambianDeSalida": 1,
+    "mejoran": 1,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   }
+  },
+  "dec.directa_historial": {
+   "masEstricto": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   },
+   "masFlexible": {
+    "cambianDeSalida": 15,
+    "mejoran": 15,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   }
+  },
+  "dec.directa_prueba_de_estres": {
+   "masEstricto": {
+    "cambianDeSalida": 5,
+    "mejoran": 0,
+    "empeoran": 5,
+    "cambianSoloElDetalle": 0
+   },
+   "masFlexible": null
+  },
+  "dec.directa_score": {
+   "masEstricto": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   },
+   "masFlexible": null
+  },
+  "ia.escalones": {
+   "masEstricto": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 1876
+   },
+   "masFlexible": null
+  },
+  "ia.desde_cambio_de_condiciones": {
+   "masEstricto": null,
+   "masFlexible": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 228
+   }
+  },
+  "ia.salidas_con_mal_comportamiento": {
+   "masEstricto": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 24
+   },
+   "masFlexible": null
+  },
+  "ia.con_mora_de_hoy": {
+   "masEstricto": null,
+   "masFlexible": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 45
+   }
+  },
+  "ia.atenuantes": {
+   "masEstricto": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 53
+   },
+   "masFlexible": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 188
+   }
+  },
+  "ia.cuando_se_cumple_un_atenuante": {
+   "masEstricto": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 12
+   },
+   "masFlexible": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 9
+   }
+  },
+  "ia.definiciones_de_los_atenuantes": {
+   "masEstricto": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   },
+   "masFlexible": null
+  },
+  "ia.con_riesgo_deteriorado": {
+   "masEstricto": {
+    "cambianDeSalida": 11,
+    "mejoran": 0,
+    "empeoran": 11,
+    "cambianSoloElDetalle": 0
+   },
+   "masFlexible": {
+    "cambianDeSalida": 84,
+    "mejoran": 84,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   }
+  },
+  "ia.score_si_sube": {
+   "masEstricto": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   },
+   "masFlexible": null
+  },
+  "req.sustento_de_ingreso": {
+   "masEstricto": null,
+   "masFlexible": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 356
+   }
+  },
+  "req.confirmacion_del_ingreso": {
+   "masEstricto": null,
+   "masFlexible": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 234
+   }
+  },
+  "req.detalle_de_la_deuda": {
+   "masEstricto": null,
+   "masFlexible": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 1074
+   }
+  },
+  "req.al_dia": {
+   "masEstricto": null,
+   "masFlexible": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 33
+   }
+  },
+  "req.juicio": {
+   "masEstricto": null,
+   "masFlexible": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 6
+   }
+  },
+  "req.pension": {
+   "masEstricto": null,
+   "masFlexible": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   }
+  },
+  "req.identidad": {
+   "masEstricto": null,
+   "masFlexible": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 9
+   }
+  },
+  "req.debida_diligencia": {
+   "masEstricto": null,
+   "masFlexible": {
+    "cambianDeSalida": 0,
+    "mejoran": 0,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 38
+   }
+  }
+ }
+}

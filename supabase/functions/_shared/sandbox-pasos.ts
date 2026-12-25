@@ -19,6 +19,7 @@ import { leerLaConsulta } from "./consulta-de-perfil.ts";
 import { filaDelAnalisis } from "./fila-del-analisis.ts";
 import { capacidadDeLaSolicitud } from "./capacidad-de-la-solicitud.ts";
 import { estandarDeLaPlantilla } from "./estandar/estandar-vigente.ts";
+import { nivelDeRiesgoDeLaConsulta } from "./riesgo/nivel-de-la-persona.ts";
 import { falloDeUnPaso, type Paso, type RegistroDePaso, resumenDelAnalisis } from "./modalidades.ts";
 import type { ResultadoDelPaso } from "./cola-de-evaluaciones.ts";
 import type { DatosDeLaEvaluacion } from "./evaluacion-de-la-api.ts";
@@ -98,10 +99,17 @@ export function correrPasoSimulado(paso: Paso, s: Fila, ahora: Date): ResultadoD
     return { ok: true, cambios: {}, detalle: "Sandbox: buró simulado, sin consultar ni cobrar.", resultado: { buro: { consultaId: null, consultadoEl: ahora.toISOString(), reutilizada: false } } };
   }
   if (paso === "analisis") return pasoAnalisis(s);
-  const estructura = s.modalidad === "plus" ? equifaxSimulado(id, s.resultado?.buro?.consultadoEl ?? ahora.toISOString()) : null;
+  const consultadoEl = s.resultado?.buro?.consultadoEl ?? ahora.toISOString();
+  const estructura = s.modalidad === "plus" ? equifaxSimulado(id, consultadoEl) : null;
   const simulado = perfilSimulado(id);
   // Sin base: la plantilla de siempre y sin estimación del predictor.
-  return capacidadDeLaSolicitud(s, simulado.standard_profile, estructura, { estandar: estandarDeLaPlantilla(), estadoPorFuente: simulado.estado_por_fuente });
+  const estandar = estandarDeLaPlantilla();
+  const nivelDeRiesgo = nivelDeRiesgoDeLaConsulta(
+    { raw: simulado.raw, cedula: id, consultadaEl: s.resultado?.perfil?.perfilDel ?? ahora.toISOString(), corteIess: CORTE_IESS_CONOCIDO },
+    estructura && { estructura, consultadoEl },
+    estandar.estandar,
+  );
+  return capacidadDeLaSolicitud(s, simulado.standard_profile, estructura, { estandar, estadoPorFuente: simulado.estado_por_fuente, nivelDeRiesgo });
 }
 
 // Lo que `armarEvaluacion` lee de la base en una evaluación real.

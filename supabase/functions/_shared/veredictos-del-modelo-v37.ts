@@ -71,6 +71,10 @@ export function salidasPosibles(s: SalidaBase): Salida[] {
   return [...new Set([s.salida, ...(subeHasta ? [subeHasta] : []), ...(bajaHasta ? [bajaHasta] : []), ...delMedio])].sort((a, b) => ESCALON[b] - ESCALON[a]);
 }
 
+// En el veredicto, `vigente` separa el mal comportamiento de hoy del histórico y éstos van en false. Para la IA «false» es «de antes», y una
+// pensión en mora o un impedimento son la situación de hoy.
+const SON_DE_HOY = new Set(["pension_alimenticia_sobre_la_tolerancia", "impedimento_para_cargos_publicos"]);
+
 /** null: la consulta está incompleta y no se analiza. */
 export function veredictosParaElModelo(e: EntradaDeLosVeredictos): Registro | null {
   const s = e.salidaBase;
@@ -80,7 +84,7 @@ export function veredictosParaElModelo(e: EntradaDeLosVeredictos): Registro | nu
   const hechoDe = (codigo: string): Registro => {
     const hoy = riesgo.mora.mandaElSector ? riesgo.mora.sectores[riesgo.mora.mandaElSector] : null;
     const antes = riesgo.historial.mandaElEvento;
-    if (codigo === "mora_vigente" && hoy) return { sector: hoy.sector, vencidoUsd: dolares(hoy.montoUsd), diasDeMoraMaxima: hoy.diasMaximos };
+    if (codigo === "mora_vigente" && hoy) return { sector: hoy.sector, vencidoUsd: dolares(hoy.montoUsd), diasDeMoraMaxima: hoy.diasMaximos, ...(hoy.esDeUnGarante ? { comoGarante: true } : {}) };
     if (codigo === "historial" && antes) return { sector: antes.sector, vencidoUsd: dolares(antes.vencidoUsd), diasDeMoraMaxima: antes.diasMaximos, mes: antes.fecha.slice(0, 7) };
     return {};
   };
@@ -105,10 +109,12 @@ export function veredictosParaElModelo(e: EntradaDeLosVeredictos): Registro | nu
     riesgo: {
       nivel: riesgo.nivel,
       sinHistorialDeCredito: riesgo.sinHistorialDeCredito,
-      motivos: riesgo.motivos.map((m) => ({ codigo: m.codigo, nivel: m.nivel, vigente: m.vigente, detalle: m.detalle, ...hechoDe(m.codigo) })),
+      motivos: riesgo.motivos.map((m) => ({ codigo: m.codigo, nivel: m.nivel, vigente: m.vigente || SON_DE_HOY.has(m.codigo), detalle: m.detalle, ...hechoDe(m.codigo) })),
       // Sólo se evalúan con mal comportamiento.
       atenuantes: factores(riesgo.atenuantes),
       agravantes: factores(riesgo.agravantes),
+      ...(riesgo.atenuantesDelDeteriorado ? { atenuantesDelDeteriorado: riesgo.atenuantesDelDeteriorado } : {}),
+      ...(riesgo.problemaDePagoDeHoy?.causas.length ? { problemaDePagoDeHoy: riesgo.problemaDePagoDeHoy.causas } : {}),
       sinMedir: [...new Set(riesgo.sinMedir)],
       // Un reporte viejo llega en el mensaje y no entra al nivel (`conElBuro()`): la IA tiene que saberlo.
       miraElBuroDeLaInstitucion: riesgo.conBuro,

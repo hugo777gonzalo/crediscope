@@ -16,8 +16,11 @@ import { describirError } from "../lib/mensajesDeError.js";
 // `codigo`: la etiqueta es el nombre técnico de una fuente o un campo
 // (`iess_mecanizado`) y va en letra de código. Un proveedor (Equifax, Aval)
 // tiene nombre comercial y va en letra normal (revisión del 2026-10-18).
+//
+// `noSePuedeApagar`: el interruptor queda fijo mientras esté encendido. Si ya
+// estaba apagado se puede encender: si no, no habría cómo arreglarlo.
 
-export default function FilaConfig({ item, etiqueta, descripcion, onSave, codigo = true }) {
+export default function FilaConfig({ item, etiqueta, descripcion, onSave, codigo = true, noSePuedeApagar = false }) {
   const [enabled, setEnabled] = useState(item.enabled);
   const [motivo, setMotivo] = useState(item.motivo || "");
   const [guardando, setGuardando] = useState(false);
@@ -47,8 +50,13 @@ export default function FilaConfig({ item, etiqueta, descripcion, onSave, codigo
         <input
           type="checkbox"
           checked={enabled}
+          disabled={noSePuedeApagar && item.enabled}
           onChange={(e) => setEnabled(e.target.checked)}
-          aria-label={enabled ? `Desactivar ${etiqueta}` : `Activar ${etiqueta}`}
+          aria-label={
+            noSePuedeApagar && item.enabled
+              ? `${etiqueta}: obligatoria, no se puede desactivar`
+              : enabled ? `Desactivar ${etiqueta}` : `Activar ${etiqueta}`
+          }
         />
         <span>
           {codigo ? <code>{etiqueta}</code> : <strong>{etiqueta}</strong>}
