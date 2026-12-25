@@ -7,9 +7,9 @@
 // prueba en producción no hace (CLAUDE.md). Con el cerrojo, el doble clic se mide
 // (cuántos envíos salieron) sin que salga ninguno.
 //
-// Se carga igual que el verificador de revision-ux, una vez por carga completa de la
+// Se carga igual que el verificador (verificar-pantalla.js), una vez por carga completa de la
 // página (navigate o recarga lo borran; history.pushState no):
-//   const r = await fetch('/.claude/skills/qa-crediscope/cerrojo.js'); (0, eval)(await r.text());
+//   const r = await fetch('/.claude/skills/revision-ux/cerrojo.js'); (0, eval)(await r.text());
 //
 // supabase-js resuelve `fetch` en cada llamada (resolveFetch, 2.117), así que
 // reemplazar window.fetch alcanza. Si una versión nueva lo capturara al crear el

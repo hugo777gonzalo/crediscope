@@ -5,8 +5,7 @@ revisión del 2026-10-10.
 
 ## La sesión
 
-- Hay una cuenta interna de QA con rol admin (ver la memoria `project-crediscope-cuenta-qa`).
-  La sesión vive en el navegador del panel de vista previa, **en el origen
+- La abre el usuario con una cuenta de administración. La sesión vive en el navegador del panel de vista previa, **en el origen
   `http://localhost:5184`** (el puerto de `.claude/launch.json`, `crediscope-dev`).
 - **Nunca se escribe una contraseña** (ni la que dé la persona en el chat): el ingreso
   manda a Supabase Auth, un servicio remoto. Si el panel muestra el formulario de
@@ -21,8 +20,14 @@ revisión del 2026-10-10.
   commitear ese cambio** (`git checkout .claude/launch.json` al terminar).
 
 ```
-preview_start { name: "crediscope-dev" }      → abre http://localhost:5184
+preview_start { name: "crediscope-dev" }           → abre http://localhost:5184
+preview_start { name: "crediscope-dev-worktree" }  → lo mismo desde un worktree
 ```
+
+Un worktree no tiene `.env`, y con `crediscope-dev` la aplicación dice «Supabase no configurado». La segunda
+configuración lee el de la carpeta principal sin copiarlo (`.claude/worktrees/<nombre>/`, tres niveles arriba).
+Si la función o la migración que usa la pantalla no está desplegada, el código del worktree la pide igual: mirar
+antes qué versión corre (`despliegues`).
 
 ## El tamaño de la ventana
 
@@ -46,7 +51,7 @@ resize_window { width: 1280, height: 800 }     (después: preset "desktop")
 ```js
 // javascript_tool — una vez por carga completa de la página (navigate / reload)
 const r = await fetch('/.claude/skills/revision-ux/verificar-pantalla.js'); (0, eval)(await r.text());
-await __revisionUx.esperarCarga();
+await __revisionUx.esperarCarga();                    // también espera la lista de términos
 JSON.stringify(__revisionUx.verificar())              // la pantalla actual
 JSON.stringify(await __revisionUx.recorrer(["/costos", "/reportes"]))   // navega sin recargar
 ```
@@ -66,11 +71,10 @@ Revisar la causa antes de "corregir" estos:
 | Hallazgo | Dónde | Por qué no es un defecto |
 |---|---|---|
 | `version-interna` («marco-v28», «estructura-v13») | Costos › Costo por consulta y Detalle de llamadas; la línea de tiempo del Expediente; Reglas de clasificación | Son tablas de costo por versión, la historia de cada análisis y la pantalla que documenta la versión: ahí la versión es el dato. No va en una tarjeta principal |
-| `termino-prohibido` («Informe de retroalimentación (retirado)») | Costos › Panorama | El historial retirado está marcado «(retirado)» a propósito |
 | `fecha-iso`, `identificador`, `termino-prohibido` («error del LLM», «request_id») | Costos › Avisos | Es el «Detalle técnico» plegado de cada aviso: el texto original del proveedor, que sólo se ve al abrirlo. El verificador lee también lo plegado |
 | `texto-chico` (11 px) | Bandeja, Expediente | 11 px es el tamaño menor de la escala; son las etiquetas de columna |
 | `cifra-repetida` («$X en 3 lugares») | Capacidad de pago | La frase del veredicto, la leyenda del medidor y la lista de lo que ya paga dicen la misma cuota. Propuesto quitarla de la leyenda; el negocio lo valida (`docs/pendientes.md`). Hasta entonces, es esperado |
-| `version-interna` («fuentes-v11») | Fuentes de Ingreso de una persona, con «Ver detalle completo» abierto | Es «Versión de las reglas» en «Cómo se clasificó»: el lugar donde la pantalla documenta con qué reglas se clasificó (el encabezado no la muestra a propósito) |
+| `version-interna` («fuentes-vN») | Fuentes de Ingreso de una persona, con «Ver detalle completo» abierto | Es «Versión de las reglas» en «Cómo se clasificó»: el lugar donde la pantalla documenta con qué reglas se clasificó (el encabezado no la muestra a propósito) |
 | `desborde` a 329 px | Cualquier pantalla con el panel sin tamaño fijado | El panel mide 329 px de ancho: por debajo de cualquier teléfono. Medir a 360 o 375 antes de corregir |
 
 Lo que sí es un defecto aunque el verificador no lo vea: un número interpolado sin
