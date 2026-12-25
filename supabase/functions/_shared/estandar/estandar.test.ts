@@ -48,7 +48,7 @@ Deno.test("la plantilla Base trae los valores decididos por el negocio", () => {
   assertEquals(e.controles.configurables.providencia_de_retencion, "bloquea");
   assertEquals(e.controles.efectos[e.controles.configurables.providencia_de_certificacion], { salidaMaxima: "revisar" });
   // C2: la carga va del 40 al 60% según el riesgo, sobre el neto disponible.
-  assertEquals(e.capacidad.cargaMaximaPorRiesgo, { baseDeLaCarga: "neto_disponible", porNivel: { bajo: 0.6, con_observaciones: 0.5, deteriorado: 0.4 } });
+  assertEquals(e.capacidad.cargaMaximaPorRiesgo, { baseDeLaCarga: "ingreso_neto", porNivel: { bajo: 0.6, con_observaciones: 0.5, deteriorado: 0.4 } });
   assertEquals(cargaMaximaSegunElRiesgo(e, "bajo"), 0.6);
   assertEquals(cargaMaximaSegunElRiesgo(e, "mal_comportamiento"), null);
   // C3: la Aprobación Directa sin buró está permitida (y se activa por institución).

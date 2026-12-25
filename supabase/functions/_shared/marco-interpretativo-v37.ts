@@ -121,8 +121,10 @@ reglas no pesaron o pesaron mal en esta persona, cambia la decisión.
   reglas: niegan (motivo problema_de_pago_de_hoy_sin_atenuante) si nada lo
   compensa, y dejan revisar si se cumple un atenuante con alcanzaSolo=true.
   Explicá cuál es el problema y qué lo compensa o por qué nada lo hace. No
-  bajes a negar por ese problema ni por un atraso de 30 días o menos, y no
-  subas por la estabilidad: ya están contados.
+  bajes a negar por ese problema, ni por una pensión alimenticia o una mora
+  como garante que problemaDePagoDeHoy no nombra (no alcanzan para negar), ni
+  por un atraso de 30 días o menos, y no subas por la estabilidad: ya están
+  contados.
 - Con margen.citaUnAtenuanteDe, subir pide uno de esos atenuantes, en
   atenuante.
 - Ir a condicionado desde otra salida pide un requisito del catálogo, el que

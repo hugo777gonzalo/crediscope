@@ -93,7 +93,9 @@ export const PLANTILLA_BASE: EstandarDeLaInstitucion = {
       atrasoLargoDesdeDias: 90,
     },
     // Negocio, 2026-12-24: lo decide la regla y no la IA. Leyéndolo de su instrucción negó a c-0da029c8 por un atraso de 12 días.
-    problemaDePagoDeHoy: { sinAtenuante: "negar", demandaDeCobroHastaAnios: 1 },
+    // La pensión y el garante salen de la revisión a ciegas del mismo día: negaba a quien debía poco de pensión y tenía los créditos al día, y por
+    // el atraso de otra persona (c-298aebb8).
+    problemaDePagoDeHoy: { sinAtenuante: "negar", demandaDeCobroHastaAnios: 1, pensionSolaHastaUsd: 5000, cuentaLaMoraComoGarante: false },
     // Negocio, 2026-12-24: sin la estabilidad, porque tener trabajo no muestra que esté pagando. Con ella, de 163 personas en Revisar con un
     // problema de pago de hoy la IA negaba a unas 10; sin ella, a unas 132.
     evitanNegarElDeteriorado: ["hoy_al_dia", "endeudamiento_a_la_baja", "ingreso_al_alza"],
@@ -168,7 +170,7 @@ export const PLANTILLA_BASE: EstandarDeLaInstitucion = {
     // C2 (por riesgo, abajo) reemplaza a la carga extendida: queda apagada, como la escalera de hoy (que sólo la usa si se la piden),
     // y no se borra para que se vea con qué valores se midió (4.1). Una institución que la quiera la enciende.
     cargaExtendida: { habilitada: false, hasta: 0.5, exigeRiesgo: "bajo", exigeHistorial: "probado", exigeEvidencia: "verificado" },
-    cargaMaximaPorRiesgo: { baseDeLaCarga: "neto_disponible", porNivel: { bajo: 0.6, con_observaciones: 0.5, deteriorado: 0.4 } },
+    cargaMaximaPorRiesgo: { baseDeLaCarga: "ingreso_neto", porNivel: { bajo: 0.6, con_observaciones: 0.5, deteriorado: 0.4 } },
     cuotaEstimadaDeDeudaSinCuota: {
       tramosDeSaldo: [
         { hastaSaldoPorOperacion: 2000, factor: 0.065 },

@@ -370,7 +370,7 @@ Ningún fallo, ningún movimiento descartado y ningún score fuera de la banda. 
     por encima de la tolerancia. Es la causa única en 62 de las 132; 54 están al día en lo financiero y 37 de ésas deben hasta USD 5.000.
   - **Garante, `c-298aebb8`:** la mora es de otra persona. Es así en 8 de las 132.
   - `c-048bf228`: un B2 sin nada vencido y las demás operaciones en A1.
-  **Por decidir:** si la pensión de hasta USD 5.000 con lo financiero al día, y la mora como garante, quedan en Revisar. El corte de USD 5.000 sale
+  **Decidido el mismo día:** la pensión de hasta USD 5.000 con lo financiero al día, y la mora como garante, quedan en Revisar (7.10 del estándar). El corte de USD 5.000 sale
   de estos 6 casos: es una propuesta, no una medición de pago.
   Un revisor dijo que la deuda con la institución no se sumaba en `c-006b7909`: es falso, ya figura en la de bancos (`capa-de-hechos.md`, E9).
 
@@ -410,6 +410,9 @@ reconsultaron y ya cuentan. Ninguna respuesta falló, ningún score salió de la
 1. Fusionar los PR de los pasos 3 a 6.
 2. Migrar con el corredor (`--seco` y después `--aplicar`), recién fusionado en `main`.
 3. Desplegar con `--funciones` desde una copia limpia de `origin/main`.
+   **Antes, la carga según el riesgo en la capacidad que se muestra** (V5, decidida el 2026-12-24): la salida base ya mide con 60/50/40, pero
+   `capacidadDeLaSolicitud()` y la función `capacidad-de-pago` no calculan el nivel de riesgo y siguen en 40%. Publicar así mostraría «no alcanza»
+   al lado de «Aprobar».
 4. Una llamada para comprobar el despliegue (aceptada sin preguntar).
 5. Recalcular F16 en las 19 personas.
 6. `auditar-seguridad.mjs` y `revisar-datos.mjs`.
@@ -455,7 +458,7 @@ el 2026-12-01, con el 3a con margen, y quedaron decididas ese mismo día, igual 
 | V2 | La etapa 5 del estándar, «en sombra» dos semanas | (a) Saltarla: la reemplazan el seco de las 3.766, los casos de oro, la muestra con la IA y la revisión a ciegas. (b) Hacerla después del despliegue | **(a)**: no hubo ningún análisis desde el 2026-10-31, así que dos semanas en sombra no miden nada | El paso 7 |
 | V3 | La plantilla del estándar de la base de producción | Base, Conservadora u Optimista | **Base**. Es la primera fila de `estandares_de_institucion` y escribe en producción (con su sí) | Los pasos 1 y 3 |
 | V4 | La Aprobación Directa al lanzar. La plantilla Base la trae habilitada y C3 (2026-11-18) dijo «apagada, activable por institución» | (a) Apagada al lanzar. (b) Encendida angosta (los criterios de 4.4) | **(a)**: 7.3 pide revisar a mano todas las que salgan, y sin análisis nuevos y con el proveedor caído no hay con qué. Se enciende con datos | El paso 3 |
-| V5 | La carga según el riesgo sobre el neto disponible (C2: 60, 50 y 40% en la Base) | (a) Entra con la v37. (b) La v37 mide con la carga de la plantilla sobre el ingreso aceptado, como hoy, y C2 espera | **(b)**: el neto disponible pide el gasto del hogar, que ninguna fuente trae, y cambia todas las capacidades: necesita su propio diseño y su seco | Nada, si es (b) |
+| V5 (**el negocio eligió (a) el 2026-12-24, sobre el ingreso neto**) | La carga según el riesgo sobre el neto disponible (C2: 60, 50 y 40% en la Base) | (a) Entra con la v37. (b) La v37 mide con la carga de la plantilla sobre el ingreso aceptado, como hoy, y C2 espera | **(b)**: el neto disponible pide el gasto del hogar, que ninguna fuente trae, y cambia todas las capacidades: necesita su propio diseño y su seco | Nada, si es (b) |
 | V6 (**reemplazada el 2026-12-23**: el riesgo mira Equifax; estándar, 7.9) | El riesgo de quien tiene buró | (a) Se calcula como sin buró, y el modelo lee además el bloque de Equifax como hoy, hasta el contrato neutro. (b) Esperar al contrato neutro para conectar el riesgo | **(a)**: el contrato neutro no está construido, y con (b) la v37 se corre semanas | Los pasos 3 y 4a |
 | V7 | Si la capacidad deja de leer los valores de antes cuando una fuente de deudas no contestó | (a) Calcula con lo que se vio y el aviso nombra toda fuente que no contestó, error o faltante. (b) La capacidad lee el null: con una deuda que no se vio, «alcanza» y «justo» pasan a «sin medir» | **(a)**. Medido el 2026-12-01: 694 personas tienen un dato sin respuesta que la capacidad lee, todas por los aportes al IESS. (a) no cambia veredictos y corrige el aviso de las 694 (a 676 hoy les dice «no hay ingreso»; 74 tienen una deuda faltante que hoy no se nombra). (b) cambia 18, los mismos 18 que ya cambia la escalera por el ingreso; por una deuda sola, 0. Explicación con casos para el negocio: `v7-explicacion-con-casos.md`, en las notas de la coordinación | El paso 1 |
 | V8 | Los textos de la escalera (`escalera-del-ingreso.md`, 3.2) | Los de la tabla de abajo, u otros | Los de la tabla. **El nombre del tipo de persona ya está decidido** (2026-12-01, #236): «Dependiente con Ingresos Adicionales» | Los pasos 1 y 5 |

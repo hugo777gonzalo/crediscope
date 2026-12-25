@@ -40,8 +40,7 @@ export function lecturaDeLaEscalera(estandar: EstandarDeLaInstitucion): LecturaD
 
 /**
  * C2: la carga máxima según el riesgo de la persona. `mal_comportamiento` no tiene carga (la base es Negar): null.
- * NADA LA USA TODAVÍA: la escalera mide con `cargaMaxima` y `cargaExtendida`, y la base de la carga de C2 es el neto
- * disponible, que no se arma hasta que el negocio valide los porcentajes (4.1, «Abierto»).
+ * La usa la salida base. La pantalla de capacidad mide sin un nivel de riesgo y sigue con `cargaMaxima` hasta que se conecte marco-v37.
  */
 export function cargaMaximaSegunElRiesgo(estandar: EstandarDeLaInstitucion, nivel: NivelDeRiesgo): number | null {
   const e = exigirEstandarValido(estandar);
