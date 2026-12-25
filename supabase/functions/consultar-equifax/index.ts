@@ -33,6 +33,7 @@ import { exigirEsquema } from "../_shared/version-esquema.ts";
 import { exigirRol, identificarActor } from "../_shared/autorizacion.ts";
 import { clasificarIdentificacion } from "../_shared/identificacion.ts";
 import { probarConexion } from "../_shared/equifax-client.ts";
+import { reestimarElIngresoTotalConEquifax } from "../_shared/ingreso-total-guardado.ts";
 import { ordenarConsultaGuardada, procesarConsultaEquifax } from "../_shared/equifax-persistencia.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -122,6 +123,9 @@ Deno.serve(async (req) => {
       return responder({ error: r.error, motivo: r.motivo, familia: r.respuesta?.familia, identificacion: cedula }, r.http);
     }
     if (r.resultado === "simulada") return responder({ error: "simular sólo existe en el guion local" }, 400);
+
+    // La consulta nueva mejora la estimación del ingreso. Nunca lanza: lo pagado ya está guardado.
+    if (r.resultado === "consultada") await reestimarElIngresoTotalConEquifax(serviceClient, { id: r.fila.client_id, cedula });
 
     return responder({
       id: r.fila.id,

@@ -1,10 +1,11 @@
 // Calcula y guarda el ingreso total estimado de una consulta (ingreso-total.ts hace la cuenta). Lo llaman las tres puertas que guardan un
-// perfil (la consulta, el lote y el análisis) y el guion que completa la cartera.
+// perfil (la consulta, el lote y el análisis), la consulta a Equifax y el guion que completa la cartera.
 //
 // NUNCA lanza: la estimación informa y no decide, así que un problema acá no puede costarle la consulta ni el análisis a nadie. El motivo va
 // al registro de la función y el hueco se ve en la pantalla («todavía no tiene una estimación»).
 
 import { buroDeLaPersonaParaElAnalisis, type ConsultaDelBuroParaElAnalisis, crudoDeLaConsultaDelBuro } from "./buro-de-la-institucion.ts";
+import { leerCrudoGuardadoDelPerfil } from "./crudo-proveedor-info-1.ts";
 import { fechaEnEcuador } from "./equifax-estructura.ts";
 import { crearCargadorDeModelo, type FilaDeModelo, type ModeloVigente } from "./estimacion-de-ingreso.ts";
 import { type ConfianzaDelIngreso, estimarElIngresoTotal, INGRESO_TOTAL_VERSION } from "./ingreso-total.ts";
@@ -110,6 +111,26 @@ export async function leerElIngresoTotal(db: Base, clientProfileId: string): Pro
 export async function estimarYGuardarElIngresoTotal(db: Base, p: PedidoDelIngresoTotal): Promise<IngresoTotalGuardado | null> {
   try {
     return await calcularYGuardar(db, p);
+  } catch (e) {
+    console.error("ingreso total:", e instanceof Error ? e.message : e);
+    return null;
+  }
+}
+
+/**
+ * Vuelve a estimar el último perfil de la persona, desde su crudo guardado, cuando entra una consulta nueva de Equifax: con ella acierta más
+ * (59,5% contra 52,0% a ±25% en el segundo examen) y, sin esto, la pantalla seguía con la cifra vieja hasta el próximo análisis. No consulta
+ * a ninguna fuente. Sin perfil o sin su crudo no hay qué estimar. Tampoco lanza: la consulta a Equifax ya se pagó.
+ */
+export async function reestimarElIngresoTotalConEquifax(db: Base, persona: { id: string; cedula: string }): Promise<IngresoTotalGuardado | null> {
+  try {
+    const { data: perfil, error } = await db.from("client_profiles")
+      .select("id, crudo_ruta, corteIess:standard_profile->fuentesIngreso->>corteIessUsado")
+      .eq("client_id", persona.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (error) throw new Error(`no se pudo leer el perfil: ${error.message}`);
+    if (!perfil?.crudo_ruta) return null;
+    const { raw, capturadoEl } = await leerCrudoGuardadoDelPerfil(db, perfil.crudo_ruta);
+    return await calcularYGuardar(db, { clientId: persona.id, clientProfileId: perfil.id, cedula: persona.cedula, raw, capturadoEl, corteIess: perfil.corteIess ?? null });
   } catch (e) {
     console.error("ingreso total:", e instanceof Error ? e.message : e);
     return null;
