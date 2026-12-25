@@ -80,9 +80,10 @@ Laboratorio en `docs/laboratorio-guia.md`, «Cómo está construido».
   `research/revision-del-analisis/`. Los guiones sólo leen (`comun.mjs` es lo que comparten: la consulta, las ids de caso y la lectura del crudo),
   y el control `guiones` les pasa `node --check`. `armar-carpetas.mjs` sirve para cualquier marco: saca el texto del marco del análisis de git, y la base de
   prueba de AWS es opcional. `resultado-de-pago.mjs` arma, para esa base, si el crédito pedido ya figura en la cartera de la institución (plazo, cuota o
-  saldo, y tiempo coherente) y cómo se pagó; va en la fase 3 de cada carpeta. La fase 1 nunca lleva el score del modelo, la
-  decisión de la institución ni el resultado de pago: en el piloto `capacidad.json` los traía y contaminó 3 de 12 dictámenes, y el guion ahora corta si una
-  clave de las fases 2 o 3 aparece en la 1.
+  saldo, y tiempo coherente) y cómo se pagó; va en la fase 3 de cada carpeta. Qué se ve a ciegas lo decide sólo
+  `a-ciegas.mjs`: saca del mensaje lo que concluyeron las reglas y corta con una clave de las fases 2 o 3 o con un bloque que nadie
+  clasificó. `probar-a-ciegas.mjs` lo prueba en cada PR contra el mensaje que arma el código de esa rama. `medir-lote.mjs --muestra=`
+  mide las respuestas de `muestra-v37.mjs`, que no están en la base.
 
 - `scripts/banco-de-casos-de-oro/` (2026-11-11): un JSON por caso con el dictamen del jefe de crédito, la recomendación de hoy,
   la salida de la versión mayor y lo que el análisis debe y no debe decir. Ninguna versión del marco, del perfil del modelo o del

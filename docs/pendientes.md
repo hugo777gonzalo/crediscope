@@ -971,6 +971,10 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
     27 de las 33 solicitudes con «RECHAZAR» en `credito-real.json` tienen el crédito en la cartera, así que
     esa decisión no es la que decidió si se otorgaba: ¿es automática y la revierte un analista?
 
+    **Al día con marco-v37 el 2026-12-25**: separa lo que dieron las reglas de lo que dijo la IA y vuelve a ser ciega (desde el
+    PR 284 no lo habría sido). Falta la primera corrida con agentes; sin modelo, en la muestra del 24/12 la IA movió 12 de 60, todas
+    hacia abajo.
+
     Lo que queda de la habilidad, sin decisión del negocio:
     - crear la tarea programada local del barrido mensual, con el sí del negocio.
 

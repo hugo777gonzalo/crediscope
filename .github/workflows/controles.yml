@@ -91,6 +91,9 @@ jobs:
       # El levantamiento de reglas sale de las fichas (2026-12-24): una regla que
       # cambió sin volver a escribirlo dejaría un documento que miente.
       - run: node scripts/escribir-levantamiento-de-reglas.mjs --comprobar
+      # La revisión del análisis dictamina a ciegas (2026-12-25): un marco que sume al
+      # mensaje algo que ya concluye se lo mostraría al revisor sin que nadie lo note.
+      - run: node scripts/probar-a-ciegas.mjs
 
   secretos:
     name: secretos
