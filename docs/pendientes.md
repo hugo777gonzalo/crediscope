@@ -937,7 +937,7 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
     las variables de la persona del nivel 2 (en `ingreso-v2` salieron: no se pueden servir); los nombres de pantalla; la base de 3,8 millones (pedido listo, punto 11); y `p42` y
     `nnivins` de la ENEMDU (los códigos de la ENIGHUR se confirmaron). Falta también cotejar el SRI de
     Proveedor_Info_1 con el de Equifax en más de 87 personas.
-19. **Lo que quedó de la QA con cinco usuarios (2026-11-05, habilidad `qa-crediscope`).** Lo demás
+19. **Lo que quedó de la QA con cinco usuarios (2026-11-05, hoy `cinco-usuarios.md` de la habilidad `revision-ux`).** Lo demás
     se decidió y se desplegó ese día (PR 130, sello `2d898f9ea4e9`). Queda:
     - **El crudo de Equifax en Storage: hecho el 2026-11-06** (148, PR 138; el estado, arriba). El crudo de las migradas
       pasó de 50,4 MB en la fila a 41 KB; `consultas_equifax` bajó de 60,9 a 5,3 MB tras el `vacuum full`. Quedan las tablas

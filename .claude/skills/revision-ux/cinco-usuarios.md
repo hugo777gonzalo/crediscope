@@ -1,13 +1,20 @@
----
-name: qa-crediscope
-description: QA de CrediScope con cinco usuarios de primera vez (el apurado, el escéptico, el del teléfono, el literal y el que rompe) que recorren la pantalla real en el navegador de vista previa, anotan dónde se confunden, se traban o se molestan, y terminan en una lista única ordenada por cuántos lo sufrieron, un arreglo en un PR y una segunda pasada que prueba que quedó. Usala cuando pidan «QA», «probar como un usuario nuevo», «los 5 usuarios», «antes de mostrarlo a una institución» o antes de una demo.
----
+# El recorrido con cinco usuarios de primera vez
 
-# QA con cinco usuarios de primera vez
+La revisión de una pantalla (`SKILL.md`) la mira contra reglas. Este recorrido mira
+**a alguien que quiere lograr algo**: nunca vio CrediScope y en algún punto lo deja
+de intentar. Ese punto es el hallazgo. Hasta el 2026-12-24 era una habilidad aparte
+(`qa-crediscope`); se unió porque usa el mismo mapa, glosario, verificador y sesión.
 
-La revisión de UX (`revision-ux`) mira pantalla por pantalla contra reglas. Esta
-habilidad mira **recorridos**: alguien que nunca vio CrediScope quiere lograr algo
-concreto y se lo deja de intentar en algún punto. Ese punto es el hallazgo.
+## Corta o completa
+
+| | Cuándo | Quiénes |
+|---|---|---|
+| **Corta** | Cambiaron unas pocas pantallas | El escéptico y el literal, sólo sobre esas pantallas. El del teléfono, si cambió la composición. El que rompe, si hay un formulario o un botón nuevo |
+| **Completa** | Antes de mostrarlo a una institución o de una demo, o si la piden | Los cinco, con su objetivo entero |
+
+Sin que digan cuál, la corta. Si una pantalla que se quiere ver no tiene datos en la
+base (ninguna solicitud con requisitos, por ejemplo), se dice o se intercepta la
+respuesta (`recorrido-qa.md`): no se analiza a nadie para tenerla.
 
 Los cinco perfiles salen de una receta genérica de QA de lanzamiento, adaptada el
 2026-11-04: CrediScope no tiene página de inicio, precios ni registro (las cuentas
@@ -19,7 +26,7 @@ no anda y de lo que no se ve.
 ## Antes de empezar
 
 1. **La sesión la abre el usuario.** Nunca se escribe una contraseña. Todo lo de
-   `revision-ux/recorrido-qa.md` vale acá: puerto 5184, `resize_window`, el
+   `recorrido-qa.md` vale acá: puerto 5184, `resize_window`, el
    verificador, cómo entrar a un expediente sin escribir una cédula y sus trampas.
    Si el panel muestra el ingreso, pedirle que ingrese y esperar.
 2. **Una sola sesión, uno tras otro** (decisión del 2026-11-04, por el límite de
@@ -47,7 +54,7 @@ Cada uno se cobra, consulta a una persona real o cambia datos de producción.
 | Salir | Cierra la sesión del usuario y no la puedo reabrir |
 
 Para probar **qué pasa** con esos botones (doble clic, error, botón trabado) se usa
-el **cerrojo** (`cerrojo.js`, en esta carpeta): frena en la página todo lo que se
+el **cerrojo** (`cerrojo.js`): frena en la página todo lo que se
 cobra, consulta o escribe, y cuenta cuántos envíos salieron. Con el cerrojo puesto
 **y comprobado en la misma llamada**, un botón se aprieta sólo con
 `__cerrojoQa.dobleClic('texto del botón')`, nunca con un clic de `computer`: una
@@ -55,7 +62,7 @@ recarga en el medio lo borra sin aviso.
 
 ```js
 // javascript_tool, después de cada navigate o recarga
-const r = await fetch('/.claude/skills/qa-crediscope/cerrojo.js'); (0, eval)(await r.text());
+const r = await fetch('/.claude/skills/revision-ux/cerrojo.js'); (0, eval)(await r.text());
 await __cerrojoQa.probar()            // "frena"
 // cambiar de pantalla con pushState y después:
 __cerrojoQa.leer().pasaron > 0        // las lecturas de la app pasan por el cerrojo
@@ -74,17 +81,20 @@ el papel de verdad: el apurado no lee la ayuda ⓘ aunque yo sepa que está ahí
 que parece servir, no lee ayudas ni textos plegados y abandona al primer error o si
 en dos pantallas no ve lo que busca.
 Objetivo: desde Inicio, abrir el expediente de una persona ya consultada y decir su
-score y su recomendación; después, la cuota de $5.000 a 36 meses en el Simulador.
+score, su salida y qué hay que pedirle; después, la cuota de $5.000 a 36 meses en el
+Simulador.
 Anota: clics hasta el dato, dónde dudó, dónde se fue.
 
 **2. El escéptico.** Oficial de cumplimiento o jefe de riesgos que no confía hasta
 ver de dónde sale todo. Lee cada ⓘ, cada «sin verificar», cada fecha.
 Objetivo: en un expediente, decir de dónde sale el score, el ingreso y la deuda, de
 qué fecha es cada uno, qué se le cobró a la institución por esa persona y qué queda
-registrado en auditoría.
+registrado en auditoría. En un análisis de marco-v37, además: si la salida la dieron
+las reglas o la cambió la IA y por qué, con qué crédito se midió, y encontrar en
+Modelo de riesgo la regla que más pesó.
 Anota: una cifra sin origen ni fecha, algo que se cobra sin decirlo, dos pantallas
 que dicen distinto lo mismo (la tabla «Lo que tiene que decir lo mismo» de
-`revision-ux/mapa-de-pantallas.md`), un dato de la persona tapado (va completo:
+`mapa-de-pantallas.md`), un dato de la persona tapado (va completo:
 CLAUDE.md).
 
 **3. El del teléfono.** Lo mismo que el apurado, en un teléfono de 375 px con una
@@ -98,10 +108,11 @@ Al terminar, `lento(0)` y `resize_window {preset: "desktop"}`.
 palabra: no adivina rutas, no conoce los nombres internos, no infiere lo que un
 botón «seguramente» hace.
 Objetivo: saber si a una persona le alcanza para $5.000 a 36 meses, partiendo de
-Inicio y sin saber que existe «Capacidad de pago».
+Inicio y sin saber que existe «Capacidad de pago»; y con un Aprobado con Requisitos o
+un Cambio de Condiciones delante, decir qué tiene que hacer ahora.
 Anota: un botón cuyo nombre no dice lo que hace, un rótulo que no coincide con lo
 que abre, un nombre de CrediScope que no se entiende sin haber estado en el diseño
-(los nombres los decide el negocio: se proponen con opciones, `revision-ux/terminologia.md`),
+(los nombres los decide el negocio: se proponen con opciones, `terminologia.md`),
 un paso que la pantalla no indica.
 
 **5. El que rompe.** Con el cerrojo puesto todo el tiempo.
@@ -147,7 +158,7 @@ montos de personas.
 ## El arreglo y la segunda pasada
 
 1. Una rama y **un PR** con los arreglos seguros (regla 10 de CLAUDE.md). Cada
-   pantalla tocada pasa por `revision-ux` (control de textos, `probar-formatos.mjs`,
+   pantalla tocada pasa por el flujo de `SKILL.md` (control de textos, `probar-formatos.mjs`,
    verificador, capturas a 1280 y, si tiene tablas, 768 y 414), y `npm run lint` y
    `npm run build`.
 2. **Segunda pasada**: los perfiles que tuvieron hallazgos repiten su objetivo,

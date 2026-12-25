@@ -23,6 +23,7 @@ const F = await cargar("src/lib/formatos.js");
 const { describirError } = await cargar("src/lib/mensajesDeError.js");
 const { ubicacion, seccionesVisibles, hijosVisibles } = await cargar("src/lib/navegacion.js");
 const D = await cargar("src/lib/destinoDeIngreso.js");
+const { REGLAS, REGLAS_DE_LO_DIBUJADO } = await cargar("scripts/lib/reglas-de-textos.mjs");
 
 let fallas = 0;
 function igual(nombre, obtenido, esperado) {
@@ -30,6 +31,16 @@ function igual(nombre, obtenido, esperado) {
   if (!ok) fallas++;
   console.log(`${ok ? "ok   " : "FALLA"} ${nombre}${ok ? "" : `: salió ${JSON.stringify(obtenido)}, se esperaba ${JSON.stringify(esperado)}`}`);
 }
+
+// ---- El glosario: una regla que no encuentra su palabra no avisa. La de «Condicionado» se escribió el 2026-11-18 con dos
+// caracteres de control invisibles en lugar de \b y no frenó nada hasta el 2026-12-24.
+const reglas = [...REGLAS, ...REGLAS_DE_LO_DIBUJADO];
+igual("glosario: ninguna regla lleva un carácter de control", reglas.filter((r) => [...r.patron.source].some((c) => c.charCodeAt(0) < 32)).map((r) => r.id), []);
+for (const [id, texto] of [
+  ["condicionado", "Condicionado"], ["asalariado", "Es asalariado"], ["piso", "Piso de ingreso"], ["puntaje", "Puntaje promedio"],
+  ["perfil-del-cliente", "Perfil del Cliente"], ["llm", "Error del LLM"], ["default", "Tasa de default"],
+]) igual(`glosario: «${texto}» se frena`, reglas.find((r) => r.id === id)?.patron.test(texto), true);
+igual("glosario: «Aprobado con Requisitos» pasa", reglas.some((r) => r.patron.test("Aprobado con Requisitos")), false);
 
 // ---- Números: punto para los miles, coma para los decimales, también con 4 cifras
 igual("entero: 4 cifras con separador", F.entero(2812), "2.812");
