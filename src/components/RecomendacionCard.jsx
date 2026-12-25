@@ -38,7 +38,8 @@ const PRESENTACION_DE_LA_SALIDA = {
 // control se sostiene sin el modelo, y quien lo lee tiene derecho a
 // saber que nadie leyó el caso completo.
 // `children`: lo que acompaña a la salida (DetalleDeLaSalida), entre el dictamen y las acciones.
-export default function RecomendacionCard({ recomendacion, salida = null, acciones = [], origen = null, children = null }) {
+// `tituloDeLasAcciones`: con requisitos arriba, la lista sin título se leía como parte de lo obligatorio (QA, 2026-12-24).
+export default function RecomendacionCard({ recomendacion, salida = null, acciones = [], origen = null, tituloDeLasAcciones = null, children = null }) {
   const deLaSalida = etiquetaDeLaSalida(salida);
   const base = deLaSalida ?? ETIQUETAS_RECOMENDACION[recomendacion];
   const extra = deLaSalida ? { titulo: deLaSalida.texto, ...PRESENTACION_DE_LA_SALIDA[salida] } : PRESENTACION[recomendacion];
@@ -65,6 +66,7 @@ export default function RecomendacionCard({ recomendacion, salida = null, accion
 
       {children}
 
+      {acciones.length > 0 && tituloDeLasAcciones ? <p className="crediscope-salida-subtitulo crediscope-acciones-titulo">{tituloDeLasAcciones}</p> : null}
       {acciones.length > 0 ? (
         <ul className="crediscope-acciones">
           {acciones.map((accion, i) => (

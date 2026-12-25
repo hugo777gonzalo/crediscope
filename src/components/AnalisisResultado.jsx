@@ -73,6 +73,8 @@ export default function AnalisisResultado({ result, ocultarListaControl = false,
     );
   }
 
+  const loNegoUnControl = result.veredicto_origen === "control_bloqueo" && !result.llm_model;
+
   return (
     <div className="crediscope-resultado">
       {result.narrative_summary ? (
@@ -92,10 +94,12 @@ export default function AnalisisResultado({ result, ocultarListaControl = false,
         recomendacion={result.recomendacion}
         salida={result.salida}
         acciones={result.acciones_sugeridas || []}
-        origen={result.veredicto_origen === "control_bloqueo" && !result.llm_model ? "Decidido por una regla de control, sin intervención del modelo." : null}
+        tituloDeLasAcciones={result.requisitos?.length ? "Se recomienda Revisión Manual" : null}
+        origen={loNegoUnControl ? "Decidido por una regla de control, sin intervención del modelo." : null}
       >
         <DetalleDeLaSalida
           salida={result.salida}
+          motivo={loNegoUnControl ? null : result.motivo_de_la_salida_base}
           requisitos={result.requisitos}
           oferta={result.oferta}
           condiciones={result.condiciones_medidas}

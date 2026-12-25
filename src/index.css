@@ -1271,6 +1271,20 @@ a {
   gap: 9px;
 }
 
+/* Con título, la línea que separa va arriba del título y no entre él y su lista. */
+.crediscope-acciones-titulo {
+  margin: 14px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid rgba(23, 19, 52, 0.09);
+  font-size: 14px;
+}
+
+.crediscope-acciones-titulo + .crediscope-acciones {
+  margin-top: 8px;
+  padding-top: 0;
+  border-top: 0;
+}
+
 .crediscope-acciones li {
   display: flex;
   align-items: flex-start;

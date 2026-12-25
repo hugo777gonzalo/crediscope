@@ -25,7 +25,7 @@ import { NOMBRE_DEL_PELDANO, peldanoDelMontoMaximo } from "../../supabase/functi
 // cada llamada corre uno (evaluar-solicitud). Si se cierra la pestaña, la
 // evaluación sigue donde quedó la próxima vez que alguien la abra.
 //
-// Lo que dice el modelo y lo que dicen los números van en dos tarjetas, sin
+// La recomendación y lo que dicen los números van en dos tarjetas, sin
 // combinarse en una decisión (negocio, 2026-10-17).
 
 const ICONO_DEL_PASO = {
@@ -218,7 +218,7 @@ export default function Solicitud() {
           <section className="crediscope-card">
             <h3 className="crediscope-capacidad-subtitulo">
               <Bot size={17} aria-hidden="true" />
-              Lo que dice el modelo
+              Recomendación
             </h3>
             {r.analisis.score !== null && r.analisis.score !== undefined ? (
               <div className="crediscope-solicitud-modelo">
@@ -236,6 +236,7 @@ export default function Solicitud() {
             {/* El crédito pedido ya está arriba: sólo se dice con cuál se midió si fue el de referencia (Básico). */}
             <DetalleDeLaSalida
               salida={r.analisis.salida}
+              motivo={r.analisis.veredictoOrigen === "control_bloqueo" || r.analisis.motivo === "consulta_parcial" ? null : r.analisis.motivo}
               requisitos={r.analisis.requisitos}
               oferta={r.analisis.oferta}
               condiciones={r.analisis.condiciones?.esDeReferencia ? r.analisis.condiciones : null}

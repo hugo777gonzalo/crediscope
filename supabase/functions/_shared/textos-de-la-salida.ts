@@ -5,6 +5,7 @@
 // textoDelRequisito() lo arma desde su código.
 
 import type { EvidenciaDeLaCelda, HistorialDeLaCelda, NivelDeRiesgo, Salida, VeredictoDeCapacidad } from "./estandar/estandar.ts";
+import type { MotivoDeLaSalida } from "./estandar/salida-base.ts";
 
 export const NOMBRE_DE_LA_SALIDA: Record<Salida, string> = {
   aprobacion_directa: "Aprobación Directa",
@@ -42,6 +43,42 @@ export const NOMBRE_DEL_HISTORIAL: Record<HistorialDeLaCelda, string> = {
   corto: "Corto",
   sin_historial: "Sin historial",
 };
+
+/**
+ * Qué regla dio la salida (`motivo_de_la_salida_base`), después de «Por qué:». El negocio decidió mostrarla a todos el 2026-12-25. Cada uno
+ * dice sólo lo que la regla comprobó: la de la deuda que crece también salta por el sobreendeudamiento alto que marca Equifax, y la de la
+ * mayor cuota, cuando no consta ninguna.
+ */
+export const TEXTO_DEL_MOTIVO: Record<MotivoDeLaSalida, string> = {
+  cumple_la_aprobacion_directa: "Cumple todos los criterios de la Aprobación Directa.",
+  alcanza: "La cuota entra en su ingreso y su riesgo lo permite.",
+  el_monto_no_entra: "Lo pedido no entra en su ingreso; con otro monto o plazo, sí.",
+  no_alcanza: "La cuota no entra en su ingreso, tampoco con otro monto o plazo.",
+  no_alcanza_con_un_ingreso_sin_verificar: "No le alcanza, pero su ingreso está sin verificar.",
+  alcanza_justo_con_un_ingreso_sin_verificar: "Le alcanza justo y su ingreso está sin verificar.",
+  ya_paga_mas_que_lo_verificado: "Ya paga en cuotas más que su ingreso verificado.",
+  la_deuda_crece_sin_un_ingreso_verificado: "Su deuda crece o ya es muy alta, y no hay un ingreso verificado.",
+  sin_ingreso_con_que_medir: "No hay un ingreso con el que medir la cuota.",
+  depende_de_una_cuota_estimada: "El resultado depende de una cuota estimada.",
+  supera_la_mayor_cuota_que_ya_paga: "No consta que haya pagado al día una cuota como esta.",
+  supera_el_monto_o_plazo_de_la_celda: "Pide más monto o plazo del que se acepta con su ingreso y su historial.",
+  supera_el_monto_sin_colateral: "Pide más de lo que se presta sin colateral.",
+  limite_de_la_celda: "Su ingreso y su historial no permiten una salida mejor.",
+  riesgo_con_observaciones_y_capacidad_justa: "Su riesgo tiene observaciones y le alcanza justo.",
+  riesgo_deteriorado: "Su riesgo de pago está deteriorado.",
+  mal_comportamiento: "Tiene mal comportamiento de pago.",
+  problema_de_pago_de_hoy_sin_atenuante: "Tiene un problema de pago hoy y nada lo compensa.",
+  pension_alimenticia_en_mora: "Tiene una pensión alimenticia en mora.",
+  limite_de_un_control: "Un control no permite una salida mejor.",
+  consulta_parcial: "Faltó una fuente de peso en la consulta.",
+  control_de_bloqueo: "Está en un control que siempre niega.",
+  consulta_incompleta: "Faltó una fuente obligatoria en la consulta.",
+};
+
+/** null si el análisis no lo trae o trae uno que no se conoce: mejor nada que un código en pantalla. */
+export function textoDelMotivo(codigo: string | null | undefined): string | null {
+  return codigo && Object.hasOwn(TEXTO_DEL_MOTIVO, codigo) ? TEXTO_DEL_MOTIVO[codigo as MotivoDeLaSalida] : null;
+}
 
 /** Los que llevan un monto lo suman en la pantalla: «... de al menos $1.635». */
 export const NOMBRE_DEL_REQUISITO: Record<string, string> = {
