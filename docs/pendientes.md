@@ -15,8 +15,9 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
 
 - **En producción desde el 2026-12-24: marco-v37, estructura-v38, fuentes-v13, fuentes-obligatorias-v3, capacidad-v10 y la migración 159** (PR 281).
   Funciones con el sello **`590c962bc096`**, 13 de 13. Comprobado con una llamada al modelo sobre `c-5837b8d9`, desde el equipo y no desde la pantalla.
-  - **Recálculos:** las 301 estructuras de Equifax, hechas (0 con error; base en 438 de 500 MB). Faltan los ingresos (se esperan 19 personas) y OFAC (9).
-    Hasta el de OFAC, `revisar-datos.mjs` marca «estructura atrasada» en casi toda la cartera: ese recálculo es el que les pone la versión.
+  - **Recálculos:** las 301 estructuras de Equifax, hechas (0 con error; base en 438 de 500 MB). Ingresos y OFAC, hechos juntos: 3.763 de
+    3.763 perfiles; 19 suman «obligado a llevar contabilidad» y 9 se desbloquean; en los demás sólo cambia la versión. `c-f059ebe9` sigue en
+    estructura-v33 hasta reconsultarlo. Dos versiones que suben a la vez se recalculan en una pasada (`--grupos=cumplimiento,fuentesIngreso`): por separado se frenan.
   - **Los guiones ya arman la v37:** `analizar-en-lote.mjs` y `armar-carpetas.mjs`, con `_comun/analisis-del-perfil.mjs`. `comparar-razonamiento.mjs` queda
     frenado: para comparar versiones está el banco de casos. El sandbox no cambia: la v1 de la API no entrega la salida ni los requisitos.
   - **Falta:** un análisis desde la pantalla con una sesión real.
