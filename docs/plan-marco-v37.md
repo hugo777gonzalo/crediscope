@@ -409,7 +409,7 @@ reconsultaron y ya cuentan. Ninguna respuesta falló, ningún score salió de la
 
 **Paso 7. El despliegue de la v37**, en este orden y con el sí de cada acción:
 
-**Preparado el 2026-12-24 en un PR sin fusionar** (rama `paso-7-publicar-v37`, que incluye el PR 267 de capacidad-v10): `analizarPersona()` arma la v37 con
+**Hecho el 2026-12-24: fusionado (PR 281), migrado y desplegado.** De los pasos de abajo faltan los recálculos de ingresos y de OFAC. Así se preparó (rama `paso-7-publicar-v37`, que incluye el PR 267 de capacidad-v10): `analizarPersona()` arma la v37 con
 `prepararAnalisisV37()` desde el crudo guardado, con el estándar vigente y el crédito de la solicitud (o el de referencia); la migración 159 trae la
 fila de marco-v37 y 14 columnas de `analysis_results`; `ESQUEMA_MINIMO` = 159. Comprobado sin escribir y con el modelo simulado: 40 de 40 personas
 con la consulta completa recorren el análisis entero (0,9 s sin contar el modelo), y en 16 de 16 con Equifax el pedido es igual al del banco de

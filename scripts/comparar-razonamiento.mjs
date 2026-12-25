@@ -65,7 +65,7 @@ const { mensajeParaElModelo, RUTAS_QUE_NO_LLEGAN } = await compartido("perfil-de
 // Esta comparación arma los pedidos sin el buró de la institución: con
 // marco-v33 encendido mediría otro pedido que el de producción y lo anotaría
 // como v30.
-if (CONFIG_LLM.buroDeLaInstitucion) throw new Error("comparar-razonamiento todavía no lee el buró de la institución (marco-v33): sumarlo antes de usarlo con el interruptor encendido");
+if (CONFIG_LLM.buroDeLaInstitucion) throw new Error("comparar-razonamiento arma el pedido de antes del buró y de marco-v37: para comparar versiones se usa el banco de casos (scripts/correr-banco-de-casos.mjs)");
 const HOY_DE_LA_BASE = arg("hoy-de-la-base", null);
 
 // Lo que marco-v29 cambió a propósito en el mensaje (E27): con

@@ -13,14 +13,15 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
 
 ## Estado vigente (cada línea dice cuándo se midió)
 
-- **La publicación de marco-v37, preparada y sin fusionar (2026-12-24):** la conexión con el análisis, la migración 159 y capacidad-v10 van en un
-  solo PR. Los pasos y lo comprobado, en `plan-marco-v37.md`, paso 7. Después de publicarla falta pasar a la v37 lo que todavía arma marco-v36:
-  `analizar-en-lote.mjs` (frenado hasta entonces), `comparar-razonamiento.mjs`, `armar-carpetas.mjs` de la revisión del análisis y el análisis
-  simulado del sandbox, que no trae la salida ni los requisitos.
-
-- **Una fuente obligatoria apagada cuenta como que falta (2026-12-24).** fuentes-obligatorias-v3 y la
-  migración 158; la pantalla de Fuentes ya no deja apagarla. Medido: 0 de 6.770 consultas con detalle cambian. Fusionado
-  (PR 275) y con la 158 aplicada. Las funciones se despliegan junto con marco-v37 (negocio, 2026-12-24).
+- **En producción desde el 2026-12-24: marco-v37, estructura-v38, fuentes-v13, fuentes-obligatorias-v3, capacidad-v10 y la migración 159** (PR 281).
+  Funciones con el sello **`590c962bc096`**, 13 de 13. Comprobado con una llamada al modelo sobre `c-5837b8d9`, desde el equipo y no desde la pantalla.
+  - **Recálculos:** las 301 estructuras de Equifax, hechas (0 con error; base en 438 de 500 MB). Faltan los ingresos (se esperan 19 personas) y OFAC (9).
+    Hasta el de OFAC, `revisar-datos.mjs` marca «estructura atrasada» en casi toda la cartera: ese recálculo es el que les pone la versión.
+  - **Los guiones ya arman la v37:** `analizar-en-lote.mjs` y `armar-carpetas.mjs`, con `_comun/analisis-del-perfil.mjs`. `comparar-razonamiento.mjs` queda
+    frenado: para comparar versiones está el banco de casos. El sandbox no cambia: la v1 de la API no entrega la salida ni los requisitos.
+  - **Falta:** un análisis desde la pantalla con una sesión real.
+- **El predictor de ingresos, primer examen hecho (2026-12-24):** `propuesta-predictor-de-ingresos-para-todos.md`, sección 10. La segunda versión está congelada y
+  se examina con 600 personas nuevas. No está publicado ni conectado.
 - **En producción desde el 2026-12-23: capacidad-v9, estructura-v37, fuentes-v12 y la migración 157** (PR 244, 254, 243, 242 y
   238). Funciones con el sello **`ed9665444d25`**, 13 de 13. Cartera recalculada: 3.765 de 3.766 perfiles; en uno el crudo no
   reproduce el perfil (`c-f059ebe9`, `numeroSiniestros`) y sigue en estructura-v33 hasta reconsultarlo. Los segmentos no cambiaron en nadie.
@@ -186,7 +187,7 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   corrió el 2026-10-31 (245 análisis con marco-v30, USD 3,95, 0 fallidos): 53 aprobar, 179 revisar y
   13 negar. De los 53 aprobados, 42 no alcanzan en Plus y sólo 5 cumplen: el modelo no lee las cuotas
   de Equifax (`marco-v31` apagado). `cruce-flujos.csv` en esa carpeta; el crédito es igual para todos.
-- **Versiones en producción:** marco-v36 (2026-11-17) con Claude Sonnet 5.5 y el buró de la institución encendido,
+- **Versiones en producción hasta el 2026-12-23** (las de hoy, arriba): marco-v36 (2026-11-17) con Claude Sonnet 5.5 y el buró de la institución encendido,
   sin ningún análisis todavía; antes marco-v35 (2026-11-05; marco-v31 a v33 no llegaron a usarse, 0
   análisis; v34 es el texto sin buró). estructura-v21 (el último perfil de las 3.766 personas reales,
   recalculado el 2026-11-17); fuentes-v11 (2026-10-30); las 240 sintéticas quedaron en v3,
