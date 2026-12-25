@@ -218,3 +218,21 @@ Deno.test("con datos raros en los campos (tipos que no son los esperados) los he
   const doc = derivarHechos(raro, contexto);
   assertEquals(doc.hechos.length > 0, true);
 });
+
+// estructura-v39: la duración más larga usa la misma regla de trabajo que la antigüedad.
+Deno.test("el empleo más largo cuenta sólo lo que es trabajo: ni el aporte voluntario ni el propio de antes de abrir el RUC", () => {
+  const masLargo = (tiess: unknown[], ruc: unknown[] = []) =>
+    hecho(derivarHechos(crudoBase({ basesInternas: ok({ tiess }), contribuyente: ok({ datosContribuyente: ruc }),
+      ...(ruc.length ? { establecimientoActEconomica: ok({ datosEstablecimientoActEco: [{ estado_establecimiento: "ABIERTO" }] }) } : {}) }), contexto), "lab.duracion.empleo_mas_largo_meses").valor;
+  const empleo = [8, 9, 10].map((m) => aporte(m, { fecIng: "01/10/2024" }));
+  // Afiliación propia desde 2005: sin RUC no es un empleo.
+  const propio = [8, 9, 10].map((m) => aporte(m, { rucEmp: "0000000000001", nomEmp: "PRUEBA FICTICIO MARTA", tipEmp: "32-AFILIACION VOLUNTARIA", fecIng: "01/01/2005" }));
+  assertEquals(masLargo(empleo), 24);
+  assertEquals(masLargo([...empleo, ...propio]), 24);
+  assertEquals(masLargo(propio), null);
+  // Con el RUC abierto en 2020 sí, desde que lo abrió.
+  const ruc = [{ ruc: "0000000000001", numero_ruc: "0000000000001", fecha_inicio_actividades: "2020/10/01" }];
+  assertEquals(masLargo([...empleo, ...propio], ruc), 72);
+  // Un empleo anterior de verdad sigue siendo el más largo.
+  assertEquals(masLargo([...empleo, aporte(12, { nomEmp: "OTRA FICTICIA S.A.", rucEmp: "1790000000002", fecIng: "01/12/2008", fecSal: "01/12/2018" }, 2018)]), 120);
+});
