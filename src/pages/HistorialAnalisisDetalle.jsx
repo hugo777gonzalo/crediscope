@@ -2,8 +2,9 @@ import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { getAnalisisPorId } from "../lib/api.js";
 import ClienteHeader from "../components/ClienteHeader.jsx";
-import InfoTooltip from "../components/InfoTooltip.jsx";
 import AnalisisResultado from "../components/AnalisisResultado.jsx";
+import IndicadoresAnalisis from "../components/IndicadoresAnalisis.jsx";
+import { RangoDelScore } from "../components/DetalleDeLaSalida.jsx";
 import { formatearFechaHora } from "../lib/fechas.js";
 import Aviso from "../components/ui/Aviso.jsx";
 import AvisoDeError from "../components/ui/AvisoDeError.jsx";
@@ -69,8 +70,14 @@ export default function HistorialAnalisisDetalle() {
             score={result.fallo ? null : result.crediscope_score}
             recomendacion={result.fallo ? null : entregado.recomendacion}
             salida={result.salida}
-            infoTooltip={<InfoTooltip texto={`Análisis con IA generado el ${formatearFechaHora(result.created_at)} (${result.rules_version}) — vista de solo lectura del expediente.`} />}
+            acciones={<span className="crediscope-muted">Análisis del {formatearFechaHora(result.created_at)}</span>}
           />
+          {result.fallo || !result.veredicto_riesgo ? null : (
+            <div className="crediscope-card">
+              <RangoDelScore banda={result.banda_del_score} />
+              <IndicadoresAnalisis analisis={result} />
+            </div>
+          )}
           {aviso ? <Aviso>{aviso}</Aviso> : null}
           <AnalisisResultado result={entregado} />
         </>

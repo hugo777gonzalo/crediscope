@@ -61,7 +61,15 @@ export default function VeredictoDeCapacidad({ capacidad: c, ingreso = null, sol
   const deSuIngreso = sobreElSueldo ? `de ${suIngreso}` : "del ingreso aceptado";
   // Lo calculado con capacidad-v7 no trae la escalera: la cifra del ingreso va en la frase.
   const cifraDelIngreso = ingreso ? "" : ` (${moneda(c.ingresoNeto, 2)})`;
-  const sinVerificar = c.ingresoDeclarado ? "Con el Ingreso declarado, sin verificar" : quienDecide === 4 ? "Con un ingreso estimado, sin verificar" : null;
+  // La cota (3) prueba que paga, no cuánto gana: el análisis la llama «Sin verificar» y pide confirmarla. Acá salía en verde y sin aclaración
+  // (negocio, 2026-12-25).
+  const sinVerificar = c.ingresoDeclarado
+    ? "Con el Ingreso declarado, sin verificar"
+    : quienDecide === 4
+      ? "Con un ingreso estimado, sin verificar"
+      : quienDecide === 3
+        ? "Ingreso sin verificar"
+        : null;
 
   return (
     <section className={`crediscope-capacidad-veredicto crediscope-capacidad-${c.veredicto}`} aria-live="polite">
