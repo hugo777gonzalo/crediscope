@@ -104,7 +104,7 @@ export default function Solicitud() {
   }
 
   // La tabla mes a mes no se guarda: se rehace con las mismas condiciones y el mismo simulador.
-  const peldanoDelMonto = peldanoDelMontoMaximo(r?.capacidad?.ingreso);
+  const peldanoDelMonto = peldanoDelMontoMaximo(s?.resultado?.capacidad?.ingreso);
   const simulacion = useMemo(() => {
     if (!s?.monto) return null;
     const r = simularCredito({ monto: Number(s.monto), plazoMeses: s.plazo_meses, tasaNominalAnualPorcentaje: Number(s.tasa_nominal_anual), sistema: s.sistema, desgravamen: s.desgravamen });
