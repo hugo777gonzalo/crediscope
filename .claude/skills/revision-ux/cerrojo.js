@@ -23,14 +23,14 @@
   // Funciones que no consultan fuentes ni al modelo (cálculo puro).
   const FUNCIONES_PERMITIDAS = new Set(["simular-credito", "capacidad-de-pago"]);
 
-  // RPC de sólo lectura que usa la pantalla (src/lib/api.js). Una RPC nueva queda
+  // RPC de sólo lectura que usa la pantalla (src/lib/, y lo de _shared/ que importa). Una RPC nueva queda
   // frenada hasta sumarla acá: mejor un falso aviso que una escritura.
   // registrar_evento pasa: que la auditoría registre la revisión de QA es correcto.
   const RPC_PERMITIDAS = new Set([
     "agregar_por_campo", "bandeja_conteos", "metricas_gerenciales", "resumen_fuentes_ingreso",
     "lab_calidad_de_la_carga", "lab_centro_de_datos", "lab_cobertura_de_la_estructura",
     "lab_motivos_de_cada_malo", "lab_volumen_de_analisis", "lab_simular_politica",
-    "registrar_evento",
+    "estandar_vigente", "registrar_evento",
   ]);
 
   const original = window.fetch;

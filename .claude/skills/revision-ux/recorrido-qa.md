@@ -135,6 +135,7 @@ sesiones).
 | Síntoma | Causa | Qué hacer |
 |---|---|---|
 | `Link is not defined` (o cualquier import «que sí está») en una pantalla recién editada | Vite sirvió una transformación vieja: el observador de archivos perdió un cambio cuando se editó el mismo archivo varias veces seguidas | `touch src/ruta/Archivo.jsx` y recargar. `npm run build` compila bien |
+| Una pantalla da error y el texto dice «Frenado por el cerrojo de QA» | El cerrojo frena toda RPC que no conoce, también las que sólo leen (le pasó a Capacidad de pago con `estandar_vigente`, 2026-12-24) | Comprobar en la migración que sea `stable`, sumarla a `RPC_PERMITIDAS` y recargar. No es un defecto de la pantalla |
 | La bandeja o «Clientes por segmento» muestran `column ... does not exist` | El código del navegador pide una columna de una migración que todavía no se aplicó a la base | No es de la pantalla. Aplicar la migración (corredor) **antes** de desplegar el frontend (regla 8 de CLAUDE.md) |
 | «El servidor tardó demasiado en contestar» en el inicio del Laboratorio | `statement timeout` de una consulta pesada de la base | No es de la interfaz; el aviso ya trae «Reintentar» |
 | Pantalla en blanco al abrir una ruta de administración con un enlace directo | (Corregido: el perfil se pide una vez y la guardia espera con «Cargando») | Si reaparece, mirar `useProfile.js` |
