@@ -4,7 +4,7 @@
 
 import { assert, assertEquals, assertThrows } from "jsr:@std/assert@1";
 import { estimarElIngresoTotal } from "./ingreso-total.ts";
-import { estimarYGuardarElIngresoTotal } from "./ingreso-total-guardado.ts";
+import { estimarYGuardarElIngresoTotal, reestimarElIngresoTotalConEquifax } from "./ingreso-total-guardado.ts";
 import { type ModeloExportado, prepararModelo } from "./predictor-ingresos.ts";
 import { variablesDelBuroDeEquifax } from "./variables-de-ingreso.ts";
 import { type CrudoPorFuente, faltaParaElIngresoTotal, fechaDelCrudo, variablesDelIngresoTotal } from "./variables-del-ingreso-total.ts";
@@ -108,6 +108,26 @@ Deno.test("una falla de la base no llega a la consulta ni al análisis", async (
   console.error = () => {};
   try {
     assertEquals(await estimarYGuardarElIngresoTotal(caida, { clientId: "a", clientProfileId: "b", cedula: CEDULA, raw: {}, capturadoEl: "2026-10-15T12:00:00Z", corteIess: CORTE }), null);
+  } finally {
+    console.error = anterior;
+  }
+});
+
+Deno.test("al entrar una consulta de Equifax se estima de nuevo el último perfil, y nada de eso puede romper la consulta pagada", async () => {
+  const pedidos: string[] = [];
+  const base = (perfil: unknown) => {
+    const q = { select: () => q, eq: (c: string, v: string) => (pedidos.push(`${c}=${v}`), q), order: (c: string, o: { ascending: boolean }) => (pedidos.push(`${c} ${o.ascending ? "asc" : "desc"}`), q), limit: () => q, maybeSingle: () => Promise.resolve({ data: perfil, error: null }) };
+    return { from: (t: string) => (pedidos.push(t), q), storage: { from: () => ({ download: (ruta: string) => (pedidos.push(ruta), Promise.resolve({ data: null, error: { message: "caído" } })) }) } };
+  };
+  const uno = { id: "a", cedula: CEDULA };
+  assertEquals(await reestimarElIngresoTotalConEquifax(base(null), uno), null);
+  assertEquals(pedidos, ["client_profiles", "client_id=a", "created_at desc"]);
+  assertEquals(await reestimarElIngresoTotalConEquifax(base({ id: "b", crudo_ruta: null }), uno), null);
+  const anterior = console.error;
+  console.error = () => {};
+  try {
+    assertEquals(await reestimarElIngresoTotalConEquifax(base({ id: "b", crudo_ruta: "a/b.json.gz" }), uno), null);
+    assertEquals(pedidos.at(-1), "a/b.json.gz");
   } finally {
     console.error = anterior;
   }
