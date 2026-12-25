@@ -3,6 +3,22 @@
 Una línea por corrida: qué se revisó, qué se encontró, la página con sus propuestas y qué cambió
 de la habilidad. Casos sólo como `c-xxxxxxxx`. La más nueva va arriba.
 
+- **2026-12-25, la habilidad al día con marco-v37** (no es una corrida).
+  - **Lo que estaba roto**: desde el PR 284 las carpetas se arman con el mensaje de marco-v37, que trae la
+    salida, el riesgo y la capacidad de las reglas. Iban en la fase 1, y la guarda no los veía: la próxima
+    corrida no habría sido a ciegas. La del 24/12 sí lo fue: se armó con marco-v36.
+  - **Corregido**: las reglas van aparte, en la fase 2; el crudo va sin la cartera de la institución y el
+    índice ya no dice si el crédito figura en ella; la pauta pide la salida, el riesgo y la capacidad por
+    separado, y suma las reglas como capa.
+  - **Probado sin modelo**: las 60 respuestas de la muestra del 24/12 y un análisis de producción, 16
+    carpetas. En 6 de las 16 las reglas de hoy dan otra cosa que las del día del análisis (en 2 cambia la
+    salida); no se siguió caso por caso qué cambió en el medio. **No se probó el dictamen**: ningún agente leyó todavía una carpeta nueva.
+
+- **2026-12-24, sólo fase 1, 15 casos de la muestra de marco-v37** (por evento: paso 6 del plan). Resultado en `docs/plan-marco-v37.md`, sin página de
+  propuestas. De la habilidad: el `INDICE.md` dice en la fase 1 que el crédito pedido figura en la cartera, y el crudo muestra cómo se paga (4 casos
+  contaminados en parte); la pauta pide tres recomendaciones y el producto da cinco. Las dos cosas, corregidas el 2026-12-25. Un hallazgo falso: la deuda con la
+  institución «sin sumar» ya estaba en la de bancos.
+
 - **2026-11-06**, el piloto, a mano y antes de los guiones de medición
   (`research/revision-del-analisis/piloto-2026-11-06/`).
   - **Qué se revisó.** 12 análisis de la base de prueba de AWS, la que trae la decisión real de
@@ -40,8 +56,3 @@ de la habilidad. Casos sólo como `c-xxxxxxxx`. La más nueva va arriba.
     titular». En 42 de 233 es igual (±5%) al ingreso que estima Equifax.
   - Las mediciones del lote, hechas a mano en `guiones-del-piloto/`, pasaron a `medir-lote.mjs` y
     `elegir-casos.mjs`.
-
-- **2026-12-24, sólo fase 1, 15 casos de la muestra de marco-v37** (por evento: paso 6 del plan). Resultado en `docs/plan-marco-v37.md`, sin página de
-  propuestas. De la habilidad: el `INDICE.md` dice en la fase 1 que el crédito pedido figura en la cartera, y el crudo muestra cómo se paga (4 casos
-  contaminados en parte); la pauta pide tres recomendaciones y el producto da cinco. Las dos cosas, sin corregir. Un hallazgo falso: la deuda con la
-  institución «sin sumar» ya estaba en la de bancos.

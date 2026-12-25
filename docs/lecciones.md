@@ -866,6 +866,11 @@ Las de seguridad y de la auditoría externa del 2026-10-09 están acá; el detal
   `SetThreadExecutionState` mientras corre (en PowerShell 5.1 el parámetro va como `int`: `0x80000001`
   no entra en `uint`).
 
+- **Una guarda que busca lo malo conocido no ve lo malo nuevo** (2026-12-25). La revisión del análisis cortaba si la fase a ciegas traía
+  una de 9 claves, ninguna de marco-v37. Ese marco sumó al mensaje la salida, el riesgo y la capacidad de las reglas con otros nombres, y
+  la guarda daba verde con la respuesta a la vista. Ahora también corta con un bloque que nadie clasificó, y corre en cada PR contra el
+  mensaje que arma el código.
+
 ## Equifax
 
 - **La cuota de un crédito en Equifax es una anualidad calculada al 9,0%, y la fuente de préstamos trae el saldo de un solo corte**

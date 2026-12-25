@@ -13,6 +13,7 @@ import { execSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { cargarEntorno, raizPrincipal } from "../_comun/entorno.mjs";
 import { comandoDeConsulta } from "../_comun/consulta-sql.mjs";
 import { leerCrudo } from "../_comun/crudo-del-ultimo-perfil.mjs";
@@ -106,4 +107,41 @@ export function lectorDeCrudos({ url, cabeceras }) {
     if (archivo) return { crudo: await leerCrudo({ archivo }, url, cabeceras), origen: `respaldo local ${path.relative(PRINCIPAL, archivo)}` };
     return { crudo: null, origen: null };
   };
+}
+
+/** Un módulo de supabase/functions/_shared. Varios leen Deno.env al cargarse. */
+export function compartido(archivo) {
+  globalThis.Deno ??= { env: { get: (k) => process.env[k] } };
+  return import(pathToFileURL(path.join(RAIZ, "supabase/functions/_shared", archivo)).href);
+}
+
+/**
+ * Las respuestas de una muestra (`muestra-v37.mjs`), con la forma de una fila de `analysis_results`. Una muestra no se guarda en la
+ * base (se leería como un análisis de producción), y es lo que se revisa antes de desplegar un marco: el 2026-12-24 hubo que armar esa
+ * corrida a mano. `carpeta` es la de la muestra, con sus lote-N.json y respuestas/.
+ */
+export async function leerMuestra(carpeta) {
+  const { columnasDeLaV37 } = await compartido("analisis-v37.ts");
+  const dir = [path.resolve(carpeta), path.resolve(PRINCIPAL, carpeta)].find((r) => fs.existsSync(path.join(r, "respuestas")));
+  if (!dir) throw new Error(`No hay una carpeta respuestas/ en ${carpeta}`);
+  const leer = (archivo) => JSON.parse(fs.readFileSync(path.join(dir, archivo), "utf8"));
+  const loteDe = new Map(fs.readdirSync(dir).filter((x) => /^lote-.+\.json$/.test(x)).flatMap((x) => {
+    const lote = leer(x);
+    return Object.keys(lote.meta).map((caso) => [caso, lote]);
+  }));
+  return fs.readdirSync(path.join(dir, "respuestas")).filter((x) => x.endsWith(".json")).map((archivo) => {
+    const { caso, perfilId, respuesta: r, base, mensaje } = leer(`respuestas/${archivo}`);
+    const lote = loteDe.get(caso);
+    const credito = mensaje.perfilDelModelo.capacidad.credito;
+    return {
+      ...columnasDeLaV37(r, base, { version: null, plantilla: "base", huella: null }, credito),
+      id: null, muestra: path.relative(PRINCIPAL, path.join(dir, "respuestas", archivo)).replace(/\\/g, "/"),
+      rules_version: lote?.marco ?? null, created_at: lote?.ahora ?? null, client_profile_id: perfilId,
+      crediscope_score: r.score, recomendacion: r.recomendacion, narrative_summary: r.reasoning,
+      positives: r.positives, negatives: r.negatives, missing_info: r.missingInfo, inconsistencies: [], acciones_sugeridas: r.accionesSugeridas,
+      indicador_riesgo: r.indicadorRiesgo, indicador_historial: r.indicadorHistorial,
+      veredicto_origen: base.motivo === "control_de_bloqueo" ? "control_bloqueo" : r.fallo ? "sin_veredicto" : "modelo",
+      fallo: r.fallo ?? null, llm_usage: r.llmUsage ?? null, mensaje_al_modelo: mensaje,
+    };
+  });
 }
