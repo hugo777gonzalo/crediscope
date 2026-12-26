@@ -11,8 +11,9 @@
 // Qué lee de cada caso (`seleccion.json`, que escribe `elegir-casos.mjs`):
 //   - el análisis (`analisisId`) y su marco (`rules_version`): el texto de ese marco sale de
 //     git, de la última versión del archivo que lo llevaba (v28 y v30 ya no están en el árbol);
+//     Si es de una muestra (`muestra`), sale de su archivo: una muestra no se guarda en la base;
 //   - la base de prueba de AWS (`research/base-prueba-2026-11/`), SI la persona está: la
-//     capacidad de pago, el cruce de flujos, la decisión de la institución y la solicitud real.
+//     decisión de la institución y la solicitud real.
 //     Para una persona de la cartera de producción esos archivos no existen, y lo dicen: no es
 //     una falta, es que el dato sólo existe para la base de prueba;
 //   - el resultado de pago (`resultado-de-pago.mjs`), también sólo de la base de prueba;
@@ -26,13 +27,16 @@
 // git. Por consola sólo se escribe c-xxxxxxxx.
 //
 // Fases de cada carpeta (INDICE.md):
-//   1. A ciegas: lo que leyó el modelo y lo que se sabe de la persona, sin la respuesta;
-//   2. Contra el modelo: la respuesta del análisis (y la del otro marco, si hay);
-//   3. Contra la institución: su decisión y el resultado de pago, al final. El resultado de
-//      pago dice cómo terminó el crédito: en la fase 1 sería un ancla tan fuerte como el score.
-// Al terminar cada caso, el guion abre los JSON de la fase 1 y corta si alguno trae una clave
-// de las fases 2 o 3: en el piloto `capacidad.json` traía el score del modelo y contaminó 3 de
-// 12 dictámenes, y esa comprobación se hacía a mano.
+//   1. A ciegas: los datos que leyó el modelo y lo que se sabe de la persona. Desde marco-v37 el
+//      mensaje trae además lo que concluyeron las reglas: eso se separa y va en la fase 2
+//      (a-ciegas.mjs, con el porqué). El crudo va sin la cartera de la institución;
+//   2. Contra las reglas y contra el modelo: primero lo que dieron las reglas (`reglas-*.json`) y
+//      después la respuesta del análisis (y la del otro marco, si hay);
+//   3. Contra la institución: su decisión, su cartera y el resultado de pago, al final. Cómo
+//      terminó el crédito sería, en la fase 1, un ancla tan fuerte como el score.
+// Al terminar cada caso, el guion abre los JSON de la fase 1 y corta si alguno trae una clave de
+// las fases 2 o 3, o un bloque que no conoce: en el piloto `capacidad.json` traía el score del
+// modelo y contaminó 3 de 12 dictámenes, y esa comprobación se hacía a mano.
 //
 // Uso:
 //   node scripts/revision-del-analisis/armar-carpetas.mjs --carpeta=<ruta completa de la corrida>
@@ -45,7 +49,8 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 import { createClient } from "@supabase/supabase-js";
-import { PRINCIPAL, RAIZ, accesoASupabase, corto, lectorDeCrudos, motivo } from "./comun.mjs";
+import { PRINCIPAL, RAIZ, accesoASupabase, compartido, corto, lectorDeCrudos, leerMuestra, motivo } from "./comun.mjs";
+import { crudoSinLaCartera, loQueRompeElCiego, separarLasReglas } from "./a-ciegas.mjs";
 import { armadorDeAnalisis } from "../_comun/analisis-del-perfil.mjs";
 
 const arg = (nombre, porDefecto) => process.argv.find((a) => a.startsWith(`--${nombre}=`))?.slice(nombre.length + 3) ?? porDefecto;
@@ -60,8 +65,6 @@ const RESULTADO_DE_PAGO = path.join(PRINCIPAL, "research", "revision-del-analisi
 
 // Los secretos se leen del archivo y no se imprimen.
 const acceso = accesoASupabase();
-globalThis.Deno = { env: { get: (k) => process.env[k] } };
-const compartido = (a) => import(pathToFileURL(path.join(RAIZ, "supabase/functions/_shared", a)).href);
 const { CONFIG_LLM } = await compartido("llm-scoring.ts");
 const { buroDeLaBase } = await compartido("buro-de-la-institucion.ts");
 const { loadDisabledFields } = await compartido("runtime-config.ts");
@@ -156,32 +159,6 @@ function archivoDelMarcoQueLeyo(escrito, mensaje) {
   if (!escrito) return null;
   if (escrito.unico) return escrito.unico;
   return mensaje && "buroEquifax" in (mensaje.perfilDelModelo ?? {}) ? escrito.conEquifax : escrito.sinEquifax;
-}
-
-// ---------------------------------------------------------------------- CSV
-// Con comillas, por si un valor lleva coma.
-function leerCsv(ruta) {
-  const filas = [];
-  let campo = "", fila = [], entreComillas = false;
-  const texto = fs.readFileSync(ruta, "utf8").replace(/^﻿/, "");
-  for (let i = 0; i < texto.length; i++) {
-    const c = texto[i];
-    if (entreComillas) {
-      if (c === '"' && texto[i + 1] === '"') { campo += '"'; i++; }
-      else if (c === '"') entreComillas = false;
-      else campo += c;
-    } else if (c === '"') entreComillas = true;
-    else if (c === ",") { fila.push(campo); campo = ""; }
-    else if (c === "\n" || c === "\r") {
-      if (c === "\r" && texto[i + 1] === "\n") i++;
-      fila.push(campo); campo = "";
-      if (fila.some((x) => x !== "")) filas.push(fila);
-      fila = [];
-    } else campo += c;
-  }
-  if (campo !== "" || fila.length) { fila.push(campo); filas.push(fila); }
-  const [cabecera, ...resto] = filas;
-  return resto.map((f) => Object.fromEntries(cabecera.map((h, i) => [h, f[i] ?? ""])));
 }
 
 // ------------------------------------------------------------- diferencias
@@ -325,8 +302,6 @@ const seleccion = leerJson(path.join(CORRIDA, "seleccion.json"));
 // consulta de Equifax; es la referencia de lo que la institución decidió y pidió.
 const creditoReal = opcional(path.join(BASE_PRUEBA, "credito-real.json"), leerJson);
 const equifaxDePrueba = opcional(path.join(BASE_PRUEBA, "equifax.json"), leerJson);
-const capacidad = new Map((opcional(path.join(BASE_PRUEBA, "capacidad-pro-plus.csv"), leerCsv) ?? []).map((f) => [f.perfil, f]));
-const cruce = new Map((opcional(path.join(BASE_PRUEBA, "cruce-flujos.csv"), leerCsv) ?? []).map((f) => [f.perfil, f]));
 const resultadoDePago = opcional(RESULTADO_DE_PAGO, leerJson);
 
 // La estimación más reciente del predictor: el último archivo de la carpeta, no uno fijo.
@@ -343,25 +318,34 @@ console.log(`Buró de la base: ${hayBuro ? "equifax" : "ninguno de Equifax"}; ca
 console.log(`Predictor: ${archivoDelPredictor ?? "sin archivo en research/estimaciones-en-lote/"}; resultado de pago: ${resultadoDePago ? "sí" : "sin archivo (resultado-de-pago.mjs)"}`);
 const ahora = new Date();
 // Con el buró de la base aunque el interruptor diga otra cosa: sin buró en la base no hay nada que leer.
-const { preparar } = await armadorDeAnalisis(supabase, compartido, { config: { ...CONFIG_LLM, buroDeLaInstitucion: CONFIG_LLM.buroDeLaInstitucion && hayBuro }, ahora });
+const { preparar, estandar } = await armadorDeAnalisis(supabase, compartido, { config: { ...CONFIG_LLM, buroDeLaInstitucion: CONFIG_LLM.buroDeLaInstitucion && hayBuro }, ahora });
 
 // ------------------------------------------------------------------- las fases
-// Las claves que sólo pueden estar en las fases 2 y 3, y los archivos de la fase 1 que se revisan.
-const CLAVES_DE_LAS_FASES_2_Y_3 = ["crediscope_score", "recomendacion", "decision_aws", "decision_final", "perfil_final", "perfilFinal", "resultado_de_pago", "figura_en_la_cartera", "veredicto_origen"];
-const ES_DE_LA_FASE_1 = (n) => n.endsWith(".json") && /^(leido-.*|leeria-.*|predictor|capacidad|control)\.json$/.test(n);
+const ES_DE_LA_FASE_1 = (n) => /^(leido-.*|leeria-.*|predictor|control)\.json$/.test(n);
 
-const CAMPOS_RESPUESTA = "id, rules_version, created_at, client_profile_id, crediscope_score, recomendacion, narrative_summary, positives, negatives, missing_info, inconsistencies, acciones_sugeridas, indicador_riesgo, indicador_historial, veredicto_origen, fallo, llm_usage";
+const CAMPOS_RESPUESTA = "id, rules_version, created_at, client_profile_id, crediscope_score, recomendacion, narrative_summary, positives, negatives, missing_info, inconsistencies, acciones_sugeridas, indicador_riesgo, indicador_historial, veredicto_origen, fallo, llm_usage, salida, salida_base, motivo_de_la_salida_base, requisitos, oferta, veredicto_riesgo, veredicto_capacidad, veredicto_celda, movimiento_de_la_ia, banda_del_score, score_fuera_de_banda, condiciones_medidas, estandar_version, estandar_huella";
 const respuestaDe = (a) => ({
   analisis_id: a.id, marco: a.rules_version, fecha: a.created_at, client_profile_id: a.client_profile_id,
   score: a.crediscope_score, recomendacion: a.recomendacion, narrative_summary: a.narrative_summary,
   positives: a.positives, negatives: a.negatives, missing_info: a.missing_info, inconsistencies: a.inconsistencies,
   acciones_sugeridas: a.acciones_sugeridas, indicador_riesgo: a.indicador_riesgo, indicador_historial: a.indicador_historial,
   veredicto_origen: a.veredicto_origen, fallo: a.fallo, llm_usage: a.llm_usage,
+  // Desde marco-v37. Lo que dieron las reglas solas va en `reglas-del-analisis.json`, que se abre antes.
+  ...(a.salida ? {
+    salida: a.salida, salida_base: a.salida_base, movimiento_de_la_ia: a.movimiento_de_la_ia, requisitos: a.requisitos, oferta: a.oferta,
+    banda_del_score: a.banda_del_score, score_fuera_de_banda: a.score_fuera_de_banda, condiciones_medidas: a.condiciones_medidas,
+  } : {}),
 });
 
 // El análisis de un caso: el que dice `analisisId` y, en una selección del piloto (que no lo trae),
 // el de marco-v30 de ese perfil.
+const muestras = new Map(); // carpeta de la muestra -> sus filas
 async function analisisDelCaso(caso) {
+  if (caso.muestra) {
+    const carpeta = path.dirname(path.dirname(caso.muestra));
+    if (!muestras.has(carpeta)) muestras.set(carpeta, await leerMuestra(carpeta));
+    return muestras.get(carpeta).find((x) => x.muestra === caso.muestra) ?? null;
+  }
   const consulta = supabase.from("analysis_results").select(`${CAMPOS_RESPUESTA}, mensaje_al_modelo`);
   if (caso.analisisId) {
     const { data, error } = await consulta.eq("id", caso.analisisId).maybeSingle();
@@ -371,17 +355,6 @@ async function analisisDelCaso(caso) {
   const { data, error } = await consulta.eq("client_id", caso.clientId).eq("rules_version", caso.marco ?? "marco-v30").order("created_at", { ascending: false });
   if (error) throw new Error(`${corto(caso.clientId)}: ${motivo(error)}`);
   return data.find((x) => x.client_profile_id === caso.perfil) ?? data[0] ?? null;
-}
-
-// Busca, a cualquier profundidad, las claves que no pueden estar en la fase 1.
-function clavesProhibidas(valor, ruta, hallazgos) {
-  if (Array.isArray(valor)) valor.forEach((x, i) => clavesProhibidas(x, `${ruta}[${i}]`, hallazgos));
-  else if (valor && typeof valor === "object") {
-    for (const [k, x] of Object.entries(valor)) {
-      if (CLAVES_DE_LAS_FASES_2_Y_3.includes(k)) hallazgos.push(`${ruta ? `${ruta}.` : ""}${k}`);
-      clavesProhibidas(x, ruta ? `${ruta}.${k}` : k, hallazgos);
-    }
-  }
 }
 
 const resumen = [];
@@ -409,22 +382,33 @@ for (const caso of seleccion) {
 
   // 1. lo que leyó el modelo con su marco
   const leido = analisis?.mensaje_al_modelo ?? null;
-  if (leido) escribirJson(f(`leido-${v}.json`), leido); else faltas.push(`leido-${v}.json: el análisis no guardó \`mensaje_al_modelo\`.`);
+  const delAnalisis = separarLasReglas(leido);
+  if (leido) escribirJson(f(`leido-${v}.json`), delAnalisis.aCiegas); else faltas.push(`leido-${v}.json: el análisis no guardó \`mensaje_al_modelo\`.`);
 
   // 2. lo que leería hoy el marco vigente (sin enviar nada)
   const control = perfil.control_bloqueo ?? { bloqueado: false, hallazgos: [] };
   // El mismo armado que producción: el crudo, el estándar, la estimación y la última consulta del buró, vigente o no (negocio, 2026-11-09).
   const vigente = abreviar(MARCO_V37_VERSION);
-  const { pedido, buro } = await preparar(perfil, { id: caso.clientId, cedula: caso.cedula });
-  const leeria = JSON.parse(pedido.messages[0].content);
+  const { pedido, base, buro } = await preparar(perfil, { id: caso.clientId, cedula: caso.cedula });
+  const { aCiegas: leeria, reglas: reglasDeHoy } = separarLasReglas(JSON.parse(pedido.messages[0].content));
   escribirJson(f(`leeria-${vigente}.json`), leeria);
   const conBuro = Object.hasOwn(leeria.perfilDelModelo ?? {}, "buroEquifax");
   if (!buro) notas.push(`Sin ninguna consulta de Equifax, ni en consultas_equifax ni entre las migradas de AWS: \`leeria-${vigente}.json\` no trae \`buroEquifax\` y le llega el texto de ${vigente} sin la sección de Equifax.`);
   else if (!conBuro) notas.push(`Hay consulta de Equifax pero \`leeria-${vigente}.json\` no trae \`buroEquifax\`: revisar.`);
   else notas.push(`Equifax: consulta del ${buro.consultadoEl}${buro.vigente ? "" : ", vencida (el análisis la lee igual)"}.`);
 
-  // 3. diferencias entre lo que leyó y lo que leería hoy
-  const difs = leido ? diferencias(leido, leeria) : [];
+  // 2b. lo que concluyeron las reglas: en la fase 2, antes de la respuesta del modelo
+  const delEstandar = { version: estandar.version ?? null, plantilla: estandar.plantilla ?? null, huella: estandar.huella };
+  escribirJson(f("reglas-de-hoy.json"), { estandar: delEstandar, ...reglasDeHoy, celda: base.celda, recorrido: base.recorrido });
+  if (delAnalisis.reglas) {
+    const suEstandar = { version: analisis.estandar_version, huella: analisis.estandar_huella };
+    escribirJson(f("reglas-del-analisis.json"), { estandar: suEstandar, ...delAnalisis.reglas, motivo_de_la_salida_base: analisis.motivo_de_la_salida_base, celda: analisis.veredicto_celda });
+    if (suEstandar.huella && suEstandar.huella !== estandar.huella) notas.push("El estándar de la institución cambió desde el análisis: `reglas-de-hoy.json` puede no dar lo mismo que `reglas-del-analisis.json`.");
+    if (analisis.condiciones_medidas?.esDeReferencia === false) notas.push(`El análisis se midió con el crédito que pidió la persona y \`leeria-${vigente}.json\` con el de referencia: las diferencias de la capacidad salen de ahí.`);
+  }
+
+  // 3. diferencias entre lo que leyó y lo que leería hoy, sin lo que concluyeron las reglas
+  const difs = leido ? diferencias(delAnalisis.aCiegas, leeria) : [];
   fs.writeFileSync(f(`diferencias-${v}-${vigente}.md`), [
     `# Qué cambia entre lo que leyó ${marco} y lo que leería hoy marco-${vigente} (${id})`, "",
     "Mismo perfil guardado en los dos lados; lo que cambia es el código que arma el perfil del modelo y el buró de Equifax.",
@@ -444,30 +428,16 @@ for (const caso of seleccion) {
     faltas.push(`predictor: la persona no está en \`${archivoDelPredictor ?? "estimaciones-en-lote"}\`.`);
   }
 
-  // 5. capacidad (sólo la base de prueba la calcula)
-  // Va en la fase a ciegas: se le sacan el score y la recomendación del modelo y la decisión de la
-  // institución, que los CSV traen al lado. En el piloto del 2026-11-06 se colaron y el primer
-  // revisor lo marcó: con ellos a la vista el dictamen deja de ser ciego.
-  const sinAncla = (fila) => fila && Object.fromEntries(Object.entries(fila).filter(([k]) => !/^(score|recomendacion|decision_aws)$/i.test(k)));
-  const filaCap = capacidad.get(caso.perfil) ?? capacidad.get(perfilId), filaCruce = cruce.get(caso.perfil) ?? cruce.get(perfilId);
-  const enLaBaseDePrueba = Boolean(filaCap || filaCruce || creditoReal?.[caso.cedula]);
-  if (filaCap || filaCruce) {
-    escribirJson(f("capacidad.json"), {
-      nota: "Capacidad calculada para un crédito genérico de USD 5.000 a 36 meses, no para la solicitud real.",
-      capacidad_pro_plus: sinAncla(filaCap) ?? null, cruce_flujos: sinAncla(filaCruce) ?? null,
-    });
-    if (!filaCap) faltas.push("capacidad: el perfil no está en `capacidad-pro-plus.csv`.");
-    if (!filaCruce) faltas.push("cruce-flujos: el perfil no está en `cruce-flujos.csv`.");
-  } else {
-    escribirJson(f("capacidad.json"), { sin_capacidad: "La capacidad de pago Pro/Plus y el cruce de flujos sólo se calcularon para las 244 personas de la base de prueba de AWS, y esta persona no está. La capacidad se juzga con lo que trae el perfil." });
-    notas.push("No hay capacidad de pago calculada ni cruce de flujos: sólo existen para la base de prueba de AWS (no es una falta).");
-  }
+  // 5. ¿está en la base de prueba? De ahí salen la decisión de la institución y la solicitud real.
+  const enLaBaseDePrueba = Boolean(creditoReal?.[caso.cedula] ?? equifaxDePrueba?.[caso.cedula]);
 
   // 6. crudo y 7. demandas
   const { crudo, origen } = await crudoDelPerfil(perfilId, perfil.crudo_ruta);
   let dem = { filas: [], estadoDemandas: "", estadoOfendido: "" };
   if (crudo) {
-    escribirJson(f("crudo-proveedor-info-1.json"), crudo);
+    const { crudo: sinLaCartera, cartera } = crudoSinLaCartera(crudo);
+    escribirJson(f("crudo-proveedor-info-1.json"), sinLaCartera);
+    escribirJson(f("cartera-de-la-institucion.json"), cartera ?? { sin_cartera: "El crudo no trae la base interna de la institución." });
     dem = extraerDemandas(crudo.raw);
     if (crudo.perfilId && crudo.perfilId !== perfilId) notas.push(`El crudo es del perfil ${crudo.perfilId}, no del ${perfilId}.`);
   } else faltas.push("crudo-proveedor-info-1.json: no se encontró el crudo del perfil (ni en el depósito ni en los respaldos de research/).");
@@ -507,8 +477,8 @@ for (const caso of seleccion) {
   // 10b. cómo se pagó: el resultado de pago (propuesta p8). Va en la fase 3, nunca antes.
   const pago = resultadoDePago?.personas?.[caso.clientId];
   if (pago) {
+    // Que el crédito figure en la cartera ya dice que se otorgó: no va en las notas del índice, que se leen antes de dictaminar.
     escribirJson(f("resultado-de-pago.json"), pago);
-    notas.push(pago.figura_en_la_cartera ? "El crédito pedido figura en la cartera de la institución: `resultado-de-pago.json` dice cómo se pagó (fase 3)." : `Resultado de pago: ${pago.motivo ?? "el crédito pedido no figura en la cartera"} (fase 3).`);
   } else {
     escribirJson(f("resultado-de-pago.json"), { sin_resultado_de_pago: enLaBaseDePrueba ? "La persona no está en el archivo del resultado de pago: correr resultado-de-pago.mjs." : "El resultado de pago se arma cotejando la solicitud de crédito con la cartera de la institución, y sólo la base de prueba de AWS trae la solicitud." });
     if (enLaBaseDePrueba) faltas.push("resultado-de-pago.json: la persona no está en `resultado-de-pago-base-prueba.json`.");
@@ -540,42 +510,40 @@ for (const caso of seleccion) {
     `Segmento: ${caso.segmento}. Perfil ${perfilId} (creado el ${perfil.created_at}). Crudo: ${origen ?? "no se encontró"}. Marco del análisis: ${marco}.`, "",
     "## Orden de apertura", "",
     "### FASE 1, a ciegas (no abras nada de las fases 2 y 3 hasta dictaminar)", "",
-    fila(`leido-${v}.json`, `lo que leyó el modelo con ${marco}.`),
-    fila(`leeria-${vigente}.json`, `lo que leería hoy marco-${vigente} con el mismo perfil (incluye la última consulta de Equifax, vigente o no, si la persona tiene una).`),
+    fila(`leido-${v}.json`, `los datos que leyó el modelo con ${marco}${delAnalisis.reglas ? ", sin lo que concluyeron las reglas (va en la fase 2)" : ""}.`),
+    fila(`leeria-${vigente}.json`, `los datos que leería hoy marco-${vigente} con el mismo perfil, sin lo que concluyeron las reglas. Trae la última consulta de Equifax, vigente o no, si la persona tiene una; en \`capacidad\`, el crédito que se mide y lo que ya paga; en \`ingreso\`, lo verificado y el total estimado.`),
     fila(`diferencias-${v}-${vigente}.md`, "qué claves aparecen, desaparecen o cambian entre las dos; lo que le faltó al marco del análisis."),
-    fila("predictor.json", `el predictor de ingresos (estimación sin guardar, ${archivoDelPredictor ?? "sin archivo"}).`),
-    fila("capacidad.json", "capacidad de pago Pro y Plus y el cruce de flujos, para un crédito genérico de USD 5.000 a 36 meses (no la solicitud real); sólo existe para la base de prueba."),
+    fila("predictor.json", `el predictor de ingresos anterior, de referencia (${archivoDelPredictor ?? "sin archivo"}). El total que lee el modelo es el del bloque \`ingreso\`.`),
     fila("demandas.md", "demandas y procesos judiciales del crudo, por fecha."),
     ...(existe("equifax-referencia.json") ? [fila("equifax-referencia.json", `Equifax de la base de prueba: referencia; lo que lee el modelo está en leeria-${vigente}.json.`)] : []),
     fila("control.json", "control de bloqueo y estado por fuente del perfil."),
-    fila("crudo-proveedor-info-1.json", "el crudo de Proveedor_Info_1 del perfil, si hace falta ir al dato."),
+    fila("crudo-proveedor-info-1.json", "el crudo de Proveedor_Info_1 del perfil, si hace falta ir al dato. Va siempre sin la cartera de la institución, que está en la fase 3."),
     "", "### FASE 2, después de dictaminar", "",
-    fila(`respuesta-${v}.json`, `la respuesta del modelo con ${marco} (score, recomendación, razones).`),
+    ...(delAnalisis.reglas ? [fila("reglas-del-analisis.json", "primero: lo que concluyeron las reglas ese día (salida, motivo, riesgo, capacidad, requisitos, oferta, banda del score y margen de la IA).")] : []),
+    fila("reglas-de-hoy.json", `lo que concluyen hoy las reglas con el mismo perfil (marco-${vigente}), con su recorrido.`),
+    fila(`respuesta-${v}.json`, `la respuesta del modelo con ${marco} (${analisis?.salida ? "salida, movimiento, " : ""}score, recomendación, razones).`),
     ...(vOtro ? [fila(`respuesta-${vOtro}.json`, `la respuesta del análisis del otro marco, ${vOtro}.`), fila(`leido-${vOtro}.json`, "lo que leyó ese análisis.")] : []),
     "", "### FASE 3, al final", "",
     fila("institucion.json", "la decisión real de la institución, el perfil final y la solicitud real de crédito (sólo la base de prueba)."),
+    fila("cartera-de-la-institucion.json", "las operaciones de la persona con la institución, del crudo."),
     fila("resultado-de-pago.json", "cómo se pagó: si el crédito pedido ya figura en la cartera de la institución y, si figura, su estado, las cuotas pagadas y la mora máxima. Es el dato más fuerte del caso y por eso va último."),
     "", "## Los marcos", "",
     "En la carpeta de la corrida (un nivel arriba), con el texto completo que lee el modelo:",
     `- el que leyó este análisis (${marco}): ${archivoLeido ? `\`${archivoLeido}\`` : "no se encontró"};`,
     `- el que le llegaría hoy (${vigente}): ${archivoDeHoy ? `\`${archivoDeHoy}\`` : "no se encontró"}${marcoDeHoy?.conEquifax ? (archivoDeHoy === marcoDeHoy.conEquifax ? " (con la sección de Equifax)" : " (sin la sección de Equifax: no tiene ninguna consulta)") : ""}${marcoDelOtro ? `; el del otro marco (${vOtro}): \`${archivoDelMarcoQueLeyo(marcoDelOtro, leidoDelOtro)}\`` : ""}.`,
-    "## Qué faltó y por qué", "",
+    "", "## Qué faltó y por qué", "",
     ...(faltas.length ? faltas.map((x) => `- ${x}`) : ["- Nada: están todos los archivos."]),
     "", "## Lo que hay que saber", "",
     ...(notas.length ? notas.map((x) => `- ${x}`) : ["- Nada especial."]),
     "",
   ].join("\n"), "utf8");
 
-  // 14. la guarda del ciego: ningún JSON de la fase 1 que arma este guion trae una clave de las fases 2 o 3.
-  // El crudo y la consulta de Equifax son datos de la fuente (traen sus propios `score` y calificaciones) y no se revisan.
-  const contaminados = [];
-  for (const archivo of fs.readdirSync(dir).filter(ES_DE_LA_FASE_1)) {
-    const hallazgos = [];
-    clavesProhibidas(leerJson(f(archivo)), "", hallazgos);
-    if (hallazgos.length) contaminados.push(`${archivo}: ${[...new Set(hallazgos)].slice(0, 4).join(", ")}`);
-  }
+  // 14. la guarda del ciego (a-ciegas.mjs). El crudo y la consulta de Equifax son datos de la fuente y no se revisan.
+  const contaminados = fs.readdirSync(dir).filter(ES_DE_LA_FASE_1)
+    .map((archivo) => [archivo, loQueRompeElCiego(leerJson(f(archivo)))])
+    .filter(([, hallazgos]) => hallazgos.length).map(([archivo, hallazgos]) => `${archivo}: ${hallazgos.slice(0, 4).join(", ")}`);
   if (contaminados.length) {
-    throw new Error(`${id}: la fase 1 no es ciega, trae claves de las fases 2 o 3 (${contaminados.join("; ")}). Arreglar el guion antes de dar las carpetas.`);
+    throw new Error(`${id}: la fase 1 no es ciega (${contaminados.join("; ")}). Arreglar el guion antes de dar las carpetas.`);
   }
 
   resumen.push({

@@ -25,8 +25,10 @@ algo en «Qué faltó y por qué».
   sólo se consigue así, lo decís y lo dejás como falta.
 - **No usás git ni cambiás los guiones.** Si `armar-carpetas.mjs` tiene que cambiar, decí qué
   línea y por qué: lo cambia la sesión que te llamó.
-- **La fase 1 no lleva el score ni la recomendación del modelo, ni la decisión de la
-  institución**, ni el `motivo` de `seleccion.json`. En el piloto `capacidad.json` los traía y
+- **La fase 1 no lleva lo que concluyeron las reglas, la respuesta del modelo, la decisión de la
+  institución, su cartera ni cómo se pagó**, ni el `motivo` de `seleccion.json`. Un mensaje de marco-v37
+  (`mensaje_al_modelo`) trae la salida, el riesgo y la capacidad de las reglas: nunca lo copies entero,
+  pasalo por `separarLasReglas()` (`scripts/revision-del-analisis/a-ciegas.mjs`). En el piloto `capacidad.json` los traía y
   contaminó 3 de 12 dictámenes. Lo que agregues va en el archivo y en la fase que le
   corresponde del índice.
 - **Datos completos sólo en `research/`.** Por consola y en tu respuesta, los casos como
