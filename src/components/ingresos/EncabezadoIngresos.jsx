@@ -21,7 +21,8 @@ function declaradoPor(perfil) {
 // De qué vive, qué tan firme es eso y cuánto se reporta al IESS: lo que un
 // analista tiene que saber antes de mirar cualquier otro número de la
 // pestaña. La versión de las reglas no va acá: está en "Cómo se clasificó".
-export default function EncabezadoIngresos({ cedula, perfil, corteVigente, consultadoEl, acciones }) {
+// `sinIdentidad`: en la pantalla de la persona el nombre y la cédula ya están arriba.
+export default function EncabezadoIngresos({ cedula, perfil, corteVigente, consultadoEl, acciones, sinIdentidad = false }) {
   const f = perfil?.fuentesIngreso ?? null;
   const laboral = perfil?.laboral ?? {};
   const nombre = nombreCorto(perfil?.identidad?.nombreCompleto);
@@ -45,10 +46,14 @@ export default function EncabezadoIngresos({ cedula, perfil, corteVigente, consu
           <Wallet size={26} />
         </span>
         <div style={{ minWidth: 0 }}>
-          <div className="crediscope-aval-nombre" title={perfil?.identidad?.nombreCompleto ?? undefined}>
-            {nombre ?? (perfil ? "Sin nombre en la fuente" : "Sin consulta previa")}
-          </div>
-          <div className="crediscope-aval-cedula">{cedula}</div>
+          {sinIdentidad ? null : (
+            <>
+              <div className="crediscope-aval-nombre" title={perfil?.identidad?.nombreCompleto ?? undefined}>
+                {nombre ?? (perfil ? "Sin nombre en la fuente" : "Sin consulta previa")}
+              </div>
+              <div className="crediscope-aval-cedula">{cedula}</div>
+            </>
+          )}
           {f ? (
             <div className="crediscope-aval-etiquetas">
               <span

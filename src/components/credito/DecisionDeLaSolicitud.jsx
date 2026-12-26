@@ -22,7 +22,8 @@ const AYUDA = {
   desistido: "La persona ya no sigue con la solicitud. Si la evaluación no terminó, se detiene.",
 };
 
-export default function DecisionDeLaSolicitud({ solicitud, alDecidir }) {
+// `plegada`: en la columna lateral de la persona el formulario se abre con un botón.
+export default function DecisionDeLaSolicitud({ solicitud, alDecidir, plegada = false }) {
   const posibles = decisionesPosibles(solicitud.estado);
   const [editando, setEditando] = useState(false);
   const [decision, setDecision] = useState(null);
@@ -81,7 +82,7 @@ export default function DecisionDeLaSolicitud({ solicitud, alDecidir }) {
         <button type="submit" className="crediscope-btn" disabled={!listo}>
           {enviando ? "Anotando..." : "Anotar la decisión"}
         </button>
-        {solicitud.decision ? (
+        {solicitud.decision || plegada ? (
           <button type="button" className="crediscope-btn crediscope-btn-ghost" onClick={() => setEditando(false)} disabled={enviando}>
             Cancelar
           </button>
@@ -126,7 +127,13 @@ export default function DecisionDeLaSolicitud({ solicitud, alDecidir }) {
               ? "La recomendación del modelo y la capacidad de pago informan; la decisión la toma la institución."
               : "Aprobar o rechazar se puede cuando termine la evaluación. Si la persona ya no sigue, marcá que desistió."}
           </p>
-          {formulario}
+          {plegada && !editando ? (
+            <button type="button" className="crediscope-btn" onClick={() => setEditando(true)}>
+              Anotar la decisión
+            </button>
+          ) : (
+            formulario
+          )}
         </>
       )}
     </section>
