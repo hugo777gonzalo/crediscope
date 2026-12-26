@@ -486,7 +486,7 @@ function validar(raiz: unknown): string[] {
         if (v[0] !== null && v[1] !== null && v[2] !== null && !(v[0] >= v[1] && v[1] >= v[2])) error("capacidad.cargaMaximaPorRiesgo.porNivel", "más riesgo, menos carga (C2): la de riesgo bajo no puede ser menor que la de con observaciones, ni ésta menor que la de deteriorado.");
       }
     }
-    const ce = objeto("capacidad.cuotaEstimadaDeDeudaSinCuota", cap.cuotaEstimadaDeDeudaSinCuota, ["tramosDeSaldo", "hipotecarioSinPlazo", "fraccionParaLaAprobacionDirecta"]);
+    const ce = objeto("capacidad.cuotaEstimadaDeDeudaSinCuota", cap.cuotaEstimadaDeDeudaSinCuota, ["tramosDeSaldo", "hipotecarioSinPlazo", "fraccionParaLaAprobacionDirecta", "parteQueSeCuentaAlProbar"]);
     if (ce) {
       if (!Array.isArray(ce.tramosDeSaldo) || ce.tramosDeSaldo.length === 0) error("capacidad.cuotaEstimadaDeDeudaSinCuota.tramosDeSaldo", "tiene que ser una lista de tramos de saldo, del menor al mayor, y el último sin tope (null).");
       else {
@@ -509,6 +509,8 @@ function validar(raiz: unknown): string[] {
         }
       }
       fraccion("capacidad.cuotaEstimadaDeDeudaSinCuota.hipotecarioSinPlazo", ce.hipotecarioSinPlazo, 0.001, 0.25);
+      // Más de la mitad negaría por una estimación a una de cada diez personas que pagan menos que eso.
+      fraccion("capacidad.cuotaEstimadaDeDeudaSinCuota.parteQueSeCuentaAlProbar", ce.parteQueSeCuentaAlProbar, 0, 0.5);
       const estres = fraccion("capacidad.cuotaEstimadaDeDeudaSinCuota.fraccionParaLaAprobacionDirecta", ce.fraccionParaLaAprobacionDirecta, 0.001, 0.25);
       // La prueba de estrés de la Aprobación Directa no puede ser más benigna que la estimación de todos los días: sería un alivio y no un estrés.
       if (estres !== null && Array.isArray(ce.tramosDeSaldo)) {

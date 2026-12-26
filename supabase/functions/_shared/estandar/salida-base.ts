@@ -9,7 +9,7 @@
 // Cambio de Condiciones; Revisar queda para lo que pide criterio.
 
 import { obligatoriasSinRespuesta, secundariasDePesoConError } from "../calidad-de-la-consulta.ts";
-import { cuotaPorFactorDeSaldo } from "../capacidad-de-pago.ts";
+import { cuotaPorFactorDeSaldo, type DatosDeCapacidad } from "../capacidad-de-pago.ts";
 import { capacidadConElMargen, type CapacidadVigente, capacidadVigente, type EntradaDeLaCapacidad } from "../capacidad-vigente.ts";
 import { parametrosSegunElRiesgo } from "./lectura-de-la-escalera.ts";
 import type { EntradaDeRiesgo, OperacionDeRiesgo } from "../riesgo/entrada.ts";
@@ -21,7 +21,7 @@ import type {
 } from "./estandar.ts";
 import { exigirEstandarValido } from "./validar-estandar.ts";
 
-export const SALIDA_BASE_VERSION = "salida-base-v6";
+export const SALIDA_BASE_VERSION = "salida-base-v7";
 
 export type CodigoDeRequisito = (typeof REQUISITOS_FIJOS)[number];
 
@@ -437,6 +437,19 @@ function margenDeLaIA(salida: Salida, techo: Salida, n: Nucleo, e: EstandarDeLaI
 
 // ---------------------------------------------------------------- la salida base
 
+/** Los mismos datos con las cuotas que estimamos sobre el saldo achicadas a `parte`: como deuda y como prueba de ingreso. */
+function conUnaParteDeLoEstimado(datos: DatosDeCapacidad, parte: number): DatosDeCapacidad {
+  const achicar = (x: number) => Math.round(x * parte * 100) / 100;
+  return {
+    ...datos,
+    obligaciones: datos.obligaciones.flatMap((o) => {
+      if (o.metodoDeEstimacion !== "factor_saldo") return [o];
+      const montoMensual = achicar(o.montoMensual);
+      return montoMensual > 0 ? [{ ...o, montoMensual, ...(o.montoQuePrueba === undefined ? {} : { montoQuePrueba: achicar(o.montoQuePrueba) }) }] : [];
+    }),
+  };
+}
+
 export function calcularSalidaBase(pedido: EntradaDeLaSalidaBase): SalidaBase {
   const e = exigirEstandarValido(pedido.estandar);
   const entrada = conLaCargaDelRiesgo(pedido, e);
@@ -452,8 +465,13 @@ export function calcularSalidaBase(pedido: EntradaDeLaSalidaBase): SalidaBase {
   const recorrido = [...con.recorrido];
   let requisitos = con.requisitos;
   let depende = false;
+  let subioPorLaEstimacion = false;
   if (hayEstimadas && con.riesgo.nivel !== "mal_comportamiento") {
-    const sin = nucleo(entrada, e, { ...datos, obligaciones: datos.obligaciones.filter((o) => o.metodoDeEstimacion !== "factor_saldo") });
+    let sin = nucleo(entrada, e, { ...datos, obligaciones: datos.obligaciones.filter((o) => o.metodoDeEstimacion !== "factor_saldo") });
+    // Para subir desde Negar o Revisar no alcanza con borrar la deuda: tiene que salir mejor contando todavía una parte de lo estimado
+    // (negocio, 2026-12-26). Con cero subían 114 personas a Aprobado con Requisitos, y a 69 no les alcanzaba ni con la cuarta parte. A quien
+    // ya sale Aprobado con Requisitos o Cambio de Condiciones se lo sigue midiendo sin ella: cambiarlo no se decidió (estándar, 7.11).
+    if (ESCALON[con.salida] < ESCALON.condicionado && ESCALON[sin.salida] > ESCALON[con.salida]) sin = nucleo(entrada, e, conUnaParteDeLoEstimado(datos, e.capacidad.cuotaEstimadaDeDeudaSinCuota.parteQueSeCuentaAlProbar));
     if (ESCALON[sin.salida] !== ESCALON[con.salida]) {
       depende = true;
       const mejorSinEllas = ESCALON[sin.salida] > ESCALON[con.salida];
@@ -465,6 +483,7 @@ export function calcularSalidaBase(pedido: EntradaDeLaSalidaBase): SalidaBase {
       const nueva = mejorSinEllas && (quedaJusto || ESCALON[sin.salida] >= ESCALON.condicionado) ? "condicionado" : limitar(mejor.salida, "condicionado");
       requisitos = [...mejor.requisitos, "detalle_de_la_deuda_sin_cuota"];
       if (nueva !== salida || mejorSinEllas) {
+        subioPorLaEstimacion = ESCALON[nueva] > ESCALON[salida];
         salida = nueva;
         motivo = "depende_de_una_cuota_estimada";
         recorrido.push({ motivo, salida });
@@ -497,12 +516,15 @@ export function calcularSalidaBase(pedido: EntradaDeLaSalidaBase): SalidaBase {
   requisitos = [...requisitos, ...controles.requisitos];
 
   // Riesgo deteriorado, un problema de pago de hoy y nada que lo compense (negocio, 2026-12-24). Va al final porque sólo mueve lo que iba a
-  // quedar en Revisar. La IA puede volver a Revisar con su margen, si cita un hecho.
+  // quedar en Revisar y, desde el 2026-12-26, lo que subió de ahí o de Negar por una cuota estimada: 20 personas la esquivaban, porque el
+  // estado de cuenta de esa deuda no resuelve un problema de pago. La IA puede volver a Revisar con su margen, si cita un hecho.
   const hoy = con.riesgo.problemaDePagoDeHoy;
-  if (salida === "revisar" && e.riesgo.problemaDePagoDeHoy.sinAtenuante === "negar" && hoy && hoy.causas.length > 0 && hoy.loCompensan.length === 0) {
+  if ((salida === "revisar" || (salida === "condicionado" && subioPorLaEstimacion)) && e.riesgo.problemaDePagoDeHoy.sinAtenuante === "negar" && hoy && hoy.causas.length > 0 && hoy.loCompensan.length === 0) {
     salida = "negar";
     motivo = "problema_de_pago_de_hoy_sin_atenuante";
     recorrido.push({ motivo, salida });
+    // Niega por el problema de pago, se cuente o no lo estimado.
+    depende = false;
   }
 
   // ---- la Aprobación Directa ----
