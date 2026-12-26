@@ -10,7 +10,7 @@ import { NOMBRE_DE_LA_CAPACIDAD, NOMBRE_DEL_NIVEL_DE_RIESGO, partesDeLaCelda } f
 // se calcula en Capacidad de pago y en la solicitud, y la ayuda dice dónde
 // (hasta el 2026-11-05 decía que el monto y el plazo «no se registran»).
 
-const COLOR_RIESGO = {
+export const COLOR_RIESGO = {
   "muy bajo": "var(--good)",
   bajo: "var(--good)",
   moderado: "var(--warn)",
@@ -18,7 +18,7 @@ const COLOR_RIESGO = {
   "muy alto": "var(--bad)",
 };
 
-const COLOR_HISTORIAL = {
+export const COLOR_HISTORIAL = {
   excelente: "var(--good)",
   bueno: "var(--good)",
   regular: "var(--warn)",
@@ -29,8 +29,8 @@ const COLOR_HISTORIAL = {
 // Desde marco-v37 el riesgo, la capacidad, el ingreso y el historial los calculan las reglas de la institución, y reemplazan a los del
 // modelo: dos niveles de riesgo en la misma tarjeta se contradirían.
 export const COLOR_DEL_NIVEL = { bajo: "var(--good)", con_observaciones: "var(--warn)", deteriorado: "var(--bad)", mal_comportamiento: "var(--bad)" };
-const COLOR_DE_LA_CAPACIDAD = { alcanza: "var(--good)", justo: "var(--warn)", extendida: "var(--warn)", alcanza_con_cambio: "var(--warn)", no_alcanza: "var(--bad)", sin_medir: "var(--text-muted)" };
-const COLOR_DE_LA_EVIDENCIA = { Verificado: "var(--good)", "Sin verificar": "var(--warn)", "Sin evidencia": "var(--text-muted)" };
+export const COLOR_DE_LA_CAPACIDAD = { alcanza: "var(--good)", justo: "var(--warn)", extendida: "var(--warn)", alcanza_con_cambio: "var(--warn)", no_alcanza: "var(--bad)", sin_medir: "var(--text-muted)" };
+export const COLOR_DE_LA_EVIDENCIA = { Verificado: "var(--good)", "Sin verificar": "var(--warn)", "Sin evidencia": "var(--text-muted)" };
 export const COLOR_DEL_HISTORIAL_DE_LAS_REGLAS = { Probado: "var(--good)", Corto: "var(--warn)", "Sin historial": "var(--text-muted)" };
 
 function VeredictosDeLasReglas({ analisis }) {

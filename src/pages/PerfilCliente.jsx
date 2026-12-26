@@ -14,10 +14,10 @@ import Cargando from "../components/ui/Cargando.jsx";
 // "Perfil del Cliente" — nombre comercial de la Estructura Estandarizada
 // (internamente sigue siendo ese término). A propósito NO clasifica en
 // positivo/negativo (eso es trabajo del Análisis con IA, ver
-// AnalisisIA.jsx) — es puramente informativa, y solo muestra segmentos/
+// PestanaResumen.jsx) — es puramente informativa, y solo muestra segmentos/
 // campos con dato real según standard_profile_segment_config (ver
 // 016_segment_display_config.sql). El render de segmentos vive en
-// SegmentosPerfil.jsx, compartido con AnalisisIA.jsx.
+// SegmentosPerfil.jsx, compartido con Expediente.jsx.
 
 export default function PerfilCliente() {
   const { cedula } = useParams();

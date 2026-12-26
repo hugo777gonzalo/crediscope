@@ -35,9 +35,10 @@ export default function NuevaSolicitud() {
   const { profile } = useProfile();
   const admin = esAdmin(profile);
   const [cedula, setCedula] = useState(params.get("cedula") ?? "");
-  const [modalidad, setModalidad] = useState("pro");
+  // Desde la pantalla de la persona llega con las condiciones de la solicitud que se estaba mirando: se pueden cambiar.
+  const [modalidad, setModalidad] = useState(Object.hasOwn(MODALIDADES, params.get("modalidad") ?? "") ? params.get("modalidad") : "pro");
   const [declarado, setDeclarado] = useState("");
-  const { valores, cambiar, pedido } = useCondicionesDelCredito();
+  const { valores, cambiar, pedido } = useCondicionesDelCredito({ monto: params.get("monto") ?? undefined, plazo: params.get("plazo") ?? undefined });
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState(null);
   const [recientes, setRecientes] = useState(null);

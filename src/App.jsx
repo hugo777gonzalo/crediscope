@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
-import { Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate, useNavigate, useLocation, useParams } from "react-router-dom";
 import { ChevronRight, LogOut } from "lucide-react";
 import { useSession } from "./lib/useSession.js";
 import { useProfile, esAdmin } from "./lib/useProfile.js";
@@ -20,7 +20,6 @@ import LimiteDeError from "./components/ui/LimiteDeError.jsx";
 // pantalla de ingreso esperaba por ese código aunque nadie fuera a usarlo.
 // El inicio queda en el archivo principal porque es a donde se llega siempre.
 const PerfilCliente = lazy(() => import("./pages/PerfilCliente.jsx"));
-const AnalisisIA = lazy(() => import("./pages/AnalisisIA.jsx"));
 const IngresosCliente = lazy(() => import("./pages/IngresosCliente.jsx"));
 const PerfilAval = lazy(() => import("./pages/PerfilAval.jsx"));
 const PerfilEquifax = lazy(() => import("./pages/PerfilEquifax.jsx"));
@@ -36,6 +35,10 @@ const NuevaSolicitud = lazy(() => import("./pages/NuevaSolicitud.jsx"));
 function NuevaSolicitudLimpia() {
   const { key } = useLocation();
   return <NuevaSolicitud key={key} />;
+}
+function AlExpediente() {
+  const { cedula } = useParams();
+  return <Navigate to={`/solicitudes/${encodeURIComponent(cedula)}`} replace />;
 }
 const Solicitud = lazy(() => import("./pages/Solicitud.jsx"));
 const Solicitudes = lazy(() => import("./pages/Solicitudes.jsx"));
@@ -221,7 +224,8 @@ export default function App() {
           <Route path="/explorar" element={<RequireAdmin><ProveedorInfo1Explorer /></RequireAdmin>} />
           <Route path="/" element={<ClientSearch />} />
           <Route path="/perfil/:cedula" element={<PerfilCliente />} />
-          <Route path="/analisis/:cedula" element={<AnalisisIA />} />
+          {/* El Análisis con IA y el Expediente son una sola pantalla (negocio, 2026-12-25). */}
+          <Route path="/analisis/:cedula" element={<AlExpediente />} />
           <Route path="/ingresos/:cedula" element={<IngresosCliente />} />
           <Route path="/aval/:cedula" element={<PerfilAval />} />
           <Route path="/equifax/:cedula" element={<PerfilEquifax />} />

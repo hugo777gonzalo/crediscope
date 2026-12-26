@@ -22,7 +22,7 @@ import { ETIQUETAS_GRUPO } from "../lib/etiquetasGrupos.js";
 
 // Renderiza el Perfil del Cliente (tarjetas por segmento + aviso de
 // controles de bloqueo) — compartido entre PerfilCliente.jsx (vista
-// completa) y AnalisisIA.jsx (sección colapsada al final, ver prop
+// completa) y la pestaña Perfil del Expediente (plegada, ver prop
 // `collapsible`). Puramente informativo, sin positivo/negativo — ver
 // nota completa en PerfilCliente.jsx.
 
