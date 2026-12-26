@@ -3,11 +3,10 @@ import { Link } from "react-router-dom";
 import { etiquetaDeLaSalida } from "../RecomendacionBadge.jsx";
 import { colorRecomendacion, textoRecomendacion } from "../../lib/bandeja.js";
 import { ETIQUETA_FALLO } from "../../lib/consumoLlm.js";
-import { formatearFecha, formatearFechaHora } from "../../lib/fechas.js";
+import { formatearFechaHora } from "../../lib/fechas.js";
 import { entero, plural } from "../../lib/formatos.js";
 import { ETIQUETA_SEGMENTO, textoIngresoReportado } from "../../lib/fuentesIngresoConsolidado.js";
 import { comparacionDeAnalisis, cronologia } from "../../lib/solicitudDeLaPersona.js";
-import { NOMBRE_DEL_NIVEL_DE_RIESGO } from "../../../supabase/functions/_shared/textos-de-la-salida.ts";
 
 // Cada acción que queda en el registro, dicha como la entiende quien lo lee. Una acción nueva que se registra con la persona lleva su nombre
 // acá: la descarga del PDF de Equifax salía como «exportacion.reporte_equifax» (2026-10-18). Una que igual falte se rotula «Otra acción»
@@ -86,7 +85,7 @@ function Comparacion({ columnas }) {
       },
     ],
     ["Score", (c) => entero(c.score)],
-    ["Riesgo", (c) => NOMBRE_DEL_NIVEL_DE_RIESGO[c.riesgo] ?? "—"],
+    ["Riesgo", (c) => c.riesgo ?? "—"],
     ["Ingreso reportado al IESS", (c) => textoIngresoReportado(c.ingreso, c.corte)],
     ["Decisión", (c) => c.decision ?? "Sin solicitud"],
   ];
@@ -102,7 +101,8 @@ function Comparacion({ columnas }) {
               </th>
               {columnas.map((c) => (
                 <th key={c.id} scope="col">
-                  {formatearFecha(c.cuando)}
+                  {c.cuando}
+                  {c.modalidad ? <span className="crediscope-persona-hito-detalle">{c.modalidad}</span> : null}
                 </th>
               ))}
             </tr>

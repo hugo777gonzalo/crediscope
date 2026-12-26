@@ -34,7 +34,7 @@ export default function BandaDeRecomendacion({ caso }) {
         <p className="crediscope-persona-banda-rotulo">{caso.pedido?.esDeReferencia ? "Recomendación con el crédito de referencia" : "Recomendación"}</p>
         <p className="crediscope-persona-banda-salida" style={p ? { color: p.color } : undefined}>
           {Icono ? <Icono size={28} strokeWidth={2.2} aria-hidden="true" /> : null}
-          {p?.titulo ?? "Sin recomendación"}
+          {p?.nombre ?? "Sin recomendación"}
         </p>
         {porQue ? <p className="crediscope-persona-banda-porque">{porQue}</p> : null}
         {seMovio ? (

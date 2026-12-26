@@ -8,13 +8,15 @@ import Cargando from "../ui/Cargando.jsx";
 import { getCortesDelReporteEquifax, getHistoriaDePagosEquifax } from "../../lib/api.js";
 import { franjaDePagos } from "../../lib/equifaxPantalla.js";
 import { formatearFecha } from "../../lib/fechas.js";
+import { moneda } from "../../lib/formatos.js";
+import { equifaxDeLaSolicitud } from "../../lib/solicitudDeLaPersona.js";
 import { NOMBRE_DEL_BURO } from "../../lib/useBuro.js";
 
 /**
  * Sólo el resumen del buró: las cifras principales, cómo pagó y el enlace al reporte, que sigue en su pantalla (negocio, 2026-12-25). El
  * Score de Equifax va con su nombre y nunca junto al de CrediScope. `equifax`: undefined mientras se lee, null si no hay consulta.
  */
-export default function PestanaDeudas({ cedula, buro, equifax, errorDelBuro }) {
+export default function PestanaDeudas({ cedula, buro, equifax, errorDelBuro, solicitud }) {
   const [pagos, setPagos] = useState({ id: null, historia: [], cortes: [], error: null });
   const id = equifax?.estructura ? equifax.id : null;
 
@@ -57,8 +59,17 @@ export default function PestanaDeudas({ cedula, buro, equifax, errorDelBuro }) {
       </Aviso>
     );
 
+  const anterior = equifaxDeLaSolicitud(solicitud, equifax);
   return (
     <>
+      {anterior ? (
+        <Aviso tipo="informacion" titulo={`Es la última consulta, del ${formatearFecha(anterior.ultima)}`}>
+          <p style={{ margin: 0 }}>
+            La solicitud elegida se evaluó con la del {formatearFecha(anterior.fecha)}
+            {anterior.cuota === null ? "" : `, con ${moneda(anterior.cuota, 2)} de cuota mensual`}.
+          </p>
+        </Aviso>
+      ) : null}
       <IndicadoresEquifax estructura={equifax.estructura} />
       {pagos.error ? <AvisoDeError error={pagos.error} /> : pagos.id === id ? <FranjaDePagos conducta={equifax.estructura.conductaDePago} franja={franja} /> : <Cargando />}
       <p className="crediscope-persona-pie-del-buro">

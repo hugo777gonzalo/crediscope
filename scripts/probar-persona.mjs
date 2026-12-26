@@ -58,6 +58,26 @@ igual("cronología: nunca inventa que nadie decidió", hitos.some((h) => /nadie/
 const comparados = P.comparacionDeAnalisis({ analisisPrevios: [analisis("a4", "2026-12-21", { fallo_tipo: "proveedor" }), ...previos], solicitudes: [s2, s1], consultas: [] });
 igual("comparación: del más viejo al más nuevo, sin los que fallaron", comparados.map((c) => c.id), ["a1", "a2", "a3"]);
 igual("comparación: la decisión de cada una", comparados.map((c) => c.decision), [null, "Desistió", "Sin decidir"]);
+const mismoDia = [analisis("b2", "2026-10-18", { created_at: "2026-10-18T16:47:42Z", indicador_riesgo: "moderado" }), analisis("b1", "2026-10-18", { created_at: "2026-10-18T16:47:09Z", veredicto_riesgo: "deteriorado", indicador_riesgo: "moderado" })];
+const delMismoDia = P.comparacionDeAnalisis({ analisisPrevios: mismoDia, solicitudes: [{ ...s1, analysis_result_id: "b1", modalidad: "plus" }, { ...s2, analysis_result_id: "b2", modalidad: "pro" }], consultas: [] });
+igual("comparación: el mismo día lleva la hora", delMismoDia.map((c) => /11:47/.test(c.cuando)), [true, true]);
+igual("comparación: en días distintos, sólo la fecha", comparados.some((c) => /:/.test(c.cuando)), false);
+igual("comparación: de qué solicitud es cada uno", delMismoDia.map((c) => c.modalidad), ["Plus", "Pro"]);
+igual("comparación: el riesgo de las reglas y, sin ellas, el del modelo", delMismoDia.map((c) => c.riesgo), ["Deteriorado", "Moderado"]);
+
+// ---- Las fuentes de ingreso, las listas de control y la consulta de Equifax (recorrido con datos reales, 2026-12-26)
+const indirecta = (tipo) => ({ tipo, evidencia: "indirecta", vigenteAlCorte: true, montoMensualReportado: null });
+igual("fuentes: la nómina que paga no es un sueldo que cobra", P.fuentesIdentificadas({ fuentes: [indirecta("actividad empresarial propia"), indirecta("actividad económica propia")] }).map((x) => x.nombre), ["Actividad empresarial propia", "RUC activo"]);
+const TODAS = Object.fromEntries(["general", "listaNegra", "demandas", "listasControl", "denuncias", "basesInternas", "impedimentoCargosPublicos"].map((x) => [x, "ok_vacio"]));
+const controles = (mas) => P.controlesSinRespuesta({ ...TODAS, antecedentesPenales: "faltante", ...mas });
+igual("controles: contestaron todas («faltante» es el «no hay» de los antecedentes)", controles({}), { faltan: [], sinDato: [] });
+igual("controles: sin la identidad no se dice «Sin hallazgos»", controles({ general: "faltante", impedimentoCargosPublicos: "error" }), { faltan: ["la identidad"], sinDato: ["el impedimento para cargos públicos"] });
+igual("controles: las bases internas se nombran por sus listas", controles({ basesInternas: "error" }).faltan, ["las listas internas"]);
+igual("controles: un perfil sin el detalle por fuente no inventa un faltante", P.controlesSinRespuesta(null), { faltan: [], sinDato: [] });
+const plus = { resultado: { buro: { consultaId: "e1", consultadoEl: "2026-10-18T16:46:41Z" }, capacidad: { capacidad: { obligacionesActuales: 790.5 } } } };
+igual("Equifax: la solicitud usó una consulta anterior", P.equifaxDeLaSolicitud(plus, { id: "e2", created_at: "2026-12-21T23:37:23Z" }), { fecha: "2026-10-18T16:46:41Z", ultima: "2026-12-21T23:37:23Z", cuota: 790.5 });
+igual("Equifax: la misma consulta no avisa", P.equifaxDeLaSolicitud(plus, { id: "e1", created_at: "2026-10-18T16:46:41Z" }), null);
+igual("Equifax: una solicitud que no lo usó no avisa", P.equifaxDeLaSolicitud({ resultado: {} }, { id: "e2", created_at: "2026-12-21T23:37:23Z" }), null);
 igual("comparación: con uno solo no hay nada que comparar", P.comparacionDeAnalisis({ analisisPrevios: previos.slice(0, 1), solicitudes: [], consultas: [] }), []);
 
 console.log(fallas ? `\n${fallas} fallas.` : "\nTodo cuadra.");

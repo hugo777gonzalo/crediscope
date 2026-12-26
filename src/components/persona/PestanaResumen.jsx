@@ -9,10 +9,8 @@ import PasosDeLaEvaluacion from "../credito/PasosDeLaEvaluacion.jsx";
 import IngresoTotalEstimado from "../ingresos/IngresoTotalEstimado.jsx";
 import { ETIQUETA_ESTADO, textoIngresoReportado } from "../../lib/fuentesIngresoConsolidado.js";
 import { entero, moneda, plural, porcentaje } from "../../lib/formatos.js";
-import { fuentesIdentificadas } from "../../lib/solicitudDeLaPersona.js";
+import { controlesSinRespuesta, fuentesIdentificadas, mayuscula } from "../../lib/solicitudDeLaPersona.js";
 import { NOMBRE_DE_LA_CAPACIDAD, NOMBRE_DEL_NIVEL_DE_RIESGO, partesDeLaCelda, textoDelRequisito } from "../../../supabase/functions/_shared/textos-de-la-salida.ts";
-
-const mayuscula = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
 
 /**
  * Los cuatro veredictos de las reglas, con el hecho que los acompaña. Un análisis anterior a las reglas muestra los del modelo.
@@ -73,6 +71,20 @@ function ListaDelAnalisis({ titulo, items, Icono, color, vacio }) {
           {vacio}
         </p>
       )}
+    </section>
+  );
+}
+
+/** «Sin hallazgos» sólo si se pudo mirar en todo; si no, qué faltó. Con hallazgos, la lista va aparte y acá queda sólo lo que faltó. */
+function Controles({ hallazgos, estadoPorFuente }) {
+  const { faltan, sinDato } = controlesSinRespuesta(estadoPorFuente);
+  if (hallazgos.length && !faltan.length) return null;
+  return (
+    <section className="crediscope-card crediscope-persona-controles">
+      <h3 className="crediscope-persona-subtitulo">Listas de control</h3>
+      {faltan.length ? <strong style={{ color: "var(--warn)" }}>Consulta incompleta</strong> : <strong style={{ color: "var(--good)" }}>Sin hallazgos</strong>}
+      {faltan.length ? <small>No se pudo obtener: {faltan.join(", ")}.</small> : null}
+      {sinDato.length ? <small>Sin dato: {sinDato.join(", ")}.</small> : null}
     </section>
   );
 }
@@ -176,14 +188,6 @@ export default function PestanaResumen({ caso, solicitud, analisis, perfil, perf
             }
           />
         ) : null}
-
-        {loLeyoElModelo ? (
-          <div className="crediscope-persona-tres">
-            <ListaDelAnalisis titulo="Puntos positivos" items={analisis.positives ?? []} Icono={CircleCheck} color="var(--good)" vacio="El análisis no encontró ninguno." />
-            <ListaDelAnalisis titulo="Puntos negativos" items={analisis.negatives ?? []} Icono={TriangleAlert} color="var(--warn)" vacio="El análisis no encontró ninguno." />
-            <ListaDelAnalisis titulo="Observaciones" items={analisis.missing_info ?? []} Icono={FileText} color="var(--brand)" vacio="No quedó información pendiente de confirmar." />
-          </div>
-        ) : null}
       </div>
 
       <aside className="crediscope-persona-lateral">
@@ -200,12 +204,7 @@ export default function PestanaResumen({ caso, solicitud, analisis, perfil, perf
             </Link>
           </section>
         )}
-        {perfil && !hallazgos.length ? (
-          <section className="crediscope-card crediscope-persona-controles">
-            <h3 className="crediscope-persona-subtitulo">Listas de control</h3>
-            <strong style={{ color: "var(--good)" }}>Sin hallazgos</strong>
-          </section>
-        ) : null}
+        {perfil ? <Controles hallazgos={hallazgos} estadoPorFuente={perfil.estado_por_fuente} /> : null}
         {solicitud?.pasos?.length && solicitud.estado !== "en_evaluacion" ? (
           <details className="crediscope-card crediscope-plegable">
             <summary>Cómo se evaluó · {entero(solicitud.pasos.length)} pasos</summary>
@@ -215,6 +214,15 @@ export default function PestanaResumen({ caso, solicitud, analisis, perfil, perf
           </details>
         ) : null}
       </aside>
+
+      {/* A todo el ancho: en la columna principal quedaban angostas, con la derecha vacía al lado (2026-12-26). */}
+      {loLeyoElModelo ? (
+        <div className="crediscope-persona-tres">
+          <ListaDelAnalisis titulo="Puntos positivos" items={analisis.positives ?? []} Icono={CircleCheck} color="var(--good)" vacio="El análisis no encontró ninguno." />
+          <ListaDelAnalisis titulo="Puntos negativos" items={analisis.negatives ?? []} Icono={TriangleAlert} color="var(--warn)" vacio="El análisis no encontró ninguno." />
+          <ListaDelAnalisis titulo="Observaciones" items={analisis.missing_info ?? []} Icono={FileText} color="var(--brand)" vacio="No quedó información pendiente de confirmar." />
+        </div>
+      ) : null}
     </div>
   );
 }

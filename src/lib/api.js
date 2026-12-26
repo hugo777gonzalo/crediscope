@@ -1135,7 +1135,7 @@ export async function getExpediente(cedula) {
       .order("created_at", { ascending: false }),
     supabase
       .from("analysis_results")
-      .select("id, created_at, crediscope_score, recomendacion, salida, veredicto_riesgo, condiciones_medidas, fallo, fallo_tipo, veredicto_origen, client_profile_id")
+      .select("id, created_at, crediscope_score, recomendacion, salida, veredicto_riesgo, indicador_riesgo, condiciones_medidas, fallo, fallo_tipo, veredicto_origen, client_profile_id")
       .eq("client_id", client.id)
       .order("created_at", { ascending: false }),
     supabase

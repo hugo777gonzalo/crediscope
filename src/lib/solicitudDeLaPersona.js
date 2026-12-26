@@ -1,8 +1,10 @@
-import { completitudDeLaConsulta, porQueElAnalisisSeMarca, recomendacionDeLaEntrega } from "../../supabase/functions/_shared/calidad-de-la-consulta.ts";
+import { completitudDeLaConsulta, FUENTES, obligatoriasSinRespuesta, porQueElAnalisisSeMarca, recomendacionDeLaEntrega } from "../../supabase/functions/_shared/calidad-de-la-consulta.ts";
 import { NOMBRE_DE_LA_DECISION } from "../../supabase/functions/_shared/estado-de-la-persona.ts";
-import { NOMBRE_DE_LA_SALIDA } from "../../supabase/functions/_shared/textos-de-la-salida.ts";
+import { NOMBRE_DEL_NIVEL_DE_RIESGO, NOMBRE_DE_LA_SALIDA } from "../../supabase/functions/_shared/textos-de-la-salida.ts";
+import { MODALIDADES } from "../../supabase/functions/_shared/modalidades.ts";
 import { simularCredito } from "../../supabase/functions/_shared/simulador-credito.ts";
 import { ETIQUETA_ORIGEN, origenDeFuente } from "./ingresosCampos.js";
+import { diaEcuador, formatearFecha, formatearFechaHora } from "./fechas.js";
 import { moneda, plural } from "./formatos.js";
 
 // Lo que la pantalla de la persona calcula sin React (scripts/probar-persona.mjs lo prueba).
@@ -31,6 +33,8 @@ export function pestanaDeLaDireccion(tab, ancla) {
   if (existe(a)) return a;
   return PESTANA_DEL_ANCLA[a] ?? "resumen";
 }
+
+export const mayuscula = (t) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
 
 export const textoDelCredito = (monto, plazoMeses) => `${moneda(Number(monto))} a ${plural(Number(plazoMeses), "mes", "meses")}`;
 
@@ -99,20 +103,47 @@ export function estadoDeLaSolicitud(s) {
 
 /**
  * De qué vive la persona, una línea por fuente: la que tiene monto lo dice. Sólo las vigentes: una fuente que cesó no explica el ingreso
- * de hoy.
+ * de hoy. La que se deduce de la nómina que paga va con el nombre de la clasificación: «Nómina» a secas se leía como un sueldo que cobra, y
+ * es lo que les paga a otros (c-5aaeeae1, 2026-12-26).
  */
 export function fuentesIdentificadas(f) {
   return (f?.fuentes ?? [])
     .filter((x) => x.vigenteAlCorte !== false)
     .map((x) => {
       const origen = origenDeFuente(x);
-      const tipo = x.tipo ? x.tipo.charAt(0).toUpperCase() + x.tipo.slice(1) : null;
+      const tipo = mayuscula(x.tipo) || null;
       return {
-        nombre: origen === "iess" ? (tipo ?? ETIQUETA_ORIGEN.iess) : origen === "otra" ? (tipo ?? ETIQUETA_ORIGEN.otra) : ETIQUETA_ORIGEN[origen],
+        nombre: ["iess", "nomina", "otra"].includes(origen) ? (tipo ?? ETIQUETA_ORIGEN[origen]) : ETIQUETA_ORIGEN[origen],
         detalle: x.empleador ?? null,
         monto: x.montoMensualReportado ? Number(x.montoMensualReportado) : null,
       };
     });
+}
+
+// De dónde sale cada hallazgo del control (hechos/controles.ts). `basesInternas` trae además los aportes: acá importa por sus listas.
+const FUENTES_DEL_CONTROL = ["general", "listasControl", "listaNegra", "basesInternas", "demandas", "denuncias", "antecedentesPenales"];
+const temaDelControl = (fuente) => (fuente === "basesInternas" ? "las listas internas" : FUENTES[fuente].tema);
+
+/**
+ * Lo que no se pudo mirar al buscar en las listas de control. `faltan`: sin eso no se puede decir «Sin hallazgos» (salía en verde con la
+ * identidad sin contestar: c-8b595446, 2026-12-26). `sinDato`: el impedimento, que el negocio aceptó como secundario; se dice y nada más.
+ */
+export function controlesSinRespuesta(estadoPorFuente) {
+  const sinRespuesta = obligatoriasSinRespuesta(estadoPorFuente);
+  return {
+    faltan: FUENTES_DEL_CONTROL.filter((x) => sinRespuesta.includes(x)).map(temaDelControl),
+    sinDato: estadoPorFuente?.impedimentoCargosPublicos === "error" ? [FUENTES.impedimentoCargosPublicos.tema] : [],
+  };
+}
+
+/**
+ * Con qué consulta de Equifax se evaluó la solicitud, si no es la última. La capacidad de pago queda con la de ese día y Deudas muestra la
+ * última: sin decirlo, la cuota mensual parecía un error (c-5aaeeae1). null si es la misma o si no usó Equifax.
+ */
+export function equifaxDeLaSolicitud(solicitud, ultima) {
+  const usada = solicitud?.resultado?.buro;
+  if (!usada?.consultaId || !ultima?.id || usada.consultaId === ultima.id) return null;
+  return { fecha: usada.consultadoEl, ultima: ultima.created_at, cuota: solicitud.resultado.capacidad?.capacidad?.obligacionesActuales ?? null };
 }
 
 const CONSULTAS_A_BUROS = { "equifax.consulta": "Consulta a Equifax", "aval.consulta": "Consulta a Aval" };
@@ -173,26 +204,30 @@ export function cronologia({ client, consultas, analisisPrevios, auditoria, soli
 export function comparacionDeAnalisis({ analisisPrevios, solicitudes, consultas }, cuantos = 3) {
   const porAnalisis = new Map((solicitudes ?? []).filter((s) => s.analysis_result_id).map((s) => [s.analysis_result_id, s]));
   const porPerfil = new Map((consultas ?? []).map((c) => [c.id, c]));
-  const columnas = (analisisPrevios ?? [])
+  const elegidos = (analisisPrevios ?? [])
     .filter((a) => !a.fallo_tipo && !a.fallo)
     .slice(0, cuantos)
-    .reverse()
-    .map((a) => {
-      const s = porAnalisis.get(a.id) ?? null;
-      const c = porPerfil.get(a.client_profile_id) ?? null;
-      const referencia = a.condiciones_medidas?.esDeReferencia ? a.condiciones_medidas : null;
-      return {
-        id: a.id,
-        cuando: a.created_at,
-        credito: s?.monto ? textoDelCredito(s.monto, s.plazo_meses) : referencia ? `${textoDelCredito(referencia.monto, referencia.plazoMeses)} (referencia)` : null,
-        salida: a.salida ?? null,
-        recomendacion: recomendacionDeLaEntrega(a.recomendacion, completitudDeLaConsulta(c?.estado_por_fuente ?? null)),
-        score: a.crediscope_score,
-        riesgo: a.veredicto_riesgo ?? null,
-        ingreso: c?.fuente_piso_ingreso ?? null,
-        corte: c?.fuente_corte ?? null,
-        decision: s ? estadoDeLaSolicitud(s) : null,
-      };
-    });
+    .reverse();
+  const deEseDia = (a) => elegidos.filter((x) => diaEcuador(x.created_at) === diaEcuador(a.created_at)).length;
+  const columnas = elegidos.map((a) => {
+    const s = porAnalisis.get(a.id) ?? null;
+    const c = porPerfil.get(a.client_profile_id) ?? null;
+    const referencia = a.condiciones_medidas?.esDeReferencia ? a.condiciones_medidas : null;
+    return {
+      id: a.id,
+      // Tres análisis del mismo día salían con el mismo encabezado: ahí va también la hora, y siempre de qué solicitud es.
+      cuando: deEseDia(a) > 1 ? formatearFechaHora(a.created_at) : formatearFecha(a.created_at),
+      modalidad: s ? (MODALIDADES[s.modalidad]?.nombre ?? s.modalidad ?? null) : "Sin solicitud",
+      credito: s?.monto ? textoDelCredito(s.monto, s.plazo_meses) : referencia ? `${textoDelCredito(referencia.monto, referencia.plazoMeses)} (referencia)` : null,
+      salida: a.salida ?? null,
+      recomendacion: recomendacionDeLaEntrega(a.recomendacion, completitudDeLaConsulta(c?.estado_por_fuente ?? null)),
+      score: a.crediscope_score,
+      // Antes de marco-v37 el riesgo lo decía el modelo: el Resumen lo mostraba y la comparación no.
+      riesgo: NOMBRE_DEL_NIVEL_DE_RIESGO[a.veredicto_riesgo] ?? mayuscula(a.indicador_riesgo) ?? null,
+      ingreso: c?.fuente_piso_ingreso ?? null,
+      corte: c?.fuente_corte ?? null,
+      decision: s ? estadoDeLaSolicitud(s) : null,
+    };
+  });
   return columnas.length > 1 ? columnas : [];
 }

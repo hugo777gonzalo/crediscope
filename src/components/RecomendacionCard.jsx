@@ -33,12 +33,15 @@ const PRESENTACION_DE_LA_SALIDA = {
   negar: { Icono: XCircle, fondo: "#fef2f2" },
 };
 
-/** Cómo se presenta una recomendación: { titulo, color, Icono, fondo }, o null si no hay. La usa también la persona. */
+/**
+ * Cómo se presenta una recomendación: { titulo, nombre, color, Icono, fondo }, o null si no hay. `nombre` es el de la pantalla de la
+ * persona, que muestra la misma recomendación en la Cronología: «Revisión» arriba y «Revisar» abajo parecían dos (negocio, 2026-12-26).
+ */
 export function presentacionDeLaRecomendacion(recomendacion, salida = null) {
   const deLaSalida = etiquetaDeLaSalida(salida);
-  if (deLaSalida) return { titulo: deLaSalida.texto, color: deLaSalida.color, ...PRESENTACION_DE_LA_SALIDA[salida] };
+  if (deLaSalida) return { titulo: deLaSalida.texto, nombre: deLaSalida.texto, color: deLaSalida.color, ...PRESENTACION_DE_LA_SALIDA[salida] };
   const base = ETIQUETAS_RECOMENDACION[recomendacion];
-  return base && PRESENTACION[recomendacion] ? { color: base.color, ...PRESENTACION[recomendacion] } : null;
+  return base && PRESENTACION[recomendacion] ? { nombre: base.texto, color: base.color, ...PRESENTACION[recomendacion] } : null;
 }
 
 // `origen` se usa cuando el dictamen no lo puso el modelo. Decirlo no

@@ -270,7 +270,7 @@ export default function Expediente() {
     ),
     capacidad: () =>
       capacidadDeLaSolicitud ? (
-        <CapacidadDeLaSolicitud s={solicitud} />
+        <CapacidadDeLaSolicitud s={solicitud} ultimaConsulta={equifax.datos} />
       ) : (
         <Aviso tipo="informacion" titulo={solicitud ? "Esta solicitud no tiene capacidad de pago" : "La capacidad de pago se mide con un crédito pedido"}>
           <p style={{ margin: "0 0 12px" }}>
@@ -292,7 +292,7 @@ export default function Expediente() {
       ) : (
         <p className="crediscope-muted">Todavía no se consultó la fuente de datos para esta persona.</p>
       ),
-    deudas: () => <PestanaDeudas cedula={cedula} buro={buro} equifax={equifax.datos} errorDelBuro={equifax.error} />,
+    deudas: () => <PestanaDeudas cedula={cedula} buro={buro} equifax={equifax.datos} errorDelBuro={equifax.error} solicitud={solicitud} />,
     perfil: () =>
       sp ? (
         <>
@@ -376,7 +376,7 @@ export default function Expediente() {
         {bandaPasada ? (
           <p className="crediscope-persona-linea">
             <strong>{nombre}</strong>
-            {presentacion ? <strong style={{ color: presentacion.color }}>{presentacion.titulo}</strong> : null}
+            {presentacion ? <strong style={{ color: presentacion.color }}>{presentacion.nombre}</strong> : null}
             {caso?.pedido ? <span>{`${moneda(caso.pedido.monto)} a ${plural(Number(caso.pedido.plazoMeses), "mes", "meses")}`}</span> : null}
             {caso && !caso.fallo && caso.score !== null ? <span>Score {entero(caso.score)}</span> : null}
           </p>

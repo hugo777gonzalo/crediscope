@@ -4,15 +4,18 @@ import CuotaDestacada from "./CuotaDestacada.jsx";
 import VeredictoDeCapacidad from "./VeredictoDeCapacidad.jsx";
 import EscaleraDelIngreso, { AvisosDeLaCapacidad, DiferenciasDelIngreso } from "./EscaleraDelIngreso.jsx";
 import { moneda } from "../../lib/formatos.js";
-import { formatearFechaHora } from "../../lib/fechas.js";
+import { formatearFecha, formatearFechaHora } from "../../lib/fechas.js";
+import { equifaxDeLaSolicitud } from "../../lib/solicitudDeLaPersona.js";
 import { simularCredito } from "../../../supabase/functions/_shared/simulador-credito.ts";
 import { NOMBRE_DEL_PELDANO, peldanoDelMontoMaximo } from "../../../supabase/functions/_shared/textos-de-la-capacidad.ts";
 
 // La capacidad de pago que quedó guardada en una solicitud: la cuota, el veredicto, el monto máximo y de dónde sale el ingreso. La
 // comparten la solicitud en evaluación y la pestaña Capacidad de pago de la persona. `s`: la fila de `solicitudes`.
-export default function CapacidadDeLaSolicitud({ s }) {
+// `ultimaConsulta`: la última de Equifax, para avisar que hay una más nueva; la solicitud en evaluación no la pasa.
+export default function CapacidadDeLaSolicitud({ s, ultimaConsulta = null }) {
   const c = s.resultado?.capacidad ?? null;
   const buro = s.resultado?.buro ?? null;
+  const anterior = equifaxDeLaSolicitud(s, ultimaConsulta);
   const peldanoDelMonto = peldanoDelMontoMaximo(c?.ingreso);
   // La tabla mes a mes no se guarda: se rehace con las mismas condiciones y el mismo simulador.
   const simulacion = useMemo(() => {
@@ -46,7 +49,7 @@ export default function CapacidadDeLaSolicitud({ s }) {
       {buro ? (
         <p className="crediscope-capacidad-origen">
           Cuotas del buró Equifax, consulta del {formatearFechaHora(buro.consultadoEl)}
-          {buro.reutilizada ? " (se reutilizó)" : ""}.
+          {buro.reutilizada ? " (se reutilizó)" : ""}.{anterior ? ` Hay una más nueva, del ${formatearFecha(anterior.ultima)}, que esta evaluación no usó.` : ""}
         </p>
       ) : null}
     </>
