@@ -24,6 +24,7 @@ import BandaDeRecomendacion from "../components/persona/BandaDeRecomendacion.jsx
 import EstadoDeLaPersona from "../components/persona/EstadoDeLaPersona.jsx";
 import PestanaCronologia from "../components/persona/PestanaCronologia.jsx";
 import PestanaDeudas from "../components/persona/PestanaDeudas.jsx";
+import PestanaRequisitos from "../components/persona/PestanaRequisitos.jsx";
 import PestanaResumen from "../components/persona/PestanaResumen.jsx";
 import SelectorDeSolicitudes from "../components/persona/SelectorDeSolicitudes.jsx";
 import Aviso from "../components/ui/Aviso.jsx";
@@ -283,6 +284,7 @@ export default function Expediente() {
           </div>
         </Aviso>
       ),
+    requisitos: () => <PestanaRequisitos caso={caso} solicitud={solicitud} analisis={analisis} miId={session?.user?.id} alCambiar={alDecidir} />,
     ingresos: () =>
       perfil ? (
         <>

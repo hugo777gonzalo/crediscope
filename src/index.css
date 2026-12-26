@@ -810,6 +810,11 @@ a {
   padding: 10px 0;
 }
 
+.crediscope-menu-colapsado .crediscope-menu-item > span,
+.crediscope-menu-colapsado .crediscope-menu-chevron {
+  display: none;
+}
+
 .crediscope-menu-grupo .crediscope-menu-chevron {
   margin-left: auto;
   transition: transform 140ms ease;
@@ -932,16 +937,43 @@ a {
   }
 
   .crediscope-menu-nav {
+    flex: 1 0 100%;
     flex-direction: row;
     gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
   }
 
-  .crediscope-menu-item span {
-    display: none;
+  /* El ícono con su nombre debajo: sólo íconos, en la QA nadie sabía cuál era
+     cuál (2026-11-05), y en un teléfono no hay ayuda al pasar el mouse. */
+  .crediscope-menu-item,
+  .crediscope-menu-colapsado .crediscope-menu-item {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 4px;
+    width: 80px;
+    min-height: 58px;
+    padding: 8px 4px 6px;
+    text-align: center;
   }
 
-  .crediscope-menu-item {
-    padding: 9px;
+  .crediscope-menu-item > span,
+  .crediscope-menu-colapsado .crediscope-menu-item > span {
+    display: block;
+    flex: none;
+    font-size: 11px;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  /* Se toca con el dedo: 44 px de alto, no 31. */
+  .crediscope-tab {
+    padding: 12px 14px;
+  }
+
+  .crediscope-menu-subbarra a {
+    padding: 11px 10px;
   }
 }
 
@@ -3727,6 +3759,12 @@ a {
   white-space: nowrap;
 }
 
+@media (max-width: 860px) {
+  .crediscope-persona-pestanas .crediscope-tab {
+    padding: 12px 14px;
+  }
+}
+
 .crediscope-persona-columnas {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
@@ -3809,6 +3847,66 @@ a {
   display: block;
   font-size: 12px;
   color: var(--text-muted);
+}
+
+/* Los requisitos que se marcan: toda la fila se toca. */
+.crediscope-requisitos {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.crediscope-requisitos + .crediscope-requisitos {
+  margin-top: 16px;
+}
+
+.crediscope-requisitos legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.crediscope-requisito {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.crediscope-requisito + .crediscope-requisito {
+  border-top: 1px solid var(--border);
+}
+
+.crediscope-requisito:has(input:not(:disabled)) {
+  cursor: pointer;
+}
+
+.crediscope-requisito input {
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  flex-shrink: 0;
+  accent-color: var(--brand);
+}
+
+.crediscope-requisito small {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.crediscope-requisito-recibido small,
+.crediscope-persona-lista .crediscope-requisito-listo {
+  color: var(--good);
+}
+
+.crediscope-requisito-listo svg {
+  vertical-align: -2px;
 }
 
 .crediscope-persona-controles {

@@ -21,7 +21,7 @@ const cargar = (rel) => import(pathToFileURL(path.join(RAIZ, rel)).href);
 
 const F = await cargar("src/lib/formatos.js");
 const { describirError } = await cargar("src/lib/mensajesDeError.js");
-const { ubicacion, seccionesVisibles, hijosVisibles } = await cargar("src/lib/navegacion.js");
+const { SECCIONES, hijoActivo, ubicacion, seccionesVisibles, hijosVisibles } = await cargar("src/lib/navegacion.js");
 const D = await cargar("src/lib/destinoDeIngreso.js");
 const { REGLAS, REGLAS_DE_LO_DIBUJADO } = await cargar("scripts/lib/reglas-de-textos.mjs");
 
@@ -139,6 +139,11 @@ igual("ubicación: una dirección que no existe", ubic("/no-existe"), "CrediScop
   igual("menú: admin ve las diez secciones", admin.length, 10);
   igual("menú: el Simulador es una sección propia (2026-11-05)", comun.includes("Simulador de crédito"), true);
   const fuentes = seccionesVisibles(false).find((s) => s.id === "fuentes");
+  const solicitudes = SECCIONES.find((s) => s.id === "solicitudes");
+  const resaltadas = (ruta) => solicitudes.hijos.filter((h) => hijoActivo(h, ruta)).map((h) => h.texto);
+  igual("menú: en la bandeja se resalta sólo la Bandeja", resaltadas("/solicitudes"), ["Bandeja"]);
+  igual("menú: en la persona se resalta sólo el Expediente", resaltadas("/solicitudes/0000000001"), ["Expediente"]);
+  igual("menú: una sola entrada lleva al Expediente (2026-12-26)", SECCIONES.flatMap((s) => s.hijos ?? []).filter((h) => h.ruta === "/analisis" || h.texto === "Expediente").length, 1);
   igual("menú: «Parámetros» es sólo de admin", hijosVisibles(fuentes, false).some((h) => h.texto === "Parámetros"), false);
 }
 

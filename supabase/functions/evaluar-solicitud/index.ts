@@ -38,11 +38,15 @@
 //   { "accion": "avanzar", "id": "<uuid>" }
 //   { "accion": "reintentar", "id": "<uuid>" }
 //   { "accion": "decidir", "id": "<uuid>", "decision": "aprobado", "motivo": "..." }
+//   { "accion": "marcar_requisito", "id": "<uuid>", "codigo": "sustento_de_ingreso", "recibido": true }
 // Todas devuelven la solicitud entera.
 //
 // `decidir` anota lo que decidió la institución (134; negocio, 2026-10-18: lo
 // marca el analista, con motivo). Aprobar o rechazar, con la evaluación
 // terminada; desistir, en cualquier momento, y entonces la evaluación no sigue.
+//
+// `marcar_requisito` anota que un requisito se recibió, o que no (162; negocio,
+// 2026-12-26). Uno sin recibir no frena la decisión: la pantalla lo avisa.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.121.0";
 import { cabecerasCors } from "../_shared/cors.ts";
@@ -51,6 +55,7 @@ import { exigirRol, identificarActor } from "../_shared/autorizacion.ts";
 import { clasificarIdentificacion } from "../_shared/identificacion.ts";
 import { decisionDeLaConsulta } from "../_shared/calidad-de-la-consulta.ts";
 import { validarDecision } from "../_shared/estado-de-la-persona.ts";
+import { validarMarcaDeRequisito } from "../_shared/requisitos-de-la-solicitud.ts";
 import { buroDeLaBase, consultaVigenteDeEquifax } from "../_shared/buro-de-la-institucion.ts";
 import { elBuroTraeDetalle } from "../_shared/capacidad-de-pago.ts";
 import { EQUIFAX_SIN_REPORTE, falloDeConsultaIncompleta, PASO_QUE_NO_HACE_FALTA, pasoCapacidad, seNiegaPorControl } from "../_shared/pasos-de-evaluacion.ts";
@@ -326,7 +331,9 @@ Deno.serve(async (req) => {
     return responder(creada);
   }
 
-  if (!["avanzar", "reintentar", "decidir"].includes(cuerpo.accion as string)) return responder({ error: "La acción es «crear», «avanzar», «reintentar» o «decidir»." }, 400);
+  if (!["avanzar", "reintentar", "decidir", "marcar_requisito"].includes(cuerpo.accion as string)) {
+    return responder({ error: "La acción es «crear», «avanzar», «reintentar», «decidir» o «marcar_requisito»." }, 400);
+  }
   if (typeof cuerpo.id !== "string") return responder({ error: "Falta el id de la solicitud." }, 400);
 
   const { data: s } = await serviceClient.from("solicitudes").select("*").eq("id", cuerpo.id).maybeSingle();
@@ -352,6 +359,24 @@ Deno.serve(async (req) => {
       meta: { solicitud_id: s.id, decision: cuerpo.decision, anterior: s.decision ?? null },
     });
     return responder(decidida);
+  }
+
+  if (cuerpo.accion === "marcar_requisito") {
+    const errores = validarMarcaDeRequisito(cuerpo.codigo, cuerpo.recibido, s.resultado?.analisis?.requisitos, s.estado);
+    if (errores.length) return responder({ error: "No se pudo marcar el requisito.", errores }, 400);
+    const { data, error } = await serviceClient.rpc("marcar_requisito", { p_id: s.id, p_codigo: cuerpo.codigo, p_recibido: cuerpo.recibido, p_actor: actor!.id });
+    const marcada = Array.isArray(data) ? data[0] : null;
+    if (error || !marcada) return responder({ error: "No se pudo marcar el requisito. Volvé a abrir la solicitud y probá de nuevo." }, 409);
+    // Marcar lo que ya estaba marcado no cambia nada, y tampoco deja constancia.
+    if ((marcada.requisitos_recibidos?.length ?? 0) !== (s.requisitos_recibidos?.length ?? 0)) {
+      await serviceClient.from("audit_log").insert({
+        actor: actor!.id,
+        action: "solicitud.requisito",
+        client_id: marcada.client_id ?? null,
+        meta: { solicitud_id: s.id, requisito: cuerpo.codigo, recibido: cuerpo.recibido },
+      });
+    }
+    return responder(marcada);
   }
 
   // Una evaluación de la API la hace avanzar el trabajador, con sus reintentos y su

@@ -570,6 +570,19 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    esa versión: el texto de `antiguedadEmpleoActualMeses` null (desde v14 también significa
    «su afiliación vigente no es trabajo»: 37 de 2.567 perfiles) y, si el negocio lo pide,
    sacar los atributos de la persona (hoy llegan como contexto sin peso en el score, grupo 12).
+   **Dos frases sobre las cuotas estimadas** (negocio, 2026-12-26). Salieron de armar, sin llamar a la IA, los
+   73 mensajes a los que `salida-base-v7` les cambió la salida. Ninguna es urgente, y se prueban con el modelo
+   junto con el resto de esa versión:
+   - **«faltanCuotasPorConocer=true: puede pagar más que eso» empuja para un solo lado.** La marca se enciende
+     también cuando esa deuda ya está estimada y sumada (`obligacionesIncompletas`, `capacidad-de-pago.ts`): llega
+     en los 73. La cuota real puede ser mayor o menor: Equifax da 1,04 veces la estimada en la mediana (391
+     personas). La IA lo repite: en `c-045a90f3` escribió que la carga real «es mayor a la conocida».
+   - **Falta decirle que las reglas ya descontaron lo estimado.** De los 73, 65 salen Negar: 49 porque no les
+     alcanza ni contando la cuarta parte de lo estimado, y 16 por un problema de pago de hoy. El marco no lo
+     cuenta ni explica `dependeDeCuotasEstimadas`, y dice a la vez «no niegues por lo que no se sabe» y que no
+     mueva la salida «por un dato que falta». Podría subir a Revisar por eso. No se vio: en las 70 respuestas
+     guardadas de marco-v37 (2026-12-24), de 35 con base Negar o Revisar no subió ninguna. **Sin medir**: 55 de los
+     73 tienen todas las cuotas estimadas, y no hay respuestas de casos así con estos motivos.
 5. **Declaración de disponibilidad completa.** Falta `cobertura`
    (`docs/declaracion-de-disponibilidad.md`). `suficienteParaPuntaje` quedó resuelto con las
    fuentes obligatorias (`FUENTES`, negocio, 2026-10-31): un caso que no se puede evaluar no se
@@ -942,7 +955,6 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
       pasó de 50,4 MB en la fila a 41 KB; `consultas_equifax` bajó de 60,9 a 5,3 MB tras el `vacuum full`. Quedan las tablas
       derivadas: **ordenar las 3.533 migradas de una vez no entra** (unos 390 MB), y se arman sólo cuando alguien consulta a
       la persona mientras su consulta está vigente, o con «Ordenar la consulta guardada» (administración).
-    - **El menú en el teléfono** sigue siendo una fila de íconos sin texto, y las pestañas miden 31 px.
     - `/solicitud/no-existe` y una solicitud que no existe dan dos mensajes distintos; a los emojis el
       Inicio los llama «pasaporte».
 20. **La revisión del análisis: las 10 propuestas, aprobadas y sin aplicar** (habilidad
@@ -996,14 +1008,19 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
     legal de la cartera, contrato con Equifax, atributos protegidos, Básico y Pro sin buró, meta de tiempo y
     gastos) y el archivo del comportamiento mensual para la fase 0, que no cuesta.
 
-22. **Verificar los requisitos y las políticas de crédito** (negocio, 2026-12-25). El Expediente muestra los
-    requisitos de cada solicitud, pero no guarda cuáles se recibieron: el negocio lo dejó para después, porque
-    todavía no hay una institución operando. La idea es una pantalla siguiente donde se verifican los requisitos y se
-    validan las políticas de crédito. Falta decidir quién los marca, si se adjunta el documento y si un requisito
-    sin recibir frena la decisión. Necesita una tabla nueva, con RLS y sumada a los derechos del titular.
-23. **El Expediente nuevo (2026-12-25): lo que falta.** Se probó con datos inventados, no con una sesión real.
-    Faltan verlo con una sesión real y ordenar el menú: «Análisis con IA» lleva a la misma pantalla que
-    «Solicitudes». Hasta aplicar la migración 160, la tarjeta de Ingreso dice que no pudo leer la estimación.
+22. **Requisitos y políticas de crédito: falta aplicarlo** (negocio, 2026-12-26: los marca el analista, sin adjuntar el
+    documento, y uno sin recibir avisa y no frena la decisión). El código está en la pestaña Requisitos del Expediente.
+    Después de fusionar: la migración **162** con el corredor y recién entonces `--funciones` (`ESQUEMA_MINIMO` 162).
+    Mientras tanto la lista se lee y no se marca. Para después: adjuntar el documento, y políticas propias de cada
+    institución (hoy la tabla muestra las reglas con que se midió el análisis).
+23. **Lo que mostró la primera solicitud real con marco-v37** (2026-12-26, `c-5837b8d9`, Plus: Aprobado con Requisitos).
+    El Expediente la muestra bien. Quedan dos cosas:
+    - El resumen del modelo dice «puntaje», que el negocio retiró: es del marco, no de la pantalla (`revisar-textos.mjs` no lee
+      lo que escribe el modelo).
+    - Otra persona (`c-e35e6d40`) no se pudo evaluar en dos intentos: `nova_bases_internas` falla y su historial mecanizado viene
+      «faltante», así que `conLosAportesDelMecanizado()` no tiene con qué reconstruir los aportes. Del 14 al 26/12 son 16 de 695
+      perfiles sin la base interna: en 14 falló también el mecanizado y en 2 (los de esta persona) no había. Falta decidir si
+      un mecanizado «faltante» alcanza para analizar, o si se sigue frenando.
 
 ## 3. Espera a terceros
 

@@ -10,9 +10,11 @@ import { useBuro, NOMBRE_DEL_BURO } from "../lib/useBuro.js";
 // A2 y F1, 2026-10-13): Equifax o Aval, nunca las dos. Mientras se sabe cuál
 // es, no se dibuja: una pestaña que aparece y cambia de nombre confunde más
 // que una que llega un instante después.
+//
+// El Expediente va primero: es la pantalla principal de la persona, y ya trae el análisis (2026-12-26; antes, «Análisis con IA»).
 const PESTANAS = [
+  ["solicitudes", "Expediente"],
   ["perfil", "Perfil de la Persona"],
-  ["analisis", "Análisis con IA"],
   ["ingresos", "Fuentes de Ingreso"],
   ["capacidad", "Capacidad de pago"],
 ];

@@ -50,7 +50,24 @@ const conOferta = P.casoDeLaPersona({ solicitud: deLaSolicitud({ oferta: { monto
 igual("caso: con una oferta, la cuota es la de la oferta", conOferta.cuota > 100 && conOferta.cuota < 200, true);
 igual("caso: el crédito pedido no se pierde", conOferta.pedido, { monto: 8000, plazoMeses: 36, esDeReferencia: false });
 
+// ---- Las políticas de crédito
+const delPerfil = (mas = {}) => ({ estado_por_fuente: null, control_bloqueo: { hallazgos: [] }, ...mas });
+const conReglas = (mas) => ({ veredicto_origen: "modelo", veredicto_riesgo: "bajo", veredicto_celda: "verificado/probado", client_profiles: delPerfil(), ...mas });
+const conCapacidad = (capacidad, montoMaximo) => ({ ...s2, resultado: { capacidad: { capacidad, montoMaximo } } });
+const estados = (x) => Object.fromEntries(P.politicasDeLaSolicitud(x).map((p) => [p.nombre, p.estado]));
+igual("políticas: un análisis anterior a las reglas no las tiene", P.politicasDeLaSolicitud({ solicitud: s2, analisis: { veredicto_origen: "modelo", indicador_riesgo: "moderado" } }), []);
+igual("políticas: todo en regla", Object.values(estados({ solicitud: conCapacidad({ veredicto: "alcanza", cargaMaxima: 0.4, cargaConElCredito: 0.3 }, 12000), analisis: conReglas({}) })), ["cumple", "cumple", "cumple", "cumple", "cumple", "cumple"]);
+igual("políticas: la carga pasa el tope y el monto también", estados({ solicitud: conCapacidad({ veredicto: "no_alcanza", cargaMaxima: 0.4, cargaConElCredito: 0.55 }, 2000), analisis: conReglas({ veredicto_riesgo: "mal_comportamiento", veredicto_celda: "inferido/corto" }) }), {
+  "Listas de control": "cumple", "Riesgo de pago": "no_cumple", "Cuotas sobre su ingreso": "no_cumple", "Monto a ese plazo": "no_cumple", Ingreso: "revisar", "Historial de crédito": "revisar",
+});
+igual("políticas: sin ingreso no se mide, y no es un cero", estados({ solicitud: conCapacidad({ veredicto: "sin_ingreso" }, null), analisis: conReglas({}) })["Cuotas sobre su ingreso"], "sin_medir");
+igual("políticas: sin un crédito pedido no hay cuota que medir", Object.keys(estados({ solicitud: { ...s2, monto: null }, analisis: conReglas({}) })), ["Listas de control", "Riesgo de pago", "Ingreso", "Historial de crédito"]);
+igual("políticas: un control que niega corta ahí", estados({ solicitud: s2, analisis: { veredicto_origen: "control_bloqueo", client_profiles: delPerfil({ control_bloqueo: { hallazgos: [{ code: "x", bloqueante: true }] } }) } }), { "Listas de control": "no_cumple" });
+igual("políticas: sin respuesta de un control no dice que cumple", estados({ solicitud: s2, analisis: conReglas({ client_profiles: delPerfil({ estado_por_fuente: { general: "error" } }) }) })["Listas de control"], "sin_medir");
+
 // ---- La cronología
+const conMarcas = P.cronologia({ consultas: [], analisisPrevios: [], solicitudes: [], auditoria: [{ id: 9, action: "solicitud.requisito", created_at: "2026-12-21T15:00:00Z", meta: { solicitud_id: "s2", requisito: "certificado_del_juicio", recibido: true } }] });
+igual("cronología: el requisito recibido, con su nombre", conMarcas.map((h) => [h.que, h.detalle, h.solicitudId]), [["Requisito recibido", "Certificado del estado del juicio", "s2"]]);
 const hitos = P.cronologia({ client: { created_at: "2026-08-01T15:00:00Z" }, consultas: [], analisisPrevios: previos, auditoria: [], solicitudes: [s2, s1] });
 igual("cronología: las decisiones salen todas", hitos.filter((h) => h.que.startsWith("Decisión")).map((h) => h.que), ["Decisión: Desistió", "Decisión: Rechazado"]);
 igual("cronología: de lo último a lo primero", hitos.map((h) => h.cuando), [...hitos.map((h) => h.cuando)].sort().reverse());
