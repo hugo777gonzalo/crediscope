@@ -34,7 +34,7 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   una cédula mal formada. Auditoría de seguridad, 85 de 85; base en 447 de 500 MB.
 - **En producción desde el 2026-12-23: capacidad-v9, estructura-v37, fuentes-v12 y la migración 157** (PR 244, 254, 243, 242 y
   238). Funciones con el sello **`ed9665444d25`**, 13 de 13. Cartera recalculada: 3.765 de 3.766 perfiles; en uno el crudo no
-  reproduce el perfil (`c-f059ebe9`, `numeroSiniestros`) y sigue en estructura-v33 hasta reconsultarlo. Los segmentos no cambiaron en nadie.
+  reproduce el perfil (`c-f059ebe9`, `numeroSiniestros`), resuelto al reconsultarlo el 2026-12-26. Los segmentos no cambiaron en nadie.
   - **La escalera del ingreso es la capacidad de pago**, con la plantilla Base. En seco, sobre las 3.766 sin buró: alcanza 280,
     justo 1.303, no alcanza 1.213, sin medir 970 (con capacidad-v7: 126, 40, 1.787 y 1.813).
   - **Diners sin buró** se debe al 9% del saldo y prueba ingreso con el factor por tramo (`montoQuePrueba`; negocio,
