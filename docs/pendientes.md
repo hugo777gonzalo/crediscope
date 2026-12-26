@@ -23,7 +23,7 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   - **Desplegado el 2026-12-25: atrasos repetidos** (`riesgo-v4`, PR 285), sello `c7ec35ffaae5`.
   - **Desplegado el 2026-12-25: los meses con USD 0 en la tabla de decaimiento** (`riesgo-v5`, PR 288; `estandar-de-la-institucion.md`, 2.6), sello
     `ce653e51cbae`.
-- **En producción desde el 2026-12-26: `salida-base-v7`**, **sello vigente `dd739e330e3b`**, 13 de 13 (PR 300) (`estandar-de-la-institucion.md`, 7.11). Con la Base, 73 personas bajan: 65 a Negar y
+- **En producción desde el 2026-12-26: `salida-base-v7`**, sello `dd739e330e3b` (PR 300). **Sello vigente `c63b45e8a1c1`**, 13 de 13, con la migración 162 (PR 302) (`estandar-de-la-institucion.md`, 7.11). Con la Base, 73 personas bajan: 65 a Negar y
   8 a Revisar. Al desplegar, los análisis guardados siguen con las reglas con que se hicieron. **Por decidir:** contar la cuarta parte también a quien
   ya sale Aprobado con Requisitos o Cambio de Condiciones (37 cambian de salida y a 288 se les pide otro documento).
 - **El predictor de ingresos, segundo examen hecho (2026-12-24):** `propuesta-predictor-de-ingresos-para-todos.md`, secciones 11 y 12. El negocio
