@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   Home,
@@ -32,8 +32,8 @@ import { seccionesVisibles, hijosVisibles, seccionActiva, hijoActivo } from "../
 // todo el día en Evaluación Crediticia gana ancho útil para las
 // tarjetas del análisis.
 //
-// Perfil del Cliente, Análisis con IA y Aval necesitan una cédula: llevan
-// a la del último cliente visto en este navegador (ver ultimaCedula.js) o
+// Las pantallas de la persona (Expediente, Perfil, Buró...) necesitan una cédula: llevan
+// a la de la última persona vista en este navegador (ver ultimaCedula.js) o
 // a la búsqueda del inicio si todavía no hay ninguno.
 //
 // Los tres interruptores de Configuración son pantallas distintas a
@@ -75,7 +75,7 @@ function Item({ to, Icono, texto, activo, colapsado }) {
       aria-current={activo ? "page" : undefined}
     >
       <Icono size={19} aria-hidden="true" />
-      {!colapsado ? <span>{texto}</span> : null}
+      <span>{texto}</span>
     </Link>
   );
 }
@@ -83,6 +83,9 @@ function Item({ to, Icono, texto, activo, colapsado }) {
 // Sección con subsecciones. Colapsado el menú, el grupo no despliega
 // nada: primero lo expande, que es lo que el usuario quería al hacer
 // clic en un rubro que no puede leer.
+//
+// El nombre se dibuja siempre y lo esconde el CSS: en un teléfono no se
+// puede expandir, y quien lo dejó colapsado se quedaba sin los nombres.
 function Grupo({ Icono, texto, activo, abierto, alternar, colapsado, expandirMenu, hijos }) {
   return (
     <div>
@@ -95,12 +98,8 @@ function Grupo({ Icono, texto, activo, abierto, alternar, colapsado, expandirMen
         aria-expanded={abierto}
       >
         <Icono size={19} aria-hidden="true" />
-        {!colapsado ? (
-          <>
-            <span>{texto}</span>
-            <ChevronDown size={15} aria-hidden="true" className={`crediscope-menu-chevron ${abierto ? "crediscope-menu-chevron-abierto" : ""}`} />
-          </>
-        ) : null}
+        <span>{texto}</span>
+        <ChevronDown size={15} aria-hidden="true" className={`crediscope-menu-chevron ${abierto ? "crediscope-menu-chevron-abierto" : ""}`} />
       </button>
       {!colapsado && abierto ? (
         <div className="crediscope-menu-sub">
@@ -139,6 +138,16 @@ export default function MenuLateral({ profile }) {
       activo: hijoActivo(h, pathname),
       ayuda: h.conCedula && !ultimaCedula ? "Primero buscá una persona en Inicio" : undefined,
     }));
+
+  // En un teléfono la fila de secciones se desliza: la actual tiene que verse.
+  const fila = useRef(null);
+  useEffect(() => {
+    const n = fila.current;
+    const a = n?.querySelector(".crediscope-menu-item-activo");
+    if (!n || !a || n.scrollWidth <= n.clientWidth) return;
+    n.scrollLeft = a.offsetLeft - n.offsetLeft - (n.clientWidth - a.offsetWidth) / 2;
+  }, [pathname, admin]);
+
   const seccionAbierta = seccionesVisibles(admin).find((s) => s.hijos && s.id === abiertaId) ?? null;
 
   function alternarColapso() {
@@ -171,7 +180,7 @@ export default function MenuLateral({ profile }) {
         </button>
       </div>
 
-      <nav className="crediscope-menu-nav" aria-label="Menú principal">
+      <nav className="crediscope-menu-nav" aria-label="Menú principal" ref={fila}>
         {seccionesVisibles(admin).map((seccion) => {
           const Icono = ICONOS[seccion.id];
           const activa = seccionActiva(seccion, pathname);

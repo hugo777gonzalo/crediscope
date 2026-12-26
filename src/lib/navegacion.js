@@ -35,7 +35,6 @@ export const SECCIONES = [
     prefijos: ["/perfil", "/analisis", "/ingresos", "/aval", "/equifax", "/buro", "/capacidad"],
     hijos: [
       { texto: "Perfil de la Persona", ruta: "/perfil", conCedula: true },
-      { texto: "Análisis con IA", ruta: "/analisis", conCedula: true },
       { texto: "Fuentes de Ingreso", ruta: "/ingresos", conCedula: true },
       { texto: "Capacidad de pago", ruta: "/capacidad", conCedula: true },
       // El buró de la institución, uno solo por IFI (cuestionario, A2): /buro
@@ -53,6 +52,9 @@ export const SECCIONES = [
     prefijos: ["/solicitudes", "/historial", "/solicitud"],
     hijos: [
       { texto: "Bandeja", ruta: "/solicitudes", exacta: true },
+      // El Expediente de la última persona. Hasta el 2026-12-26 lo abría «Análisis con IA», desde «Evaluación Crediticia»: dos entradas
+      // del menú para la misma pantalla, y al tocarla se resaltaba la otra sección. /analisis sigue llevando ahí (App.jsx).
+      { texto: "Expediente", ruta: "/solicitudes", conCedula: true },
       { texto: "Nueva solicitud", ruta: "/solicitud/nueva" },
     ],
   },
@@ -158,6 +160,8 @@ const PAGINAS_FUERA_DEL_MENU = [
 const coincide = (ruta, pathname, exacta) => (exacta ? pathname === ruta : pathname === ruta || pathname.startsWith(`${ruta}/`));
 
 export function hijoActivo(hijo, pathname) {
+  // La ruta de la persona sin persona es otra pantalla: /solicitudes es la Bandeja, no el Expediente.
+  if (hijo.conCedula && pathname === hijo.ruta) return false;
   return [hijo.ruta, ...(hijo.tambien ?? [])].some((r) => coincide(r, pathname, hijo.exacta));
 }
 
