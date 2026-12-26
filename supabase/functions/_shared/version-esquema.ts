@@ -42,7 +42,8 @@
 //      y nadie recibe estimación. (La 155, el estándar de la institución, todavía no la lee ninguna función.)
 // 159: la fila de marco-v37 y las columnas de la salida en analysis_results (`columnasDeLaV37()`). Sin ellas todo análisis falla al guardarse.
 // 160: `ingresos_totales_estimados` y el modelo de tipo «total». Sin ellos ninguna consulta guarda su ingreso total estimado. El número se toma al aplicarla.
-export const ESQUEMA_MINIMO = 160;
+// 162: `solicitudes.requisitos_recibidos` y `marcar_requisito()`. Sin ellos el analista no puede marcar un requisito. El número se toma al aplicarla.
+export const ESQUEMA_MINIMO = 162;
 
 let verificada: number | null = null;
 

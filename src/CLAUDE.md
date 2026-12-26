@@ -72,7 +72,7 @@ regla, `docs/revision-ux.md`.
   las mismas funciones que el servicio, aparte de `api.js` para que la escalera
   no entre en el paquete principal.
 - `src/pages/Expediente.jsx` y `src/components/persona/` — la pantalla principal del
-  analista: una persona, sus solicitudes y seis pestañas. Lo que decide sin React
+  analista: una persona, sus solicitudes y siete pestañas. Lo que decide sin React
   (qué solicitud se muestra, la recomendación de arriba, la cronología) está en
   `src/lib/solicitudDeLaPersona.js` y se prueba con `node scripts/probar-persona.mjs`.
   Una solicitud vieja se muestra con los datos de su análisis, no con los de hoy.
