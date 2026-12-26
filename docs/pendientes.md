@@ -565,6 +565,19 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    esa versión: el texto de `antiguedadEmpleoActualMeses` null (desde v14 también significa
    «su afiliación vigente no es trabajo»: 37 de 2.567 perfiles) y, si el negocio lo pide,
    sacar los atributos de la persona (hoy llegan como contexto sin peso en el score, grupo 12).
+   **Dos frases sobre las cuotas estimadas** (negocio, 2026-12-26). Salieron de armar, sin llamar a la IA, los
+   73 mensajes a los que `salida-base-v7` les cambió la salida. Ninguna es urgente, y se prueban con el modelo
+   junto con el resto de esa versión:
+   - **«faltanCuotasPorConocer=true: puede pagar más que eso» empuja para un solo lado.** La marca se enciende
+     también cuando esa deuda ya está estimada y sumada (`obligacionesIncompletas`, `capacidad-de-pago.ts`): llega
+     en los 73. La cuota real puede ser mayor o menor: Equifax da 1,04 veces la estimada en la mediana (391
+     personas). La IA lo repite: en `c-045a90f3` escribió que la carga real «es mayor a la conocida».
+   - **Falta decirle que las reglas ya descontaron lo estimado.** De los 73, 65 salen Negar: 49 porque no les
+     alcanza ni contando la cuarta parte de lo estimado, y 16 por un problema de pago de hoy. El marco no lo
+     cuenta ni explica `dependeDeCuotasEstimadas`, y dice a la vez «no niegues por lo que no se sabe» y que no
+     mueva la salida «por un dato que falta». Podría subir a Revisar por eso. No se vio: en las 70 respuestas
+     guardadas de marco-v37 (2026-12-24), de 35 con base Negar o Revisar no subió ninguna. **Sin medir**: 55 de los
+     73 tienen todas las cuotas estimadas, y no hay respuestas de casos así con estos motivos.
 5. **Declaración de disponibilidad completa.** Falta `cobertura`
    (`docs/declaracion-de-disponibilidad.md`). `suficienteParaPuntaje` quedó resuelto con las
    fuentes obligatorias (`FUENTES`, negocio, 2026-10-31): un caso que no se puede evaluar no se
