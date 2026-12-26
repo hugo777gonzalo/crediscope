@@ -374,17 +374,10 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    fuera de 0 a 1 que hoy se ignoran), que no se pasaron a `api-v1` porque esa operación suelta
    todavía no está en la puerta. La validación de `POST /evaluaciones` sí cumple
    `additionalProperties: false`. Lo hace Claude; una prueba por promesa.
-4. **Antigüedad: `duracionEmpleoMasLargoMeses` sin la regla.** Cuenta el aporte propio desde
-   la fecha de ingreso, no con `reglaDeTrabajo()` como la antigüedad desde estructura-v14, así
-   que el empleo más largo puede ser el mismo empleo actual con más meses. Lo hace Claude:
-   estructura-v15 y `recalcular-grupos.mjs --grupos=laboral` (`--seco` primero). Se verifica
-   con 0 personas con el empleo más largo mayor que la continuidad.
-5. **Probador de Equifax.** `probar-equifax-tablas.mjs` supone un expediente denso (24 meses
-   de historia, score, estado de cartera, consultas de 12 meses) y falla con las personas poco
-   bancarizadas del lote del 17/10; además agrupa por la etiqueta `persona-N`
-   (`consultar-equifax-local.mjs`) y el lote nuevo pisó a `persona-1` a `persona-25` del
-   anterior, así que ya no prueba todas. Hay que ajustarlo y etiquetar los lotes por fecha.
-   Lo hace Claude; se verifica corriéndolo sobre todo `research/equifax/crudo/` con todo en ok.
+4. **El empleo más largo (estructura-v39), construido y sin desplegar** (2026-12-25): cambia en 210 personas
+   (`estructura-estandarizada.md`). Falta el sí del negocio para desplegar y recalcular con
+   `recalcular-grupos.mjs --grupos=laboral` (`--seco` primero).
+5. **Probador de Equifax:** hecho el 2026-12-25; prueba las 279 respuestas guardadas y todas dan bien.
 6. **Cobertura de deuda de Proveedor_Info_1 contra Equifax.** Medido el 2026-10-31 sobre 91 personas con
    las dos fuentes, con el crudo guardado: en bancos, con el mismo corte, 20 de 23 cuadran al dólar.
    Las 3 restantes tienen atrasos y difieren entre 1,5% y 2,7%, sin explicar. Unas 60 tienen cortes
@@ -401,10 +394,8 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    que se cree después, pero las tablas de la 001 a la 144 no los traen en una base armada desde
    cero. La línea base tiene que darles `authenticated` y `service_role` (no `anon`, 113) y
    respetar las restricciones puntuales, como las de la 141.
-8. **Hoja de ruta de la auditoría externa (E6 a E26).** Las fases 2 y 3 de la sección 7 del
-   informe (`auditoria/2026-10-09-auditoria-externa-integral.md`, fuera de git) no se
-   revisaron una por una: **no se midió cuáles quedaron hechas**. Falta ese recuento y sacar
-   de ahí lo que siga abierto. Lo hace Claude leyendo el informe contra el código y la base.
+8. **Hoja de ruta de la auditoría externa (E6 a E26).** Recuento hecho el 2026-12-25: el estado de cada punto y el orden
+   propuesto, en `auditoria/2026-12-25-recuento-e6-a-e26.md` (fuera de git). Lo que sigue pide el sí del negocio, porque cambia la base.
 9. **Respaldo local de las consultas crudas de Equifax de la base de AWS** (pedido del
    negocio el 2026-10-22; el negocio ya avisó a quien administra la base). El JSON quedó **en
    pausa desde el 2026-11-30** con **50.620 consultas de 44.038 personas**; desde el 2026-12-02
@@ -977,6 +968,10 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
     cartera de la institución; 18 están en mora hoy y ninguna en impago. **Pregunta abierta para el negocio**:
     27 de las 33 solicitudes con «RECHAZAR» en `credito-real.json` tienen el crédito en la cartera, así que
     esa decisión no es la que decidió si se otorgaba: ¿es automática y la revierte un analista?
+
+    **Al día con marco-v37 el 2026-12-25**: separa lo que dieron las reglas de lo que dijo la IA y vuelve a ser ciega (desde el
+    PR 284 no lo habría sido). Falta la primera corrida con agentes; sin modelo, en la muestra del 24/12 la IA movió 12 de 60, todas
+    hacia abajo.
 
     Lo que queda de la habilidad, sin decisión del negocio:
     - crear la tarea programada local del barrido mensual, con el sí del negocio.

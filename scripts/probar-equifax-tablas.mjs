@@ -1,8 +1,8 @@
 // Prueba las tablas y la estructura de Equifax contra las respuestas REALES
 // guardadas en disco (research/equifax/crudo/), sin volver a consultar y sin
 // tocar la base. Es la prueba que pide docs/propuesta-estructura-equifax.md:
-// las funciones deterministas y versionadas, probadas con las 22 respuestas
-// reales. Las pruebas de Deno (_shared/equifax-tablas.test.ts y
+// las funciones deterministas y versionadas, probadas con TODAS las respuestas
+// reales guardadas (279 el 2026-12-25). Las pruebas de Deno (_shared/equifax-tablas.test.ts y
 // equifax-estructura.test.ts) usan una respuesta inventada porque el
 // repositorio es público; ésta usa las verdaderas.
 //
@@ -11,8 +11,8 @@
 //   2. cada tabla tiene tantas filas como las listas de Equifax de las que sale;
 //   3. el detalle de todos los roles reproduce el resumen de Equifax: la misma
 //      cuenta que scripts/conciliar-equifax.mjs hace sobre el JSON
-//      (bancos 22 de 22, cooperativas 21 de 22 y comercial 16 de 22 el
-//      2026-10-12);
+//      (bancos y comercial 279 de 279 y cooperativas 267 de 279 el
+//      2026-12-25);
 //   4. titular + codeudor/garante = todos los roles, por sistema;
 //   5. los tramos de mora suman el vencido del titular;
 //   6. los CODEUDOR de la lista aparte de codeudor y garante coinciden con las
@@ -41,13 +41,13 @@ import { mesesHastaElCorte } from "../supabase/functions/_shared/equifax-ventana
 const RAIZ = path.resolve(import.meta.dirname, "..");
 const dir = carpetaDeResearch(RAIZ, "equifax", "crudo");
 
-// La consulta más reciente de cada persona que contestó.
-const ultimas = new Map();
+// Todas las respuestas guardadas, cada una por su cuenta. Antes se tomaba la última de cada etiqueta, y como las etiquetas «persona-N» se
+// repiten de un lote a otro, el lote nuevo pisaba al anterior y esas respuestas no se probaban.
+const personas = [];
 for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".json")).sort()) {
   const c = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
-  if (c.cuerpo) ultimas.set(c.etiqueta, { cuerpo: c.cuerpo, capturadoEl: c.capturadoEl });
+  if (c.cuerpo) personas.push([f.replace(/\.json$/, ""), { cuerpo: c.cuerpo, capturadoEl: c.capturadoEl }]);
 }
-const personas = [...ultimas.entries()];
 if (personas.length === 0) {
   console.error("No hay respuestas guardadas en research/equifax/crudo/.");
   process.exit(1);
@@ -65,7 +65,7 @@ const S = (filas, campo) => (filas ?? []).reduce((a, f) => a + (Number(f?.[campo
 const igual = (a, b) => Math.abs(a - b) < 0.015;
 const rolEs = (f, rol) => String(f.tipo_riesgo).toUpperCase() === rol;
 
-console.log(`Personas: ${personas.length}\n`);
+console.log(`Respuestas: ${personas.length}\n`);
 
 const salidas = personas.map(([etiqueta, p]) => {
   const r = derivarTablas(p.cuerpo);
@@ -101,7 +101,6 @@ verifica("equifax_resumen = una sola fila", salidas.filter((s) => s.r.tablas.equ
 
 console.log("\n3. El detalle de TODOS los roles contra el resumen de Equifax (valor_deuda_3_sistemas)");
 const sistemas = [["bancos", "SB", "detalle_deuda_actual_sb"], ["cooperativas", "SEPS", "detalle_deuda_actual_seps"], ["comercial", "SICOM", "detalle_deuda_actual_sicom"]];
-const esperado = { bancos: 22, cooperativas: 21, comercial: 16 }; // medido sobre el JSON el 2026-10-12 (scripts/conciliar-equifax.mjs), con comercial leído como bancos: 22 de 22 al leerlo como abajo
 // En el detalle ACTUAL del sector comercial `saldo_deuda` es lo por vencer, no el total (2026-10-31): el
 // total es por vencer + vencido + no devenga intereses. Se lee del JSON a mano, sin pasar por el código.
 const totalDelJson = (sistema, filas) =>
@@ -114,8 +113,7 @@ for (const [sistema, sigla, nombre] of sistemas) {
   }).length;
   const enLaEstructura = salidas.filter((s) => s.e.deudaActualTitular[sistema]?.conciliaConElResumen === "si").length;
   verifica(`${sistema}: la estructura concilia en tantas personas como el JSON`, enLaEstructura, sobreElJson);
-  console.log(`      (${sistema}: el JSON concilia ${sobreElJson} de ${personas.length}; esperado el 2026-10-12: ${esperado[sistema]})`);
-  if (personas.length === 22 && sistema !== "comercial" && sobreElJson !== esperado[sistema]) { fallas++; console.log(`FALLA ${sistema}: se esperaban ${esperado[sistema]}`); }
+  console.log(`      (${sistema}: el JSON concilia ${sobreElJson} de ${personas.length})`);
 }
 
 console.log("\n4. Titular + codeudor/garante = todos los roles, y cada cifra contra el JSON");
@@ -161,29 +159,46 @@ const mismaDeuda = (lista, detalle) => lista.length === detalle.length && igual(
 verifica("la lista aparte, tipo CODEUDOR = operaciones de rol codeudor del detalle actual (cantidad y monto)", salidas.filter((s) => mismaDeuda(deLaLista(s, "CODEUDOR"), delDetalle(s, "codeudor"))).length);
 const conGarante = salidas.filter((s) => deLaLista(s, "GARANTE").length > 0 || delDetalle(s, "garante").length > 0);
 console.log(`      (garante: ${conGarante.length} personas con alguno en la lista o en el detalle; coinciden en ${conGarante.filter((s) => mismaDeuda(deLaLista(s, "GARANTE"), delDetalle(s, "garante"))).length}. No corta: espera la respuesta de Equifax)`);
+// Equifax no hace siempre la misma cuenta: hasta noviembre dividía por el cupo de todas las tarjetas y en 21 de 69 respuestas de diciembre
+// deja afuera las que no tienen saldo (medido el 2026-12-25). La nuestra es siempre la de todas, y se controla contra el JSON.
+const usoDelJson = (s, sirve) => {
+  const t = (s.cuerpo.reporteCrediticio.detalle_tarjetas ?? []).filter(sirve);
+  return S(t, "cupo") > 0 ? (100 * S(t, "saldo_actual")) / S(t, "cupo") : 0;
+};
+const usoDeLaPolitica = (s) => Number(s.cuerpo.interconnectResponse.ResultadoPoliticas.find((x) => /USO CUPO/.test(x.Politica)).Valor);
+const cerca = (a, b) => Math.abs(a - b) < 0.15;
 const conPoliticaDeUso = salidas.filter((s) => s.cuerpo.interconnectResponse.ResultadoPoliticas?.some((x) => /USO CUPO/.test(x.Politica)) && s.e.tarjetas?.usoActualPorcentaje !== null);
+verifica("el uso del cupo de hoy = saldo sobre cupo de todas las tarjetas del JSON", conPoliticaDeUso.filter((s) => cerca(usoDelJson(s, () => true), s.e.tarjetas.usoActualPorcentaje)).length, conPoliticaDeUso.length);
 verifica(
-  "el uso del cupo de hoy coincide con la política de uso de Equifax (sólo donde la política existe)",
-  conPoliticaDeUso.filter((s) => Math.abs(Number(s.cuerpo.interconnectResponse.ResultadoPoliticas.find((x) => /USO CUPO/.test(x.Politica)).Valor) - s.e.tarjetas.usoActualPorcentaje) < 0.15).length,
+  "la política de uso de Equifax es el uso de todas las tarjetas o el de las que tienen saldo",
+  conPoliticaDeUso.filter((s) => cerca(usoDeLaPolitica(s), s.e.tarjetas.usoActualPorcentaje) || cerca(usoDeLaPolitica(s), usoDelJson(s, (t) => Number(t.saldo_actual) > 0))).length,
   conPoliticaDeUso.length,
 );
-verifica("el score de Equifax = el score del JSON", salidas.filter((s) => s.e.scores.scoreEquifax === s.cuerpo.reporteCrediticio.score?.[0]?.score).length);
+console.log(`      (la política deja afuera las tarjetas sin saldo en ${conPoliticaDeUso.filter((s) => !cerca(usoDeLaPolitica(s), s.e.tarjetas.usoActualPorcentaje)).length} de ${conPoliticaDeUso.length})`);
+// Un reporte puede venir sin score, sin evolución y sin consultas (2 de 279): entonces la estructura dice «sin dato» y no un cero.
+const trae = (s, nombre) => L(s.cuerpo.reporteCrediticio, nombre) > 0;
+verifica("el score de Equifax = el score del JSON, y sin score queda sin dato", salidas.filter((s) => s.e.scores.scoreEquifax === (s.cuerpo.reporteCrediticio.score?.[0]?.score ?? null)).length);
 verifica("el score de hace 12 meses = el del histórico del JSON", salidas.filter((s) => s.e.scores.scoreEquifaxHace12Meses === s.cuerpo.reporteCrediticio.historico_score?.find((x) => x.retroactivo === "-12 Meses")?.score).length);
 verifica("los protestos quedan como no medidos (null), no como cero", salidas.filter((s) => s.e.estadoGeneral.numeroDeProtestos === null && s.e.calidad.protestosMedidos === false).length);
-verifica("el estado de cartera de Equifax viene rotulado como cálculo de Equifax", salidas.filter((s) => s.e.estadoGeneral.estadoDeCartera?.origen === "calculo_de_equifax").length);
-verifica("las consultas recibidas cubren 12 meses sin contar a NovaCredit", salidas.filter((s) => s.e.consultasRecibidas?.consultasPorMes.length === 12 && s.e.consultasRecibidas.consultasDeNovaCreditEnLosUltimos12Meses >= 0).length);
+verifica("el estado de cartera viene rotulado como cálculo de Equifax, y sin él queda sin dato", salidas.filter((s) => {
+  const delJson = s.cuerpo.interconnectResponse.ESTADO_CARTERA;
+  return delJson?.Codigo || delJson?.Descripcion ? s.e.estadoGeneral.estadoDeCartera?.origen === "calculo_de_equifax" : s.e.estadoGeneral.estadoDeCartera === null;
+}).length);
+verifica("las consultas recibidas cubren 12 meses sin contar a NovaCredit, y sin la lista quedan sin dato", salidas.filter((s) => !trae(s, "entidades_consultados") ? !s.e.consultasRecibidas : s.e.consultasRecibidas?.consultasPorMes.length === 12 && s.e.consultasRecibidas.consultasDeNovaCreditEnLosUltimos12Meses >= 0).length);
 
 console.log("\n7. Datos personales: ninguno llega a las tablas ni a la estructura");
 let totalCentinelas = 0;
 verifica("ningún dato personal de la persona aparece en las tablas ni en la estructura", salidas.filter((s) => {
   const texto = JSON.stringify(s.r.tablas) + JSON.stringify(s.e);
-  const c = centinelas(s.cuerpo);
+  // El nombre comercial de una persona puede ser igual al de una entidad que la consultó (1 persona, 2 respuestas): ahí es la entidad.
+  const entidades = new Set((s.cuerpo.reporteCrediticio.entidades_consultados ?? []).map((x) => String(x.nombre_cliente ?? "").trim()));
+  const c = centinelas(s.cuerpo).filter((x) => !entidades.has(x));
   totalCentinelas += c.length;
   return c.every((x) => !texto.includes(x));
 }).length);
 console.log(`      (se buscaron ${totalCentinelas} valores personales distintos en total)`);
 
-console.log("\nFilas por tabla (todas las personas):");
+console.log("\nFilas por tabla (todas las respuestas):");
 for (const tabla of Object.keys(ESPECIFICACION_DE_TABLAS)) {
   const n = salidas.map((s) => s.r.tablas[tabla].length);
   console.log(`  ${tabla.padEnd(36)} total ${String(n.reduce((a, b) => a + b, 0)).padStart(6)} | por consulta: mín ${Math.min(...n)}, máx ${Math.max(...n)}`);

@@ -16,7 +16,9 @@
 //   - pedidos de cuota cuando la persona tiene una consulta de Equifax en
 //     `consultas_equifax`;
 //   - cuántos tienen estimación del predictor en `research/estimaciones-en-lote/`
-//     (el último archivo).
+//     (el último archivo);
+//   - desde marco-v37, qué dieron las reglas, cuánto y hacia dónde se movió la IA, qué movimientos se
+//     descartaron y si el texto cumple lo que el marco le pide (la salida primero, sin nombres internos).
 //
 // Por qué cada medición existe (piloto, 12 casos): de 247 análisis marco-v30, 120
 // salieron sin razonamiento y sin razonar el modelo aprobó el 39% (45 de 116)
@@ -39,6 +41,9 @@
 //   bloqueada por un delito de seguridad (lee 30 o 40 crudos del depósito propio); sin ella,
 //   los homónimos se miden sólo en los análisis del lote.
 //
+//   `--muestra=research/muestra-v37/<fecha>` mide las respuestas de una muestra (muestra-v37.mjs) en
+//   vez de la base: no se guardan ahí, y son lo que se revisa antes de desplegar un marco.
+//
 //   Sin --marco: el del análisis más reciente. Sin fechas: todo el marco. Las fechas son
 //   días de Ecuador (UTC-5, inclusivos). `--utc` las cuenta como días UTC: así contó el
 //   piloto (`created_at::date`) y por eso su lote de marco-v30 tenía 247 análisis y
@@ -50,16 +55,15 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 import { carpetaDeResearch } from "../_comun/entorno.mjs";
-import { PRINCIPAL, RAIZ, accesoASupabase, consultar, lectorDeCrudos } from "./comun.mjs";
+import { PRINCIPAL, RAIZ, accesoASupabase, compartido, consultar, lectorDeCrudos, leerMuestra, listaDeUuid } from "./comun.mjs";
 
 // ------------------------------------------------------------------ argumentos
-const CONOCIDOS = new Set(["marco", "desde", "hasta", "utc", "cartera"]);
+const CONOCIDOS = new Set(["marco", "desde", "hasta", "utc", "cartera", "muestra"]);
 for (const a of process.argv.slice(2)) {
   const nombre = /^--([a-z]+)(=|$)/.exec(a)?.[1];
   if (!nombre || !CONOCIDOS.has(nombre)) {
-    console.error(`Argumento desconocido: ${a}\nUso: node scripts/revision-del-analisis/medir-lote.mjs [--marco=marco-vNN] [--desde=AAAA-MM-DD] [--hasta=AAAA-MM-DD] [--utc] [--cartera]`);
+    console.error(`Argumento desconocido: ${a}\nUso: node scripts/revision-del-analisis/medir-lote.mjs [--marco=marco-vNN] [--desde=AAAA-MM-DD] [--hasta=AAAA-MM-DD] [--utc] [--cartera] [--muestra=<carpeta>]`);
     process.exit(1);
   }
 }
@@ -80,6 +84,12 @@ const DESDE = validar(arg("desde"), /^\d{4}-\d{2}-\d{2}$/, "--desde");
 const HASTA = validar(arg("hasta"), /^\d{4}-\d{2}-\d{2}$/, "--hasta");
 
 // ------------------------------------------------------------------- la base
+const MUESTRA = arg("muestra") ? new Map((await leerMuestra(arg("muestra"))).map((f) => [f.client_profile_id, f])) : null;
+if (MUESTRA) {
+  const marcos = new Set([...MUESTRA.values()].map((f) => f.rules_version));
+  if (marcos.size !== 1 || !/^marco-v\d+$/.test([...marcos][0])) { console.error(`La muestra no es de un solo marco: ${[...marcos].join(", ")}`); process.exit(1); }
+  [MARCO] = marcos;
+}
 if (!MARCO) {
   const [fila] = consultar(`select a.rules_version as marco from analysis_results a join clients c on c.id = a.client_id
     where not c.es_sintetico order by a.created_at desc limit 1`);
@@ -93,15 +103,23 @@ if (!MARCO) {
 // tiene, la más reciente: las migradas de AWS entraron sin tablas (docs/equifax.md)
 // y de esas no se puede decir qué cuota traen.
 const filtroFecha = (operador, valor) => (valor ? `and (a.created_at at time zone '${ZONA}')::date ${operador} '${valor}'::date` : "");
-const SQL_LOTE = `
-with lote as (
+const DEL_ANALISIS = `
   select a.id, a.client_id, a.client_profile_id, a.created_at, c.cedula, a.crediscope_score as s, a.recomendacion as rec,
          a.veredicto_origen as origen, (a.fallo is not null) as con_fallo,
          coalesce((a.llm_usage->'output_tokens_details'->>'thinking_tokens')::int, 0) as razonamiento,
-         a.narrative_summary as n, a.positives as p, a.negatives as ng, a.missing_info as m, a.acciones_sugeridas as ac
+         a.narrative_summary as n, a.positives as p, a.negatives as ng, a.missing_info as m, a.acciones_sugeridas as ac,
+         a.salida, a.salida_base, a.motivo_de_la_salida_base, a.requisitos, a.veredicto_riesgo, a.veredicto_capacidad, a.movimiento_de_la_ia,
+         a.score_fuera_de_banda, a.condiciones_medidas, a.estandar_huella, a.mensaje_al_modelo #> '{perfilDelModelo,ingreso}' as ingreso_leido
   from analysis_results a join clients c on c.id = a.client_id
   where not c.es_sintetico and a.rules_version = '${MARCO}'
-    ${filtroFecha(">=", DESDE)} ${filtroFecha("<=", HASTA)}
+    ${filtroFecha(">=", DESDE)} ${filtroFecha("<=", HASTA)}`;
+// De una muestra, la base pone la persona y su perfil; el análisis, el archivo.
+const DE_LA_MUESTRA = MUESTRA && `
+  select p.id, p.client_id, p.id as client_profile_id, p.created_at, c.cedula
+  from client_profiles p join clients c on c.id = p.client_id
+  where not c.es_sintetico and p.id = any(${listaDeUuid([...MUESTRA.keys()])})`;
+const SQL_LOTE = `
+with lote as (${DE_LA_MUESTRA ?? DEL_ANALISIS}
 ),
 eq as (
   select distinct on (l.client_id) l.client_id,
@@ -131,6 +149,14 @@ const filas = consultar(SQL_LOTE)[0]?.r ?? [];
 if (!filas.length) {
   console.error(`No hay análisis de ${MARCO}${DESDE || HASTA ? ` entre ${DESDE ?? "el principio"} y ${HASTA ?? "hoy"} (${ZONA})` : ""}.`);
   process.exit(1);
+}
+for (const a of MUESTRA ? filas : []) {
+  const f = MUESTRA.get(a.client_profile_id);
+  Object.assign(a, f, {
+    id: a.id, client_id: a.client_id, s: f.crediscope_score, rec: f.recomendacion, origen: f.veredicto_origen, con_fallo: Boolean(f.fallo),
+    razonamiento: Number(f.llm_usage?.output_tokens_details?.thinking_tokens ?? 0), n: f.narrative_summary, p: f.positives, ng: f.negatives,
+    m: f.missing_info, ac: f.acciones_sugeridas, ingreso_leido: f.mensaje_al_modelo?.perfilDelModelo?.ingreso ?? null,
+  });
 }
 
 // ------------------------------------------------------------------ utilidades
@@ -173,7 +199,8 @@ for (const a of filas) {
 }
 
 // ------------------------------------------------------ 1. recomendación y score
-const claveDeBanda = (a) => `${a.rec}${a.origen && a.origen !== "modelo" ? `(${a.origen})` : ""}`;
+// Desde marco-v37 la decisión es la salida (seis); la recomendación es su equivalencia para la API, y junta Aprobado con Requisitos con Revisar.
+const claveDeBanda = (a) => `${a.salida ?? a.rec}${a.origen && a.origen !== "modelo" ? `(${a.origen})` : ""}`;
 const porBanda = new Map();
 for (const a of filas) {
   const clave = claveDeBanda(a);
@@ -184,7 +211,8 @@ const bandas = [...porBanda].map(([clave, ss]) => ({ recomendacion: clave, n: ss
 // Dos recomendaciones contiguas se pisan si la peor de la mejor queda por debajo de la
 // mejor de la peor. Las que decidió el control de bloqueo no cuentan: no son del modelo.
 const ORDEN_REC = ["negar", "revisar", "aprobar"];
-const scoresDe = (rec) => filas.filter((a) => delModelo(a) && a.rec === rec).map((a) => a.s);
+// Desde marco-v37 no se mide: la banda del score la pone el nivel de riesgo, y una negativa por capacidad puede llevar un score alto.
+const scoresDe = (rec) => filas.filter((a) => delModelo(a) && !a.salida_base && a.rec === rec).map((a) => a.s);
 const solapes = [];
 for (let i = 0; i + 1 < ORDEN_REC.length; i++) {
   const [inferior, superior] = [ORDEN_REC[i], ORDEN_REC[i + 1]];
@@ -262,7 +290,8 @@ for (let i = 0; i < trigramas.length; i++) {
 // Los cinco primeros son los que el negocio retiró del vocabulario (CLAUDE.md, «Cómo se
 // escribe»); si el modelo los dice, el marco no los prohíbe o no le llega la prohibición.
 const TERMINOS_RETIRADOS = {
-  cliente: /\bclientes?\b/i,
+  // Quien tiene o tuvo un crédito con la institución sí es su cliente: en la muestra de marco-v37, 45 de los 48 usos eran ésos.
+  cliente: /(?<!buen )\bclientes?\b(?! (?:de la instituci|nuev|catalogad))/i,
   piso: /\bpiso\b/i,
   asalariado: /asalariad/i,
   puntaje: /puntaje/i,
@@ -323,7 +352,9 @@ const conEstructura = conConsulta.filter((a) => a.eq_con_estructura);
 const conCuota = conEstructura.filter((a) => a.eq_cuota != null && Number(a.eq_cuota) > 0);
 const fechasEq = conConsulta.map((a) => String(a.eq_consultada).slice(0, 10)).sort();
 const cuotas = {
-  nota: "marco-v30 no leía Equifax; se mide cuántos análisis pedían la cuota que la consulta de la base sí trae",
+  nota: Number(MARCO.slice(7)) >= 35
+    ? "el modelo lee Equifax: pedir una cuota que la consulta ya traía es un error de lectura, salvo que la consulta sea posterior al análisis"
+    : `${MARCO} no leía Equifax; se mide cuántos análisis pedían la cuota que la consulta de la base sí trae`,
   analisis_que_piden_o_dicen_no_conocer_la_cuota: { n: filas.filter((a) => a.sinCuota).length, de: N },
   con_consulta_de_equifax: { n: conConsulta.length, de: N },
   consulta_anterior_al_analisis: conConsulta.filter((a) => new Date(a.eq_consultada) <= new Date(a.created_at)).length,
@@ -404,8 +435,7 @@ async function medirHomonimos(perfiles) {
   if (!perfiles.length) return { resumen, sinCoincidencia };
   lectorDeCrudo ??= lectorDeCrudos(accesoASupabase());
   if (!delitos) {
-    globalThis.Deno ??= { env: { get: (k) => process.env[k] } };
-    delitos = (await import(pathToFileURL(path.join(RAIZ, "supabase/functions/_shared/delitos-seguridad.ts")).href)).categoriasDelitoGraveSeguridad;
+    delitos = (await compartido("delitos-seguridad.ts")).categoriasDelitoGraveSeguridad;
   }
   for (const p of perfiles) {
     const { crudo } = p.crudo_ruta ? await lectorDeCrudo(p.perfil_id, p.crudo_ruta) : { crudo: null };
@@ -487,6 +517,57 @@ if (pagos) {
   };
 }
 
+// ------------------------------------- 10. las reglas y la IA (desde marco-v37)
+// Por qué: con marco-v37 un análisis se puede equivocar en dos lugares con dos dueños distintos. La salida, el riesgo y la capacidad
+// los dan las reglas (el estándar de la institución); la IA los explica y se mueve dentro de un margen. En la muestra del 2026-12-24
+// movió 13 de 60, 12 hacia el mismo lado: no era criterio, era una instrucción del marco. Eso se ve en el total, no en un caso.
+const conReglas = filas.filter((a) => a.salida_base);
+const contarPor = (xs, clave) => Object.fromEntries([...xs.reduce((m, x) => m.set(clave(x), (m.get(clave(x)) ?? 0) + 1), new Map())].sort((a, b) => b[1] - a[1]));
+let reglasYLaIA = null;
+if (conReglas.length) {
+  const { ESCALON } = await compartido("estandar/salida-base.ts");
+  const { NOMBRE_DE_LA_SALIDA } = await compartido("textos-de-la-salida.ts");
+  // Lo que marco-v37 le prohíbe decir: el analista no conoce esos nombres. «margen» y «banda» pueden ser otra cosa: a confirmar.
+  const JERGA = /salida base|\bmargen\b|\bbanda\b|escal[oó]n|\blas? reglas?\b|\bcondicionado\b/i;
+  const NOMBRE_TECNICO = /\b[a-z]+(?:_[a-z0-9]+)+\b|\b[a-z]+[A-Z][A-Za-z]*\b/;
+  for (const a of conReglas) {
+    const m = a.movimiento_de_la_ia;
+    const paso = m && !m.noVale ? ESCALON[m.hasta] - ESCALON[m.desde] : 0;
+    a.movimiento = !delModelo(a) ? "sin_la_ia" : !m ? "se_quedo" : m.noVale ? "descartado" : paso > 0 ? "subio" : paso < 0 ? "bajo" : "al_lado";
+    const texto = textoCompleto(a);
+    a.redaccion = [
+      a.salida && a.n && !a.n.split(/(?<=[.!?])\s/)[0].includes(NOMBRE_DE_LA_SALIDA[a.salida]) ? "no_dice_la_salida_primero" : null,
+      JERGA.test(texto) ? "nombra_lo_interno" : null,
+      NOMBRE_TECNICO.test(texto) ? "nombre_tecnico" : null,
+      /\bUSD\b/.test(texto) ? "dice_usd" : null,
+    ].filter(Boolean);
+  }
+  const deLaIA = conReglas.filter(delModelo);
+  const movidos = deLaIA.filter((a) => ["subio", "bajo", "al_lado"].includes(a.movimiento));
+  reglasYLaIA = {
+    analisis: { n: conReglas.length, de: N },
+    salida_de_las_reglas: contarPor(conReglas, (a) => a.salida_base),
+    motivo_de_la_salida: contarPor(conReglas, (a) => a.motivo_de_la_salida_base),
+    riesgo: contarPor(conReglas, (a) => a.veredicto_riesgo),
+    capacidad: contarPor(conReglas, (a) => a.veredicto_capacidad),
+    requisitos: contarPor(conReglas.flatMap((a) => lista(a.requisitos)), (r) => r.codigo),
+    movimiento_de_la_ia: contarPor(deLaIA, (a) => a.movimiento),
+    movimientos: contarPor(movidos, (a) => `${a.salida_base} -> ${a.salida}`),
+    // Un marco que mueve siempre hacia el mismo lado está dando una instrucción, no pidiendo un criterio.
+    todos_hacia_el_mismo_lado: movidos.length >= 5 && new Set(movidos.map((a) => a.movimiento)).size === 1,
+    descartados_por: contarPor(deLaIA.filter((a) => a.movimiento === "descartado"), (a) => a.movimiento_de_la_ia.noVale),
+    score_fuera_de_banda: deLaIA.filter((a) => a.score_fuera_de_banda != null).length,
+    medidos_con_el_credito_de_referencia: conReglas.filter((a) => a.condiciones_medidas?.esDeReferencia).length,
+    // Con dos estándares en el mismo lote, dos personas iguales pueden tener salidas distintas.
+    estandares_distintos: new Set(conReglas.map((a) => a.estandar_huella).filter(Boolean)).size,
+    ingreso_total_estimado: {
+      con_cifra: conReglas.filter((a) => a.ingreso_leido?.totalEstimado != null).length,
+      sin_cifra: contarPor(conReglas.filter((a) => a.ingreso_leido?.totalEstimado == null), (a) => a.ingreso_leido?.sinEstimacion ?? "sin_dato"),
+    },
+    redaccion_a_confirmar: contarPor(deLaIA.flatMap((a) => a.redaccion), (x) => x),
+  };
+}
+
 // ------------------------------------------------------------------ los casos
 // Las marcas que lee `elegir-casos.mjs`. Una marca no es un dictamen: dice dónde
 // conviene que mire el jefe de crédito.
@@ -497,8 +578,14 @@ const casos = filas.map((a) => {
   if (!delModelo(a)) marcas.push("bloqueo_por_control");
   if (a.demandaDeOtraPersona) marcas.push("bloqueo_por_demanda_de_otra_persona");
   if (a.sinCuota && a.eq_cuota != null && Number(a.eq_cuota) > 0) marcas.push("pide_la_cuota_y_equifax_la_tenia");
+  if (["subio", "bajo", "al_lado"].includes(a.movimiento)) marcas.push("la_ia_movio_la_salida");
+  if (a.movimiento === "descartado" || (delModelo(a) && a.score_fuera_de_banda != null)) marcas.push("se_corrigio_la_respuesta");
+  if (delModelo(a) && a.salida_base === "negar") marcas.push("las_reglas_niegan");
+  if (a.redaccion?.length) marcas.push("redaccion_a_confirmar");
   return {
-    analisis_id: a.id, client_id: a.client_id, perfil_id: a.client_profile_id, caso: a.caso,
+    analisis_id: a.muestra ? null : a.id, ...(a.muestra ? { muestra: a.muestra } : {}),
+    ...(a.salida_base ? { salida: a.salida, salida_base: a.salida_base, motivo_de_la_salida: a.motivo_de_la_salida_base, movimiento: a.movimiento, redaccion: a.redaccion } : {}),
+    client_id: a.client_id, perfil_id: a.client_profile_id, caso: a.caso,
     fecha: a.created_at, score: a.s, recomendacion: a.rec, origen: a.origen, con_fallo: a.con_fallo,
     razonamiento_tokens: a.razonamiento, segmento: a.segmento ?? null,
     bloqueos: lista(a.bloqueos), marcas,
@@ -519,7 +606,9 @@ const medicion = {
   analisis: N,
   personas: new Set(filas.map((a) => a.client_id)).size,
   con_fallo: filas.filter((a) => a.con_fallo).length,
+  ...(MUESTRA ? { muestra: arg("muestra") } : {}),
   recomendacion_contra_score: { bandas, solapes },
+  las_reglas_y_la_ia: reglasYLaIA ?? `no se mide: ${MARCO} es anterior a marco-v37`,
   razonamiento,
   lenguaje,
   aprobaciones_sin_cuota_ni_capacidad: aprobacionesSin,
@@ -543,6 +632,18 @@ for (const s of solapes) {
   console.log(s.se_pisan
     ? `  se pisan ${s.inferior} y ${s.superior} entre ${s.zona.desde} y ${s.zona.hasta}: ${s[`${s.inferior}_en_la_zona`]} de ${s.inferior} y ${s[`${s.superior}_en_la_zona`]} de ${s.superior}`
     : `  ${s.inferior} y ${s.superior} no se pisan`);
+}
+if (reglasYLaIA) {
+  const r = reglasYLaIA, enLinea = (o) => Object.entries(o).map(([k, n]) => `${k} ${n}`).join(", ") || "ninguno";
+  console.log(`Las reglas y la IA (${r.analisis.n} de ${N}):`);
+  console.log(`  salida de las reglas: ${enLinea(r.salida_de_las_reglas)}`);
+  console.log(`  por qué: ${enLinea(r.motivo_de_la_salida)}`);
+  console.log(`  riesgo: ${enLinea(r.riesgo)}; capacidad: ${enLinea(r.capacidad)}`);
+  console.log(`  la IA: ${enLinea(r.movimiento_de_la_ia)}${Object.keys(r.movimientos).length ? ` (${enLinea(r.movimientos)})` : ""}${r.todos_hacia_el_mismo_lado ? ". OJO: siempre hacia el mismo lado" : ""}`);
+  console.log(`  movimientos descartados: ${enLinea(r.descartados_por)}; score fuera de la banda: ${r.score_fuera_de_banda}`);
+  console.log(`  ingreso total estimado: ${r.ingreso_total_estimado.con_cifra} con cifra; sin ella: ${enLinea(r.ingreso_total_estimado.sin_cifra)}`);
+  console.log(`  redacción (a confirmar): ${enLinea(r.redaccion_a_confirmar)}`);
+  if (r.estandares_distintos > 1) console.log(`  OJO: ${r.estandares_distintos} estándares distintos en el mismo lote`);
 }
 console.log("Razonamiento:");
 console.log(`  ${razonamiento.sin_razonamiento} de ${N} sin razonamiento (${razonamiento.del_control_de_bloqueo} son del control de bloqueo, que no llama al modelo)`);

@@ -148,7 +148,7 @@ Tabla nuestra: `equifax_tarjetas`.
 | `cupo`, `saldo_actual` | Cupo y saldo de hoy. 19 de 136 tarjetas deben más que su cupo. | Confirmar; ¿el saldo incluye intereses y cargos? | Uso del cupo. | Media |
 | `saldo_promedio_ultimos_6_meses` | Promedio de los últimos 6 meses. | Confirmar. | Uso promedio. | Media |
 | `porcentaje_uso_tarjeta` | Es **saldo promedio de 6 meses sobre el cupo × 100** (136/136), no el saldo de hoy; pasa de 100 con cupos chicos (llega a 7.192). | Confirmar la fórmula y por qué se llama «uso» y no «uso promedio». | Uso del cupo. | Alta |
-| Política `PORCENTAJE USO CUPO TARJETA DE CRÉDITO` | Saldo actual total sobre cupo total × 100 (13/13). | Confirmar. | Idem. | Media |
+| Política `PORCENTAJE USO CUPO TARJETA DE CRÉDITO` | Saldo actual total sobre cupo total × 100 (163 de 184 el 2026-12-25). En 21 de 69 respuestas de diciembre deja afuera las tarjetas sin saldo, y antes no. | Confirmar qué tarjetas entran y desde cuándo. | Idem. | Media |
 | `tarjetas_canceladas.*` | Tarjeta cancelada, con fecha de cierre. | Ventana de cuánto tiempo atrás las lista. | Antigüedad de relación. | Baja |
 
 ### 3.7 Créditos otorgados y cancelados
