@@ -1,6 +1,6 @@
 ---
 name: revision-ux
-description: Revisión de UX de las pantallas de CrediScope (calificación crediticia en Ecuador) cada vez que se crea o cambia una pantalla, un texto, un nombre del menú o una tabla. Busca términos que el negocio retiró, números y fechas mal escritos, estados vacíos/cargando/error, redundancias, accesibilidad, responsive y números que no coinciden entre secciones; corrige lo seguro y propone lo demás. Usala al terminar un cambio visible, antes de commitear, o cuando pidan "revisar las pantallas", "revisar los textos" o "ajustar la UX".
+description: Revisión de UX de las pantallas de CrediScope (calificación crediticia en Ecuador) cada vez que se crea o cambia una pantalla, un texto, un nombre del menú o una tabla. Busca términos que el negocio retiró, números y fechas mal escritos, estados vacíos/cargando/error, redundancias, accesibilidad, responsive y números que no coinciden entre secciones; corrige lo seguro y propone lo demás. También hace la QA con cinco usuarios de primera vez (el apurado, el escéptico, el del teléfono, el literal y el que rompe), que recorren la aplicación en el navegador. Usala al terminar un cambio visible, antes de commitear, o cuando pidan "revisar las pantallas", "revisar los textos", "ajustar la UX", "QA", "probar como un usuario nuevo", "los 5 usuarios" o "antes de mostrarlo a una institución".
 ---
 
 # Revisión de UX de CrediScope
@@ -19,6 +19,11 @@ regla salió de un defecto real de esa revisión.
 - Se creó o cambió una pantalla, un texto, un nombre del menú, una tabla o un formato.
 - Se agregó un campo, un estado o una versión (marco, estructura, fuentes) que se ve en pantalla.
 - Alguien pide revisar, pulir, unificar o "mejorar" la interfaz.
+
+**Dos modos.** El flujo de abajo revisa una **pantalla** contra reglas. El recorrido con
+**cinco usuarios** (`cinco-usuarios.md`) mira si alguien nuevo logra lo que vino a hacer:
+va antes de una demo, cuando piden «QA» o, en su versión corta, cuando cambió lo que el
+analista decide. Los dos usan la sesión que abre el usuario.
 
 No reemplaza `npm run lint` ni `npm run build`: **no prueban una pantalla**
 (ver `feedback-verificar-de-verdad`). Se corren igual, y además esto.
@@ -50,6 +55,10 @@ No reemplaza `npm run lint` ni `npm run build`: **no prueban una pantalla**
    ("2812"), decimales con punto, meses en ISO ("2026-08"), códigos internos en
    pantalla, pantalla en blanco, campos sin etiqueta, contraste, texto chico,
    desborde horizontal.
+   Este paso se saltea seguido: de 9 sesiones que tocaron pantallas entre el 16/10 y el
+   24/12, 9 corrieron el control de textos y 4 el navegador. Si no hay sesión abierta, se
+   pide; si no se puede, se dice «sin ver en el navegador» en el PR y en
+   `docs/pendientes.md`, con las pantallas.
 4. **Mirar la pantalla** (no sólo el texto): `resize_window` a 1280x800 y capturá; repetí a
    768 y 414 si la pantalla es nueva o tiene tablas. Criterios en `criterios.md`.
    **Leela de arriba abajo tachando cada cifra que ya apareció**: un indicador y el total de
@@ -125,7 +134,7 @@ procedimiento, en este orden:
    si el cambio es de género o número («el cliente» → «la persona»), se edita a mano.
 3. `--aplicar` y, si es una columna de datos que se llama igual (la plantilla que llenan las
    instituciones), una marca `// revisar-textos: permitir <regla> -- por qué`.
-4. Una regla nueva en `scripts/revisar-textos.mjs` para que el nombre viejo no vuelva, y una
+4. Una regla nueva en `scripts/lib/reglas-de-textos.mjs` para que el nombre viejo no vuelva, y una
    prueba en `scripts/probar-formatos.mjs` si cambia `navegacion.js`.
 5. Mirarlo en pantalla (menú, barra superior, título de la pestaña) y comprobar que ninguna
    ruta guardada se rompe: el nombre cambia, la dirección se queda.
@@ -133,8 +142,9 @@ procedimiento, en este orden:
 ## Qué hacer cuando se descubre algo nuevo
 
 Si un defecto se puede detectar con una regla, **se agrega la regla**:
-- sobre texto fijo → `scripts/revisar-textos.mjs` (arreglo `REGLAS`);
-- sobre lo que se dibuja con datos → `verificar-pantalla.js` (`REGLAS_TEXTO`, `TERMINOS_PROHIBIDOS`);
+- una palabra o una forma de escribir → `scripts/lib/reglas-de-textos.mjs` (`REGLAS`): la leen el
+  control y el verificador, así que se agrega una sola vez;
+- sobre lo que se dibuja con datos → `verificar-pantalla.js` (`REGLAS_TEXTO`);
 - una decisión de nombres del negocio → `terminologia.md` y `CLAUDE.md`.
 
 Una revisión que depende de que alguien se acuerde se vuelve a romper.
@@ -148,6 +158,9 @@ Una revisión que depende de que alguien se acuerde se vuelve a romper.
 | `criterios.md` | Qué mirar en una pantalla de crédito, y los patrones/antipatrones hallados |
 | `recorrido-qa.md` | Cómo correr la sesión de QA sin tropezar (puerto, sesión, tamaño de ventana) |
 | `verificar-pantalla.js` | Verificador que corre dentro de la página |
+| `cinco-usuarios.md` | El recorrido con cinco usuarios de primera vez, corto o completo |
+| `cerrojo.js` | Frena en la página lo que se cobra, consulta o escribe, para probar botones sin apretarlos de verdad |
+| `../../../scripts/lib/reglas-de-textos.mjs` | La lista de términos y formas de escribir: la leen el control y el verificador |
 | `../../../scripts/revisar-textos.mjs` | Control de textos (analiza el JSX, no hace grep) |
 | `../../../scripts/renombrar-textos.mjs` | Renombra una palabra sólo en los textos de pantalla (en seco por defecto) |
 | `../../../docs/modelo-de-la-persona.md` | La persona, sus estados y lo que cuelga de ella: el vocabulario del producto |

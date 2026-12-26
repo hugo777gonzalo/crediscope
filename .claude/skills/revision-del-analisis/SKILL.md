@@ -1,6 +1,6 @@
 ---
 name: revision-del-analisis
-description: Revisión de los ANÁLISIS del modelo de CrediScope como la haría un jefe de crédito — dictamina a ciegas una muestra de casos, los contrasta con lo que dijo el modelo (el marco vigente y los anteriores) y con la decisión real de la institución, usando todo lo disponible (Equifax, el predictor de ingresos, el crudo de Proveedor_Info_1, la cartera de la institución) — para encontrar errores de lectura, interpretación, criterio, coherencia y redacción, ubicar en qué capa nacen, verificarlos contra el código y el crudo, y proponerle al administrador las correcciones con su fundamento en una página de decisiones. Usala cuando pidan «revisar los análisis», «revisión del modelo», «jefe de crédito», «auditar las recomendaciones», «por qué aprobó o negó», y después de un lote del modelo, de una versión nueva del marco o en el barrido mensual. Corre primero `revisar-datos.mjs`. No es la revisión de los datos en sí (revision-de-datos) ni la de pantallas (revision-ux, qa-crediscope).
+description: Revisión de los ANÁLISIS del modelo de CrediScope como la haría un jefe de crédito — dictamina a ciegas una muestra de casos, los contrasta con lo que dijo el modelo (el marco vigente y los anteriores) y con la decisión real de la institución, usando todo lo disponible (Equifax, el predictor de ingresos, el crudo de Proveedor_Info_1, la cartera de la institución) — para encontrar errores de lectura, interpretación, criterio, coherencia y redacción, ubicar en qué capa nacen, verificarlos contra el código y el crudo, y proponerle al administrador las correcciones con su fundamento en una página de decisiones. Usala cuando pidan «revisar los análisis», «revisión del modelo», «jefe de crédito», «auditar las recomendaciones», «por qué aprobó o negó», y después de un lote del modelo, de una versión nueva del marco o en el barrido mensual. Corre primero `revisar-datos.mjs`. No es la revisión de los datos en sí (revision-de-datos) ni la de pantallas (revision-ux).
 ---
 
 # Revisión del análisis
@@ -14,7 +14,7 @@ le llegan al modelo y no en el modelo, y marco-v35 no corregía el 70%. Esta hab
 revisión por evento y cada mes, y le lleva al negocio propuestas verificadas, no opiniones.
 
 **Qué no mira.** Si un dato está bien en la fuente (`revision-de-datos`), ni cómo se ve una
-pantalla (`revision-ux`, `qa-crediscope`). Un hallazgo que nace en los datos se mide con un
+pantalla (`revision-ux`). Un hallazgo que nace en los datos se mide con un
 detector de `revision-de-datos`; esta habilidad dice qué le hizo ese dato al análisis.
 
 ## Reglas

@@ -21,7 +21,7 @@
 // cuerpo: es del producto. Un 400 trae en `detalles` el código de cada error
 // (ErrorDeCondiciones en api/openapi.yaml).
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.121.0";
 import { cabecerasCors } from "../_shared/cors.ts";
 import { exigirRol, identificarActor } from "../_shared/autorizacion.ts";
 import { condicionesDelPedidoExterno, simularCredito } from "../_shared/simulador-credito.ts";

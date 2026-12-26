@@ -20,7 +20,7 @@
 // para pedir el token y se descarta. Exige sesión de admin (ver abajo y
 // supabase/config.toml).
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.121.0";
 import { cabecerasCors } from "../_shared/cors.ts";
 import { exigirRol, identificarActor } from "../_shared/autorizacion.ts";
 import { consultarTodasLasFuentes } from "../_shared/proveedor-info-1-client.ts";
@@ -76,7 +76,9 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, "content-type": "application/json" },
     });
   } catch (err) {
-    return new Response(JSON.stringify({ error: String(err) }), {
+    // El detalle va al registro: puede traer la dirección interna del proveedor.
+    console.error("explore-proveedor-info-1:", err instanceof Error ? err.message : err);
+    return new Response(JSON.stringify({ error: "No se pudo completar la consulta a Proveedor_Info_1." }), {
       status: 500,
       headers: { ...corsHeaders, "content-type": "application/json" },
     });

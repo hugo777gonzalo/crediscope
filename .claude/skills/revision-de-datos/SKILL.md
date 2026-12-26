@@ -1,6 +1,6 @@
 ---
 name: revision-de-datos
-description: Revisión de los DATOS de CrediScope a lo largo de la cadena — la fuente (Proveedor_Info_1, Equifax), la estructura estandarizada, el perfil de ingresos, el predictor, el cruce entre fuentes y la respuesta del modelo — para encontrar datos atípicos, inconsistencias y errores, ubicar en qué capa nacen, medirlos en la cartera y proponer la corrección. Corre `scripts/revisar-datos.mjs` (sólo lee, no cuesta) y crece con cada error nuevo. Usala cuando el negocio traiga un dato raro de un caso, cuando pidan «revisar los datos», «contrastar Equifax con Proveedor_Info_1», «buscar atípicos o inconsistencias», «validar la información», y después de un recálculo, de un cambio en process.ts, fuentes-ingreso.ts o el marco, o de una carga de Equifax. No es la QA de pantallas (qa-crediscope) ni la de textos (revision-ux).
+description: Revisión de los DATOS de CrediScope a lo largo de la cadena — la fuente (Proveedor_Info_1, Equifax), la estructura estandarizada, el perfil de ingresos, el predictor, el cruce entre fuentes y la respuesta del modelo — para encontrar datos atípicos, inconsistencias y errores, ubicar en qué capa nacen, medirlos en la cartera y proponer la corrección. Corre `scripts/revisar-datos.mjs` (sólo lee, no cuesta) y crece con cada error nuevo. Usala cuando el negocio traiga un dato raro de un caso, cuando pidan «revisar los datos», «contrastar Equifax con Proveedor_Info_1», «buscar atípicos o inconsistencias», «validar la información», y después de un recálculo, de un cambio en process.ts, fuentes-ingreso.ts o el marco, o de una carga de Equifax. No es la revisión ni la QA de las pantallas (revision-ux).
 ---
 
 # Revisión de datos
@@ -13,9 +13,9 @@ pantalla de Equifax no mostraba. Cada uno costó una sesión. Esta habilidad hac
 próximo lo encuentre el control, no el negocio, y que cada error encontrado a mano se
 vuelva un detector para que no vuelva.
 
-**Qué no mira.** Cómo se ve o se entiende una pantalla (`revision-ux`) ni los recorridos
-de un usuario nuevo (`qa-crediscope`). Si un dato está bien en la base y mal en la
-pantalla, el hallazgo es de pantalla: anotalo y pasalo a esas habilidades.
+**Qué no mira.** Cómo se ve o se entiende una pantalla, ni los recorridos de un usuario
+nuevo (`revision-ux`). Si un dato está bien en la base y mal en la pantalla, el hallazgo
+es de pantalla: anotalo y pasalo a esa habilidad.
 
 ## Reglas
 

@@ -1,0 +1,101 @@
+{
+  "descripcion": "Grupo 4 (estructura-v39): sólo una afiliación voluntaria, sin RUC: no hay ningún empleo y la duración queda sin dato",
+  "cedula": "0000000000",
+  "capturadoEl": "2026-10-01T12:00:00-05:00",
+  "raw": {
+    "general": {
+      "status": "ok",
+      "data": {
+        "personaNatural": {
+          "nombre": "PRUEBA FICTICIO MARTA"
+        }
+      }
+    },
+    "basesInternas": {
+      "status": "ok",
+      "data": {
+        "tiess": [
+          {
+            "ci": "0000000000",
+            "rucEmp": "0000000000001",
+            "tipEmp": "32-AFILIACION VOLUNTARIA",
+            "nomEmp": "PRUEBA FICTICIO MARTA",
+            "nomAfi": "PRUEBA FICTICIO MARTA",
+            "salario": "800",
+            "fecIng": "01/01/2005",
+            "fecSal": "",
+            "ocupacion": "",
+            "anio": 2021,
+            "mes": 5
+          },
+          {
+            "ci": "0000000000",
+            "rucEmp": "0000000000001",
+            "tipEmp": "32-AFILIACION VOLUNTARIA",
+            "nomEmp": "PRUEBA FICTICIO MARTA",
+            "nomAfi": "PRUEBA FICTICIO MARTA",
+            "salario": "800",
+            "fecIng": "01/01/2005",
+            "fecSal": "",
+            "ocupacion": "",
+            "anio": 2021,
+            "mes": 6
+          }
+        ]
+      }
+    },
+    "trabajoHistoricosMecanizado": {
+      "status": "ok",
+      "data": {
+        "mecanizadoEmpleados": []
+      }
+    },
+    "trabajoHistoricos": {
+      "status": "ok",
+      "data": {
+        "trabajosHistoricos": []
+      }
+    },
+    "empleados": {
+      "status": "ok",
+      "data": {
+        "empleados": []
+      }
+    },
+    "administraciones": {
+      "status": "ok",
+      "data": {
+        "administraciones": []
+      }
+    },
+    "cumplimientoPatronal": {
+      "status": "ok",
+      "data": {
+        "afiliaciones": []
+      }
+    },
+    "contribuyente": {
+      "status": "ok",
+      "data": {
+        "datosContribuyente": []
+      }
+    },
+    "establecimientoActEconomica": {
+      "status": "ok",
+      "data": {
+        "datosEstablecimientoActEco": []
+      }
+    }
+  },
+  "esperado": {
+    "dato-laboral-de-fuente-sin-respuesta-escrito-como-total": "no-dispara"
+  },
+  "reglas": {
+    "emp.antiguedad@2": "no-aplica"
+  },
+  "hechos": {
+    "lab.duracion.empleo_mas_largo_meses": {
+      "valor": null
+    }
+  }
+}

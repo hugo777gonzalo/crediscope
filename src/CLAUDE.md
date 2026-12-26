@@ -72,8 +72,8 @@ regla, `docs/revision-ux.md`.
   las mismas funciones que el servicio, aparte de `api.js` para que la escalera
   no entre en el paquete principal.
 - `.claude/skills/revision-ux/` — la revisión de UX: flujo, glosario con el
-  porqué, mapa de pantallas, criterios y un verificador para el navegador de
-  QA. Se corre al cambiar una pantalla.
+  porqué, mapa de pantallas, criterios, un verificador para el navegador y la
+  QA con cinco usuarios (`cinco-usuarios.md`). Se corre al cambiar una pantalla.
 
 ## Lo que costó caro aprender
 

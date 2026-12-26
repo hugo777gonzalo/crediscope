@@ -4,7 +4,7 @@
 //
 // Uso (una vez por carga de página, define window.__revisionUx):
 //   1. Pegar este archivo entero en javascript_tool.
-//   2. `await __revisionUx.verificar()`            → hallazgos de la pantalla actual
+//   2. `await __revisionUx.listo` y `__revisionUx.verificar()`  → hallazgos de la pantalla actual
 //   3. `await __revisionUx.recorrer(["/costos"])`  → navega sin recargar (SPA) y verifica cada ruta
 //
 // Qué mira y por qué (cada regla salió de un defecto real del 2026-10-10):
@@ -16,7 +16,7 @@
 //   - fecha-iso / mes-iso  "2026-08" donde el negocio dice "Ago 2026"
 //   - identificador        códigos internos en pantalla (expediente.vista, snake_case)
 //   - version-interna      marco-v28, estructura-v13 en tarjetas principales
-//   - termino-prohibido    palabras que el negocio retiró (ver terminologia.md)
+//   - termino-prohibido    palabras que el negocio retiró (scripts/lib/reglas-de-textos.mjs)
 //   - plural-parentesis    "cliente(s)"
 //   - sin-nombre           botones/enlaces con sólo ícono y sin aria-label/title
 //   - campo-sin-etiqueta   input/select sin label ni aria-label
@@ -32,28 +32,13 @@
 (() => {
   const MESES = "ene|feb|mar|abr|may|jun|jul|ago|sep|set|oct|nov|dic";
 
-  const TERMINOS_PROHIBIDOS = [
-    [/\basalariad[oa]s?\b/i, "usar «dependiente»"],
-    [/\bpisos?\b/i, "no se usa en Ecuador: «ingreso reportado al IESS» / «Ingreso Mínimo SBU»"],
-    [/\bretroalimentaci[oó]n\b/i, "reemplazada por el Laboratorio"],
-    [/\bbacktest\w*\b/i, "usar «prueba retrospectiva»"],
-    [/\bdefault\b/i, "usar «impago»"],
-    [/\b(dashboard|ranking|feedback|scoring|batch|insights?|workflow)\b/i, "anglicismo"],
-    [/\bprovisional(es)?\b/i, "ahora «Por confirmar»"],
-    [/\bindeterminad[oa]s?\b/i, "ahora «Sin determinar»"],
-    [/^(Confirmada|Provisional|Indeterminada)$/, "ahora «Confirmado por un tercero» / «Por confirmar» / «Sin determinar»"],
-    [/\bSe[ñn]ales de escala\b/i, "ahora «Tamaño del negocio»"],
-    [/\bautodeclarad[oa]s?\b/i, "ahora «Empresa propia» / «Afiliación voluntaria»"],
-    [/\bC[oó]mo puede fallar\b/i, "se sacó de todas las pantallas"],
-    [/\bLLM\b/, "jerga: decir «el modelo» o «Análisis con IA»"],
-    [/\bingesta\b/i, "decir «consulta a la fuente»"],
-    [/\bpuntajes?\b/i, "ahora «Score» (decisión del 2026-10-12)"],
-    [/\bLotes corridos\b/i, "ahora «Lotes consultados»"],
-    [/\bHistorial por c[eé]dula\b/i, "se retiró: la búsqueda abre el Expediente"],
-    [/\bExplorador de Fuentes\b/, "ahora «Explorador de la fuente de datos»"],
-    [/\bInteligencia de Negocios\b/, "ahora «Monitoreo»"],
-    [/\bClientes por segmento\b/, "ahora «Personas por segmento»"],
-  ];
+  // Las palabras que el negocio retiró: la misma lista del control de textos, para que no haya dos. Se toman las que son error; los
+  // avisos («cliente», «link») sobre datos de personas y de fuentes darían casi todo falso.
+  let terminos = null;
+  const listo = import("/scripts/lib/reglas-de-textos.mjs").then((m) => {
+    terminos = [...m.REGLAS.filter((r) => r.nivel === "error" && r.id !== "plural-con-parentesis"), ...m.REGLAS_DE_LO_DIBUJADO];
+    return terminos.length;
+  });
 
   const mascara = (s) => s.replace(/\d{7,}/g, (m) => "#".repeat(m.length));
 
@@ -143,6 +128,8 @@
   };
 
   function verificar() {
+    // Sin la lista, una pantalla con un término retirado saldría limpia.
+    if (!terminos) throw new Error("Falta la lista de términos: await __revisionUx.listo antes de verificar()");
     const raiz = document.querySelector("main") || document.body;
     const hallazgos = [];
     const agregar = (tipo, muestra, extra) => hallazgos.push({ tipo, muestra: mascara(String(muestra)).slice(0, 140), ...extra });
@@ -162,9 +149,9 @@
           if (!g.global) break;
         }
       }
-      for (const [re, motivo] of TERMINOS_PROHIBIDOS) {
-        const m = texto.match(re);
-        if (m) agregar("termino-prohibido", texto.slice(Math.max(0, m.index - 22), m.index + m[0].length + 22), { motivo });
+      for (const r of terminos) {
+        const m = texto.match(r.patron);
+        if (m && !r.permitir?.test(texto)) agregar("termino-prohibido", texto.slice(Math.max(0, m.index - 22), m.index + m[0].length + 22), { motivo: r.motivo });
       }
     }
 
@@ -291,6 +278,7 @@
   }
 
   async function esperarCarga(maxMs = 40000) {
+    await listo;
     const t0 = Date.now();
     let ultimoCambio = Date.now();
     const obs = new MutationObserver(() => (ultimoCambio = Date.now()));
@@ -338,6 +326,6 @@
     return resultado;
   }
 
-  window.__revisionUx = { verificar, recorrer, irA, esperarCarga };
+  window.__revisionUx = { listo, verificar, recorrer, irA, esperarCarga };
   return "verificador listo: __revisionUx.verificar() / __revisionUx.recorrer([rutas])";
 })();
