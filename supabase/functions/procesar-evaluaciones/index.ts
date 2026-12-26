@@ -10,7 +10,7 @@
 // Quién corre: este trabajador, con la clave de la agenda (x-vigia-clave, la
 // misma del vigía y del trabajador de lotes, comparada en tiempo constante).
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.121.0";
 import { cabecerasSinCors } from "../_shared/cors.ts";
 import { exigirEsquema } from "../_shared/version-esquema.ts";
 import { clavesIguales } from "../_shared/autorizacion.ts";
