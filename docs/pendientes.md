@@ -23,7 +23,7 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   - **Desplegado el 2026-12-25: atrasos repetidos** (`riesgo-v4`, PR 285), sello `c7ec35ffaae5`.
   - **Desplegado el 2026-12-25: los meses con USD 0 en la tabla de decaimiento** (`riesgo-v5`, PR 288; `estandar-de-la-institucion.md`, 2.6), sello
     `ce653e51cbae`.
-- **Construido el 2026-12-26 y sin desplegar: `salida-base-v7`** (`estandar-de-la-institucion.md`, 7.11). Con la Base, 73 personas bajan: 65 a Negar y
+- **En producción desde el 2026-12-26: `salida-base-v7`**, **sello vigente `dd739e330e3b`**, 13 de 13 (PR 300) (`estandar-de-la-institucion.md`, 7.11). Con la Base, 73 personas bajan: 65 a Negar y
   8 a Revisar. Al desplegar, los análisis guardados siguen con las reglas con que se hicieron. **Por decidir:** contar la cuarta parte también a quien
   ya sale Aprobado con Requisitos o Cambio de Condiciones (37 cambian de salida y a 288 se les pide otro documento).
 - **El predictor de ingresos, segundo examen hecho (2026-12-24):** `propuesta-predictor-de-ingresos-para-todos.md`, secciones 11 y 12. El negocio
@@ -31,8 +31,8 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   sección 13): migración 160, los dos modelos `total-v2` vigentes y las funciones. Reconsultadas las 673 con la consulta incompleta (terminado el 2026-12-26): **3.765 de 3.766
   personas tienen su estimación** (alta 637, media 3.109, baja 19). La que falta es `c-8b595446`: la cédula está bien formada y el proveedor contesta sin
   sus datos personales; sin la edad no se estima.
-- **Vigente desde el 2026-12-26: estructura-v39 y la migración 161.** Funciones con el **sello vigente `826903e13061`**, 13 de 13 (PR 290, 291 y 293; la
-  versión fija de supabase-js, PR 294, sale con el próximo despliegue). Cartera entera en estructura-v39: cambió el empleo más largo en 269 personas y en
+- **Vigente desde el 2026-12-26: estructura-v39 y la migración 161.** Funciones con el sello `826903e13061`, 13 de 13 (PR 290, 291 y 293; la
+  versión fija de supabase-js, PR 294, salió con `dd739e330e3b`). Cartera entera en estructura-v39: cambió el empleo más largo en 269 personas y en
   las demás sólo la versión; `c-f059ebe9` quedó al día al reconsultarla. La 161 anota en `audit_log` cada cambio de configuración y rechaza en `clients`
   una cédula mal formada. Auditoría de seguridad, 85 de 85; base en 447 de 500 MB.
 - **En producción desde el 2026-12-23: capacidad-v9, estructura-v37, fuentes-v12 y la migración 157** (PR 244, 254, 243, 242 y
