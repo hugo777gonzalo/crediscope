@@ -770,6 +770,8 @@ Tres piezas nuevas:
   estimadas (alcanza sin ellas y no con ellas), la salida es Aprobado con Requisitos a
   `detalle_de_la_deuda_sin_cuota` (tabla de amortización o estado de cuenta),
   no Revisar. Si no cambia, la deuda sin cuota se menciona y no mueve nada.
+  Desde `salida-base-v7`, para subir desde Negar o Revisar se cuenta la cuarta parte
+  de lo estimado y no cero (7.11).
 - **Ingreso necesario.** Con «sin medir», el código calcula el ingreso mensual
   que haría entrar lo pedido: cuotas actuales más la nueva, dividido por la
   carga máxima. El requisito sale con el número: «Sustentar un ingreso neto
@@ -1317,7 +1319,8 @@ hay un problema de pago de hoy y ningún atenuante de la lista se cumple:
 - Medido: 132 personas con la Base, 73 con la Conservadora y 103 con la Optimista pasan de Revisar a Negar, y no cambia nadie más. Con la Base quedan
   Aprobar 515, Cambio de Condiciones 257, Aprobado con Requisitos 1.662, Revisar 99 y Negar 464.
 - Sólo toca lo que era Revisar. Con la capacidad que alcanza, la matriz da Aprobado con Requisitos (el certificado de estar al día) aunque haya
-  mora de hoy: con la Base son 21 personas sin un atenuante. **Por decidir** si también se niegan.
+  mora de hoy: con la Base son 21 personas sin un atenuante. **Por decidir** si también se niegan. El 2026-12-26 se decidió para las que habían
+  subido por una cuota estimada (7.11).
 
 **Cuatro cambios antes de publicar (negocio, 2026-12-24; `salida-base-v6`, `riesgo-v3`).** Con el crédito de referencia, antes de la IA, sobre las
 2.997 personas que se pueden analizar:
@@ -1354,6 +1357,37 @@ hay un problema de pago de hoy y ningún atenuante de la lista se cumple:
 **El RUC suspendido sale del riesgo (negocio, 2026-12-24; `riesgo-v2`).** La regla buscaba «suspendido» en un estado que nunca lo dice, así que no se
 cumplía. Arreglarla ponía Con observaciones a 419 personas que cerraron un negocio, 294 hace dos años o más. Cerrar un negocio no muestra que pague
 mal, y el ingreso perdido ya se ve en la capacidad. El requisito `ruc_activo_y_declaraciones` sigue en el catálogo: lo puede pedir la IA.
+
+### 7.11 Las dos decisiones del 2026-12-26 (salida-base-v7; sin desplegar)
+
+Salen de la revisión a ciegas de los análisis de marco-v37 (`revision-del-analisis`, propuestas 1 y 2). Medido con el crédito de referencia, antes de la
+IA, sobre las 3.585 personas que se pueden analizar, con las mismas entradas para la regla vieja y la nueva.
+
+**1. Subir por una cuota estimada no esquiva un problema de pago de hoy.** La regla de `riesgo.problemaDePagoDeHoy` miraba sólo lo que quedaba en
+Revisar, y quien antes había subido a Aprobado con Requisitos por una cuota estimada no pasaba por ella. El estado de cuenta de esa deuda no resuelve
+un problema de pago. Con la Base son 20 personas (`c-f17c6d0b`), y las 20 quedan en Negar. No toca a quien le alcanza y sale Aprobado con Requisitos
+por su riesgo deteriorado: a ése se le pide el certificado de estar al día.
+
+**2. Lo que no se sabe es cuánto paga, no si debe** (`capacidad.cuotaEstimadaDeDeudaSinCuota.parteQueSeCuentaAlProbar`, 0,25). Para ver si la salida
+dependía de una cuota estimada se la borraba de la cuenta, y subía quien necesitaba que su deuda no existiera: con la Base, 114 personas pasaban de Negar (90) o
+Revisar (24) a Aprobado con Requisitos, y a 69 no les alcanzaba ni con la cuarta parte. Ahora, para subir, tiene que salir mejor contando esa parte.
+- **Por qué la cuarta parte.** De 391 personas con la cuota estimada y la de Equifax, la de Equifax es 1,04 veces la estimada en la mediana; menos de
+  la mitad en 38 (10%) y menos de la cuarta parte en 10 (2,6%). La referencia también es una estimación de Equifax, y son personas que llegaron a evaluación.
+- **Sólo para subir desde Negar o Revisar.** A quien ya sale Aprobado con Requisitos o Cambio de Condiciones se lo sigue midiendo sin la cuota: ahí
+  sólo se decide qué documento se pide. Con la cuarta parte también ahí, 37 personas pasarían a Cambio de Condiciones y a 288 se les pediría confirmar
+  el ingreso en vez del detalle de la deuda. **No se decidió.**
+
+| Salida | Base, antes | Base | Conservadora, antes | Conservadora | Optimista, antes | Optimista |
+|---|---|---|---|---|---|---|
+| Aprobar | 653 | 653 | 168 | 168 | 848 | 848 |
+| Cambio de Condiciones | 306 | 306 | 128 | 128 | 192 | 192 |
+| Aprobado con Requisitos | 1.891 | 1.820 | 2.357 | 2.090 | 1.885 | 1.821 |
+| Revisar | 190 | 196 | 257 | 246 | 166 | 171 |
+| Negar | 545 | 610 | 675 | 953 | 494 | 553 |
+
+Con la Base cambian 73 personas, y ninguna que no subiera por una cuota estimada: 63 de Aprobado con Requisitos a Negar, 8 a Revisar y 2 de Revisar a
+Negar. Ninguna tiene reporte de Equifax. **En la Conservadora el efecto es mayor (278 personas)**: su carga máxima es menor y una cuota
+estimada no le prueba un ingreso a nadie, así que más gente dependía de borrarla.
 
 ## 8. Decisiones que quedan para el negocio
 
