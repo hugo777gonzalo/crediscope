@@ -24,6 +24,9 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   - **Desplegado el 2026-12-25: atrasos repetidos** (`riesgo-v4`, PR 285), sello `c7ec35ffaae5`.
   - **Desplegado el 2026-12-25: los meses con USD 0 en la tabla de decaimiento** (`riesgo-v5`, PR 288; `estandar-de-la-institucion.md`, 2.6). **Sello vigente
     `ce653e51cbae`**, 13 de 13; auditoría de seguridad, 82 de 82.
+- **Construido el 2026-12-26 y sin desplegar: `salida-base-v7`** (`estandar-de-la-institucion.md`, 7.11). Con la Base, 73 personas bajan: 65 a Negar y
+  8 a Revisar. Al desplegar, los análisis guardados siguen con las reglas con que se hicieron. **Por decidir:** contar la cuarta parte también a quien
+  ya sale Aprobado con Requisitos o Cambio de Condiciones (37 cambian de salida y a 288 se les pide otro documento).
 - **El predictor de ingresos, segundo examen hecho (2026-12-24):** `propuesta-predictor-de-ingresos-para-todos.md`, secciones 11 y 12. El negocio
   decidió (2026-12-25) que toda persona lleva un ingreso estimado y aprobó los tres niveles de confianza. **La conexión está construida y sin publicar**
   (sección 13, con el orden para publicarla: migración 160, modelos, funciones y cartera). 673 de 3.766 consultas están incompletas y piden reconsulta.

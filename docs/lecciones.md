@@ -866,6 +866,10 @@ Las de seguridad y de la auditoría externa del 2026-10-09 están acá; el detal
   `SetThreadExecutionState` mientras corre (en PowerShell 5.1 el parámetro va como `int`: `0x80000001`
   no entra en `uint`).
 
+- **El primer paso del recorrido de la salida no es la salida anterior** (2026-12-26). Para contar quién subía por una cuota estimada se comparó la
+  salida final con `recorrido[0]`: dio 675 personas que subían de Negar o Revisar, y son 114. En las otras 561, otra regla ya las había llevado a
+  Aprobado con Requisitos antes de ese paso (el ingreso sin verificar). Lo mostró el cambio construido: se esperaban 117 y no daba. Para medir una
+  regla se compara con el paso inmediatamente anterior o, mejor, con la misma persona calculada sin esa regla.
 - **Una guarda que busca lo malo conocido no ve lo malo nuevo** (2026-12-25). La revisión del análisis cortaba si la fase a ciegas traía
   una de 9 claves, ninguna de marco-v37. Ese marco sumó al mensaje la salida, el riesgo y la capacidad de las reglas con otros nombres, y
   la guarda daba verde con la respuesta a la vista. Ahora también corta con un bloque que nadie clasificó, y corre en cada PR contra el

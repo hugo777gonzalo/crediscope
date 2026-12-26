@@ -45,7 +45,7 @@ Object.assign(TILDES, {
 const palabras = (t: string) =>
   t.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([A-Z])([A-Z][a-z])/g, "$1 $2").replaceAll("_", " ").toLowerCase().replace(/ (usd|porcentaje)$/, "").replace(/[a-z]+/g, (p) => TILDES[p] ?? p);
 
-const FRACCION = /^(cargaMaxima|margenJusto|aportePersonalIess|cargaParaLaCotaPorCuotas|margenSobreLoQuePagaAlDia|aceptadoDelAdicionalDelDependiente|hipotecarioSinPlazo|fraccionParaLaAprobacionDirecta|factor|hasta|bajaMinima|subaMinima|verificado_.*|declarado_.*|cota_.*|minimo_certificado)$/;
+const FRACCION = /^(cargaMaxima|margenJusto|aportePersonalIess|cargaParaLaCotaPorCuotas|margenSobreLoQuePagaAlDia|aceptadoDelAdicionalDelDependiente|hipotecarioSinPlazo|fraccionParaLaAprobacionDirecta|parteQueSeCuentaAlProbar|factor|hasta|bajaMinima|subaMinima|verificado_.*|declarado_.*|cota_.*|minimo_certificado)$/;
 const EN_DOLARES = /(Usd|^monto(Maximo|Minimo|MaximoSinColateral)?|SaldoPorOperacion)$/;
 
 function valor(v: unknown, ruta: string[], f: Formato): string {

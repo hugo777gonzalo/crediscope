@@ -307,8 +307,10 @@ export interface CapacidadDelEstandar {
    * `fraccionParaLaAprobacionDirecta` es el factor de la prueba de estrés de la Aprobación Directa (4.4, criterio 6): la capacidad sigue alcanzando si
    * cada deuda sin cuota que no es hipotecaria se estima con él. Es el tramo más alto de C1 (6,5%; negocio, 2026-11-23): nunca puede ser menor que
    * un factor de los tramos, o no sería un estrés. El hipotecario sin plazo usa su propio factor.
+   * `parteQueSeCuentaAlProbar` es cuánto de lo estimado se sigue contando para que alguien suba desde Negar o Revisar porque su salida depende
+   * de esa estimación (negocio, 2026-12-26: la cuarta parte). Con 0, la deuda se prueba como si no existiera.
    */
-  cuotaEstimadaDeDeudaSinCuota: { tramosDeSaldo: TramoDeFactor[]; hipotecarioSinPlazo: number; fraccionParaLaAprobacionDirecta: number };
+  cuotaEstimadaDeDeudaSinCuota: { tramosDeSaldo: TramoDeFactor[]; hipotecarioSinPlazo: number; fraccionParaLaAprobacionDirecta: number; parteQueSeCuentaAlProbar: number };
   creditoDeReferencia: { monto: number; plazoMeses: number };
   /** Historial probado (3.2): deuda vigente al día desde este monto, o dos o más operaciones vigentes al día. */
   historialProbado: { deudaAlDiaDesdeUsd: number; operacionesAlDiaDesde: number };

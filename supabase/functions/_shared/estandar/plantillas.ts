@@ -185,6 +185,9 @@ export const PLANTILLA_BASE: EstandarDeLaInstitucion = {
       // Negocio, 2026-11-23: la prueba de estrés de la Aprobación Directa usa el tramo más alto de C1 (6,5% del saldo) para lo que no es
       // hipotecario; el hipotecario sigue con su factor propio (`hipotecarioSinPlazo`, 1,07%).
       fraccionParaLaAprobacionDirecta: 0.065,
+      // Negocio, 2026-12-26. La cuota de Equifax es menos de la cuarta parte de la estimada en 10 de 391 personas con las dos (2,6%), y
+      // menos de la mitad en 38 (10%). La mediana es 1,04 veces la estimada.
+      parteQueSeCuentaAlProbar: 0.25,
     },
     creditoDeReferencia: { monto: 5000, plazoMeses: 36 },
     historialProbado: { deudaAlDiaDesdeUsd: 5000, operacionesAlDiaDesde: 2 },
