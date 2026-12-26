@@ -84,7 +84,13 @@ select 'audit_inalterable', tgname from pg_trigger where tgrelid = 'public.audit
 union all
 select 'cron_clave_en_texto', jobname from cron.job where command ilike '%x-vigia-clave%' and command not ilike '%vault.decrypted_secrets%'
 union all
+select 'configuracion_con_historial', tgrelid::regclass::text from pg_trigger where tgname = 'configuracion_con_historial' and tgenabled <> 'D'
+union all
+select 'cedula_controlada', conname from pg_constraint where conrelid = 'public.clients'::regclass and conname = 'clients_cedula_bien_formada' and convalidated
+union all
 select 'audit_sin_actor_30d', count(*)::text from audit_log where actor is null
+  -- Un cambio de configuración hecho por un guion o una migración no tiene sesión: dice con qué rol se hizo (161).
+  and action <> 'configuracion.cambio'
   -- Desde el arreglo del 2026-10-09: las 6 anteriores están explicadas en
   -- la auditoría (guiones con la clave de servicio sin responsable).
   and created_at > greatest(now() - interval '30 days', timestamptz '2026-10-09 20:00:00-05')
@@ -144,6 +150,9 @@ if (filas.length > 0 || resultados.length === 0) {
     anotar("Base", control, xs.length === 0, lista(xs));
   }
   anotar("Base", "audit_log no se puede modificar ni borrar", de("audit_inalterable").length === 2, de("audit_inalterable").join(", "));
+  // Las ocho tablas de la 161: una de configuración nueva se suma a la migración que la crea y a este número.
+  anotar("Base", "Todo cambio de configuración deja historial", de("configuracion_con_historial").length === 8, `${de("configuracion_con_historial").length} de 8 tablas`);
+  anotar("Base", "La base rechaza una cédula mal formada", de("cedula_controlada").length === 1);
   const sinActor = Number(de("audit_sin_actor_30d")[0] ?? 0);
   anotar("Base", "Toda consulta de los últimos 30 días tiene responsable", sinActor === 0, `${sinActor} sin actor`);
   anotar("Usuarios", "Usuarios por rol", true, de("usuarios").join(", "), true);

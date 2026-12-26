@@ -157,3 +157,6 @@ leer la sección antes de tocar esa área.** Equifax: `docs/equifax.md`.
   recomendaciones: una diferencia menor no se atribuye a un cambio.
 - Muchos análisis: `analizar-en-lote.mjs` (mitad de precio; los movimientos que no valen van a `por-repetir.json`). `max_tokens` es
   también techo de tiempo (Supabase corta a 150 s).
+
+- **Una tabla de configuración nueva** lleva el disparador
+  `configuracion_con_historial` (161) y se suma a `auditar-seguridad.mjs`.
