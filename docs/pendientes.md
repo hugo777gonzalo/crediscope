@@ -168,7 +168,7 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   anteriores al 18/10 y los ~86.000 JSON por bajar: no entran en 500 MB. Unas 15.000 personas que
   creó la primera corrida quedaron en `clients` sin datos (`audit_log` impide borrarlas) y entran
   en los totales de personas reales: medirlo antes de dar un total.
-- **Base:** última migración aplicada, la **156** (el corredor, 2026-11-30: la columna `tipo` de `modelos_de_ingreso`, #233), con `ESQUEMA_MINIMO` en 154. Antes, la **155** (el corredor, 2026-11-27). Lo que sigue es de antes: la **150** (marco-v36, el corredor, 2026-11-17; antes la 149, 2026-11-06; la 149 es la limpieza diaria del registro de
+- **Base:** última migración aplicada, la **162** (el corredor, 2026-12-26: requisitos recibidos, #302), con `ESQUEMA_MINIMO` en 162 y las 13 funciones en el sello `c63b45e8a1c1`. Antes, la **156** (el corredor, 2026-11-30: la columna `tipo` de `modelos_de_ingreso`, #233), con `ESQUEMA_MINIMO` en 154. Antes, la **155** (el corredor, 2026-11-27). Lo que sigue es de antes: la **150** (marco-v36, el corredor, 2026-11-17; antes la 149, 2026-11-06; la 149 es la limpieza diaria del registro de
   pg_cron; no hay 137: la del PR 82 pasó a 139), y `ESQUEMA_MINIMO` está en 148 (el crudo en
   Storage). La 146 son los
   permisos por defecto de las tablas nuevas de `public` (PR 127). `auditar-seguridad.mjs` dio 79 de 79
@@ -1003,11 +1003,10 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
     legal de la cartera, contrato con Equifax, atributos protegidos, Básico y Pro sin buró, meta de tiempo y
     gastos) y el archivo del comportamiento mensual para la fase 0, que no cuesta.
 
-22. **Requisitos y políticas de crédito: falta aplicarlo** (negocio, 2026-12-26: los marca el analista, sin adjuntar el
-    documento, y uno sin recibir avisa y no frena la decisión). El código está en la pestaña Requisitos del Expediente.
-    Después de fusionar: la migración **162** con el corredor y recién entonces `--funciones` (`ESQUEMA_MINIMO` 162).
-    Mientras tanto la lista se lee y no se marca. Para después: adjuntar el documento, y políticas propias de cada
-    institución (hoy la tabla muestra las reglas con que se midió el análisis).
+22. **Requisitos y políticas de crédito: en producción desde el 2026-12-26** (PR 302, migración 162). Los marca el
+    analista, sin adjuntar el documento, y uno sin recibir avisa y no frena la decisión. Se probó marcar y desmarcar en
+    `c-5837b8d9`. Falta que el negocio confirme los nombres de la pestaña (`terminologia.md`). Para después: adjuntar el
+    documento, y políticas propias de cada institución (hoy la tabla muestra las reglas con que se midió el análisis).
 23. **Lo que mostró la primera solicitud real con marco-v37** (2026-12-26, `c-5837b8d9`, Plus: Aprobado con Requisitos).
     El Expediente la muestra bien. Quedan dos cosas:
     - El resumen del modelo dice «puntaje», que el negocio retiró: es del marco, no de la pantalla (`revisar-textos.mjs` no lee
