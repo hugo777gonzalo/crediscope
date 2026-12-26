@@ -190,6 +190,42 @@ Deno.test("si el resultado depende de una cuota estimada, pide el estado de cuen
   assertEquals([biess.dependeDeCuotasEstimadas, biess.salida], [false, "revisar"]);
 });
 
+Deno.test("para salir mejor tiene que alcanzarle contando todavía la cuarta parte de lo estimado (negocio, 2026-12-26)", () => {
+  const parte = (parteQueSeCuentaAlProbar: number) => {
+    const r = configurarEstandar({ plantilla: "base", cambios: { capacidad: { cuotaEstimadaDeDeudaSinCuota: { parteQueSeCuentaAlProbar } } } });
+    assert(r.ok);
+    return r.estandar;
+  };
+  // Con USD 900 estimados, la cuarta parte (225) ya pasa de la carga de un sueldo de 400: niega. Sin esa deuda le alcanzaba.
+  const mucha: Caso = { sueldo: 400, obligaciones: [estimada(900)], perfil: CON_MORA };
+  const niega = calcular(mucha);
+  assertEquals([niega.salida, niega.motivo, niega.dependeDeCuotasEstimadas, niega.requisitos], ["negar", "no_alcanza", false, []]);
+  // Con 0 es la regla anterior: se prueba como si la deuda no existiera.
+  assertEquals([calcular({ ...mucha, estandar: parte(0) }).salida, calcular({ ...mucha, estandar: parte(0) }).motivo], ["condicionado", "depende_de_una_cuota_estimada"]);
+  // Con 600 estimados, la cuarta parte (150) deja lugar para una cuota nueva: falta el documento. La mitad (300) no.
+  const poca: Caso = { sueldo: 400, obligaciones: [estimada(600)], perfil: CON_MORA };
+  assertEquals([calcular(poca).salida, calcular(poca).motivo], ["condicionado", "depende_de_una_cuota_estimada"]);
+  assertEquals(calcular({ ...poca, estandar: parte(0.5) }).salida, "negar");
+  // Quien ya entra con un monto menor no sube de escalón: se le sigue pidiendo el documento, aunque con la cuarta parte tampoco entre lo pedido.
+  const menor = calcular({ sueldo: 400, obligaciones: [estimada(180)], perfil: CON_MORA });
+  assertEquals([menor.capacidadParaLaMatriz, menor.salida, menor.motivo], ["alcanza_con_cambio", "condicionado", "depende_de_una_cuota_estimada"]);
+  // Una cuota de otra deuda, que sí consta, no se achica.
+  assertEquals(calcular({ ...poca, obligaciones: [estimada(600), cuota(200)] }).salida, "negar");
+});
+
+Deno.test("a quien la estimación le prueba el ingreso se lo sigue midiendo sin ella (negocio, 2026-12-26)", () => {
+  // Paga al día 1.000, todo estimado: eso prueba el ingreso con que alcanza. Sin la estimación no hay ingreso: falta el documento.
+  const caso: Caso = { obligaciones: [estimada(1000)], operaciones: [alDia(20000, 1000)], monto: 2000 };
+  const r = calcular(caso);
+  assertEquals([r.salida, r.dependeDeCuotasEstimadas, pide(r).includes("detalle_de_la_deuda_sin_cuota")], ["condicionado", true, true]);
+  // La parte que se cuenta no mueve este lado.
+  for (const parteQueSeCuentaAlProbar of [0, 0.5]) {
+    const e = configurarEstandar({ plantilla: "base", cambios: { capacidad: { cuotaEstimadaDeDeudaSinCuota: { parteQueSeCuentaAlProbar } } } });
+    assert(e.ok);
+    assertEquals([calcular({ ...caso, estandar: e.estandar }).salida, calcular({ ...caso, estandar: e.estandar }).motivo], [r.salida, r.motivo]);
+  }
+});
+
 // ---------------------------------------------------------------- la celda
 
 Deno.test("la profundidad del historial: probado, corto y sin historial", () => {
@@ -261,6 +297,27 @@ Deno.test("un problema de pago de hoy que nada compensa niega, y uno viejo o com
   // Con riesgo bajo no hay nada que compensar, ni con mora en la institución.
   const interna = con({ diasDeMoraConLaInstitucion: 90 });
   assertEquals([interna.salida, interna.riesgo.problemaDePagoDeHoy], ["aprobar", null]);
+});
+
+Deno.test("subir por una cuota estimada no esquiva un problema de pago de hoy (negocio, 2026-12-26)", () => {
+  const pension = { pensionAlimenticia: { enMora: true, deudaUsd: 9000 } };
+  // No le alcanza con lo estimado y sí con la cuarta parte.
+  const deuda: Caso = { sueldo: 1500, obligaciones: [estimada(600)], operaciones: [alDia(), banco("B1")], perfil: CON_MORA };
+  const sube = calcular({ ...deuda, riesgo: COMPENSADA });
+  assertEquals([sube.riesgo.nivel, sube.salida, sube.motivo], ["deteriorado", "condicionado", "depende_de_una_cuota_estimada"]);
+  const niega = calcular(deuda);
+  assertEquals([niega.riesgo.problemaDePagoDeHoy?.causas, niega.riesgo.problemaDePagoDeHoy?.loCompensan], [["mora_vigente"], []]);
+  assertEquals([niega.salida, niega.motivo, niega.dependeDeCuotasEstimadas, niega.requisitos, niega.oferta], ["negar", "problema_de_pago_de_hoy_sin_atenuante", false, [], null]);
+  // La IA puede volver a Revisar, y el recorrido dice que había subido.
+  assertEquals([niega.margen.subeHasta, niega.recorrido.at(-2)?.motivo], ["revisar", "depende_de_una_cuota_estimada"]);
+  // Con el freno en Revisar no se toca a nadie.
+  const suave = configurarEstandar({ plantilla: "base", cambios: { riesgo: { problemaDePagoDeHoy: { sinAtenuante: "revisar" } } } });
+  assert(suave.ok);
+  assertEquals(calcular({ ...deuda, estandar: suave.estandar }).salida, "condicionado");
+  // A quien le alcanza sin que nada dependa de lo estimado, la matriz le da Aprobado con Requisitos y el freno no lo mira.
+  const alcanza = calcular({ sueldo: 3000, operaciones: [alDia(), banco("B1")] });
+  assertEquals([alcanza.salida, alcanza.motivo, alcanza.riesgo.problemaDePagoDeHoy?.causas], ["condicionado", "riesgo_deteriorado", ["mora_vigente"]]);
+  assertEquals(calcular({ sueldo: 3000, riesgo: pension }).salida, "negar");
 });
 
 Deno.test("una pensión de poco monto con los créditos al día, o la mora de una deuda ajena, no alcanzan para negar (negocio, 2026-12-24)", () => {

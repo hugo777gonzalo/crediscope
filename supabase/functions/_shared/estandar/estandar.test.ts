@@ -112,6 +112,11 @@ Deno.test("la prueba de estrés de la Aprobación Directa es el tramo más alto 
   rechaza({ capacidad: { cuotaEstimadaDeDeudaSinCuota: { fraccionParaLaAprobacionDirecta: 0.05 } } }, "no puede ser menor que el tramo más alto de la estimación (0,065); se escribió 0,05");
 });
 
+Deno.test("la parte de lo estimado que se cuenta al probar es la cuarta en las tres plantillas y no pasa de la mitad", () => {
+  for (const p of ["base", "conservadora", "optimista"] as const) assertEquals(plantillaCompleta(p).capacidad.cuotaEstimadaDeDeudaSinCuota.parteQueSeCuentaAlProbar, 0.25);
+  rechaza({ capacidad: { cuotaEstimadaDeDeudaSinCuota: { parteQueSeCuentaAlProbar: 0.6 } } }, "parteQueSeCuentaAlProbar");
+});
+
 Deno.test("la plantilla Base copia las constantes de hoy: ningún valor cambia", () => {
   const e = plantillaCompleta("base");
   const l = lecturaDeLaEscalera(e);
