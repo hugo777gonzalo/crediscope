@@ -1,6 +1,6 @@
 ---
 name: revision-del-analisis
-description: Revisión de los ANÁLISIS del modelo de CrediScope como la haría un jefe de crédito — dictamina a ciegas una muestra de casos, los contrasta con lo que dijo el modelo (el marco vigente y los anteriores) y con la decisión real de la institución, usando todo lo disponible (Equifax, el predictor de ingresos, el crudo de Proveedor_Info_1, la cartera de la institución) — para encontrar errores de lectura, interpretación, criterio, coherencia y redacción, ubicar en qué capa nacen, verificarlos contra el código y el crudo, y proponerle al administrador las correcciones con su fundamento en una página de decisiones. Usala cuando pidan «revisar los análisis», «revisión del modelo», «jefe de crédito», «auditar las recomendaciones», «por qué aprobó o negó», y después de un lote del modelo, de una versión nueva del marco o en el barrido mensual. Corre primero `revisar-datos.mjs`. No es la revisión de los datos en sí (revision-de-datos) ni la de pantallas (revision-ux).
+description: Revisión de los ANÁLISIS del modelo de CrediScope como la haría un jefe de crédito — dictamina a ciegas una muestra de casos, los contrasta con lo que dieron las reglas, con lo que dijo el modelo (el marco vigente y los anteriores) y con la decisión real de la institución, usando todo lo disponible (Equifax, el predictor de ingresos, el crudo de Proveedor_Info_1, la cartera de la institución) — para encontrar errores de lectura, interpretación, criterio, coherencia y redacción, ubicar en qué capa nacen, verificarlos contra el código y el crudo, y proponerle al administrador las correcciones con su fundamento en una página de decisiones. Usala cuando pidan «revisar los análisis», «revisión del modelo», «jefe de crédito», «auditar las recomendaciones», «por qué aprobó o negó», y después de un lote del modelo, de una versión nueva del marco o en el barrido mensual. Corre primero `revisar-datos.mjs`. No es la revisión de los datos en sí (revision-de-datos) ni la de pantallas (revision-ux).
 ---
 
 # Revisión del análisis
@@ -13,6 +13,12 @@ la persona debía una fracción de lo que debe. De los 81 hallazgos, el 64% nac�
 le llegan al modelo y no en el modelo, y marco-v35 no corregía el 70%. Esta habilidad repite esa
 revisión por evento y cada mes, y le lleva al negocio propuestas verificadas, no opiniones.
 
+**Desde marco-v37 un análisis tiene dos autores, y un error tiene dos dueños posibles.** Las reglas
+(el estándar de la institución) dan la salida, el nivel de riesgo, el veredicto de capacidad, los
+requisitos y la oferta. La IA ubica el score dentro de la banda, explica, y puede mover la salida
+dentro de un margen citando un dato. Por eso son tres comparaciones y no una: el jefe de crédito contra
+las reglas, el jefe de crédito contra la IA, y la IA contra las reglas.
+
 **Qué no mira.** Si un dato está bien en la fuente (`revision-de-datos`), ni cómo se ve una
 pantalla (`revision-ux`). Un hallazgo que nace en los datos se mide con un
 detector de `revision-de-datos`; esta habilidad dice qué le hizo ese dato al análisis.
@@ -23,23 +29,26 @@ detector de `revision-de-datos`; esta habilidad dice qué le hizo ese dato al an
   reconsulta a nadie. Escribe sólo en `research/revision-del-analisis/<corrida>/` (fuera de git,
   con datos completos) y en sus propias herramientas.
 - **El modelo de producción y Equifax, sólo con un sí y la cifra.** Ni un recálculo, ni una
-  comparación de marcos, ni una consulta a Equifax para completar un caso. El 2026-10-31 el
-  negocio frenó toda prueba de marcos nuevos hasta terminar los arreglos (`docs/pendientes.md`,
-  punto 2.1). «¿Lo corrige el marco vigente?» se juzga leyendo el texto del marco y lo que
-  leería con el mismo perfil (`armarPedidoScoring()` sin enviar), nunca corriéndolo.
+  comparación de marcos, ni una consulta a Equifax para completar un caso. «¿Lo corrige lo
+  vigente?» se juzga leyendo el texto del marco y lo que hoy leería la IA y darían las reglas con el
+  mismo perfil (`prepararAnalisisV37()` sin enviar: `leeria-*.json` y `reglas-de-hoy.json`), nunca
+  corriendo el modelo.
 - **Los agentes de la revisión gastan el límite de uso de la cuenta**, no el presupuesto del
   modelo: hasta 15 casos son 4 agentes Opus y, si hace falta, uno Sonnet. Más que eso, sólo si
   lo piden.
 - **Cambia sola sólo lo suyo**: esta guía, `dictamen.md`, `bitacora.md`,
   `casos-de-referencia.md`, los agentes `jefe-de-credito` y `armador-de-carpetas`, los guiones de
   `scripts/revision-del-analisis/` y los detectores de `revision-de-datos` (que también sólo
-  leen). Igual entran por PR. **El marco, el perfil, lo que se le manda al modelo, la
-  configuración del modelo, los controles y los bloqueos van siempre como propuesta**, aunque el
+  leen). Igual entran por PR. **Las reglas y el estándar de la institución, el
+  marco, el perfil, lo que se le manda al modelo, su configuración, los controles y los bloqueos van
+  siempre como propuesta**, aunque el
   arreglo parezca obvio: el negocio eligió el ajuste controlado (2026-11-06).
 - **Un hallazgo de un revisor es una hipótesis.** Antes de proponerlo se verifica contra el
   código, el crudo o la base (paso 5). En el piloto dos patrones de los revisores eran falsos.
 - **El ruido del modelo**: el mismo perfil analizado dos veces mueve el score unos 40 puntos y
-  cambia 1 de cada 13 recomendaciones. Una diferencia menor no es un hallazgo.
+  cambia 1 de cada 13 recomendaciones. Una diferencia menor no es un hallazgo. Eso se midió antes de
+  marco-v37; desde entonces la banda acota el score y la salida la dan las reglas, y el ruido que
+  importa (si la IA se mueve o no con el mismo caso) está sin medir.
 - **Un caso se cita como `c-xxxxxxxx`** fuera de la base: commits, código, esta carpeta y la
   página de decisiones. En el chat y en `research/` los datos van completos (CLAUDE.md, «Cómo
   se trabaja»). Un nombre que salió de una demanda ajena no va a ningún lado fuera de `research/`.
@@ -64,12 +73,29 @@ node scripts/revision-del-analisis/medir-lote.mjs --marco=marco-vNN --desde=AAAA
 `revisar-datos.mjs` va primero: si volvió una regresión de datos (`VOLVIÓ`), los análisis que la
 leyeron están mal por eso, y el hallazgo es de `revision-de-datos`, no de esta revisión.
 
+```bash
+node scripts/revision-del-analisis/medir-lote.mjs --muestra=research/muestra-v37/AAAA-MM-DD
+```
+
+La segunda forma mide una muestra (`muestra-v37.mjs`): sus respuestas no se guardan en la base, y son lo
+que se revisa **antes** de desplegar un marco. De ahí en adelante la corrida es la misma.
+
 `medir-lote.mjs` mide sobre todos los análisis de un marco y un período (sin las personas
 sintéticas) lo que el piloto midió a mano: las bandas de score de cada recomendación, con y sin
 razonamiento, el lenguaje (aperturas, frases repetidas, términos retirados), las aprobaciones que
 dicen no conocer la capacidad, los pedidos de una cuota que Equifax ya tenía y la cobertura del
 predictor. Deja la medición en `mediciones/<sello>.json`. Son los «x de N» que van a la página:
 un dictamen es una anécdota.
+
+**Desde marco-v37 mide también las reglas y la IA por separado:**
+- la salida que dieron las reglas y por qué motivo, el riesgo, la capacidad y los requisitos;
+- cuántas veces la IA se quedó, subió o bajó, y cuántos movimientos se descartaron. **Si se mueve
+  siempre hacia el mismo lado, no es criterio: es una instrucción del marco** o una regla que falta. En
+  la muestra del 2026-12-24 bajó 12 de 60 y no subió a nadie; 11 pasaron a ser una regla;
+- si el texto dice la salida en la primera frase y no nombra lo interno (a confirmar leyendo);
+- si en el lote hay más de un estándar: dos personas iguales pueden tener salidas distintas.
+- Las bandas de score dejan de compararse entre salidas: la banda la pone el nivel de riesgo, y una
+  negativa por capacidad puede llevar un score alto.
 
 Mide además tres cosas que el piloto había hecho aparte:
 - **Los bloqueos por la demanda de otra persona** (p1): en los análisis del lote, y con `--cartera`
@@ -89,8 +115,9 @@ node scripts/revision-del-analisis/elegir-casos.mjs --medicion=<la medición del
 ```
 
 Hasta 15 casos (negocio, 2026-11-06), por grupos con una cuota cada uno:
-- los que marcó la medición: aprobó sin razonar, aprobó sin capacidad evidenciada, bloqueo por
-  un control;
+- los que marcó la medición. Desde marco-v37: donde la IA movió la salida, donde niegan las reglas (uno
+  por motivo) y donde se descartó un movimiento o se recortó el score. Antes: aprobó sin razonar y
+  aprobó sin capacidad evidenciada. Siempre, los bloqueos por un control;
 - personas con análisis de dos marcos, primero donde la recomendación cambió;
 - y 3 o 4 al azar, con semilla, para ver también lo que ninguna medición busca todavía.
 
@@ -110,26 +137,34 @@ node scripts/revision-del-analisis/armar-carpetas.mjs --carpeta=<ruta completa d
 `resultado-de-pago.mjs` (sólo lectura, sin costo) arma el resultado de pago de las 244 personas de la
 base de prueba y se repite sólo si cambia esa base o el crudo (ver «La vara»).
 
-Una carpeta por caso con su `INDICE.md`, que separa lo que se abre en cada fase: lo que leyó el
-modelo con su marco y lo que leería hoy, el predictor, la capacidad, las demandas por fecha,
-Equifax, el control y el crudo (fase 1); la respuesta del modelo (fase 2); la decisión de la
-institución y **cómo se pagó el crédito** (fase 3). Al final del índice, «Qué faltó y por qué».
+Una carpeta por caso con su `INDICE.md`, que separa lo que se abre en cada fase:
+1. **A ciegas**: los datos que leyó el modelo y los que leería hoy, el predictor, las demandas por fecha,
+   Equifax, el control y el crudo.
+2. **Contra las reglas y contra el modelo**, en ese orden: `reglas-del-analisis.json` (lo que dieron ese
+   día), `reglas-de-hoy.json` y la respuesta del modelo.
+3. **Contra la institución**: su decisión, su cartera y **cómo se pagó el crédito**.
+
+Al final del índice, «Qué faltó y por qué».
 
 - Si faltó algo que se puede resolver leyendo (un análisis de otro perfil, un crudo que no está
   en la carpeta del respaldo, una consulta de Equifax en otra tabla), se lo pide al agente
   `armador-de-carpetas` (Sonnet), con la lista de casos y lo que dice cada índice. No opina sobre
   los casos y no toca el guion: si el guion tiene que cambiar, lo dice y lo cambia esta sesión.
-- **La fase 1 no lleva el score ni la recomendación del modelo, la decisión de la institución ni el
-  resultado de pago.** El guion lo comprueba solo: después de cada caso abre los JSON de la fase 1 y
-  corta si alguno trae una clave de las fases 2 o 3. En el piloto `capacidad.json` los traía y
-  contaminó 3 de 12 ciegos. Sigue valiendo mirar un caso a mano antes del paso 4: la guarda busca
-  claves, no un score escrito dentro de un texto.
+- **La fase 1 no lleva lo que concluyeron las reglas, la respuesta del modelo, la decisión de la
+  institución, su cartera ni el resultado de pago.** Desde marco-v37 el mensaje al modelo trae la salida,
+  el riesgo y la capacidad ya resueltos: `scripts/revision-del-analisis/a-ciegas.mjs` los separa y deja
+  sólo los hechos (el crédito que se mide, la cuota nueva y lo que ya paga).
+- El guion lo comprueba solo: después de cada caso abre los JSON de la fase 1 y corta si alguno trae una
+  clave de las fases 2 o 3, **o un bloque que nadie clasificó**. Si un marco nuevo suma un bloque,
+  decidir en qué fase va y anotarlo en `a-ciegas.mjs`; `scripts/probar-a-ciegas.mjs` lo avisa en el PR
+  de ese marco. Sigue valiendo mirar un caso a mano antes del paso 4: la guarda busca claves, no una
+  conclusión escrita dentro de un texto.
 - **El guion sirve para cualquier marco.** Toma el análisis de `analisisId` y el texto del marco de
   su `rules_version`, que saca de git (v28 y v30 ya no están en el árbol; da byte por byte los mismos
   textos que el piloto). Una versión con el buró tiene dos textos, y el índice dice cuál leyó el
   análisis y cuál le llegaría hoy. La base de prueba es opcional: una persona de la cartera de
-  producción no tiene capacidad, decisión de la institución ni resultado de pago, y el índice lo dice
-  como «no es una falta».
+  producción no tiene decisión de la institución ni resultado de pago, y el índice lo dice como «no es
+  una falta».
 - Los archivos llevan el marco en el nombre: `leido-v30.json`, `leeria-v35.json`,
   `respuesta-v30.json`, `diferencias-v30-v35.md`.
 
@@ -153,13 +188,19 @@ ese ciego se marca contaminado y no cuenta en la coincidencia con el modelo.
 ### 5. Consolidar y verificar · esta sesión, con el mejor modelo
 
 Juntar los `dictamen.json` y contar los hallazgos por tipo, capa, gravedad y «¿corregido en el
-vigente?», y la coincidencia de recomendaciones (sin los ciegos contaminados). Agruparlos en
+vigente?», y las coincidencias (sin los ciegos contaminados): la salida, el riesgo y la capacidad del
+jefe de crédito contra los de las reglas, y su salida contra la que quedó. Donde el jefe de crédito
+difiere de las reglas, mirar primero **en cuál de las tres**: si coincide en el riesgo y en la capacidad y
+no en la salida, lo que está en duda es la matriz, no la lectura. Agruparlos en
 patrones: un patrón es lo que se repite en dos o más casos, o un solo caso de gravedad alta.
 
 **Cada patrón se verifica antes de proponerlo**, contra la fuente de verdad que corresponda:
 
 - lo que dice el marco: el texto que **esa persona** recibiría (con la sección de Equifax
   si tiene alguna consulta, vigente o no; el `INDICE.md` del caso dice cuál);
+- lo que dieron las reglas: `reglas-de-hoy.json` con su `recorrido`, la ficha de esa regla en
+  `docs/levantamiento-de-reglas.md` y `_shared/estandar/salida-base.ts`. Si las del día del análisis y
+  las de hoy no coinciden, la regla ya cambió: buscar cuándo y por qué antes de proponer nada;
 - lo que se le manda: `leeria-<marco>.json` y la función que lo arma
   (`supabase/functions/_shared/`);
 - el perfil: `process.ts` y el crudo (`leerCrudo()`);
@@ -167,7 +208,9 @@ patrones: un patrón es lo que se repite en dos o más casos, o un solo caso de 
 - un número: una consulta a la base, agrupada con `union all`.
 
 Lo que no se pudo verificar se propone como «verificar primero», nunca como hecho. Después se
-mide en el lote o en la cartera con `medir-lote.mjs` o con un detector nuevo en `revision-de-datos`.
+mide en el lote o en la cartera con `medir-lote.mjs` o con un detector nuevo en `revision-de-datos`. Una
+regla se mide con `scripts/medir-salida-base.mjs --con-buro` (sin modelo, toda la cartera): cuántas
+personas cambian de salida, y hacia dónde.
 
 En el piloto, tres cosas que parecían hallazgos no lo eran:
 - **la «regresión» de v35**: un revisor comparó contra el texto con Equifax, y a quien no tiene
@@ -190,13 +233,14 @@ la guía de páginas del conector de artefactos (`guide`) y, para la base de la 
 
 Lo que lleva, en este orden:
 - **Una tesis.** Lo que más importa de la corrida, en una frase.
-- **Los casos.** El jefe de crédito, el modelo y la institución, con la fecha de su decisión, y
+- **Los casos.** El jefe de crédito, las reglas, el modelo y la institución, con la fecha de su decisión, y
   quién estuvo más cerca. Los ciegos contaminados, marcados.
 - **Dónde nacen los hallazgos.** Por capa, por «¿corregido?» y por gravedad.
 - **Las propuestas**, de la más grave a la más leve. Cada una con:
   - lo que se vio, con «x de N» y uno a tres casos `c-xxxxxxxx`;
   - la capa y el archivo;
   - las opciones, con una recomendada o con «decisión del negocio» si no hay una mejor;
+  - si es una regla, a cuántas personas de la cartera les cambia la salida y hacia dónde;
   - el costo: modelo, Equifax, versión del marco o de la estructura, recálculo.
 - **Lo que la revisión aprendió de sí misma**, y las preguntas abiertas para el negocio.
 
@@ -261,8 +305,9 @@ La habilidad mejora sola si cada corrida deja algo:
   pauta que dos revisores leyeron mal está mal escrita.
 - **Un hallazgo de un revisor que resultó falso**: una regla en la pauta que diga contra qué se
   verifica, con el caso. Así entraron el texto del marco que recibe cada persona y el «faltante».
-- **Un ciego contaminado**: arreglar el guion que puso el dato en la fase 1, y buscar el mismo
-  dato en los demás archivos de esa fase.
+- **Un ciego contaminado**: arreglar el guion que puso el dato en la fase 1, buscar el mismo dato en
+  los demás archivos de esa fase y en el `INDICE.md` (que se lee primero), y sumarlo a
+  `probar-a-ciegas.mjs`.
 - **Un medidor que falló**: afinarlo y dejar en un comentario el porqué (el abogado defensor).
 - **Un patrón que se repite en dos corridas**: un detector en `revision-de-datos` o una medida
   fija de `medir-lote.mjs`, para que la próxima vez lo encuentre la medición y no el dictamen.

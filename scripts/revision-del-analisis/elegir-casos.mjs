@@ -11,6 +11,9 @@
 //   2. después, personas con análisis de dos marcos (primero donde la recomendación
 //      cambió), para ver qué cambió de verdad entre uno y otro;
 //   3. y 3 o 4 al azar, con semilla, para no revisar sólo donde ya se buscó.
+// Desde marco-v37 los marcados son otros, porque la salida la dan las reglas: donde la IA la
+// movió, donde niegan las reglas y donde hubo que corregir la respuesta (un movimiento
+// descartado o un score fuera de la banda).
 // Cada grupo tiene una cuota (con 15 casos: 4, 3, 2, 2 y 4 al azar) y, dentro de
 // cada grupo, se toma primero uno por segmento (por hallazgo, en los bloqueos) y
 // después el resto. Lo que un grupo no llena pasa al siguiente.
@@ -120,12 +123,20 @@ const ETIQUETAS = {
   bloqueo_por_control: "bloqueo por control",
   bloqueo_por_demanda_de_otra_persona: "bloqueo por la demanda de otra persona",
   dos_marcos: "persona con análisis de dos marcos",
+  la_ia_movio_la_salida: "la IA movió la salida de las reglas",
+  las_reglas_niegan: "niegan las reglas",
+  se_corrigio_la_respuesta: "movimiento descartado o score fuera de la banda",
   azar: "al azar",
 };
 const sinSegmento = "sin segmento";
+// Por motivo y no por segmento: diez negativas por el mismo motivo enseñan lo mismo que una.
+const porMotivo = (c) => `${c.salida_base}->${c.salida}: ${c.motivo_de_la_salida}`;
+const marcados = (id, peso, estrato) => ({ id, peso, candidatos: () => casos.filter((c) => c.marcas.includes(id)), estrato });
+const CON_REGLAS = casos.some((c) => c.salida_base);
 const GRUPOS = [
-  { id: "aprobo_sin_razonar", peso: 4, candidatos: () => casos.filter((c) => c.marcas.includes("aprobo_sin_razonar")), estrato: (c) => c.segmento ?? sinSegmento },
-  { id: "aprobacion_sin_capacidad", peso: 3, candidatos: () => casos.filter((c) => c.marcas.includes("aprobacion_sin_capacidad")), estrato: (c) => c.segmento ?? sinSegmento },
+  ...(CON_REGLAS ? [marcados("la_ia_movio_la_salida", 4, porMotivo), marcados("las_reglas_niegan", 3, porMotivo), marcados("se_corrigio_la_respuesta", 1, porMotivo)] : []),
+  { id: "aprobo_sin_razonar", peso: CON_REGLAS ? 1 : 4, candidatos: () => casos.filter((c) => c.marcas.includes("aprobo_sin_razonar")), estrato: (c) => c.segmento ?? sinSegmento },
+  { id: "aprobacion_sin_capacidad", peso: CON_REGLAS ? 0 : 3, candidatos: () => casos.filter((c) => c.marcas.includes("aprobacion_sin_capacidad")), estrato: (c) => c.segmento ?? sinSegmento },
   // Los bloqueos se reparten por el hallazgo que bloquea, no por segmento: dos bloqueos por
   // el mismo delito enseñan lo mismo, y uno por otra causa enseña otra cosa.
   // Primero los bloqueados por la demanda de otra persona (p1): es donde el control se equivoca.
@@ -206,7 +217,7 @@ const seleccion = elegidos.map(({ caso, grupo }) => {
     // No hay decisión de la institución para estas personas: son los análisis de producción, no la base de prueba.
     aws: null, perfilFinal: null,
     // Para quien mira la selección.
-    analisisId: caso.analisis_id, score: caso.score, rec: caso.recomendacion, marcas: caso.marcas,
+    analisisId: caso.analisis_id, ...(caso.muestra ? { muestra: caso.muestra } : {}), score: caso.score, rec: caso.recomendacion, ...(caso.salida_base ? { salida: caso.salida, salidaBase: caso.salida_base } : {}), marcas: caso.marcas,
     ...(par ? { otroMarco: { marco: par.otro_marco, analisisId: par.otro_id, perfil: par.otro_perfil, score: par.otro_score, rec: par.otro_rec, fecha: par.otro_fecha } } : {}),
     motivo,
   };
