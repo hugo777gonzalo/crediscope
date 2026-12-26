@@ -1,11 +1,11 @@
 import { completitudDeLaConsulta, FUENTES, obligatoriasSinRespuesta, porQueElAnalisisSeMarca, recomendacionDeLaEntrega } from "../../supabase/functions/_shared/calidad-de-la-consulta.ts";
 import { NOMBRE_DE_LA_DECISION } from "../../supabase/functions/_shared/estado-de-la-persona.ts";
-import { NOMBRE_DEL_NIVEL_DE_RIESGO, NOMBRE_DE_LA_SALIDA } from "../../supabase/functions/_shared/textos-de-la-salida.ts";
+import { NOMBRE_DEL_NIVEL_DE_RIESGO, NOMBRE_DE_LA_SALIDA, partesDeLaCelda, textoDelRequisito } from "../../supabase/functions/_shared/textos-de-la-salida.ts";
 import { MODALIDADES } from "../../supabase/functions/_shared/modalidades.ts";
 import { simularCredito } from "../../supabase/functions/_shared/simulador-credito.ts";
 import { ETIQUETA_ORIGEN, origenDeFuente } from "./ingresosCampos.js";
 import { diaEcuador, formatearFecha, formatearFechaHora } from "./fechas.js";
-import { moneda, plural } from "./formatos.js";
+import { moneda, plural, porcentaje } from "./formatos.js";
 
 // Lo que la pantalla de la persona calcula sin React (scripts/probar-persona.mjs lo prueba).
 //
@@ -17,6 +17,7 @@ export const REFERENCIA = "referencia";
 export const PESTANAS = [
   { id: "resumen", texto: "Resumen", grupo: "solicitud" },
   { id: "capacidad", texto: "Capacidad de pago", grupo: "solicitud" },
+  { id: "requisitos", texto: "Requisitos", grupo: "solicitud" },
   { id: "ingresos", texto: "Fuentes de Ingreso", grupo: "persona" },
   { id: "deudas", texto: "Deudas", grupo: "persona" },
   { id: "perfil", texto: "Perfil de la Persona", grupo: "persona" },
@@ -148,6 +149,54 @@ export function equifaxDeLaSolicitud(solicitud, ultima) {
 
 const CONSULTAS_A_BUROS = { "equifax.consulta": "Consulta a Equifax", "aval.consulta": "Consulta a Aval" };
 
+const ESTADO_DEL_RIESGO = { bajo: "cumple", con_observaciones: "revisar", deteriorado: "revisar", mal_comportamiento: "no_cumple" };
+
+/**
+ * Las políticas de crédito con que se midió una solicitud y cómo quedó en cada una: { nombre, pide, valor, estado }, con `estado` en
+ * cumple, revisar, no_cumple o sin_medir. Sale entero de lo que guardó el análisis: con los datos de hoy, una solicitud vieja mostraría otra
+ * cosa que lo que la decidió. Un análisis anterior a las reglas (marco-v37) no las tiene y da una lista vacía.
+ */
+export function politicasDeLaSolicitud({ solicitud = null, analisis = null }) {
+  const porUnControl = analisis?.veredicto_origen === "control_bloqueo";
+  if (!analisis?.veredicto_riesgo && !porUnControl) return [];
+  const perfil = analisis.client_profiles ?? null;
+  const hallazgos = perfil?.control_bloqueo?.hallazgos ?? [];
+  const { faltan } = controlesSinRespuesta(perfil?.estado_por_fuente);
+  const controles = {
+    nombre: "Listas de control",
+    pide: "Sin coincidencias",
+    valor: hallazgos.length ? plural(hallazgos.length, "hallazgo") : porUnControl ? "Con coincidencias" : !perfil ? "Sin medir" : faltan.length ? `Sin respuesta de ${faltan.join(", ")}` : "Sin hallazgos",
+    estado: porUnControl || hallazgos.some((h) => h.bloqueante) ? "no_cumple" : hallazgos.length ? "revisar" : !perfil || faltan.length ? "sin_medir" : "cumple",
+  };
+  // Un control que niega corta antes de medir lo demás.
+  if (!analisis.veredicto_riesgo) return [controles];
+
+  const { evidencia, historial } = partesDeLaCelda(analisis.veredicto_celda);
+  const c = solicitud?.resultado?.capacidad ?? null;
+  const medida = c?.capacidad && c.capacidad.veredicto !== "sin_ingreso" ? c.capacidad : null;
+  const monto = Number(solicitud?.monto ?? 0);
+  return [
+    controles,
+    { nombre: "Riesgo de pago", pide: "Bajo", valor: NOMBRE_DEL_NIVEL_DE_RIESGO[analisis.veredicto_riesgo] ?? "Sin medir", estado: ESTADO_DEL_RIESGO[analisis.veredicto_riesgo] ?? "sin_medir" },
+    // En Básico no hay un crédito pedido que medir.
+    ...(monto
+      ? [
+          {
+            nombre: "Cuotas sobre su ingreso",
+            pide: medida ? `Hasta ${porcentaje(medida.cargaMaxima)}` : "Un ingreso con que medirlas",
+            valor: medida ? porcentaje(medida.cargaConElCredito, 1) : "Sin ingreso",
+            estado: !medida ? "sin_medir" : medida.cargaConElCredito <= medida.cargaMaxima ? "cumple" : "no_cumple",
+          },
+          ...(medida && Number.isFinite(c.montoMaximo)
+            ? [{ nombre: "Monto a ese plazo", pide: `Hasta ${moneda(c.montoMaximo)}`, valor: moneda(monto), estado: monto <= c.montoMaximo ? "cumple" : "no_cumple" }]
+            : []),
+        ]
+      : []),
+    { nombre: "Ingreso", pide: "Verificado", valor: evidencia ?? "Sin medir", estado: !evidencia ? "sin_medir" : evidencia === "Verificado" ? "cumple" : "revisar" },
+    { nombre: "Historial de crédito", pide: "Probado", valor: historial ?? "Sin medir", estado: !historial ? "sin_medir" : historial === "Probado" ? "cumple" : "revisar" },
+  ];
+}
+
 /**
  * La cronología: consultas, análisis, solicitudes y decisiones, de lo último a lo primero. Hasta el 2026-12-25 cerraba siempre con «Nadie
  * registró qué se resolvió», aunque la decisión estuviera anotada en la solicitud: el Expediente no leía las solicitudes.
@@ -195,9 +244,20 @@ export function cronologia({ client, consultas, analisisPrevios, auditoria, soli
   const deBuros = (auditoria ?? [])
     .filter((a) => CONSULTAS_A_BUROS[a.action])
     .map((a) => ({ clave: `buro-${a.id}`, tipo: "consulta", cuando: a.created_at, que: CONSULTAS_A_BUROS[a.action] }));
+  // De la auditoría y no de la solicitud: ahí están todas las marcas de la persona, sin leer cada solicitud entera.
+  const deRequisitos = (auditoria ?? [])
+    .filter((a) => a.action === "solicitud.requisito")
+    .map((a) => ({
+      clave: `requisito-${a.id}`,
+      tipo: "solicitud",
+      cuando: a.created_at,
+      que: a.meta?.recibido ? "Requisito recibido" : "Requisito marcado como sin recibir",
+      detalle: a.meta?.requisito ? textoDelRequisito(a.meta.requisito) : null,
+      solicitudId: a.meta?.solicitud_id ?? null,
+    }));
   // El alta cierra la lista por abajo: distingue «entró y se la consultó el mismo día» de «estaba cargada hace meses».
   const alta = client ? [{ clave: "alta", tipo: "consulta", cuando: client.created_at, que: "Primera vez en el sistema" }] : [];
-  return [...deConsultas, ...deAnalisis, ...deSolicitudes, ...deBuros, ...alta].sort((a, b) => new Date(b.cuando) - new Date(a.cuando));
+  return [...deConsultas, ...deAnalisis, ...deSolicitudes, ...deRequisitos, ...deBuros, ...alta].sort((a, b) => new Date(b.cuando) - new Date(a.cuando));
 }
 
 /** Los últimos análisis completos, del más viejo al más nuevo, para leer qué cambió. Con uno solo no hay nada que comparar. */

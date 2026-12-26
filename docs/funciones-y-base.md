@@ -140,6 +140,8 @@ cambia la regla misma.
   La decisión de la institución (Aprobado / Rechazado / Desistió) la marca el
   analista en la solicitud, con motivo (acción `decidir`, `decidir_solicitud()`,
   134): vale la última y todas quedan en `decisiones`.
+  Los requisitos que pidió el análisis se marcan como recibidos con la acción `marcar_requisito` (`marcar_requisito()`, 162;
+  `requisitos-de-la-solicitud.ts`): cada marca se agrega a `requisitos_recibidos`, vale la última y ninguna frena la decisión.
 - `estado-de-la-persona.ts` → `estadoDeLaPersona()` — el estado de la persona
   (Prospecto, En proceso, Preaprobado, Aprobado, No aprobado) calculado desde sus
   solicitudes, nunca guardado a mano. Manda la última solicitud; Preaprobado es

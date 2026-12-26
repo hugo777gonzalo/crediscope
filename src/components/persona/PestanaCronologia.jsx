@@ -31,6 +31,8 @@ const ETIQUETA_ACCION = {
   "capacidad.evaluar": "Evaluó la capacidad de pago",
   "solicitud.crear": "Creó una solicitud de crédito",
   "solicitud.evaluada": "Evaluó una solicitud de crédito",
+  "solicitud.decidir": "Anotó la decisión de una solicitud",
+  "solicitud.requisito": "Marcó un requisito de una solicitud",
   "perfil.borrado": "Borró un perfil",
 };
 
