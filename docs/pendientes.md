@@ -990,14 +990,19 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
     legal de la cartera, contrato con Equifax, atributos protegidos, Básico y Pro sin buró, meta de tiempo y
     gastos) y el archivo del comportamiento mensual para la fase 0, que no cuesta.
 
-22. **Verificar los requisitos y las políticas de crédito** (negocio, 2026-12-25). El Expediente muestra los
-    requisitos de cada solicitud, pero no guarda cuáles se recibieron: el negocio lo dejó para después, porque
-    todavía no hay una institución operando. La idea es una pantalla siguiente donde se verifican los requisitos y se
-    validan las políticas de crédito. Falta decidir quién los marca, si se adjunta el documento y si un requisito
-    sin recibir frena la decisión. Necesita una tabla nueva, con RLS y sumada a los derechos del titular.
-23. **El Expediente nuevo (publicado el 2026-12-26, PR 292): lo que falta.** Se recorrió con la sesión del negocio y
-    solicitudes de marco-v30. Falta verlo con una solicitud real de marco-v37: crearla consulta fuentes y llama al
-    modelo, así que espera el sí del negocio.
+22. **Requisitos y políticas de crédito: falta aplicarlo** (negocio, 2026-12-26: los marca el analista, sin adjuntar el
+    documento, y uno sin recibir avisa y no frena la decisión). El código está en la pestaña Requisitos del Expediente.
+    Después de fusionar: la migración **162** con el corredor y recién entonces `--funciones` (`ESQUEMA_MINIMO` 162).
+    Mientras tanto la lista se lee y no se marca. Para después: adjuntar el documento, y políticas propias de cada
+    institución (hoy la tabla muestra las reglas con que se midió el análisis).
+23. **Lo que mostró la primera solicitud real con marco-v37** (2026-12-26, `c-5837b8d9`, Plus: Aprobado con Requisitos).
+    El Expediente la muestra bien. Quedan dos cosas:
+    - El resumen del modelo dice «puntaje», que el negocio retiró: es del marco, no de la pantalla (`revisar-textos.mjs` no lee
+      lo que escribe el modelo).
+    - Otra persona (`c-e35e6d40`) no se pudo evaluar en dos intentos: `nova_bases_internas` falla y su historial mecanizado viene
+      «faltante», así que `conLosAportesDelMecanizado()` no tiene con qué reconstruir los aportes. Del 14 al 26/12 son 16 de 695
+      perfiles sin la base interna: en 14 falló también el mecanizado y en 2 (los de esta persona) no había. Falta decidir si
+      un mecanizado «faltante» alcanza para analizar, o si se sigue frenando.
 
 ## 3. Espera a terceros
 

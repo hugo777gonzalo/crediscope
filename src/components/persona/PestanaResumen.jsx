@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { CircleCheck, FileText, Sparkles, TriangleAlert } from "lucide-react";
+import { Check, CircleCheck, FileText, Sparkles, TriangleAlert } from "lucide-react";
 import AnalisisResultado from "../AnalisisResultado.jsx";
 import { COLOR_DE_LA_CAPACIDAD, COLOR_DE_LA_EVIDENCIA, COLOR_DEL_HISTORIAL_DE_LAS_REGLAS, COLOR_DEL_NIVEL, COLOR_HISTORIAL, COLOR_RIESGO } from "../IndicadoresAnalisis.jsx";
 import ListaControlPanel from "../ListaControlPanel.jsx";
@@ -10,6 +10,7 @@ import IngresoTotalEstimado from "../ingresos/IngresoTotalEstimado.jsx";
 import { ETIQUETA_ESTADO, textoIngresoReportado } from "../../lib/fuentesIngresoConsolidado.js";
 import { entero, moneda, plural, porcentaje } from "../../lib/formatos.js";
 import { controlesSinRespuesta, fuentesIdentificadas, mayuscula } from "../../lib/solicitudDeLaPersona.js";
+import { requisitosConSuMarca } from "../../../supabase/functions/_shared/requisitos-de-la-solicitud.ts";
 import { NOMBRE_DE_LA_CAPACIDAD, NOMBRE_DEL_NIVEL_DE_RIESGO, partesDeLaCelda, textoDelRequisito } from "../../../supabase/functions/_shared/textos-de-la-salida.ts";
 
 /**
@@ -89,21 +90,30 @@ function Controles({ hallazgos, estadoPorFuente }) {
   );
 }
 
-/** Lo que hay que pedir. Es una lista para leer: todavía no se guarda qué se recibió (negocio, 2026-12-25; docs/pendientes.md). */
-function Requisitos({ caso, acciones }) {
-  const pedidos = caso.requisitos ?? [];
+/** Lo que hay que pedir y lo que ya se recibió. Se marca en su pestaña. */
+function Requisitos({ caso, solicitud, acciones, enlace }) {
+  const pedidos = requisitosConSuMarca(caso.requisitos, solicitud?.requisitos_recibidos);
   if (!pedidos.length && !acciones.length) return null;
   return (
     <section className="crediscope-card">
       {pedidos.length ? (
         <>
-          <h3 className="crediscope-persona-subtitulo">Requisitos</h3>
+          <div className="crediscope-persona-titulo-con-enlace">
+            <h3 className="crediscope-persona-subtitulo">Requisitos</h3>
+            <Link to={enlace}>Ver los requisitos</Link>
+          </div>
           <ul className="crediscope-persona-lista">
             {pedidos.map((r) => (
               <li key={r.codigo}>
                 {textoDelRequisito(r.codigo)}
                 {r.ingresoNecesario ? `: al menos ${moneda(r.ingresoNecesario)}` : ""}
-                {r.momento === "antes_de_desembolsar" ? <small>Antes de desembolsar</small> : null}
+                {r.recibido ? (
+                  <small className="crediscope-requisito-listo">
+                    <Check size={13} aria-hidden="true" /> Recibido
+                  </small>
+                ) : r.momento === "antes_de_desembolsar" ? (
+                  <small>Antes de desembolsar</small>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -192,7 +202,7 @@ export default function PestanaResumen({ caso, solicitud, analisis, perfil, perf
 
       <aside className="crediscope-persona-lateral">
         {hallazgos.length ? <ListaControlPanel controlBloqueo={perfil.control_bloqueo} /> : null}
-        {conAnalisis ? <Requisitos caso={caso} acciones={analisis?.acciones_sugeridas ?? []} /> : null}
+        {conAnalisis ? <Requisitos caso={caso} solicitud={solicitud} acciones={analisis?.acciones_sugeridas ?? []} enlace={irAPestana("requisitos")} /> : null}
         {solicitud ? (
           <DecisionDeLaSolicitud key={solicitud.id} solicitud={solicitud} alDecidir={alDecidir} plegada />
         ) : (

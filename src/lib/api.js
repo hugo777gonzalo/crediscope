@@ -98,7 +98,7 @@ export async function getPerfilPorId(id) {
 // referencia el perfil con el que se hizo (client_profile_id); el visor
 // de Historial todavía muestra solo el resultado, sin los segmentos.
 export async function getAnalisisPorId(id) {
-  const { data, error } = await supabase.from("analysis_results").select("*, clients(cedula), client_profiles(estado_por_fuente)").eq("id", id).maybeSingle();
+  const { data, error } = await supabase.from("analysis_results").select("*, clients(cedula), client_profiles(estado_por_fuente, control_bloqueo)").eq("id", id).maybeSingle();
   if (error) throw error;
   return data;
 }

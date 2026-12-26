@@ -3,7 +3,9 @@ import { Gavel } from "lucide-react";
 import { evaluarSolicitud } from "../../lib/api.js";
 import { formatearFechaHora } from "../../lib/fechas.js";
 import { plural } from "../../lib/formatos.js";
+import Aviso from "../ui/Aviso.jsx";
 import AvisoDeError from "../ui/AvisoDeError.jsx";
+import { faltanAntesDeAprobar, requisitosConSuMarca } from "../../../supabase/functions/_shared/requisitos-de-la-solicitud.ts";
 import {
   decisionesPosibles,
   MOTIVO_MAXIMO,
@@ -32,6 +34,10 @@ export default function DecisionDeLaSolicitud({ solicitud, alDecidir, plegada = 
   const [error, setError] = useState(null);
 
   const anteriores = (solicitud.decisiones ?? []).slice(0, -1).reverse();
+  // Sólo avisa: aprobar con un requisito sin recibir lo resuelve la institución (negocio, 2026-12-26). Sin la columna no se sabe qué falta.
+  const faltan = Array.isArray(solicitud.requisitos_recibidos)
+    ? faltanAntesDeAprobar(requisitosConSuMarca(solicitud.resultado?.analisis?.requisitos, solicitud.requisitos_recibidos)).length
+    : 0;
   const listo = posibles.includes(decision) && motivo.trim().length >= MOTIVO_MINIMO && !enviando;
 
   async function anotar(e) {
@@ -65,6 +71,11 @@ export default function DecisionDeLaSolicitud({ solicitud, alDecidir, plegada = 
           </label>
         ))}
       </fieldset>
+      {decision === "aprobado" && faltan ? (
+        <Aviso titulo={`${faltan === 1 ? "Falta" : "Faltan"} ${plural(faltan, "requisito")} antes de aprobar`}>
+          <p style={{ margin: 0 }}>Podés anotar la decisión igual.</p>
+        </Aviso>
+      ) : null}
       <label htmlFor="decision-motivo" className="crediscope-decision-etiqueta">
         Motivo
       </label>
