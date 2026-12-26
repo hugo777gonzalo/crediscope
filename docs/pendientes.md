@@ -16,8 +16,7 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
 - **En producción desde el 2026-12-24: marco-v37, estructura-v38, fuentes-v13, fuentes-obligatorias-v3, capacidad-v10 y la migración 159** (PR 281).
   Funciones con el sello **`590c962bc096`**, 13 de 13. Comprobado con una llamada al modelo sobre `c-5837b8d9`, desde el equipo y no desde la pantalla.
   - **Recálculos:** las 301 estructuras de Equifax, hechas (0 con error; base en 438 de 500 MB). Ingresos y OFAC, hechos juntos: 3.763 de
-    3.763 perfiles; 19 suman «obligado a llevar contabilidad» y 9 se desbloquean; en los demás sólo cambia la versión. `c-f059ebe9` sigue en
-    estructura-v33 hasta reconsultarlo. Dos versiones que suben a la vez se recalculan en una pasada (`--grupos=cumplimiento,fuentesIngreso`): por separado se frenan.
+    3.763 perfiles; 19 suman «obligado a llevar contabilidad» y 9 se desbloquean; en los demás sólo cambia la versión. Dos versiones que suben a la vez se recalculan en una pasada (`--grupos=cumplimiento,fuentesIngreso`): por separado se frenan.
   - **Los guiones ya arman la v37:** `analizar-en-lote.mjs` y `armar-carpetas.mjs`, con `_comun/analisis-del-perfil.mjs`. `comparar-razonamiento.mjs` queda
     frenado: para comparar versiones está el banco de casos. El sandbox no cambia: la v1 de la API no entrega la salida ni los requisitos.
   - **Falta:** un análisis desde la pantalla con una sesión real.
@@ -26,8 +25,13 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
     `ce653e51cbae`.
 - **El predictor de ingresos, segundo examen hecho (2026-12-24):** `propuesta-predictor-de-ingresos-para-todos.md`, secciones 11 y 12. El negocio
   decidió (2026-12-25) que toda persona lleva un ingreso estimado y aprobó los tres niveles de confianza. **En producción desde el 2026-12-25** (PR 289,
-  sección 13): migración 160, los dos modelos `total-v2` vigentes y las funciones con el **sello vigente `3e6ba7cfc1c6`**, 13 de 13; auditoría de
-  seguridad, 83 de 83. Guardada la estimación de 3.093 personas. Las 673 con la consulta incompleta se reconsultan desde el 2026-12-25 (@@AVANCE@@).
+  sección 13): migración 160, los dos modelos `total-v2` vigentes y las funciones. Reconsultadas las 673 con la consulta incompleta (terminado el 2026-12-26): **3.765 de 3.766
+  personas tienen su estimación** (alta 637, media 3.109, baja 19). La que falta es `c-8b595446`: la cédula está bien formada y el proveedor contesta sin
+  sus datos personales; sin la edad no se estima.
+- **Vigente desde el 2026-12-26: estructura-v39 y la migración 161.** Funciones con el **sello vigente `826903e13061`**, 13 de 13 (PR 290, 291 y 293; la
+  versión fija de supabase-js, PR 294, sale con el próximo despliegue). Cartera entera en estructura-v39: cambió el empleo más largo en 269 personas y en
+  las demás sólo la versión; `c-f059ebe9` quedó al día al reconsultarla. La 161 anota en `audit_log` cada cambio de configuración y rechaza en `clients`
+  una cédula mal formada. Auditoría de seguridad, 85 de 85; base en 447 de 500 MB.
 - **En producción desde el 2026-12-23: capacidad-v9, estructura-v37, fuentes-v12 y la migración 157** (PR 244, 254, 243, 242 y
   238). Funciones con el sello **`ed9665444d25`**, 13 de 13. Cartera recalculada: 3.765 de 3.766 perfiles; en uno el crudo no
   reproduce el perfil (`c-f059ebe9`, `numeroSiniestros`) y sigue en estructura-v33 hasta reconsultarlo. Los segmentos no cambiaron en nadie.
@@ -375,9 +379,9 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    fuera de 0 a 1 que hoy se ignoran), que no se pasaron a `api-v1` porque esa operación suelta
    todavía no está en la puerta. La validación de `POST /evaluaciones` sí cumple
    `additionalProperties: false`. Lo hace Claude; una prueba por promesa.
-4. **El empleo más largo (estructura-v39), construido y sin desplegar** (2026-12-25): cambia en 210 personas
-   (`estructura-estandarizada.md`). Falta el sí del negocio para desplegar y recalcular con
-   `recalcular-grupos.mjs --grupos=laboral` (`--seco` primero).
+4. **`recalcular-grupos.mjs` no tolera un corte de red.** Con 3.766 crudos en el depósito, cuatro corridas en seco se cayeron por un
+   `ECONNRESET` (2026-12-26), y cuatro procesos a la vez saturaron la base al escribir (50 fichas de 3.747, repetidas después). Falta que
+   reintente las lecturas y que baje varias a la vez con un solo escritor.
 5. **Probador de Equifax:** hecho el 2026-12-25; prueba las 279 respuestas guardadas y todas dan bien.
 6. **Cobertura de deuda de Proveedor_Info_1 contra Equifax.** Medido el 2026-10-31 sobre 91 personas con
    las dos fuentes, con el crudo guardado: en bancos, con el mismo corte, 20 de 23 cuadran al dólar.
@@ -396,7 +400,7 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    cero. La línea base tiene que darles `authenticated` y `service_role` (no `anon`, 113) y
    respetar las restricciones puntuales, como las de la 141.
 8. **Hoja de ruta de la auditoría externa (E6 a E26).** Recuento hecho el 2026-12-25: el estado de cada punto y el orden
-   propuesto, en `auditoria/2026-12-25-recuento-e6-a-e26.md` (fuera de git). Lo que sigue pide el sí del negocio, porque cambia la base.
+   propuesto, en `auditoria/2026-12-25-recuento-e6-a-e26.md` (fuera de git). E12 (PR 294), E14 y la cédula de E16 (migración 161), hechos. Lo que sigue pide el sí del negocio, porque cambia la base.
 9. **Respaldo local de las consultas crudas de Equifax de la base de AWS** (pedido del
    negocio el 2026-10-22; el negocio ya avisó a quien administra la base). El JSON quedó **en
    pausa desde el 2026-11-30** con **50.620 consultas de 44.038 personas**; desde el 2026-12-02
