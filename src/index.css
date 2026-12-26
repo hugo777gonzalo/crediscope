@@ -810,6 +810,11 @@ a {
   padding: 10px 0;
 }
 
+.crediscope-menu-colapsado .crediscope-menu-item > span,
+.crediscope-menu-colapsado .crediscope-menu-chevron {
+  display: none;
+}
+
 .crediscope-menu-grupo .crediscope-menu-chevron {
   margin-left: auto;
   transition: transform 140ms ease;
@@ -932,16 +937,43 @@ a {
   }
 
   .crediscope-menu-nav {
+    flex: 1 0 100%;
     flex-direction: row;
     gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
   }
 
-  .crediscope-menu-item span {
-    display: none;
+  /* El ícono con su nombre debajo: sólo íconos, en la QA nadie sabía cuál era
+     cuál (2026-11-05), y en un teléfono no hay ayuda al pasar el mouse. */
+  .crediscope-menu-item,
+  .crediscope-menu-colapsado .crediscope-menu-item {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 4px;
+    width: 80px;
+    min-height: 58px;
+    padding: 8px 4px 6px;
+    text-align: center;
   }
 
-  .crediscope-menu-item {
-    padding: 9px;
+  .crediscope-menu-item > span,
+  .crediscope-menu-colapsado .crediscope-menu-item > span {
+    display: block;
+    flex: none;
+    font-size: 11px;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  /* Se toca con el dedo: 44 px de alto, no 31. */
+  .crediscope-tab {
+    padding: 12px 14px;
+  }
+
+  .crediscope-menu-subbarra a {
+    padding: 11px 10px;
   }
 }
 
@@ -3725,6 +3757,12 @@ a {
   padding: 7px 14px 9px;
   margin-bottom: 0;
   white-space: nowrap;
+}
+
+@media (max-width: 860px) {
+  .crediscope-persona-pestanas .crediscope-tab {
+    padding: 12px 14px;
+  }
 }
 
 .crediscope-persona-columnas {

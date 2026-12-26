@@ -22,9 +22,9 @@ cuentan lo mismo y dicen cosas distintas.
 | `/simulador` | `SimuladorCredito.jsx`, `_shared/simulador-credito.ts` | todos | Simulador de crédito: monto (con deslizador), plazo (12 a 60 de un toque), tasa (de 0% a 15,6%; vacía, la máxima), cómo se paga y el seguro plegado; la cuota grande con su reparto (capital, interés, seguro), los totales y la tabla plegada. No necesita una persona | Capacidad de pago y Solicitud (la misma cuota) |
 | `/capacidad/:cedula` | `CapacidadDePago.jsx`, `components/credito/`, `_shared/capacidad-vigente.ts` | todos | Capacidad de pago: las condiciones del simulador y el veredicto con «de cada $100», el medidor y el tope, que sale del nivel de riesgo de la persona (capacidad-v10); hasta cuánto le alcanza y de qué evidencia sale; el Ingreso Estimado Máximo; **De dónde sale el ingreso** (la escalera: cada evidencia por separado, sin sumarlas; el Ingreso declarado es una más y no reemplaza al sueldo) y lo que ya paga, con las deudas sin cuota aparte. No consulta fuentes; le pide al servicio el nivel de riesgo | Simulador (la misma cuota); Solicitud (el mismo veredicto); Análisis (la misma capacidad, si el crédito es el mismo) |
 
-Las de la persona (Perfil de la Persona, Análisis con IA, Fuentes de Ingreso, Capacidad de
-pago y el buró) llevan la tira de pestañas `PestanasCliente.jsx` (la cédula es la del
-último cliente visto: `ultimaCedula.js`). El menú las lleva a `/` si todavía no hay
+Las de la persona (Perfil de la Persona, Fuentes de Ingreso, Capacidad de pago y el buró)
+llevan la tira de pestañas `PestanasCliente.jsx`, que empieza por el Expediente (la cédula
+es la de la última persona vista: `ultimaCedula.js`). El menú las lleva a `/` si todavía no hay
 ninguno. Simulador y Solicitud no la llevan.
 
 ## Solicitudes

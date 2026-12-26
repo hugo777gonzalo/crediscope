@@ -937,7 +937,6 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
       pasó de 50,4 MB en la fila a 41 KB; `consultas_equifax` bajó de 60,9 a 5,3 MB tras el `vacuum full`. Quedan las tablas
       derivadas: **ordenar las 3.533 migradas de una vez no entra** (unos 390 MB), y se arman sólo cuando alguien consulta a
       la persona mientras su consulta está vigente, o con «Ordenar la consulta guardada» (administración).
-    - **El menú en el teléfono** sigue siendo una fila de íconos sin texto, y las pestañas miden 31 px.
     - `/solicitud/no-existe` y una solicitud que no existe dan dos mensajes distintos; a los emojis el
       Inicio los llama «pasaporte».
 20. **La revisión del análisis: las 10 propuestas, aprobadas y sin aplicar** (habilidad
@@ -996,9 +995,9 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
     todavía no hay una institución operando. La idea es una pantalla siguiente donde se verifican los requisitos y se
     validan las políticas de crédito. Falta decidir quién los marca, si se adjunta el documento y si un requisito
     sin recibir frena la decisión. Necesita una tabla nueva, con RLS y sumada a los derechos del titular.
-23. **El Expediente nuevo (2026-12-25): lo que falta.** Se probó con datos inventados, no con una sesión real.
-    Faltan verlo con una sesión real y ordenar el menú: «Análisis con IA» lleva a la misma pantalla que
-    «Solicitudes». Hasta aplicar la migración 160, la tarjeta de Ingreso dice que no pudo leer la estimación.
+23. **El Expediente nuevo (publicado el 2026-12-26, PR 292): lo que falta.** Se recorrió con la sesión del negocio y
+    solicitudes de marco-v30. Falta verlo con una solicitud real de marco-v37: crearla consulta fuentes y llama al
+    modelo, así que espera el sí del negocio.
 
 ## 3. Espera a terceros
 
