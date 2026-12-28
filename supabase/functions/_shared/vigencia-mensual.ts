@@ -63,3 +63,9 @@ export function estaVigenteHastaElCorte(
 export function finDeLaVigencia(ahora: Date = new Date(), dia: number = DIA_DE_CORTE): Date {
   return new Date(proximoCorte(ahora, dia).getTime() - 1000);
 }
+
+// 00:00 de Ecuador (UTC-5, sin horario de verano) del día de `ahora`, en UTC.
+export function inicioDelDiaEcuador(ahora: Date = new Date()): Date {
+  const local = new Date(ahora.getTime() - 5 * 60 * 60 * 1000);
+  return new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), 5, 0, 0, 0));
+}

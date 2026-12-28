@@ -34,6 +34,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.121.0";
 import { cabecerasCors } from "../_shared/cors.ts";
 import { exigirEsquema } from "../_shared/version-esquema.ts";
 import { exigirRol, identificarActor } from "../_shared/autorizacion.ts";
+import { revisarElTope } from "../_shared/tope-por-usuario.ts";
 import { clasificarIdentificacion } from "../_shared/identificacion.ts";
 import { consultarAval, laConsultaAvalSirve, porQueNoSirveAval, type TipoIdentificacionAval } from "../_shared/aval-client.ts";
 import { construirPerfilAval, PERFIL_AVAL_VERSION } from "../_shared/aval-perfil.ts";
@@ -155,6 +156,15 @@ Deno.serve(async (req) => {
           { headers: { ...corsHeaders, "content-type": "application/json" } },
         );
       }
+    }
+
+    // El tope por cuenta y por día. Va después de reutilizar: lo vigente no gasta una consulta.
+    const tope = await revisarElTope(serviceClient, actorId!, "aval.consulta");
+    if (!tope.ok) {
+      return new Response(JSON.stringify({ error: tope.error, familia: "tope_por_usuario" }), {
+        status: tope.status,
+        headers: { ...corsHeaders, "content-type": "application/json" },
+      });
     }
 
     // 1. Consultar Aval.
