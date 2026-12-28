@@ -34,7 +34,8 @@ export interface VariablesDelIngresoTotal {
 }
 
 // El entrenamiento expresa cada sueldo en salarios básicos de su año.
-const SBU: Record<number, number> = { 2018: 386, 2019: 394, 2020: 400, 2021: 400, 2022: 425, 2023: 450, 2024: 460, 2025: 470, 2026: 482 };
+const SBU: Record<number, number> = { 2018: 386, 2019: 394, 2020: 400, 2021: 400, 2022: 425, 2023: 450, 2024: 460, 2025: 470, 2026: 482, 2027: 500 };
+// El del entrenamiento: a él se llevan los sueldos de años anteriores.
 const SBU_POR_OMISION = 482;
 // Lo que queda del sueldo después del aporte personal, como en el entrenamiento.
 const NETO_DEL_SUELDO = 0.9055;
@@ -179,5 +180,7 @@ export function variablesDelIngresoTotal(crudo: CrudoPorFuente, identificacion: 
   const camino: CaminoDelIngreso = conSueldo ? (activo ? "2 dependiente con RUC" : "1 dependiente") : activo ? (v.obligado ? "4 obligado" : "3 independiente") : "5 sin sueldo ni RUC";
   const reciente = (n: number | null, tope: number) => n !== null && n <= tope;
   const sinRastro = !v.sueldo_vigente && !activo && !v.jubilado && !reciente(v.sal_hace, 36) && !reciente(v.propio_hace, 12) && v.saldo < 500 && !v.veh && !v.inmuebles && !v.companias;
-  return { variables: v, camino, jubilado: v.jubilado === 1, sueldoNeto: conSueldo ? v.sal_ult! * SBU_POR_OMISION * NETO_DEL_SUELDO : null, sinRastro };
+  // Un sueldo de 2027 vuelve a dólares con el salario básico de 2027: con el de 2026, uno de $1.000 quedaría en $964.
+  const sbuDelSueldo = ultimo === undefined ? SBU_POR_OMISION : Math.max(SBU_POR_OMISION, SBU[Math.floor(ultimo / 12)] ?? SBU_POR_OMISION);
+  return { variables: v, camino, jubilado: v.jubilado === 1, sueldoNeto: conSueldo ? v.sal_ult! * sbuDelSueldo * NETO_DEL_SUELDO : null, sinRastro };
 }

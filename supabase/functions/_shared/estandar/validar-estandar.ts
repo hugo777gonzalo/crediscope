@@ -333,11 +333,19 @@ function validar(raiz: unknown): string[] {
     }
     booleano("riesgo.historial.demandaDeCobroSuperadoBajaUnTramo", h.demandaDeCobroSuperadoBajaUnTramo);
     numero("riesgo.historial.atrasoLargoDesdeDias", h.atrasoLargoDesdeDias, 31, 365, { entero: true });
-    const re = objeto("riesgo.historial.atrasosRepetidos", h.atrasosRepetidos, ["mesesConAtraso", "enLosUltimosMeses"]);
+    const re = objeto("riesgo.historial.atrasosRepetidos", h.atrasosRepetidos, ["mesesConAtraso", "enLosUltimosMeses", "malComportamiento"]);
     if (re) {
-      numero("riesgo.historial.atrasosRepetidos.mesesConAtraso", re.mesesConAtraso, 1, 12, { entero: true });
+      const desde = numero("riesgo.historial.atrasosRepetidos.mesesConAtraso", re.mesesConAtraso, 1, 12, { entero: true });
       // Equifax trae 24 meses: una ventana mayor prometería una historia que no se tiene.
-      numero("riesgo.historial.atrasosRepetidos.enLosUltimosMeses", re.enLosUltimosMeses, 6, 24, { entero: true });
+      const ventana = numero("riesgo.historial.atrasosRepetidos.enLosUltimosMeses", re.enLosUltimosMeses, 6, 24, { entero: true });
+      const mal = objeto("riesgo.historial.atrasosRepetidos.malComportamiento", re.malComportamiento, ["mesesConAtraso", "masDeDias"]);
+      if (mal) {
+        const meses = numero("riesgo.historial.atrasosRepetidos.malComportamiento.mesesConAtraso", mal.mesesConAtraso, 3, 24, { entero: true });
+        if (meses !== null && desde !== null && ventana !== null && (meses < desde || meses > ventana)) {
+          error("riesgo.historial.atrasosRepetidos.malComportamiento.mesesConAtraso", `tiene que estar entre los meses de los atrasos repetidos (${desde}) y la ventana (${ventana}); se escribió ${meses}.`);
+        }
+        numero("riesgo.historial.atrasosRepetidos.malComportamiento.masDeDias", mal.masDeDias, 90, 365, { entero: true });
+      }
     }
   }
 
@@ -387,8 +395,9 @@ function validar(raiz: unknown): string[] {
       }
       const es = objeto("malComportamiento.atenuantes.estabilidad", at.estabilidad, ["mesesMinimos"]);
       if (es) numero("malComportamiento.atenuantes.estabilidad.mesesMinimos", es.mesesMinimos, 1, 60, { entero: true });
-      const ia = objeto("malComportamiento.atenuantes.ingresoAlAlza", at.ingresoAlAlza, ["compara", "descontandoLaVariacionDelSbu"]);
+      const ia = objeto("malComportamiento.atenuantes.ingresoAlAlza", at.ingresoAlAlza, ["compara", "descontandoLaVariacionDelSbu", "subaMinimaEnUnAnio"]);
       if (ia) {
+        fraccion("malComportamiento.atenuantes.ingresoAlAlza.subaMinimaEnUnAnio", ia.subaMinimaEnUnAnio, 0, 0.5);
         if (ia.descontandoLaVariacionDelSbu !== true) error("malComportamiento.atenuantes.ingresoAlAlza.descontandoLaVariacionDelSbu", "el alza se mide contra la variación del Salario Básico Unificado (R4): tiene que ser verdadero.");
         if (ia.compara !== "ultimos_6_meses_contra_los_6_anteriores") error("malComportamiento.atenuantes.ingresoAlAlza.compara", "tiene que ser «ultimos_6_meses_contra_los_6_anteriores».");
       }

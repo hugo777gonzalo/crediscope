@@ -91,7 +91,7 @@ export const PLANTILLA_BASE: EstandarDeLaInstitucion = {
       superado: { deudaFormalAlDiaDesdeUsd: 500, mesesSinMoraConBuro: 6 },
       demandaDeCobroSuperadoBajaUnTramo: true,
       atrasoLargoDesdeDias: 90,
-      atrasosRepetidos: { mesesConAtraso: 2, enLosUltimosMeses: 24 },
+      atrasosRepetidos: { mesesConAtraso: 2, enLosUltimosMeses: 24, malComportamiento: { mesesConAtraso: 6, masDeDias: 180 } },
     },
     // Negocio, 2026-12-24: lo decide la regla y no la IA. Leyéndolo de su instrucción negó a c-0da029c8 por un atraso de 12 días.
     // La pensión y el garante salen de la revisión a ciegas del mismo día: negaba a quien debía poco de pensión y tenía los créditos al día, y por
@@ -118,7 +118,7 @@ export const PLANTILLA_BASE: EstandarDeLaInstitucion = {
       hoyAlDia: { calificacionAdmitida: ["A1"], diasDeMoraAdmitidos: 0 },
       endeudamientoALaBaja: { bajaMinima: 0.1, enMeses: 12, sinBuro: "no_medido" },
       estabilidad: { mesesMinimos: 12 },
-      ingresoAlAlza: { compara: "ultimos_6_meses_contra_los_6_anteriores", descontandoLaVariacionDelSbu: true },
+      ingresoAlAlza: { compara: "ultimos_6_meses_contra_los_6_anteriores", descontandoLaVariacionDelSbu: true, subaMinimaEnUnAnio: 0.05 },
       deudaVigenteAlDia: { desdeUsd: 500 },
       mesesAlDiaDesdeElUltimoAtraso: { mesesMinimos: 12, sinBuro: "no_medido" },
     },

@@ -85,8 +85,8 @@ export interface EntradaDeRiesgo {
   saldoTotalCooperativas: number | null;
   /** Meses seguidos con trabajo o con RUC activo. */
   estabilidadMeses: number | null;
-  /** Ingreso reportado al IESS: promedio mensual de los últimos 6 y de los últimos 12 meses (los 6 anteriores salen de los dos). */
-  ingresoReportado: { promedioUltimos6: number | null; promedioUltimos12: number | null; ingresoMensual: number | null };
+  /** Ingreso reportado al IESS: promedio mensual de los últimos 6 y de los últimos 12 meses (los 6 anteriores salen de los dos). `haceUnAnio`: lo del mismo mes un año antes. */
+  ingresoReportado: { promedioUltimos6: number | null; promedioUltimos12: number | null; ingresoMensual: number | null; haceUnAnio?: number | null };
   /** El año del corte del IESS: contra él se mide la variación del Salario Básico Unificado. */
   anioDelCorteDelIess: number | null;
   // ---- sólo con buró ----
@@ -188,6 +188,7 @@ export function entradaDeRiesgoDesdeHechos(h: HechosDeLaPersona, opciones: { con
       promedioUltimos6: numero(valorDe(h, "ing.promedio.ultimos_6")),
       promedioUltimos12: numero(valorDe(h, "ing.promedio.ultimos_12")),
       ingresoMensual: numero(valorDe(h, "ing.reportado.mensual")),
+      haceUnAnio: numero(valorDe(h, "ing.total.hace_12_meses")),
     },
     anioDelCorteDelIess: /^\d{4}/.test(corte) ? Number(corte.slice(0, 4)) : null,
     historialMensual: null,
