@@ -318,15 +318,9 @@ Deno.serve(async (req) => {
       actor: actor!.id,
       action: "solicitud.crear",
       client_id: cliente?.id ?? null,
-      // El operador y la autorización responden «¿quién vio mis datos y con qué
-      // permiso?»; la huella del documento no se copia acá.
-      meta: {
-        solicitud_id: creada.id,
-        modalidad,
-        ...(datos.operador ? { operador_id: datos.operador.id } : {}),
-        ...(datos.autorizacion ? { autorizacion_id: datos.autorizacion.id } : {}),
-        ...(datos.referencia ? { referencia: datos.referencia } : {}),
-      },
+      // Sin la referencia, el operador ni la autorización: son texto libre donde cabe
+      // una cédula, y la auditoría no se borra con la supresión. Están en la solicitud.
+      meta: { solicitud_id: creada.id, modalidad },
     });
     return responder(creada);
   }
