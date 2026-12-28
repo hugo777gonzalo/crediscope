@@ -26,6 +26,11 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
 - **En producción desde el 2026-12-26: `salida-base-v7`**, sello `dd739e330e3b` (PR 300). **Sello vigente `b2a8e3f67b60`** (2026-12-28, PR 305), 13 de 13, con la migración 163 (`estandar-de-la-institucion.md`, 7.11). Con la Base, 73 personas bajan: 65 a Negar y
   8 a Revisar. Al desplegar, los análisis guardados siguen con las reglas con que se hicieron. **Por decidir:** contar la cuarta parte también a quien
   ya sale Aprobado con Requisitos o Cambio de Condiciones (37 cambian de salida y a 288 se les pide otro documento).
+- **Construidas y sin desplegar (2026-12-28): `riesgo-v6`, `capacidad-v11` y `estructura-v41`** (`estandar-de-la-institucion.md`, 7.12): el ingreso al alza
+  pide ganar más que hace un año, seis meses o más con atrasos es Mal comportamiento, y la cuota en cero de una cooperativa se estima. Con la Base, 44
+  personas cambian de salida. **Falta, con el sí del negocio:** desplegar las funciones y recalcular `comportamientoCooperativas` (sin costo; sin eso, la
+  tercera no le llega a quien ya fue consultado). Al desplegar, pasar a `en_produccion` las fichas `ia.ingreso_mayor_que_hace_un_anio` y
+  `rie.atrasos_prolongados`.
 - **El predictor de ingresos, segundo examen hecho (2026-12-24):** `propuesta-predictor-de-ingresos-para-todos.md`, secciones 11 y 12. El negocio
   decidió (2026-12-25) que toda persona lleva un ingreso estimado y aprobó los tres niveles de confianza. **En producción desde el 2026-12-25** (PR 289,
   sección 13): migración 160, los dos modelos `total-v2` vigentes y las funciones. Reconsultadas las 673 con la consulta incompleta (terminado el 2026-12-26): **3.765 de 3.766
@@ -389,9 +394,15 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
 8. **Hoja de ruta de la auditoría externa (E6 a E26).** Recuento hecho el 2026-12-25: el estado de cada punto y el orden
    propuesto, en `auditoria/2026-12-25-recuento-e6-a-e26.md` (fuera de git). E12 (PR 294), E14 y la cédula de E16 (migración 161), hechos. E8 (tope de consultas por
    usuario, migración 163), en producción desde el 2026-12-28 (PR 305).
-   **Por aclarar:** el vigía avisa desde el 26/12 que `afiliacionSiisspol`, `deudasEmov`, `licenciaConducir` y `deudasAnt` traen menos
-   contenido. En las tres primeras, quien ya tenía dato y se reconsultó lo conserva (26 de 26, 19 de 19 y 3 de 3); en `deudasAnt`, 5 de 5 ya no lo
-   traen (pueden haber pagado). Lo reconsultado son sobre todo personas del corte del 28/10: no separa la fuente de la población. Lo que sigue pide el sí del negocio, porque cambia la base.
+   **Las fuentes con menos datos, medidas el 2026-12-28** (30 personas que traían los tres datos en septiembre u octubre, reconsultadas):
+   - `afiliacionSiisspol` y `deudasEmov` contestan (30 de 30, con datos del día). El 25/12 llegaron vacías en dos de cada tres y no se sabe por qué.
+   - Fallan en la fuente: `licenciaConducir` (20 de 30, «WARN») y `deudasAnt` (12 de 15, HTTP 500). También se pierden la renta (8 de 12, E005) y la
+     base interna (4 de 30, HTTP 500). El ingreso estimado no cambió en ninguna.
+   - `listaNegra` no trajo ningún registro en unas 720 consultas desde el 25/12 (antes, cerca del 1%): `c-77c9533b` quedó sin su bloqueo al
+     reconsultarla. Falta la decisión del negocio y la respuesta del proveedor.
+   - **Falla leída como dato:** `process.ts` escribe `tieneLicenciaVigente: false` y `numeroMultas: 0` cuando la fuente no contestó; tiene que ser
+     «sin dato». Además «vigente» no mira la fecha de vencimiento.
+   - **No reconsultar la cartera** mientras tanto: el último perfil queda con menos datos que el anterior. Lo que sigue pide el sí del negocio, porque cambia la base.
 9. **Respaldo local de las consultas crudas de Equifax de la base de AWS** (pedido del
    negocio el 2026-10-22; el negocio ya avisó a quien administra la base). El JSON quedó **en
    pausa desde el 2026-11-30** con **50.620 consultas de 44.038 personas**; desde el 2026-12-02

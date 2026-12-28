@@ -32,7 +32,27 @@ export const CATALOGO: CodigoDelCatalogo[] = [
   codigo("coop.operaciones.con_demanda", "si_no", "Tiene una operación con cooperativas en demanda judicial", "tieneOperacionConDemanda", false),
   codigo("coop.operaciones.castigadas", "si_no", "Tiene una operación con cooperativas castigada", "tieneOperacionCastigada", false),
   codigo("coop.cuota.mensual", "usd", "Cuota mensual informada por las cooperativas", "cuotaMensualTotal", 0, "suma"),
+  // Para la capacidad de pago (estructura-v41). No llega al modelo (CAMPOS_DE_LA_CAPACIDAD_QUE_NO_LLEGAN): por eso no pasa por codigo().
+  {
+    codigo: "coop.operaciones.sin_cuota",
+    unidad: "lista",
+    descripcion: "Cada operación al día con cooperativas que llegó sin su cuota, con su saldo, para estimarla en la capacidad de pago",
+    campoDelPerfil: P + "operacionesSinCuota",
+    llegaAlModelo: false,
+    esIdentificador: false,
+    enElPerfilSinValor: null,
+  },
 ];
+
+// La fuente manda «0.0» en la cuota de algunas operaciones vigentes que en Equifax sí la tienen (negocio, 2026-12-28). Medido en las 1.521 de la
+// cartera: 118 con saldo vienen en cero y 3 con centavos (0,08% del saldo o menos). La menor cuota de verdad es 0,67% del saldo, un hipotecario.
+const CUOTA_MINIMA_SOBRE_EL_SALDO = 0.002;
+const estaAlDiaYSinCuota = (r: AnyRecord): boolean => {
+  const saldo = num(r.val_saldo_total) ?? 0;
+  // Una castigada o en demanda no paga una cuota: la fuente la deja en saldo 1 y la leen los controles de mora.
+  const enProblemas = (num(r.num_dias_morosidad) ?? 0) > 0 || (num(r.val_cart_castigada) ?? 0) > 0 || (num(r.val_dem_judicial) ?? 0) > 0;
+  return saldo > 0 && !enProblemas && (num(r.val_cuota_credito) ?? 0) < saldo * CUOTA_MINIMA_SOBRE_EL_SALDO;
+};
 
 // Ninguna regla de cooperativas une, elige ni descarta registros.
 export const REGLAS_QUE_MEZCLAN: string[] = [];
@@ -98,7 +118,7 @@ export function emitir(crudoSinTipo: unknown, contexto: Contexto, emisor: Emisor
   const sinCoop = respuesta === "contesto" ? null : respuesta;
   const respuestas = [refDeRespuesta(crudo, consulta, "buroCreditoCoop", "datosSuper")];
   const filasRef = (filas: Fila[], campo?: string) => filas.map((f) => refDeFila(consulta, f, campo));
-  const confirmado = (cod: string, regla: string, valor: number | boolean, registros: ReturnType<typeof filasRef>) => {
+  const confirmado = (cod: string, regla: string, valor: number | boolean | Array<{ saldo: number }>, registros: ReturnType<typeof filasRef>) => {
     if (sinCoop) h.sinValor(cod, regla, FUENTES, sinCoop, valor);
     else h.confirmado(cod, regla, FUENTES, valor, registros, corteMasAntiguo(crudo, registros));
   };
@@ -116,6 +136,9 @@ export function emitir(crudoSinTipo: unknown, contexto: Contexto, emisor: Emisor
   suma("coop.saldo.total", ["val_saldo_total"], redondear(coop.reduce((s, c) => s + (num(c.r.val_saldo_total) ?? 0), 0)));
   suma("coop.saldo.en_mora", CAMPOS_VENCIDO_COOP, redondear(coop.reduce((s, c) => s + CAMPOS_VENCIDO_COOP.reduce((s2, campo) => s2 + (num(c.r[campo]) ?? 0), 0), 0)));
   suma("coop.cuota.mensual", ["val_cuota_credito"], redondear(coop.reduce((s, c) => s + (num(c.r.val_cuota_credito) ?? 0), 0)));
+
+  const sinCuota = coop.filter((c) => estaAlDiaYSinCuota(c.r));
+  confirmado("coop.operaciones.sin_cuota", "coop.sin_cuota@1", sinCuota.map((c) => ({ saldo: redondear(num(c.r.val_saldo_total) ?? 0) })), citar(filasRef(sinCuota, "val_cuota_credito"), filasRef(coop), respuestas));
 
   for (const [cod, campo] of [["coop.operaciones.con_demanda", "val_dem_judicial"], ["coop.operaciones.castigadas", "val_cart_castigada"]]) {
     const con = coop.filter((c) => (num(c.r[campo]) ?? 0) > 0);
