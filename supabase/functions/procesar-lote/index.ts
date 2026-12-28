@@ -42,6 +42,7 @@ import { columnasDelPerfil } from "../_shared/columnas-del-perfil.ts";
 import { guardarCrudoProveedorInfo1 } from "../_shared/crudo-proveedor-info-1.ts";
 import { estimarYGuardarElIngresoTotal } from "../_shared/ingreso-total-guardado.ts";
 import { evaluarControlesBloqueo } from "../_shared/controles-bloqueo.ts";
+import { conElBloqueoDeListaNegra } from "../_shared/bloqueo-de-lista-negra.ts";
 import { loadDisabledResources, loadCorteIess } from "../_shared/runtime-config.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -212,7 +213,7 @@ async function consultarItem(
     }
 
     const { profile, duracionFuentesMs } = buildStandardProfile(raw, item.cedula, corteIess);
-    const controlBloqueo = evaluarControlesBloqueo(raw, item.cedula);
+    const controlBloqueo = await conElBloqueoDeListaNegra(serviceClient, client.id, evaluarControlesBloqueo(raw, item.cedula), estadoDeCadaFuente);
 
     const { data: guardado, error: errorPerfil } = await serviceClient
       .from("client_profiles")

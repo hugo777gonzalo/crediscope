@@ -58,6 +58,7 @@ if (GRUPOS.length === 0) throw new Error("Falta --grupos=grupo1,grupo2");
 
 const { buildStandardProfile, PROCESS_VERSION } = await import(pathToFileURL(path.join(RAIZ, "supabase/functions/_shared/process.ts")).href);
 const { evaluarControlesBloqueo } = await import(pathToFileURL(path.join(RAIZ, "supabase/functions/_shared/controles-bloqueo.ts")).href);
+const { mantenerElBloqueo } = await import(pathToFileURL(path.join(RAIZ, "supabase/functions/_shared/bloqueo-de-lista-negra.ts")).href);
 const { columnasDelPerfil } = await import(pathToFileURL(path.join(RAIZ, "supabase/functions/_shared/columnas-del-perfil.ts")).href);
 // Los hallazgos que un cambio del bloqueo puede mover: el delito de seguridad
 // ciudadana (estructura-v9) y, desde estructura-v20, el aviso de la demanda
@@ -215,7 +216,9 @@ for (let i = 0; i < candidatos.length; i += 50) {
     const escritura = { id: perfilId, standard_profile: perfil };
     if (BLOQUEO) {
       const anterior = fila.control_bloqueo;
-      const bloqueo = evaluarControlesBloqueo(raw, cedula);
+      const delCrudo = evaluarControlesBloqueo(raw, cedula);
+      // Un bloqueo de lista negra mantenido de otra consulta no está en este crudo: sin esto, el recálculo lo daría por no reproducido.
+      const bloqueo = (anterior?.hallazgos ?? []).some((h) => h.vistoEl) ? mantenerElBloqueo(delCrudo, anterior, fila.created_at) : delCrudo;
       if (!anterior) cambiosDeBloqueo.sinBloqueoGuardado++;
       else if (sinElQueCambia(anterior) !== sinElQueCambia(bloqueo)) {
         cambiosDeBloqueo.otroMotivo++;

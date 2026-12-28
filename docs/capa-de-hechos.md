@@ -507,7 +507,10 @@ y C; «garantías», las de G o C.
 Cooperativas (`coop.operaciones.cantidad`, `coop.mora.dias_max`, `coop.saldo.total`,
 `coop.saldo.en_mora`, `coop.operaciones.con_demanda`, `coop.operaciones.castigadas`,
 `coop.cuota.mensual`): una fuente, sumas y máximos, sin unión. `coop.saldo.en_mora` cita
-los once campos `val_venc_1` a `val_venc_11` de cada operación.
+los once campos `val_venc_1` a `val_venc_11` de cada operación. Desde estructura-v41,
+`coop.operaciones.sin_cuota` lista el saldo de cada operación al día cuya cuota llega en
+cero (o en menos de 0,2% del saldo), para estimarla en la capacidad de pago. No llega al
+modelo.
 
 **Fechas del dato.** El retail trae su corte. Los préstamos del IESS/BIESS traen
 `fechaCorte` en la fuente de préstamos. Si las filas de bancos y de cooperativas traen un
