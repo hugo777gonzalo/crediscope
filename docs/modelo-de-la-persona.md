@@ -6,6 +6,10 @@ llama cada cosa. **Lo que está escrito como decidido lo escribió el negocio;
 lo que dice «propuesta» es de quien redactó este documento y está para
 confirmar.**
 
+**En revisión desde el 2026-12-28:** el negocio fijó que Aprobado o Negado son respuestas y no estados. La
+propuesta que cambia los estados de la sección 1 está en `docs/definiciones-estados-y-respuestas.md` y espera
+sus decisiones; mientras tanto vale lo de acá.
+
 ## 1. Qué se decidió
 
 **La persona es la entidad. «Cliente» no es la entidad: es un estado de la
