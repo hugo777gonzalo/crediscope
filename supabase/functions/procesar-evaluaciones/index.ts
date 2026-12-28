@@ -15,6 +15,7 @@ import { cabecerasSinCors } from "../_shared/cors.ts";
 import { exigirEsquema } from "../_shared/version-esquema.ts";
 import { clavesIguales } from "../_shared/autorizacion.ts";
 import { despertarAlTrabajador } from "../_shared/despertar-trabajador.ts";
+import { rondaDeAvisos } from "../_shared/avisos-de-la-api.ts";
 import { rondaDeEvaluaciones } from "../_shared/trabajador-de-evaluaciones.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -39,7 +40,14 @@ Deno.serve(async (req) => {
 
   // Contesta enseguida y trabaja en segundo plano: quien despierta (la agenda, la
   // puerta, otra invocación) no tiene que esperar un paso de dos minutos.
-  const trabajo = rondaDeEvaluaciones({ db: serviceClient, despertar: despertarAlTrabajador }).catch((err) => console.error("procesar-evaluaciones:", (err as Error)?.name));
+  const avisar = () => rondaDeAvisos({ db: serviceClient }).catch((err) => console.error("procesar-evaluaciones: avisos", (err as Error)?.name));
+  // Los avisos que ya esperaban salen a la vez que los pasos; los de las evaluaciones que terminan en esta ronda, al cerrarla.
+  const [trabajo] = [
+    rondaDeEvaluaciones({ db: serviceClient, despertar: despertarAlTrabajador })
+      .catch((err) => console.error("procesar-evaluaciones:", (err as Error)?.name))
+      .then(async (r) => (await avisar(), r)),
+    avisar(),
+  ];
   if (typeof EdgeRuntime !== "undefined") {
     EdgeRuntime.waitUntil(trabajo);
     return responder({ aceptado: true }, 202);

@@ -34,7 +34,7 @@
 // sus evaluaciones: si no, con una de prueba se consultaría a una persona de verdad.
 // Una de producción, al revés, no acepta ninguna.
 //
-// Lo que todavía no está (no se promete): los avisos.
+// Al terminar, el aviso firmado lo manda el trabajador (avisos-de-la-api.ts).
 
 import { cabecerasSinCors } from "./cors.ts";
 import { exigirEsquema } from "./version-esquema.ts";

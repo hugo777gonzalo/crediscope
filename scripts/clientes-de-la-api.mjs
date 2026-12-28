@@ -4,6 +4,8 @@
 //   node scripts/clientes-de-la-api.mjs --alta=<client-id> --nombre="<institución>" --clave=<publica.jwk.json> \
 //        --alcances=evaluaciones:crear,evaluaciones:leer --ips=203.0.113.7/32 --cuenta=<uuid> [--produccion] --seco
 //   node scripts/clientes-de-la-api.mjs --desactivar=<client-id>
+//   node scripts/clientes-de-la-api.mjs --aviso=<client-id> --url=https://... --secreto-en=<archivo nuevo, fuera de git>
+//   node scripts/clientes-de-la-api.mjs --aviso=<client-id> --sin-url
 //
 // La clave es la PÚBLICA de la institución, en formato JWK: ella genera el par y la privada no sale de sus
 // sistemas. Un archivo con la parte privada se rechaza sin leerlo más.
@@ -13,8 +15,13 @@
 //
 // Desactivar vale en el pedido siguiente, también para las fichas ya emitidas.
 //
+// --aviso registra a dónde se avisa que una evaluación terminó y genera el secreto con que se firma. El secreto se
+// escribe sólo en el archivo pedido, para entregárselo a la institución por un canal seguro y borrarlo. Repetirlo lo
+// reemplaza: los avisos siguientes van con el nuevo.
+//
 // AVISO: este archivo no pasa por lint ni build.
 
+import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { abrirEjecucion } from "./_comun/ejecucion.mjs";
@@ -48,7 +55,16 @@ if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) a
 async function principal() {
   const alta = opcion("alta");
   const baja = opcion("desactivar");
-  if (!alta && !baja && !bandera("listar")) morir("Decí qué hacer: --listar, --alta=<client-id> o --desactivar=<client-id>.");
+  const aviso = opcion("aviso");
+  if ([alta, baja, aviso, bandera("listar")].filter(Boolean).length !== 1) morir("Decí una sola cosa: --listar, --alta=<client-id>, --desactivar=<client-id> o --aviso=<client-id>.");
+  const archivoDelSecreto = opcion("secreto-en");
+  if (aviso && !bandera("sin-url")) {
+    if (!opcion("url")?.startsWith("https://")) morir("Falta --url=https://... (o --sin-url para dejar de avisar).");
+    if (!archivoDelSecreto) morir("Falta --secreto-en=<archivo>: el secreto no se muestra en pantalla.");
+    if (fs.existsSync(archivoDelSecreto)) morir("Ese archivo ya existe: no se pisa.");
+    const adentro = path.relative(path.resolve(import.meta.dirname, ".."), path.resolve(archivoDelSecreto));
+    if (!adentro.startsWith("..") && !path.isAbsolute(adentro)) morir("El secreto no se guarda dentro del repositorio.");
+  }
   const lista = (n) => opcion(n)?.split(",").map((x) => x.trim()).filter(Boolean);
   let fila = null;
   if (alta) {
@@ -73,8 +89,20 @@ async function principal() {
     for (const c of await pedir("?select=client_id,nombre,sandbox,activo,alcances,ips_permitidas&order=creado_el")) console.log(`${c.client_id} · ${c.nombre} · ${c.sandbox ? "sandbox" : "producción"} · ${c.activo ? "activa" : "inactiva"} · ${c.alcances.join(", ")} · ${c.ips_permitidas.join(", ")}`);
     return;
   }
-  if (SECO) return console.log("En seco: no se desactivó nada.");
+  if (SECO) return console.log("En seco: no cambió nada.");
   const ejecucion = await abrirEjecucion({ url, clave, guion: "clientes-de-la-api" });
+  if (aviso) {
+    const secreto = bandera("sin-url") ? null : `whsec_${randomBytes(32).toString("base64")}`;
+    // Primero el archivo: un secreto registrado que nadie tiene obliga a empezar de nuevo.
+    if (secreto) fs.writeFileSync(archivoDelSecreto, secreto + "\n", { flag: "wx", mode: 0o600 });
+    const r = await fetch(`${url}/rest/v1/rpc/registrar_aviso_de_la_api`, { method: "POST", headers: { apikey: clave, Authorization: `Bearer ${clave}`, "content-type": "application/json" }, body: JSON.stringify({ p_client_id: aviso, p_url: opcion("url") ?? null, p_secreto: secreto }) });
+    if (!r.ok) {
+      if (secreto) fs.rmSync(archivoDelSecreto);
+      morir(`La base contestó ${r.status}: ${(await r.json().catch(() => null))?.message ?? "sin detalle"}`);
+    }
+    ejecucion.sumarFilas(1);
+    return console.log(secreto ? `Aviso registrado. El secreto quedó en ${archivoDelSecreto}: entregalo por un canal seguro y borralo.` : "Se dejó de avisar.");
+  }
   const filas = alta ? await pedir("", { method: "POST", body: JSON.stringify(fila) }) : await pedir(`?client_id=eq.${encodeURIComponent(baja)}`, { method: "PATCH", body: JSON.stringify({ activo: false }) });
   if (filas.length !== 1) morir("No se encontró esa credencial: no cambió nada.");
   ejecucion.sumarFilas(1);
