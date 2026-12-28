@@ -1,5 +1,6 @@
 import { ShieldAlert, ShieldCheck } from "lucide-react";
 import SeccionDesplegable from "./SeccionDesplegable.jsx";
+import LevantarBloqueo from "./persona/LevantarBloqueo.jsx";
 
 // Listas de control: solo aparece cuando el cliente tiene coincidencias.
 // Si no hay ninguna, la sección no se muestra -- que es la ausencia de
@@ -25,7 +26,7 @@ const ETIQUETA_FUENTE = {
   cedula_inconsistente: "Identificación inconsistente",
 };
 
-export default function ListaControlPanel({ controlBloqueo }) {
+export default function ListaControlPanel({ controlBloqueo, ...levantar }) {
   const hallazgos = controlBloqueo?.hallazgos ?? [];
   if (hallazgos.length === 0) return null;
 
@@ -57,6 +58,8 @@ export default function ListaControlPanel({ controlBloqueo }) {
           </li>
         ))}
       </ul>
+      {/* Sólo el que viene de una consulta anterior: si la lista la trae hoy, no hay nada que levantar. */}
+      {levantar.clientId && hallazgos.some((h) => h.code === "lista_negra" && h.vistoEl) ? <LevantarBloqueo {...levantar} /> : null}
       {hayBloqueante ? (
         <p className="crediscope-muted" style={{ marginBottom: 0, fontSize: 13 }}>
           Un hallazgo bloqueante fuerza el score al mínimo y la recomendación a negar, sin importar el resto del perfil.

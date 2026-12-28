@@ -38,7 +38,7 @@ function baseFalsa(
       eq: () => q,
       contains: () => q,
       order: () => q,
-      limit: () => Promise.resolve({ data: consultas, error: null }),
+      limit: () => Promise.resolve({ data: tabla === "audit_log" ? [] : consultas, error: null }),
       insert: (fila: Record<string, unknown>) => {
         escrito.push({ tabla, accion: "insert", fila });
         insertada = fila;

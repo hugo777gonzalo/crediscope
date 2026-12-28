@@ -1113,6 +1113,13 @@ export function registrarEvento(accion, clientId = null, meta = {}) {
     });
 }
 
+// Sólo un administrador, y sólo si el bloqueo viene de una consulta anterior: lo exige la base (169), que además deja la constancia.
+export async function levantarBloqueoDeListaNegra(clientId, motivo) {
+  const { data, error } = await supabase.rpc("levantar_bloqueo_de_lista_negra", { p_client_id: clientId, p_motivo: motivo });
+  if (error) throw error;
+  return data;
+}
+
 // ---------- El expediente ----------
 // Todo lo que se sabe de una persona, en una sola llamada. Las cinco
 // consultas van en paralelo: encadenarlas sumaría cinco viajes de ida y

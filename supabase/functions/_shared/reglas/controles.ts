@@ -39,6 +39,7 @@ export const FICHAS_DE_CONTROLES = delPaso("controles", [
       "La lista mezcla dos cosas: fraude documental, que tiene que bloquear siempre, y mal pagador, que el negocio decidió tratar como mala experiencia de pago. Hoy bloquean las dos.",
       "Aun sin el bloqueo la persona sigue en Negar por mal comportamiento; lo que cambia es que la IA podría pesar sus atenuantes.",
       "Si la persona ya había aparecido y la consulta nueva viene vacía, el bloqueo se mantiene y se avisa que hay que verificarlo: en diciembre de 2026 la lista dejó de traer registros sin dar error.",
+      "Ese bloqueo mantenido lo puede levantar un administrador, con motivo, cuando Proveedor_Info_1 confirma que la persona salió de la lista. Si vuelve a aparecer, se bloquea de nuevo.",
       "Una lista vacía no protege a quien se consulta por primera vez.",
     ],
     fuentes: ["listaNegra"], riesgo: { nivel: "alto", porque: "Sin ella pasa un fraude documental." },
