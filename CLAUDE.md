@@ -135,6 +135,7 @@ una bloquea algo, no se busca otra vía, se le pide al usuario.
 | Revisar los datos o seguir un dato raro hasta su causa | habilidad `revision-de-datos` y `node scripts/revisar-datos.mjs` |
 | Revisar los análisis del modelo como un jefe de crédito | habilidad `revision-del-analisis` |
 | La auditoría externa del 2026-10-09 | `docs/remediacion-auditoria-externa.md`; informe en `auditoria/` y ficha en `docs/cumplimiento/`, fuera de git; `docs/tarjeta-de-puntaje.md` |
+| Dar de alta la base de una institución | `docs/alta-de-una-institucion.md` |
 | La API para instituciones | `api/openapi.yaml` y la sección de la API en `docs/funciones-y-base.md` |
 | Cuidar el límite de uso | `docs/uso-de-claude.md` |
 | El caso, la fecha y los números de una lección | `docs/lecciones.md` |
@@ -152,11 +153,11 @@ una bloquea algo, no se busca otra vía, se le pide al usuario.
   respuesta por escrito. La propuesta vive en `docs/cumplimiento/api/`, fuera
   de git; lo que falta, en `docs/pendientes.md`.
 - **Una base por institución**: `clientes/directorio.json` (sólo referencia y
-  URL), `scripts/migrar-clientes.mjs` y `_shared/version-esquema.ts`. Falta
-  armar desde cero la base de una institución nueva (`docs/pendientes.md`).
+  URL), `scripts/migrar-clientes.mjs` y `_shared/version-esquema.ts`. La base de una
+  institución nueva se arma con la línea base: `docs/alta-de-una-institucion.md`.
 - **Seguridad y cumplimiento**: `scripts/auditar-seguridad.mjs` es el control
   (correrlo después de tocar permisos, políticas, funciones, migraciones o la
-  publicación; hoy mide sólo la base enlazada). `scripts/derechos-del-titular.mjs` atiende acceso,
+  publicación; otra base, con `--cliente=<clave>`). `scripts/derechos-del-titular.mjs` atiende acceso,
   portabilidad y supresión (`suprimir_titular()`): **una tabla nueva con
   datos de la persona se suma a los dos**. La IFI es la responsable del
   tratamiento y CrediScope su encargado; un lote declara su base legal. A una
