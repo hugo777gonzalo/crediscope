@@ -381,9 +381,9 @@ esto (F14):
 - Un control más, `limita_a_revisar` (R5: la providencia de certificación).
 - **Lo que sumaron las 14 decisiones de R2, R3 y R4 (E10, 2026-11-22)**, en `riesgo.moraVigente` (`montoQueSeCompara`,
   `bancosSinBuro`, `variosSectores`, `retailDelProveedor`), en `riesgo.historial` (`decaimientoEnMeses`, `superado`,
-  `demandaDeCobroSuperadoBajaUnTramo`, `atrasoLargoDesdeDias` y, desde el 2026-12-24, `atrasosRepetidos`) y en `malComportamiento` (`atenuantesEnOrden`,
+  `demandaDeCobroSuperadoBajaUnTramo`, `atrasoLargoDesdeDias` y, desde el 2026-12-24, `atrasosRepetidos`, con `malComportamiento` desde el 2026-12-28) y en `malComportamiento` (`atenuantesEnOrden`,
   `agravantesEnOrden`, `paraSubirHaceFaltaUnoDeLosPrimeros`, `conMoraDeHoyLaIAPuedeSubirHasta`, y los atenuantes
-  `deudaVigenteAlDia` y `mesesAlDiaDesdeElUltimoAtraso`; `ingresoAlAlza` ya no lleva el 5%: se mide contra el SBU). Las
+  `deudaVigenteAlDia` y `mesesAlDiaDesdeElUltimoAtraso`; `ingresoAlAlza` ya no lleva el 5% entre semestres, que se mide contra el SBU; desde el 2026-12-28 suma `subaMinimaEnUnAnio`). Las
   claves `diasDeMoraEnCooperativas` y `diasDeMoraCreditoIessBiess` del ejemplo quedaron en `diasDeMoraIessBiess` (las
   cooperativas van por dólares). Las dos opciones de cada decisión son valores del estándar: la recomendada es la de las
   plantillas y la otra se elige por institución. La sección 2.6 dice qué hace cada una.
@@ -626,6 +626,7 @@ persona hoy al día, la IA puede llegar hasta lo más alto que el estándar le d
 vencidos: son 484 de 1.886 y no son montos chicos (`c-5837b8d9`, dos meses de 52 días, salía como si nunca se hubiera atrasado). No cuentan los montos que
 la institución tolera. De 194 personas en Bajo con Equifax, 19 pasan a Con observaciones: con el crédito de referencia ninguna cambia de salida; con
 USD 20.000 a 60 meses, 2. No se midió si pagan peor.
+**Con 6 meses o más y uno de más de 180 días (`atrasosRepetidos.malComportamiento`), es Mal comportamiento** (`riesgo-v6`; 7.12, sin desplegar).
 
 **Los meses con USD 0 también cuentan en la tabla de decaimiento (negocio, 2026-12-25; `riesgo-v5`, sin desplegar).** De las 691 filas de Equifax con
 más de 30 días y USD 0 vencidos, en 465 toda la deuda figura «por vencer» (el monto no vino) y en 226 está castigada o en juicio. Se toman como un monto
@@ -636,7 +637,7 @@ chico» queda sin medir si a algún mes le falta el monto.
 **Los atenuantes, de mayor a menor peso:** deuda vigente al día en un banco o el BIESS (USD 500 o más); deuda vigente al día en una
 cooperativa (USD 500 o más, sumando las operaciones a 0 días); 12 meses o más al día desde el último atraso (con buró; sin él, no medido); el atraso pasado fue chico (dentro de la
 tolerancia de Revisar de su sector); estabilidad de 12 meses; endeudamiento a la baja de 10% en 12 meses (con buró; sin él, no
-medido); ingreso al alza (más que el SBU del año); al día con una casa comercial. **Los agravantes:** reincidencia (dos o más episodios
+medido); ingreso al alza (más que el SBU del año y, desde `riesgo-v6`, más de 5% sobre el de hace un año); al día con una casa comercial. **Los agravantes:** reincidencia (dos o más episodios
 de más de 30 días en 24 meses, o tres o más demandas de cobro en 5 años); un atraso pasado de más de 90 días; lo vencido de entonces
 por encima de la tolerancia de Negar; un atraso en los últimos 6 meses aunque hoy esté al día; garante de una operación en atraso; mora
 en más de un sector; pensión alimenticia en mora hasta USD 300 (R6; por encima, Revisar); retail en mora a su corte. Un atenuante no
@@ -1388,6 +1389,48 @@ Revisar (24) a Aprobado con Requisitos, y a 69 no les alcanzaba ni con la cuarta
 Con la Base cambian 73 personas, y ninguna que no subiera por una cuota estimada: 63 de Aprobado con Requisitos a Negar, 8 a Revisar y 2 de Revisar a
 Negar. Ninguna tiene reporte de Equifax. **En la Conservadora el efecto es mayor (278 personas)**: su carga máxima es menor y una cuota
 estimada no le prueba un ingreso a nadie, así que más gente dependía de borrarla.
+
+### 7.12 Tres decisiones más de esa revisión (riesgo-v6, capacidad-v11 y estructura-v41; sin desplegar)
+
+Son las propuestas 3, 7 y 9 de la misma revisión, aprobadas entre el 2026-12-26 y el 2026-12-28. Medido como en 7.11, con el crédito de referencia y antes
+de la IA, sobre las 3.585 personas que se pueden analizar. Con las tres apagadas, el código nuevo da lo mismo que el anterior en todas.
+
+**1. «Ingreso al alza» pide ganar más que hace un año** (`malComportamiento.atenuantes.ingresoAlAlza.subaMinimaEnUnAnio`, 0,05). La regla comparaba sólo
+los últimos seis meses con los seis anteriores: después de un semestre flojo, volver al mismo sueldo parecía un alza. `c-55e8fce1` la cumplía ganando 5%
+menos que un año antes, y era lo único que le compensaba una mora de hoy. Ahora el ingreso de hoy tiene que superar además en más de 5% al del mismo mes del
+año anterior. De las 43 personas de riesgo deteriorado que la cumplían, 14 dejan de cumplirla. A 10 era lo único que las compensaba: 4 ya salían en
+Negar por otro motivo y **6 pasan a Negar** (4 desde Revisar y 2 desde Aprobado con Requisitos). A quien no tiene un aporte de hace un año se la mide como antes.
+
+**2. Muchos meses de atraso es Mal comportamiento** (`riesgo.historial.atrasosRepetidos.malComportamiento`: 6 meses y más de 180 días, en los mismos 24
+meses). El historial pesa un solo mes, el que más limita. `c-204aef1a` tuvo 13 meses con atraso y llegó a 451 días, y salía Deteriorado. Son 27 personas, y
+**22 pasan a Negar** (15 desde Revisar, 6 desde Aprobado con Requisitos y 1 desde Cambio de Condiciones); 5 ya estaban ahí.
+- Es un mal comportamiento de antes, no de hoy: con un atenuante de peso la IA puede subirlas (a 25 de las 27). Rige el techo de siempre para ese
+  caso, que llega hasta donde alcance la capacidad (2.6). Por eso `c-204aef1a`, que antes podía llegar a Aprobado con Requisitos, ahora puede llegar a Aprobar.
+- Los montos que la institución tolera siguen sin contar. Sin un reporte de Equifax no se mide.
+- **Es un criterio de prudencia:** no se midió si estas personas pagan peor.
+
+**3. Una cooperativa con la cuota en cero se estima** (`capacidad-v11`), con el mismo factor por tramo que los bancos y cada operación con su propio saldo.
+Sólo sin Equifax, que informa la cuota. Son 111 operaciones al día en 81 personas; 6 tienen Equifax y no les cambia nada. De las otras, **17 cambian de
+salida**: 9 de Aprobar y 5 de Cambio de Condiciones a Aprobado con Requisitos, 2 de Aprobado con Requisitos a Cambio de Condiciones y 1 a Negar.
+- **No prueba un ingreso**, a diferencia de la de bancos (V16): la cuota informada de las demás operaciones ya lo prueba, y ésta es una estimación nuestra.
+- **Qué tan cerca está.** 52 de esas operaciones traen el capital que vence en 30 días. La estimada es 1,14 veces ese capital más un interés de 15,5% anual, en la
+  mediana, y va de 0,12 a 1,95 entre los percentiles 10 y 90: sirve para no contar cero, no para saber la cuota de una persona. Por eso, si la salida
+  depende de ella, se pide el detalle de la deuda.
+- **A quien ya fue consultado le llega al recalcular su perfil**, no al desplegar (estructura-v41).
+
+**Las tres juntas:**
+
+| Salida | Base, antes | Base | Conservadora, antes | Conservadora | Optimista, antes | Optimista |
+|---|---|---|---|---|---|---|
+| Aprobar | 653 | 644 | 168 | 168 | 848 | 840 |
+| Cambio de Condiciones | 306 | 302 | 128 | 129 | 192 | 190 |
+| Aprobado con Requisitos | 1.820 | 1.823 | 2.090 | 2.087 | 1.821 | 1.821 |
+| Revisar | 196 | 178 | 246 | 224 | 171 | 154 |
+| Negar | 610 | 638 | 953 | 977 | 553 | 580 |
+
+Cambian de salida 44 personas con la Base, 27 con la Conservadora y 40 con la Optimista. Una sola queda en Aprobar por deber más (`c-e8b3dffe`, sólo con la
+Conservadora): con su sueldo le alcanzaba justo, y al no alcanzarle pasa a sostenerla un crédito que ya le otorgaron. Es como elige la escalera el peldaño,
+no estas reglas.
 
 ## 8. Decisiones que quedan para el negocio
 

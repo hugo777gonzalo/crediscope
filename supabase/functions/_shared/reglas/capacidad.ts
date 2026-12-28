@@ -65,7 +65,7 @@ export const FICHAS_DE_CAPACIDAD = delPaso("capacidad", [
     paraQue: "Una deuda sin cuota nunca vale cero.",
     siSeEndurece: "Porcentajes mayores suman más cuota y bajan el monto.", siSeAfloja: "Porcentajes menores esconden parte de la deuda.",
     ejemplo: "Un saldo de 3.000 dólares en un banco, sin cuota: se estima en 195 dólares al mes.",
-    aTenerEnCuenta: ["Los porcentajes salen de comparar 590 personas con las cuotas de Equifax.", "Si el resultado depende de esta estimación, se pide el detalle de la deuda."],
+    aTenerEnCuenta: ["Los porcentajes salen de comparar 590 personas con las cuotas de Equifax.", "Si el resultado depende de esta estimación, se pide el detalle de la deuda.", "Algunas deudas al día en cooperativas llegan con cuota cero: también se estiman, pero no cuentan como prueba de ingreso."],
     fuentes: ["buroCreditoSuper", "buroCreditoCoop"], topes: "De 0,1% a 25% del saldo.", unidad: "porcentaje", riesgo: { nivel: "alto", porque: "Estimar de menos aprueba a quien ya no puede pagar más." },
     sinConectar: "La regla rige con estos mismos números escritos en el código: moverlos en el estándar no cambia nada.",
     claves: ["capacidad.cuotaEstimadaDeDeudaSinCuota.tramosDeSaldo", "capacidad.cuotaEstimadaDeDeudaSinCuota.hipotecarioSinPlazo"], codigo: ["capacidad-de-pago.ts#TRAMOS_FACTOR_CUOTA", "capacidad-de-pago.ts#FACTOR_CUOTA_HIPOTECARIO"],

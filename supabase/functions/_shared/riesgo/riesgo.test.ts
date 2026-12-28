@@ -306,7 +306,7 @@ Deno.test("atrasos repetidos: dos meses de más de 30 días en 24 no dejan el ri
   const v = ver([mes("2025-04"), mes("2025-06")]);
   assertEquals(v.nivel, "con_observaciones");
   assertEquals(v.motivos.map((m) => m.codigo), ["atrasos_repetidos"]);
-  assertEquals(v.atrasosRepetidos, { meses: 2, diasMaximos: 52, ultimoMes: "2025-06" });
+  assertEquals(v.atrasosRepetidos, { meses: 2, diasMaximos: 52, ultimoMes: "2025-06", prolongados: false });
   // Un solo mes con el monto tolerado, dos sectores en el mismo mes, montos tolerados, 30 días justos, o uno fuera de la ventana: no alcanza.
   for (const h of [
     [mes("2025-06")],
@@ -320,6 +320,30 @@ Deno.test("atrasos repetidos: dos meses de más de 30 días en 24 no dejan el ri
   assertEquals(ver([mes("2026-07", { vencido: 150 }), mes("2026-08", { vencido: 150 })]).motivos.map((m) => m.codigo), ["historial"]);
   // La institución ajusta la cantidad.
   assertEquals(ver([mes("2025-04"), mes("2025-06")], estandarCon({ riesgo: { historial: { atrasosRepetidos: { mesesConAtraso: 3 } } } })).nivel, "bajo");
+});
+
+Deno.test("atrasos repetidos: seis meses o más y más de 180 días es mal comportamiento, aunque hoy esté al día y deba poco (negocio, 2026-12-26)", () => {
+  type Mes = NonNullable<EntradaDeRiesgo["historialMensual"]>[number];
+  // Meses seguidos que terminan en 2025-08 (15 meses antes de la consulta), con USD 100: el historial solo los deja en Deteriorado o menos.
+  const seguidos = (cuantos: number, dias: number, extra: Partial<Mes> = {}): Mes[] =>
+    Array.from({ length: cuantos }, (_, i) => ({ mes: `2025-0${8 - i}`, sector: "sbs" as const, diasDeMoraMaxima: i === 0 ? dias : 60, vencido: 100, ...extra }));
+  const ver = (h: Mes[], e = DEFECTO) => calcularVeredictoDeRiesgo(entrada([bancoAlDia()], { conBuro: true, historialMensual: h }), e);
+  const v = ver(seguidos(6, 181));
+  assertEquals([v.nivel, v.malComportamientoHistorico, v.malComportamientoVigente], ["mal_comportamiento", true, false]);
+  assertEquals(v.motivos.at(-1), { codigo: "atrasos_repetidos", nivel: "mal_comportamiento", vigente: false, detalle: null, derivaDe: [] });
+  assertEquals(v.atrasosRepetidos, { meses: 6, diasMaximos: 181, ultimoMes: "2025-08", prolongados: true });
+  // La IA puede subir con un atenuante de peso, como en cualquier mal comportamiento de antes.
+  assertEquals(v.ia?.permiso.puede, true);
+  // Hacen falta las dos cosas, y los montos tolerados siguen sin contar.
+  for (const h of [seguidos(5, 400), seguidos(8, 180), seguidos(8, 400, { vencido: 20 })]) assert(ver(h).nivel !== "mal_comportamiento", JSON.stringify(h.length));
+  // Donde el historial ya dice mal comportamiento no se repite el motivo.
+  const reciente = ver([...seguidos(6, 300), { mes: "2026-10", sector: "sbs", diasDeMoraMaxima: 60, vencido: 900 }]);
+  assertEquals(reciente.motivos.map((m) => m.codigo), ["historial"]);
+  assertEquals(reciente.nivel, "mal_comportamiento");
+  // La institución lo ajusta dentro de los topes, y nunca con menos meses que los atrasos repetidos.
+  const con = (malComportamiento: Record<string, number>, mesesConAtraso = 2) => ({ riesgo: { historial: { atrasosRepetidos: { mesesConAtraso, malComportamiento } } } });
+  assert(ver(seguidos(6, 181), estandarCon(con({ mesesConAtraso: 7 }))).nivel !== "mal_comportamiento");
+  for (const malo of [con({ mesesConAtraso: 2 }), con({ mesesConAtraso: 6 }, 8), con({ masDeDias: 60 })]) assertEquals(configurarEstandar({ plantilla: "base", cambios: malo }).ok, false, JSON.stringify(malo));
 });
 
 Deno.test("un mes con más de 30 días y USD 0 vencidos es un monto desconocido: cuenta, y no tapa a otro que pesa más", () => {
@@ -468,6 +492,24 @@ Deno.test("decisión 13: los atenuantes y agravantes van en el orden decidido, c
   const alza = entrada([], { ingresoReportado: { promedioUltimos6: 1200, promedioUltimos12: 1100, ingresoMensual: 1200 } });
   const m2 = moraVigente(alza, DEFECTO);
   assertEquals(evaluarAtenuantes(alza, DEFECTO, { mora: m2, historial: historialDeLaPersona(alza, DEFECTO, m2) }).find((x) => x.id === "ingreso_al_alza")?.estado, "se_cumple");
+});
+
+Deno.test("ingreso al alza: además del semestre, hoy gana más de 5% que hace un año (negocio, 2026-12-26)", () => {
+  const ver = (hoy: number | null, haceUnAnio?: number | null, e = DEFECTO, p12 = 1100) => {
+    const x = entrada([], { ingresoReportado: { promedioUltimos6: 1200, promedioUltimos12: p12, ingresoMensual: hoy, haceUnAnio } });
+    const mora = moraVigente(x, e);
+    const f = evaluarAtenuantes(x, e, { mora, historial: historialDeLaPersona(x, e, mora) }).find((y) => y.id === "ingreso_al_alza")!;
+    return [f.estado, f.valor, f.porque];
+  };
+  assertEquals(ver(1200, 1000), ["se_cumple", 0.2, null]);
+  // El caso de c-55e8fce1: el semestre subió y gana menos que hace un año. El valor es el que lo dice.
+  assertEquals(ver(1200, 1250), ["no_se_cumple", -0.04, "no_gana_mas_que_hace_un_anio"]);
+  assertEquals(ver(1050, 1000), ["no_se_cumple", 0.05, "no_gana_mas_que_hace_un_anio"]); // 5% justo no alcanza
+  // Sin el mes de hace un año no se puede exigir: vale la primera cuenta.
+  for (const sin of [null, undefined, 0]) assertEquals(ver(1200, sin)[0], "se_cumple");
+  // Si el semestre no sube, haber ganado menos hace un año no lo salva.
+  assertEquals(ver(1200, 800, DEFECTO, 1200), ["no_se_cumple", 0, null]);
+  assertEquals(ver(1050, 1000, estandarCon({ malComportamiento: { atenuantes: { ingresoAlAlza: { subaMinimaEnUnAnio: 0 } } } }))[0], "se_cumple");
 });
 
 // ---------------------------------------------------------------- decisión 14
@@ -632,7 +674,7 @@ Deno.test("el adaptador arma la entrada desde la capa de hechos: sectores, garan
     hechos: [
       hecho("jud.cobro.detalle", [{ anio: 2024, quienDemanda: "empresa" }]),
       hecho("jud.pension.con_mora", true), hecho("jud.pension.deuda", 120), hecho("cum.lista_negra.existe", false), hecho("cum.impedimento.existe", true),
-      hecho("coop.saldo.total", 900), hecho("ing.continuidad", { meses: 20 }), hecho("ing.corte.usado", "2026-08"),
+      hecho("coop.saldo.total", 900), hecho("ing.total.hace_12_meses", 800), hecho("ing.continuidad", { meses: 20 }), hecho("ing.corte.usado", "2026-08"),
       hecho("ban.operaciones.cantidad", null),
     ],
     entidades: [
@@ -654,6 +696,7 @@ Deno.test("el adaptador arma la entrada desde la capa de hechos: sectores, garan
   assertEquals(e.impedimentoParaCargosPublicos, true);
   assertEquals(e.saldoTotalCooperativas, 900);
   assertEquals(e.estabilidadMeses, 20);
+  assertEquals(e.ingresoReportado.haceUnAnio, 800);
   assertEquals(e.anioDelCorteDelIess, 2026);
   assertEquals(e.fuentesSinRespuesta, ["bancos"]); // la fuente no contestó: no es «sin deuda»
   assertEquals(e.conBuro, false);
