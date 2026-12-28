@@ -406,7 +406,7 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    propuesto, en `auditoria/2026-12-25-recuento-e6-a-e26.md` (fuera de git). E12 (PR 294), E14 y la cédula de E16 (migración 161), hechos. E8 (tope de consultas por
    usuario, migración 163), en producción desde el 2026-12-28 (PR 305).
    **Las fuentes con menos datos, medidas el 2026-12-28** (30 personas que traían los tres datos en septiembre u octubre, reconsultadas):
-   - `afiliacionSiisspol` y `deudasEmov` están bien (30 de 30): el aviso venía de la población reconsultada el 25/12.
+   - `afiliacionSiisspol` y `deudasEmov` contestan (30 de 30, con datos del día). El 25/12 llegaron vacías en dos de cada tres y no se sabe por qué.
    - Fallan en la fuente: `licenciaConducir` (20 de 30, «WARN») y `deudasAnt` (12 de 15, HTTP 500). También se pierden la renta (8 de 12, E005) y la
      base interna (4 de 30, HTTP 500). El ingreso estimado no cambió en ninguna.
    - `listaNegra` no trajo ningún registro en unas 720 consultas desde el 25/12 (antes, cerca del 1%): `c-77c9533b` quedó sin su bloqueo al
