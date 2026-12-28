@@ -83,7 +83,8 @@ leer la sección antes de tocar esa área.** Equifax: `docs/equifax.md`.
 
 **Base y procesos**
 - Una tabla nueva de `public` no trae permisos de la plataforma: la 146 da
-  lo de siempre a `authenticated` y `service_role`, nunca a `anon`.
+  lo de siempre a `authenticated` y `service_role`, nunca a `anon`. Lo que
+  ninguna política usa se le revoca a `authenticated` al crearla (170).
 - Una agenda nueva lee la clave de Vault, nunca `<<VIGIA_CLAVE>>` en la tarea.
 - Una cola con un paso que se cobra cuenta el intento al tomarlo.
 - Reencolar ítems de un lote `terminado` no lo reabre. pg_net está en `net`;

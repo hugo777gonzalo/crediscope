@@ -8,7 +8,9 @@
 //    que sólo anda sobre los datos de la plantilla dejaría sin alta a la próxima
 //    institución, y nadie se enteraría hasta ese día.
 // 3. Lo que se ve desde afuera: permisos por rol, RLS, disparadores y qué filas hay.
-// 4. Que el control ve los errores: una base alterada tiene que dar diferencias.
+// 4. Las escrituras que hace la pantalla, como analista y como admin, y que
+//    `authenticated` no tenga más permisos que los de sus políticas (170).
+// 5. Que el control ve los errores: una base alterada tiene que dar diferencias.
 //
 // Sin base alojada, sin red y sin datos de personas: corre en cada PR. Lo que una
 // base simulada no puede probar está en scripts/_comun/base-simulada.mjs.
@@ -20,6 +22,8 @@ import path from "node:path";
 import { baseVacia, comoRol, enTransaccion, SIMULADAS } from "./_comun/base-simulada.mjs";
 import { RAIZ, rellenar } from "./_comun/bases.mjs";
 import { CONSULTA_DEL_CATALOGO, diferenciasDeHuellas, huellas, normalizar } from "./_comun/catalogo-del-esquema.mjs";
+import { escriturasDeLaPantalla } from "./_comun/escrituras-de-la-pantalla.mjs";
+import { CONSULTA_DE_PERMISOS } from "./_comun/permisos-de-authenticated.mjs";
 import { CON_FILAS, VACIAS, revisarQueNoLleveDatos, sinClasificar } from "./_comun/filas-del-producto.mjs";
 
 const CARPETA = path.join(RAIZ, "supabase", "linea-base");
@@ -111,14 +115,47 @@ const antes = await uno(db, "select count(*)::int from audit_log where action = 
 const delAnalista = await cambiar(analista), delAdmin = await cambiar(admin);
 comprobar("La RLS no deja a un analista cambiar la configuración", delAnalista.n === 0 && delAnalista.historial === antes);
 comprobar("Un admin la cambia y queda en audit_log", delAdmin.n === 1 && delAdmin.historial === antes + 1, JSON.stringify(delAdmin));
+// Una cédula con el dígito verificador bien puesto y provincia 30 (exterior), armada acá para no escribirla.
+const base = "300000000";
+const suma = [...base].reduce((s, d, i) => { const x = d * (i % 2 ? 1 : 2); return s + (x > 9 ? x - 9 : x); }, 0);
+const cedula = `${base}${(10 - (suma % 10)) % 10}`;
 comprobar("Las funciones dan de alta a una persona y se arma su resumen", (await comoRol(db, "service_role", {}, async () => {
-  // Una cédula con el dígito verificador bien puesto y provincia 30 (exterior), armada acá para no escribirla.
-  const base = "300000000";
-  const suma = [...base].reduce((s, d, i) => { const x = d * (i % 2 ? 1 : 2); return s + (x > 9 ? x - 9 : x); }, 0);
-  const persona = await uno(db, "insert into clients (cedula) values ($1) returning id", [`${base}${(10 - (suma % 10)) % 10}`]);
+  const persona = await uno(db, "insert into clients (cedula) values ($1) returning id", [cedula]);
   return uno(db, "select count(*)::int from resumen_por_persona where client_id = $1", [persona]);
 })) === 1);
 comprobar("La agenda lee la clave de Vault y apunta a su propia base", (await uno(db, "select count(*)::int from cron.job where command like '%net.http_post%' and command like '%vault.decrypted_secrets%' and command like $1", [`%${URL_DE_PRUEBA}/%`])) === catalogo.tareas.filter((t) => t.comando.includes("net.http_post")).length);
+
+console.log("\n== Lo que escribe la pantalla");
+const escribir = (usuario) => comoRol(db, "authenticated", { usuario }, () => escriturasDeLaPantalla(db, { usuario, cedula }));
+const detallar = (rs) => rs.map((r) => `${r.que}: ${r.error ?? `${r.filas} filas`}`).join("\n          ");
+const comoAdmin = await escribir(admin), comoAnalista = await escribir(analista);
+const noPudo = comoAdmin.filter((r) => r.filas === 0);
+comprobar(`Un admin hace las ${comoAdmin.length} escrituras`, noPudo.length === 0, detallar(noPudo));
+// El único que registra es registrar_evento(): lo demás es de la administración.
+const dePaso = comoAnalista.filter((r) => r.filas > 0 && r.que !== "registrar_evento()");
+comprobar("Un analista sólo registra su actividad", dePaso.length === 0 && comoAnalista.some((r) => r.que === "registrar_evento()" && r.filas === 1), detallar(dePaso));
+// Lo frena la RLS o la función, no un permiso que falte: la pantalla sabe leer esas respuestas.
+const sinPermiso = comoAnalista.filter((r) => /permission denied/.test(r.error ?? ""));
+comprobar("Al analista no lo frena un permiso de tabla", sinPermiso.length === 0, detallar(sinPermiso));
+
+console.log("\n== Los permisos de authenticated");
+const permisos = async () => (await db.query(CONSULTA_DE_PERMISOS)).rows;
+const deMas = (await permisos()).filter((f) => f.k === "authenticated_sobra"), deMenos = (await permisos()).filter((f) => f.k === "authenticated_falta");
+comprobar("No tiene ninguno que sus políticas no usen", deMas.length === 0, `${deMas.map((f) => f.v).join("\n          ")}\n          Una tabla nueva que la pantalla sólo lee revoca lo que sobra al crearse (como la 141).`);
+comprobar("Toda política tiene su permiso", deMenos.length === 0, deMenos.map((f) => f.v).join(", "));
+for (const [que, sql] of [
+  ["El control ve una escritura sin política", "grant update on public.clients to authenticated"],
+  ["El control ve un TRUNCATE", "grant truncate on public.lab_eventos to authenticated"],
+  ["El control ve una vista que se puede escribir", "grant insert on public.bandeja_solicitudes to authenticated"],
+  ["El control ve una columna que se puede escribir", "grant update (rol) on public.profiles to authenticated"],
+  ["El control ve un permiso por omisión de más", "alter default privileges for role postgres in schema public grant truncate on tables to authenticated"],
+  ["El control ve una política sin su permiso", "revoke update on public.lotes from authenticated"],
+]) {
+  await db.exec(`begin; ${sql}`);
+  const vistas = (await permisos()).length;
+  await db.exec("rollback");
+  comprobar(que, vistas === deMas.length + deMenos.length + 1, `${vistas} filas`);
+}
 
 console.log("\n== El control ve una base alterada");
 for (const [que, sql] of [

@@ -387,7 +387,9 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    `docs/alta-de-una-institucion.md`): línea base en la 163, armado, control de seguridad por base y la prueba
    del 503. **Falta:** la prueba en un proyecto vacío de Supabase (sección 5 de ese documento: qué proyecto, qué cuesta y qué
    se borra). La decide el negocio y la corre Claude; se verifica con `--comparar` sin diferencias y el control en ok contra
-   ella. Falta también la migración que recorta los permisos de más de `authenticated` (sección 3): no es urgente.
+   ella. **Falta aplicar la migración 170** (escrita el 2026-12-28), que le deja a `authenticated` sólo los permisos que
+   sus políticas usan (sección 3): no es urgente y ninguna función depende de ella. El número se confirma al aplicarla. Hasta
+   entonces `auditar-seguridad.mjs` marca FALLA en «El rol de la pantalla no tiene más permisos que los de sus políticas».
 8. **Hoja de ruta de la auditoría externa (E6 a E26).** Recuento hecho el 2026-12-25: el estado de cada punto y el orden
    propuesto, en `auditoria/2026-12-25-recuento-e6-a-e26.md` (fuera de git). E12 (PR 294), E14 y la cédula de E16 (migración 161), hechos. E8 (tope de consultas por
    usuario, migración 163), en producción desde el 2026-12-28 (PR 305).
