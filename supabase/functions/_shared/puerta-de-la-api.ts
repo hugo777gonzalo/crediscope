@@ -10,6 +10,8 @@
 //                                 con `Prefer: wait=N` si termina a tiempo)
 //   GET  /evaluaciones/{id}       el estado y, al terminar, el resultado
 //   GET  /evaluaciones?referencia= las evaluaciones de la institución con esa referencia
+//   POST /simulaciones, /capacidades-de-pago y /estimaciones-de-ingreso
+//                                 los módulos sueltos (modulos-de-la-api.ts)
 //   GET  /salud                   el estado del servicio, sin ficha
 //
 // La evaluación la hace avanzar el trabajador (`procesar-evaluaciones`), no esta
@@ -30,9 +32,8 @@
 // una credencial de prueba se consultaría a una persona de verdad.
 //
 // Lo que todavía no está (no se promete): la decisión humana
-// (`/evaluaciones/{id}/decision`), la cancelación, los avisos, los topes por
-// minuto y por día, y los módulos sueltos (`/simulaciones` y
-// `/capacidades-de-pago`). Esas rutas contestan 404.
+// (`/evaluaciones/{id}/decision`), la cancelación, los avisos y los
+// topes por minuto y por día. Esas rutas contestan 404.
 
 import { cabecerasSinCors } from "./cors.ts";
 import { exigirEsquema } from "./version-esquema.ts";
@@ -45,6 +46,7 @@ import { buroDeLaBase } from "./buro-de-la-institucion.ts";
 import { MODALIDADES_VERSION, pasosIniciales, type RegistroDePaso } from "./modalidades.ts";
 import { esIdentificacionSimulada } from "./identificacion.ts";
 import { datosDeLaEvaluacionSimulada } from "./sandbox-pasos.ts";
+import { MODULOS_DE_LA_API } from "./modulos-de-la-api.ts";
 import { rutaDeLaApi } from "./ruta-de-la-api.ts";
 
 // deno-lint-ignore no-explicit-any
@@ -162,6 +164,8 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo =
       if (ruta === "/evaluaciones" && req.method === "GET") return await buscar(new URL(req.url).searchParams.get("referencia"));
       const m = /^\/evaluaciones\/([^/]+)$/.exec(ruta);
       if (m && req.method === "GET") return await leer(m[1]);
+      // hasOwn: «/constructor» no es un módulo.
+      if (req.method === "POST" && Object.hasOwn(MODULOS_DE_LA_API, ruta)) return await atenderModulo(req, actor, ruta);
       return problema("no-encontrada", "Esa operación no existe o todavía no está disponible en esta versión de la API.");
     } catch (err) {
       // Sin el mensaje: el de la base o el de un tercero puede traer datos.
@@ -209,7 +213,8 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo =
       return json({ evaluaciones }, 200);
     }
 
-    async function crear(req: Request, actor: Actor): Promise<Response> {
+    // Lo que todo POST con cuerpo cumple antes de mirar qué pide: la clave, el tipo, el tamaño y que sea JSON.
+    async function leerElPedido(req: Request): Promise<Response | { claveDeIdempotencia: string; cuerpo: unknown }> {
       const claveDeIdempotencia = req.headers.get("Idempotency-Key") ?? "";
       if (claveDeIdempotencia.length < 8 || claveDeIdempotencia.length > 255) {
         return problema("falta-clave-de-idempotencia", "Todo POST lleva el encabezado Idempotency-Key (de 8 a 255 caracteres, por ejemplo un UUID).");
@@ -225,6 +230,21 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo =
       } catch {
         return problema("cuerpo-invalido", "El cuerpo no es JSON.");
       }
+      return { claveDeIdempotencia, cuerpo };
+    }
+
+    async function atenderModulo(req: Request, actor: Actor, ruta: string): Promise<Response> {
+      const pedido = await leerElPedido(req);
+      if (pedido instanceof Response) return pedido;
+      const r = await MODULOS_DE_LA_API[ruta](pedido.cuerpo, { db, actor, sandbox: sandboxActivo });
+      if (r.ok) return json(r.cuerpo, 200);
+      return problema(r.codigo, r.detalle, r.errores, r.codigo === "servicio-no-disponible" ? { "Retry-After": "60" } : {});
+    }
+
+    async function crear(req: Request, actor: Actor): Promise<Response> {
+      const pedido = await leerElPedido(req);
+      if (pedido instanceof Response) return pedido;
+      const { claveDeIdempotencia, cuerpo } = pedido;
 
       const validado = validarPedidoDeLaApi(cuerpo, new Date(), { sandbox: sandboxActivo });
       if (!validado.ok) return problema(validado.codigo, validado.detalle, validado.errores);

@@ -183,6 +183,10 @@ cambia la regla misma.
   - En Plus, sin consulta de Equifax vigente, la API consulta y se cobra (negocio,
     2026-10-21), con el tope diario de siempre. Pruebas de punta a punta: sólo con el
     sandbox; nunca con personas reales en producción.
+  - **Los módulos sueltos** (`modulos-de-la-api.ts`: `/simulaciones`, `/capacidades-de-pago`,
+    `/estimaciones-de-ingreso`) llaman a lo mismo que las funciones de la pantalla (`modulo-capacidad.ts`,
+    `modulo-estimacion.ts`); cambia la validación (`pedido-de-modulo-api.ts`), que rechaza lo que la pantalla
+    ignora. Su prueba compara la puerta con cada esquema de la especificación (`especificacion-de-prueba.ts`).
   - Los errores son `application/problem+json` (`problema.ts`); `cuerpo-invalido` lleva el
     puntero JSON de cada campo. Las funciones que no atiende un navegador usan
     `cabecerasSinCors()`, que sí lleva el sello del despliegue (el corredor lo confirma con
@@ -199,6 +203,7 @@ cambia la regla misma.
     `fetch`. Lo simulado queda sólo en `solicitudes` y `audit_log`: una fila en
     `consultas_equifax` gastaría el tope diario y parecería un cobro, y una en `clients` entra
     a los totales. Un total nuevo sobre `solicitudes` filtra el prefijo `00`.
+    Los módulos sueltos contestan por las mismas identificaciones, con Equifax simulado como buró.
     **Cuando llegue OAuth, una credencial de sandbox acepta SÓLO estas identificaciones**: hoy
     la puerta es de administradores, y con una credencial de prueba se consultaría a una
     persona de verdad.

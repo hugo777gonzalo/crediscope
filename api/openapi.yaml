@@ -650,10 +650,16 @@ paths:
           $ref: '#/components/responses/NoAutenticado'
         '403':
           $ref: '#/components/responses/SinPermiso'
+        '413':
+          $ref: '#/components/responses/CuerpoDemasiadoGrande'
+        '415':
+          $ref: '#/components/responses/TipoNoSoportado'
         '429':
           $ref: '#/components/responses/LimiteExcedido'
         '500':
           $ref: '#/components/responses/ErrorInterno'
+        '503':
+          $ref: '#/components/responses/NoDisponible'
 
   /capacidades-de-pago:
     post:
@@ -1058,6 +1064,10 @@ paths:
           $ref: '#/components/responses/SinPermiso'
         '404':
           $ref: '#/components/responses/NoEncontrada'
+        '413':
+          $ref: '#/components/responses/CuerpoDemasiadoGrande'
+        '415':
+          $ref: '#/components/responses/TipoNoSoportado'
         '429':
           $ref: '#/components/responses/LimiteExcedido'
         '500':
@@ -1243,6 +1253,10 @@ paths:
           $ref: '#/components/responses/SinPermiso'
         '404':
           $ref: '#/components/responses/NoEncontrada'
+        '413':
+          $ref: '#/components/responses/CuerpoDemasiadoGrande'
+        '415':
+          $ref: '#/components/responses/TipoNoSoportado'
         '429':
           $ref: '#/components/responses/LimiteExcedido'
         '500':
@@ -1369,6 +1383,8 @@ components:
       description: |
         Clave única por pedido, generada por la IFI (se recomienda un UUID).
         Se conserva mientras exista la evaluación que creó. Para reintentar, se repite la misma clave.
+        En los módulos sueltos (simulación, capacidad y estimación) se exige pero no se guarda: son
+        cálculos que no consultan ni cobran, y repetir el pedido da el mismo resultado.
       schema:
         type: string
         minLength: 8
@@ -3358,7 +3374,7 @@ components:
             codigo: estado-no-permite
             idPedido: ped_8f3a2c1d9e
     CuerpoDemasiadoGrande:
-      description: El cuerpo supera los 16 KB.
+      description: El cuerpo supera los 64 KB.
       headers:
         X-Request-Id:
           $ref: '#/components/headers/XRequestId'
