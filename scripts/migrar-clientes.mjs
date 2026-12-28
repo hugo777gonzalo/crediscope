@@ -29,9 +29,10 @@
 // (regla 3 de CLAUDE.md). PROYECTO_URL sale del directorio. Una migración
 // con un marcador sin valor no se aplica.
 //
-// Una base NUEVA (cliente nuevo) no se arma con este corredor desde cero:
-// las 001-115 tienen datos y arreglos de esta base y no se probó
-// reproducirlas en una vacía. Ver docs/cumplimiento/alta-de-un-cliente-nuevo.md.
+// Una base NUEVA no se arma con este corredor: las 001-115 tienen datos y
+// arreglos de la plantilla. La arma scripts/armar-base-nueva.mjs con la línea
+// base (supabase/linea-base/), y desde ahí la lleva este corredor. Ver
+// docs/alta-de-una-institucion.md.
 //
 // AVISO: este guion no pasa por lint ni build. No imprime secretos.
 
@@ -39,7 +40,8 @@ import { execSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { comandoDeConsulta, exigirConfirmacionParaEscribir } from "./_comun/consulta-sql.mjs";
+
+import { comandoDeConsulta, exigirConfirmacionParaEscribir } from "./_comun/consulta-sql.mjs";
 
 const RAIZ = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1")), "..");
 const opcion = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);

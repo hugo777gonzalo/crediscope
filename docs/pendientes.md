@@ -383,15 +383,11 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    `docs/propuesta-estructura-equifax.md` quedaron explicados: aperturas posteriores al corte, BIESS
    (va en otra fuente de Proveedor_Info_1) y comercial. Las 63 filas de retail traen el corte de julio de 2025.
    Importa: sostiene «un solo buró por institución».
-7. **Base de una institución nueva desde cero.** Falta la línea base del esquema (E15),
-   parametrizar `auditar-seguridad.mjs` por base y probar el 503 de `exigirEsquema()` con la
-   primera base atrasada. Importa: hoy hay una sola base y es requisito del primer cliente
-   externo (`docs/plan-segundo-cliente.md`). Lo hace Claude; se verifica armando una base vacía
-   con el corredor y con el control en ok contra ella. Desde el 2026-10-30 Supabase no da acceso a
-   la Data API a las tablas nuevas de `public`: la 146 fija los privilegios por defecto para lo
-   que se cree después, pero las tablas de la 001 a la 144 no los traen en una base armada desde
-   cero. La línea base tiene que darles `authenticated` y `service_role` (no `anon`, 113) y
-   respetar las restricciones puntuales, como las de la 141.
+7. **Base de una institución nueva desde cero.** Construida y probada en una base simulada (2026-12-28,
+   `docs/alta-de-una-institucion.md`): línea base en la 163, armado, control de seguridad por base y la prueba
+   del 503. **Falta:** la prueba en un proyecto vacío de Supabase (sección 5 de ese documento: qué proyecto, qué cuesta y qué
+   se borra). La decide el negocio y la corre Claude; se verifica con `--comparar` sin diferencias y el control en ok contra
+   ella. Falta también la migración que recorta los permisos de más de `authenticated` (sección 3): no es urgente.
 8. **Hoja de ruta de la auditoría externa (E6 a E26).** Recuento hecho el 2026-12-25: el estado de cada punto y el orden
    propuesto, en `auditoria/2026-12-25-recuento-e6-a-e26.md` (fuera de git). E12 (PR 294), E14 y la cédula de E16 (migración 161), hechos. E8 (tope de consultas por
    usuario, migración 163), en producción desde el 2026-12-28 (PR 305).
