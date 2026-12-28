@@ -121,7 +121,8 @@ export default function DecisionDeLaSolicitud({ solicitud, alDecidir, plegada = 
               <ul className="crediscope-decision-historial">
                 {anteriores.map((d) => (
                   <li key={d.decididaEl}>
-                    <strong>{NOMBRE_DE_LA_DECISION[d.decision] ?? d.decision}</strong> · {formatearFechaHora(d.decididaEl)}: {d.motivo}
+                    <strong>{NOMBRE_DE_LA_DECISION[d.decision] ?? d.decision}</strong> · {formatearFechaHora(d.decididaEl)}
+                    {d.motivo ? `: ${d.motivo}` : ""}
                   </li>
                 ))}
               </ul>

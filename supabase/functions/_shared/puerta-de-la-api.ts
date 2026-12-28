@@ -10,6 +10,8 @@
 //                                 con `Prefer: wait=N` si termina a tiempo)
 //   GET  /evaluaciones/{id}       el estado y, al terminar, el resultado
 //   GET  /evaluaciones?referencia= las evaluaciones de la institución con esa referencia
+//   POST /evaluaciones/{id}/cancelacion  antes de que se consulten las fuentes
+//   POST /evaluaciones/{id}/decision     qué decidió la institución
 //   POST /simulaciones, /capacidades-de-pago y /estimaciones-de-ingreso
 //                                 los módulos sueltos (modulos-de-la-api.ts)
 //   GET  /salud                   el estado del servicio, sin ficha
@@ -31,9 +33,8 @@
 // credencial de sandbox tiene que aceptar SÓLO estas identificaciones: si no, con
 // una credencial de prueba se consultaría a una persona de verdad.
 //
-// Lo que todavía no está (no se promete): la decisión humana
-// (`/evaluaciones/{id}/decision`), la cancelación, los avisos y los
-// topes por minuto y por día. Esas rutas contestan 404.
+// Lo que todavía no está (no se promete): `/oauth/token`, los avisos y los topes
+// por minuto y por día.
 
 import { cabecerasSinCors } from "./cors.ts";
 import { exigirEsquema } from "./version-esquema.ts";
@@ -41,12 +42,13 @@ import type { Actor } from "./autorizacion.ts";
 import { type CodigoDeProblema, nuevoIdDePedido, respuestaDeProblema } from "./problema.ts";
 import { huellaDelPedido, validarPedidoDeLaApi } from "./pedido-de-evaluacion-api.ts";
 import { armarEvaluacion, esperaDeLaEvaluacion, VERSION_DE_LA_API } from "./evaluacion-de-la-api.ts";
-import { conElPlazoAplicado, esEstadoFinal, estadoDeLaApi, type FilaDeLaCola, idDeLaEvaluacion, plazoDeLaEvaluacion, uuidDeLaEvaluacion } from "./cola-de-evaluaciones.ts";
+import { conElPlazoAplicado, esEstadoFinal, estadoDeLaApi, type FilaDeLaCola, idDeLaEvaluacion, plazoDeLaEvaluacion, sePuedeCancelar, uuidDeLaEvaluacion } from "./cola-de-evaluaciones.ts";
 import { buroDeLaBase } from "./buro-de-la-institucion.ts";
 import { MODALIDADES_VERSION, pasosIniciales, type RegistroDePaso } from "./modalidades.ts";
 import { esIdentificacionSimulada } from "./identificacion.ts";
 import { datosDeLaEvaluacionSimulada } from "./sandbox-pasos.ts";
 import { MODULOS_DE_LA_API } from "./modulos-de-la-api.ts";
+import { validarDecisionInformada } from "./decision-de-la-api.ts";
 import { rutaDeLaApi } from "./ruta-de-la-api.ts";
 
 // deno-lint-ignore no-explicit-any
@@ -164,6 +166,8 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo =
       if (ruta === "/evaluaciones" && req.method === "GET") return await buscar(new URL(req.url).searchParams.get("referencia"));
       const m = /^\/evaluaciones\/([^/]+)$/.exec(ruta);
       if (m && req.method === "GET") return await leer(m[1]);
+      const accion = /^\/evaluaciones\/([^/]+)\/(cancelacion|decision)$/.exec(ruta);
+      if (accion && req.method === "POST") return accion[2] === "decision" ? await decidir(req, actor, accion[1]) : await cancelar(req, actor, accion[1]);
       // hasOwn: «/constructor» no es un módulo.
       if (req.method === "POST" && Object.hasOwn(MODULOS_DE_LA_API, ruta)) return await atenderModulo(req, actor, ruta);
       return problema("no-encontrada", "Esa operación no existe o todavía no está disponible en esta versión de la API.");
@@ -195,13 +199,83 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo =
       );
     }
 
-    async function leer(idPublico: string): Promise<Response> {
+    // Un id mal formado y uno que no existe responden igual: no se revela nada.
+    async function buscarPorId(idPublico: string): Promise<Fila | null> {
       const uuid = uuidDeLaEvaluacion(idPublico);
-      // Un id mal formado y uno que no existe responden igual: no se revela nada.
-      if (!uuid) return problema("no-encontrada");
-      const { data: s } = await db.from("solicitudes").select("*").eq("id", uuid).eq("origen", "api").maybeSingle();
+      if (!uuid) return null;
+      const { data } = await db.from("solicitudes").select("*").eq("id", uuid).eq("origen", "api").maybeSingle();
+      return data ?? null;
+    }
+
+    async function leer(idPublico: string): Promise<Response> {
+      const s = await buscarPorId(idPublico);
+      return s ? await respuestaDeLaEvaluacion(s) : problema("no-encontrada");
+    }
+
+    // Repetir la cancelación contesta lo mismo: el estado hace de clave de idempotencia.
+    async function cancelar(req: Request, actor: Actor, idPublico: string): Promise<Response> {
+      const clave = leerLaClave(req);
+      if (clave instanceof Response) return clave;
+      const cancelada = (s: Fila, extra: Record<string, string> = {}) =>
+        json({ id: idDeLaEvaluacion(s.id), estado: "cancelada", referencia: s.referencia, recibidaEl: new Date(s.creada_el).toISOString() }, 202, extra);
+      // Dos vueltas: entre leer y cancelar, el trabajador pudo reclamarla sin haber
+      // empezado todavía, y ahí se puede. Si ya tomó el paso, la segunda lectura lo ve.
+      for (let vuelta = 0; vuelta < 2; vuelta++) {
+        const s = await buscarPorId(idPublico);
+        if (!s) return problema("no-encontrada");
+        if (s.estado === "cancelada") return cancelada(s, { "Idempotent-Replayed": "true" });
+        const vista = conElPlazoAplicado(s as unknown as FilaDeLaCola);
+        if (esEstadoFinal(estadoDeLaApi(vista))) return problema("estado-no-permite", "La evaluación ya terminó.");
+        if (!sePuedeCancelar(vista)) return problema("estado-no-permite", "La evaluación ya empezó a consultar las fuentes: la consulta quedó hecha y registrada.");
+        const ahora = new Date().toISOString();
+        const { data, error } = await db
+          .from("solicitudes")
+          .update({ estado: "cancelada", terminada_el: ahora, reclamada_hasta: null, proximo_intento_el: null, actualizada_el: ahora })
+          .eq("id", s.id)
+          .eq("estado", "en_evaluacion")
+          .eq("actualizada_el", s.actualizada_el)
+          .select("*");
+        if (error) throw new Error("no se pudo cancelar");
+        if (!data?.[0]) continue;
+        await db.from("audit_log").insert({ actor: actor.id, action: "solicitud.cancelar", client_id: s.client_id ?? null, meta: { solicitud_id: s.id, origen: "api" } });
+        return cancelada(data[0]);
+      }
+      return problema("estado-no-permite", "La evaluación empezó mientras se cancelaba. Volvé a leerla.");
+    }
+
+    async function decidir(req: Request, actor: Actor, idPublico: string): Promise<Response> {
+      const pedido = await leerElPedido(req);
+      if (pedido instanceof Response) return pedido;
+      const s = await buscarPorId(idPublico);
       if (!s) return problema("no-encontrada");
-      return await respuestaDeLaEvaluacion(s);
+      const validado = validarDecisionInformada(pedido.cuerpo);
+      if (!validado.ok) return problema(validado.codigo, validado.detalle, validado.errores);
+      const d = validado.pedido;
+      const { data: suerte, error } = await db.rpc("informar_decision", {
+        p_id: s.id,
+        p_decision: d.decision,
+        p_decidida_el: d.decididaEl,
+        p_motivo: d.motivo,
+        p_informada: d.informada,
+        p_clave: pedido.claveDeIdempotencia,
+        p_huella: await huellaDelPedido(pedido.cuerpo),
+        p_actor: actor.id,
+      });
+      if (error) throw new Error("no se pudo registrar la decisión");
+      if (suerte === "no_encontrada") return problema("no-encontrada");
+      if (suerte === "clave_reutilizada") return problema("clave-reutilizada", "Esa clave de idempotencia ya se usó con una decisión distinta.");
+      if (suerte === "estado_no_permite") return problema("estado-no-permite", "La decisión se informa sobre una evaluación completada.");
+      if (suerte !== "registrada" && suerte !== "repetida") throw new Error("respuesta desconocida");
+      if (suerte === "registrada") {
+        // Ni el motivo ni quién decidió: son texto de la institución, y la auditoría no se borra con la supresión.
+        await db.from("audit_log").insert({
+          actor: actor.id,
+          action: "solicitud.decidir",
+          client_id: s.client_id ?? null,
+          meta: { solicitud_id: s.id, origen: "api", decision: d.decision, anterior: s.decision ?? null },
+        });
+      }
+      return new Response(null, { status: 204, headers: { ...base, ...(suerte === "repetida" ? { "Idempotent-Replayed": "true" } : {}) } });
     }
 
     async function buscar(referencia: string | null): Promise<Response> {
@@ -213,12 +287,16 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo =
       return json({ evaluaciones }, 200);
     }
 
+    function leerLaClave(req: Request): Response | string {
+      const clave = req.headers.get("Idempotency-Key") ?? "";
+      if (clave.length >= 8 && clave.length <= 255) return clave;
+      return problema("falta-clave-de-idempotencia", "Todo POST lleva el encabezado Idempotency-Key (de 8 a 255 caracteres, por ejemplo un UUID).");
+    }
+
     // Lo que todo POST con cuerpo cumple antes de mirar qué pide: la clave, el tipo, el tamaño y que sea JSON.
     async function leerElPedido(req: Request): Promise<Response | { claveDeIdempotencia: string; cuerpo: unknown }> {
-      const claveDeIdempotencia = req.headers.get("Idempotency-Key") ?? "";
-      if (claveDeIdempotencia.length < 8 || claveDeIdempotencia.length > 255) {
-        return problema("falta-clave-de-idempotencia", "Todo POST lleva el encabezado Idempotency-Key (de 8 a 255 caracteres, por ejemplo un UUID).");
-      }
+      const claveDeIdempotencia = leerLaClave(req);
+      if (claveDeIdempotencia instanceof Response) return claveDeIdempotencia;
       if (!(req.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) {
         return problema("tipo-no-soportado", "El cuerpo va como application/json.");
       }

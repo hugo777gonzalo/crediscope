@@ -345,18 +345,18 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
 2. **API para la institución, Fase 1: lo que falta después del núcleo** (contrastado con el código el 2026-12-28).
    En producción y apagada para terceros (sólo la sesión de un administrador): la cola (139), el trabajador, `POST` y
    `GET /evaluaciones` y el sandbox, encendido (`API_SANDBOX=activo`) y probado de punta a punta el 2026-10-31.
-   Hechos, sin desplegar: los módulos sueltos `/simulaciones`, `/capacidades-de-pago` y `/estimaciones-de-ingreso`,
+   Hechos, sin desplegar: `/evaluaciones/{id}/cancelacion` y `/decision` (con la 165, que se aplica antes de desplegar), los módulos sueltos `/simulaciones`, `/capacidades-de-pago` y `/estimaciones-de-ingreso`,
    y el trabajador con dos cosas a la vez (cede ante otra evaluación de la misma persona, comprueba su toma al anotar,
    despierta al que sigue apenas puede). La auditoría ya no copia la referencia, el operador ni la autorización; las filas
    de antes los conservan (`audit_log` no se modifica).
    Falta, en este orden, un PR por parte:
-   - `POST /evaluaciones/{id}/cancelacion` y `/decision` (con migración);
    - `/oauth/token` con `private_key_jwt`, la tabla de clientes con sus alcances y sus IP (con migración). Una credencial de
      sandbox acepta sólo las identificaciones de prueba;
    - topes por minuto y por día con `RateLimit`, y el 503 `capacidad-agotada` (hoy sólo el tope de evaluaciones en curso);
    - avisos firmados (`evaluacion.terminada`);
    - `evaluar-solicitud` sobre los pasos compartidos: hoy comparte la capacidad y las reglas de los fallos.
-   Pide una decisión o una medición: D5 (`sin_veredicto` al vencer el plazo con el modelo caído; hoy termina `fallida`),
+   Pide una decisión o una medición: si `aprobado_con_condiciones` es un estado propio (hoy se guarda como Aprobado, con la
+   palabra de la institución en `decisiones[].informada`), D5 (`sin_veredicto` al vencer el plazo con el modelo caído; hoy termina `fallida`),
    `recibirPerfil` (se valida y no se entrega: espera el permiso de Proveedor_Info_1, 3.3) y (c) la CPU y la memoria de
    `POR_INVOCACION = 4`, que se mide en producción con el sandbox.
    Lo hace Claude (D6 a D15, 2.9). Se verifica con el lint estricto de Redocly y `deno test`; de punta a punta, sólo con el

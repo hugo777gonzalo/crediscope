@@ -149,10 +149,25 @@ export function baseEnMemoria(reloj: () => Date = () => new Date()): BaseEnMemor
     return copia(elegidas);
   }
 
+  // Repite informar_decision() (165): si cambia allá, cambia acá.
+  function informarDecision(p: Fila): string {
+    const s = filasDe("solicitudes").find((f) => f.id === p.p_id && f.origen === "api");
+    if (!s) return "no_encontrada";
+    const previa = (s.decisiones ?? []).find((d: Fila) => d.clave === p.p_clave);
+    if (previa) return previa.huella === p.p_huella ? "repetida" : "clave_reutilizada";
+    if (s.estado !== "evaluada") return "estado_no_permite";
+    const comun = { decision: p.p_decision, motivo: p.p_motivo, decididaPor: p.p_actor, decididaEl: p.p_decidida_el };
+    Object.assign(s, { decision: p.p_decision, decision_motivo: p.p_motivo, decidida_por: p.p_actor, decidida_el: p.p_decidida_el });
+    s.decisiones = [...(s.decisiones ?? []), { ...comun, origen: "api", informadaEl: reloj().toISOString(), informada: copia(p.p_informada), clave: p.p_clave, huella: p.p_huella }];
+    escritas.add("solicitudes");
+    return "registrada";
+  }
+
   return {
     from: consulta,
     rpc(nombre: string, args: Fila = {}) {
       if (nombre === "version_del_esquema") return Promise.resolve({ data: ESQUEMA_MINIMO, error: null });
+      if (nombre === "informar_decision") return Promise.resolve({ data: informarDecision(args), error: null });
       if (nombre === "reclamar_evaluaciones") return Promise.resolve({ data: reclamar(args), error: null });
       // Sin un estándar cargado rige la plantilla, como en una base recién armada.
       if (nombre === "estandar_vigente") return Promise.resolve({ data: null, error: null });

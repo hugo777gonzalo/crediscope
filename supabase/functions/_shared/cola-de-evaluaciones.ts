@@ -121,7 +121,7 @@ export type EstadoDeLaApi = "recibida" | "en_proceso" | "completada" | "persona_
 
 export interface FilaDeLaCola {
   id: string;
-  estado: "en_evaluacion" | "evaluada" | "fallida";
+  estado: "en_evaluacion" | "evaluada" | "fallida" | "cancelada";
   prioridad: "interactiva" | "diferida" | null;
   creada_el: string;
   plazo_hasta: string | null;
@@ -137,6 +137,7 @@ export interface FilaDeLaCola {
 // ahí mientras haya algo que reintentar (ver `despuesDeUnFallo`).
 export function estadoDeLaApi(s: Pick<FilaDeLaCola, "estado" | "pasos" | "fallo_codigo" | "intentos">): EstadoDeLaApi {
   if (s.estado === "evaluada") return "completada";
+  if (s.estado === "cancelada") return "cancelada";
   if (s.estado === "fallida") {
     // Que la fuente no conozca la identificación es «persona_no_encontrada»; que
     // el buró no la acepte, no: la persona sí existe.
@@ -145,6 +146,15 @@ export function estadoDeLaApi(s: Pick<FilaDeLaCola, "estado" | "pasos" | "fallo_
   }
   const sinEmpezar = s.intentos === 0 && s.pasos.every((p) => p.estado === "pendiente" && !p.detalle);
   return sinEmpezar ? "recibida" : "en_proceso";
+}
+
+// ¿Todavía se puede cancelar? Sólo antes de consultar las fuentes: ningún paso
+// empezó ni se intentó. El perfil heredado de la evaluación que ésta reemplaza no
+// cuenta, porque se reutilizó sin consultar a nadie.
+export function sePuedeCancelar(s: Pick<FilaDeLaCola, "estado" | "pasos" | "intentos" | "resultado">): boolean {
+  const heredado = (s.resultado?.perfil as Fila | undefined)?.reutilizado === true;
+  return s.estado === "en_evaluacion" && s.intentos === 0 &&
+    s.pasos.every((p) => (p.estado === "pendiente" && !p.detalle) || (heredado && p.paso === "perfil" && p.estado === "hecho"));
 }
 
 export const esEstadoFinal = (e: EstadoDeLaApi) => e !== "recibida" && e !== "en_proceso";

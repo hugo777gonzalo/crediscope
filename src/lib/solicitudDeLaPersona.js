@@ -99,6 +99,7 @@ export function estadoDeLaSolicitud(s) {
   if (s.decision) return NOMBRE_DE_LA_DECISION[s.decision] ?? s.decision;
   if (s.estado === "en_evaluacion") return "En evaluación";
   if (s.estado === "fallida") return "No se completó";
+  if (s.estado === "cancelada") return "Cancelada";
   return "Sin decidir";
 }
 
