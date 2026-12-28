@@ -25,6 +25,9 @@ import type { ResultadoDelPaso } from "./cola-de-evaluaciones.ts";
 import type { DatosDeLaEvaluacion } from "./evaluacion-de-la-api.ts";
 import type { ResultadoControlBloqueo } from "./types.ts";
 import { casoDe } from "./sandbox-casos.ts";
+import { datosDeCapacidad } from "./capacidad-de-pago.ts";
+import { armarEstimacion, decidirEstimacion, type RespuestaDeEstimacion } from "./estimacion-de-ingreso.ts";
+import type { PersonaDeLaCapacidad } from "./modulo-capacidad.ts";
 import { equifaxSimulado, modeloSimulado, proveedorInfo1Simulado, VERSION_DEL_SIMULADOR } from "./sandbox-simuladores.ts";
 
 // deno-lint-ignore no-explicit-any
@@ -110,6 +113,37 @@ export function correrPasoSimulado(paso: Paso, s: Fila, ahora: Date): ResultadoD
     estandar.estandar,
   );
   return capacidadDeLaSolicitud(s, simulado.standard_profile, estructura, { estandar, estadoPorFuente: simulado.estado_por_fuente, nivelDeRiesgo });
+}
+
+// Los módulos sueltos leen a una persona ya consultada. A quien la fuente no conoce, o de quien ninguna contestó, no
+// le quedaría un perfil guardado: null, y la puerta contesta 404 como con una persona de verdad.
+function consultadaSimulada(identificacion: string) {
+  const sim = perfilSimulado(identificacion);
+  return leerLaConsulta(sim.raw, { cedula: identificacion, ingresado: identificacion, tipoIdentificacion: "cedula" }).ok ? sim : null;
+}
+
+/** La persona simulada para `POST /capacidades-de-pago`, con el buró simulado: el de la institución es Equifax. */
+export function personaSimuladaParaLaCapacidad(identificacion: string, ahora: Date): PersonaDeLaCapacidad | null {
+  const sim = consultadaSimulada(identificacion);
+  if (!sim) return null;
+  const consultadoEl = ahora.toISOString();
+  const estructura = equifaxSimulado(identificacion, consultadoEl);
+  return {
+    perfil: sim.standard_profile as unknown as Record<string, unknown>,
+    estructuraEquifax: estructura,
+    estimacion: null,
+    nivelDeRiesgo: nivelDeRiesgoDeLaConsulta({ raw: sim.raw, cedula: identificacion, consultadaEl: consultadoEl, corteIess: CORTE_IESS_CONOCIDO }, { estructura, consultadoEl }, estandarDeLaPlantilla().estandar),
+    datos: datosDeCapacidad(sim.standard_profile as unknown as Fila, estructura, ahora, sim.estado_por_fuente),
+    procedencia: { modo: "persona", perfilDel: consultadoEl, buroDeLaInstitucion: "equifax", equifaxDel: consultadoEl },
+  };
+}
+
+/** Las personas del sandbox son dependientes: se contesta lo verificado, sin evaluar el modelo ni guardar nada. */
+export function estimacionSimulada(identificacion: string, ahora: Date): RespuestaDeEstimacion | null {
+  const sim = consultadaSimulada(identificacion);
+  if (!sim) return null;
+  const decision = decidirEstimacion(sim.standard_profile as unknown as Fila, sim.estado_por_fuente);
+  return armarEstimacion({ id: "", perfil: sim.standard_profile as unknown as Fila, decision, consultadoEl: ahora.toISOString(), ahora, vigente: null }).respuesta;
 }
 
 // Lo que `armarEvaluacion` lee de la base en una evaluación real.

@@ -100,6 +100,29 @@ export async function correrPaso(paso: Paso, s: Fila, ctx: ContextoDeLosPasos): 
   }
 }
 
+// ¿Otra evaluación de la misma persona está haciendo este mismo paso ahora? La
+// reutilización mira lo guardado, y lo que está en vuelo todavía no lo está: dos
+// evaluaciones a la vez consultaban dos veces a la fuente, y pagaban dos veces el
+// buró y el modelo.
+//
+// Sólo cede la que empezó después (o, a igual hora, la de id mayor): si las dos
+// cedieran, cada una vería a la otra en curso, volverían juntas y fallarían sin
+// haber consultado a nadie. Null: no se pudo saber.
+async function otraLoEstaHaciendo(db: Fila, s: Fila, paso: Paso): Promise<boolean | null> {
+  const { data: otras, error } = await db
+    .from("solicitudes")
+    .select("id, pasos")
+    .eq("identificacion", s.identificacion)
+    .eq("estado", "en_evaluacion")
+    .neq("id", s.id);
+  if (error) return null;
+  const empezo = (x: Fila) => ((x.pasos ?? []) as RegistroDePaso[]).find((p) => p.paso === paso)?.el ?? "";
+  const mio = empezo(s);
+  return ((otras ?? []) as Fila[]).some((o) => pasoEnCurso(o.pasos, paso) && (empezo(o) < mio || (empezo(o) === mio && String(o.id) < String(s.id))));
+}
+
+const SIN_LEER_LAS_OTRAS = "No se pudieron leer las otras evaluaciones de la persona.";
+
 async function pasoPerfil(s: Fila, ctx: ContextoDeLosPasos): Promise<ResultadoDelPaso> {
   const { db } = ctx;
   let clientId = (s.client_id as string | null) ?? null;
@@ -138,6 +161,11 @@ async function pasoPerfil(s: Fila, ctx: ContextoDeLosPasos): Promise<ResultadoDe
       };
     }
   }
+  const otra = await otraLoEstaHaciendo(db, s, "perfil");
+  if (otra === null) return fallo(SIN_LEER_LAS_OTRAS, "error_interno");
+  // Proveedor_Info_1 tarda del orden de un minuto: antes no hay nada para reutilizar.
+  if (otra) return fallo("Otra evaluación de esta persona está consultando las fuentes en este momento. Se reintenta enseguida y se reutiliza lo que traiga.", "fuentes_no_disponibles", 60_000);
+
   const r = await consultarYGuardarPerfil({
     db,
     cedula: s.identificacion,
@@ -180,25 +208,9 @@ async function pasoBuro(s: Fila, ctx: ContextoDeLosPasos): Promise<ResultadoDelP
   }
   if (!ctx.puedeCobrarEquifax) return fallido("buro", 403);
 
-  // Otra evaluación de la misma persona consultando Equifax ahora mismo: la
-  // reutilización mira lo guardado, y lo que está en vuelo todavía no lo está.
-  // Dos evaluaciones Plus a la vez pagaban dos veces.
-  const { data: otras, error: errorOtras } = await db
-    .from("solicitudes")
-    .select("id, pasos")
-    .eq("identificacion", s.identificacion)
-    .eq("estado", "en_evaluacion")
-    .neq("id", s.id);
-  if (errorOtras) return fallo("No se pudieron leer las otras evaluaciones de la persona.", "error_interno");
-  // Sólo cede la que empezó después (o, a igual hora, la de id mayor): si las dos
-  // cedieran, cada una vería a la otra en curso, volverían juntas y fallarían sin
-  // haber consultado a nadie.
-  const empezoAntes = (otra: Fila) => {
-    const suyo = (otra.pasos as RegistroDePaso[]).find((p) => p.paso === "buro")?.el ?? "";
-    const mio = (s.pasos as RegistroDePaso[]).find((p) => p.paso === "buro")?.el ?? "";
-    return suyo < mio || (suyo === mio && String(otra.id) < String(s.id));
-  };
-  if ((otras ?? []).some((o: Fila) => pasoEnCurso(o.pasos, "buro") && empezoAntes(o))) {
+  const otra = await otraLoEstaHaciendo(db, s, "buro");
+  if (otra === null) return fallo(SIN_LEER_LAS_OTRAS, "error_interno");
+  if (otra) {
     return fallo("Otra evaluación de esta persona está consultando Equifax en este momento. Se reintenta enseguida: si esa consulta quedó guardada, se reutiliza.", "buro_no_disponible", 45_000);
   }
 
@@ -251,6 +263,11 @@ async function pasoBuro(s: Fila, ctx: ContextoDeLosPasos): Promise<ResultadoDelP
 
 async function pasoAnalisis(s: Fila, ctx: ContextoDeLosPasos): Promise<ResultadoDelPaso> {
   if (!s.client_profile_id) return fallo("Falta el perfil: el modelo analiza lo que dejó el paso anterior.", "error_interno");
+  // El mismo pedido reutiliza el análisis guardado (`huellaDelPedido()`); con otras
+  // condiciones de crédito no hay nada que reutilizar y la espera es de medio minuto.
+  const otra = await otraLoEstaHaciendo(ctx.db, s, "analisis");
+  if (otra === null) return fallo(SIN_LEER_LAS_OTRAS, "error_interno");
+  if (otra) return fallo("Otra evaluación de esta persona se está analizando en este momento. Se reintenta enseguida y, si es el mismo pedido, se reutiliza.", "error_interno", 30_000);
   const analisis = await analizarPersona({
     db: ctx.db,
     cedula: s.identificacion,

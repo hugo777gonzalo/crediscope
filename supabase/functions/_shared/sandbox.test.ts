@@ -17,10 +17,8 @@
 // deno test --no-lock --node-modules-dir=none --allow-env --allow-read=supabase/functions,api supabase/functions/
 
 import { assert, assertEquals, assertFalse, assertRejects, assertThrows } from "jsr:@std/assert@1";
-import { parse } from "jsr:@std/yaml@1";
-import Ajv2020 from "https://esm.sh/ajv@8.17.1/dist/2020?no-dts";
-import formatos from "https://esm.sh/ajv-formats@3.0.1?no-dts";
 import { cedulaBienFormada, clasificarIdentificacion, esIdentificacionSimulada } from "./identificacion.ts";
+import { cumpleLaEspecificacion } from "./especificacion-de-prueba.ts";
 import { baseEnMemoria } from "./base-en-memoria-de-prueba.ts";
 import { crearPuertaDeLaApi } from "./puerta-de-la-api.ts";
 import { rondaDeEvaluaciones } from "./trabajador-de-evaluaciones.ts";
@@ -38,21 +36,6 @@ type Fila = Record<string, any>;
 // Una cédula de forma válida, inventada: la de los crudos de prueba de Equifax.
 const CEDULA_INVENTADA = "0102030405";
 const ADMIN: Actor = { id: "11111111-1111-4111-8111-111111111111", rol: "admin" };
-
-// --- La especificación -------------------------------------------------------
-
-const especificacion = parse(await Deno.readTextFile(new URL("../../../api/openapi.yaml", import.meta.url))) as Fila;
-// deno-lint-ignore no-explicit-any
-const ajv = new (Ajv2020 as any)({ strict: false, allErrors: true });
-// deno-lint-ignore no-explicit-any
-(formatos as any)(ajv);
-ajv.addSchema({ ...especificacion, $id: "openapi" }, "openapi");
-
-function cumpleLaEspecificacion(esquema: string, cuerpo: unknown) {
-  const validar = ajv.compile({ $ref: `openapi#/components/schemas/${esquema}` });
-  const ok = validar(cuerpo);
-  assert(ok, `No cumple ${esquema}: ${JSON.stringify(validar.errors?.slice(0, 5))}\n${JSON.stringify(cuerpo)}`);
-}
 
 // --- La trampa en la red -----------------------------------------------------
 
@@ -318,6 +301,19 @@ Deno.test("la demora se hace en la cola, sin dormir: a los 60 s sigue en proceso
   e.adelantar(60_000);
   await e.trabajar();
   assertEquals((await (await e.leer(id)).json()).estado, "completada");
+});
+
+// La supresión borra la solicitud, pero la auditoría no se toca: lo que escribe la
+// institución (podría ser una cédula) no puede quedar copiado ahí.
+Deno.test("la auditoría de una evaluación no copia la referencia, el operador ni la autorización", async () => {
+  const e = entorno();
+  const pedido = e.pedido("0000000001", "basico");
+  assertEquals((await e.pedir(pedido)).status, 202);
+  const auditoria = JSON.stringify(e.db.filas("audit_log"));
+  assert(auditoria.includes("solicitud.crear"));
+  for (const texto of [pedido.referencia, pedido.operador.id, pedido.autorizacion.id]) assert(!auditoria.includes(texto), texto);
+  // Siguen en la fila de la evaluación, que es la que se borra.
+  assertEquals(e.db.filas("solicitudes")[0].referencia, pedido.referencia);
 });
 
 Deno.test("repetir el pedido con la misma clave devuelve la misma evaluación simulada", async () => {

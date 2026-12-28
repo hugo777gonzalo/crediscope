@@ -349,46 +349,29 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    Lo hace Claude en una sesión (`docs/laboratorio-guia.md`, paso 1; sin pantallas nuevas hasta
    el paso 4). Se verifica con los conteos por origen y por análisis; antes hay que decidir el
    t0 de los 200 del lote del 07/10, que se analizaron sobre la consulta del 03/10.
-2. **API para la institución, Fase 1: lo que falta después del núcleo.** El núcleo del flujo
-   Plus está construido (2026-10-21, PR de la rama `claude/api-plus-nucleo`, sin desplegar):
-   la cola en `solicitudes` (139), el trabajador `procesar-evaluaciones` y la puerta `api-v1`
-   con `POST` y `GET /evaluaciones`, idempotencia, `Prefer: wait`, errores RFC 9457, resultado
-   con positivos, negativos y razonamiento, y `cumple` en la capacidad. **No está desplegado:**
-   la 139 se aplica recién fusionada y antes de `--funciones` (sube `ESQUEMA_MINIMO`), y el
-   número se toma al aplicarla. Falta:
-   - **OAuth con `private_key_jwt`** y la tabla de clientes de API con sus alcances: hoy la
-     puerta exige la sesión de un administrador (apagada para terceros);
-   - topes por minuto y por día con los encabezados `RateLimit`, y el 503 `capacidad-agotada`
-     por espera estimada (hoy sólo el tope de evaluaciones en curso);
-   - avisos firmados (`evaluacion.terminada`), `POST /evaluaciones/{id}/decision` y
-      `/cancelacion`, y las puertas sueltas `/simulaciones`, `/capacidades-de-pago` y
-      `/estimaciones-de-ingreso` (esta última traduce `evaluacion`, `ev_...`, a `solicitudId`);
-    - **el sandbox está desplegado y apagado** (`supabase/CLAUDE.md`): falta poner
-      `API_SANDBOX=activo` para usarlo. Requisito de OAuth: una credencial de sandbox acepta sólo las
-      identificaciones de prueba;
-   - D5: al vencer el plazo con el modelo caído, entregar `sin_veredicto` con el perfil y la
-     capacidad en vez de `fallida` (hoy el paso del modelo se reintenta y, vencido el plazo,
-     la evaluación termina `fallida`/`plazo_vencido`);
-   - el perfil estandarizado opcional (`recibirPerfil`: hoy se valida y no se entrega);
-   - pasar `evaluar-solicitud` (la pantalla) a los pasos compartidos (`pasos-de-evaluacion.ts`),
-     que hoy sólo usa para la capacidad: "una sola puerta";
-   - lo que dejó la revisión de Opus del 2026-10-21 sin arreglar: (a) dos evaluaciones
-     simultáneas de la misma persona consultan Proveedor_Info_1 y el modelo dos veces (sólo el buró
-     tiene el control de «en curso»); (b) si el trabajador puede vivir más de 180 s (plan pago:
-     400 s), un paso largo se retoma con el original vivo: hace falta un token por toma
-     comprobado al anotar; (c) `POR_INVOCACION = 4` pasos pesados en un proceso: medir CPU y
-     memoria; (d) `referencia`, `operador_id` y `autorizacion_id` van a `audit_log.meta` (como
-     en la pantalla desde la 135) y una institución puede poner ahí una cédula, que la supresión
-     no borra; (e) el trabajador se despierta recién al terminar la ronda entera.
-   Devuelve los datos completos de la persona según el contrato; lo que viene de una fuente
-   depende de que el contrato con esa fuente permita entregarlo (Proveedor_Info_1: 3.3). Lo hace Claude
-   (D6 a D15, 2.9). Se verifica con el lint estricto de Redocly y con `deno test`; de punta a
-   punta, sólo con el sandbox (una prueba en producción no consulta a personas).
-3. **La puerta de la API: lo que la especificación dice y el código no hace.** Quedan las
-   validaciones de `POST /capacidades-de-pago` (máximos de ingresos y deudas, `parametros`
-   fuera de 0 a 1 que hoy se ignoran), que no se pasaron a `api-v1` porque esa operación suelta
-   todavía no está en la puerta. La validación de `POST /evaluaciones` sí cumple
-   `additionalProperties: false`. Lo hace Claude; una prueba por promesa.
+2. **API para la institución, Fase 1: lo que falta después del núcleo** (contrastado con el código el 2026-12-28).
+   En producción y apagada para terceros (sólo la sesión de un administrador): la cola (139), el trabajador, `POST` y
+   `GET /evaluaciones` y el sandbox, encendido (`API_SANDBOX=activo`) y probado de punta a punta el 2026-10-31.
+   Hechos, sin desplegar: los módulos sueltos `/simulaciones`, `/capacidades-de-pago` y `/estimaciones-de-ingreso`,
+   y el trabajador con dos cosas a la vez (cede ante otra evaluación de la misma persona, comprueba su toma al anotar,
+   despierta al que sigue apenas puede). La auditoría ya no copia la referencia, el operador ni la autorización; las filas
+   de antes los conservan (`audit_log` no se modifica).
+   Falta, en este orden, un PR por parte:
+   - `POST /evaluaciones/{id}/cancelacion` y `/decision` (con migración);
+   - `/oauth/token` con `private_key_jwt`, la tabla de clientes con sus alcances y sus IP (con migración). Una credencial de
+     sandbox acepta sólo las identificaciones de prueba;
+   - topes por minuto y por día con `RateLimit`, y el 503 `capacidad-agotada` (hoy sólo el tope de evaluaciones en curso);
+   - avisos firmados (`evaluacion.terminada`);
+   - `evaluar-solicitud` sobre los pasos compartidos: hoy comparte la capacidad y las reglas de los fallos.
+   Pide una decisión o una medición: D5 (`sin_veredicto` al vencer el plazo con el modelo caído; hoy termina `fallida`),
+   `recibirPerfil` (se valida y no se entrega: espera el permiso de Proveedor_Info_1, 3.3) y (c) la CPU y la memoria de
+   `POR_INVOCACION = 4`, que se mide en producción con el sandbox.
+   Lo hace Claude (D6 a D15, 2.9). Se verifica con el lint estricto de Redocly y `deno test`; de punta a punta, sólo con el
+   sandbox (una prueba en producción no consulta a personas).
+3. **La API: lo que la especificación dice y el código no hace.** Las validaciones de `/capacidades-de-pago` están hechas
+   (`modulos-de-la-api.test.ts` compara la puerta con cada esquema). Queda el adicional del dependiente con RUC activo:
+   `estimar-ingreso` se lo contesta a la pantalla y `EstimacionDeIngreso` no lo tiene, así que la API no lo entrega.
+   Sumarlo como campo opcional lo decide el negocio.
 4. **`recalcular-grupos.mjs` no tolera un corte de red.** Con 3.766 crudos en el depósito, cuatro corridas en seco se cayeron por un
    `ECONNRESET` (2026-12-26), y cuatro procesos a la vez saturaron la base al escribir (50 fichas de 3.747, repetidas después). Falta que
    reintente las lecturas y que baje varias a la vez con un solo escritor.
