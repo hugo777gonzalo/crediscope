@@ -12,7 +12,8 @@
 //     base.
 // En las dos, la cuota sale de simularCredito() y la capacidad de la escalera
 // del ingreso (capacidadVigente()), con el estándar vigente: lo mismo que ve el
-// analista en la pantalla.
+// analista en la pantalla. Lo que se lee y la cuenta viven en _shared/modulo-capacidad.ts,
+// que también usa la puerta de la API.
 //
 // La carga máxima es la del nivel de riesgo de la persona (60/50/40 en la Base), que sale del crudo guardado. La pantalla calcula sola en
 // cada tecla y no puede leer el crudo: pide sólo el nivel con { cedula, soloNivelDeRiesgo: true }.
@@ -32,14 +33,9 @@ import { exigirEsquema } from "../_shared/version-esquema.ts";
 import { exigirRol, identificarActor } from "../_shared/autorizacion.ts";
 import { clasificarIdentificacion } from "../_shared/identificacion.ts";
 import { condicionesDelPedidoExterno, simularCredito } from "../_shared/simulador-credito.ts";
-import { buroDeLaPersonaParaElAnalisis } from "../_shared/buro-de-la-institucion.ts";
-import { type DatosDeCapacidad, datosDeCapacidad, type ParametrosCapacidad } from "../_shared/capacidad-de-pago.ts";
-import { capacidadVigente, leerLaEstimacionDelPerfil } from "../_shared/capacidad-vigente.ts";
+import type { ParametrosCapacidad } from "../_shared/capacidad-de-pago.ts";
 import { type EstandarAplicado, leerElEstandarVigente } from "../_shared/estandar/estandar-vigente.ts";
-import type { NivelDeRiesgo } from "../_shared/estandar/estandar.ts";
-import { parametrosSegunElRiesgo } from "../_shared/estandar/lectura-de-la-escalera.ts";
-import { leerElNivelDeRiesgo } from "../_shared/riesgo/nivel-de-la-persona.ts";
-import type { RespuestaDeEstimacion } from "../_shared/estimacion-de-ingreso.ts";
+import { leerLaPersonaParaLaCapacidad, leerSoloElNivel, type PersonaDeLaCapacidad, personaDelPedido, respuestaDeCapacidad } from "../_shared/modulo-capacidad.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -108,97 +104,25 @@ Deno.serve(async (req) => {
     return responder({ error: "No se pudo leer el estándar con que se calcula." }, 500);
   }
 
-  let datos: DatosDeCapacidad;
-  let perfilEstandar: Record<string, unknown> | null = null;
-  let estructuraEquifax: Record<string, unknown> | null = null;
-  let estimacion: RespuestaDeEstimacion | null = null;
-  let nivelDeRiesgo: NivelDeRiesgo | null = null;
-  let procedencia: Record<string, unknown> = { modo: "datos_del_pedido" };
-
+  let persona: PersonaDeLaCapacidad;
   if (typeof cuerpo.cedula === "string" || typeof cuerpo.identificacion === "string") {
     const sinEsquema = await exigirEsquema(serviceClient, corsHeaders);
     if (sinEsquema) return sinEsquema;
 
     const ident = clasificarIdentificacion(String(cuerpo.cedula ?? cuerpo.identificacion));
     if (!ident.consultable) return responder({ error: ident.mensaje }, 400);
-    const cedula = ident.cedula as string;
-
-    const { data: cliente, error: errorCliente } = await serviceClient.from("clients").select("id").eq("cedula", cedula).maybeSingle();
-    if (errorCliente) return responder({ error: "No se pudo leer la persona." }, 500);
-    if (!cliente) return responder({ error: "La persona todavía no se consultó: primero hay que consultarla." }, 404);
-
-    const { data: perfil, error: errorPerfil } = await serviceClient
-      .from("client_profiles")
-      .select("id, created_at, standard_profile, estado_por_fuente, crudo_ruta")
-      .eq("client_id", cliente.id)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (errorPerfil) return responder({ error: "No se pudo leer el perfil." }, 500);
-    if (!perfil) return responder({ error: "La persona no tiene un perfil guardado: primero hay que consultarla." }, 404);
-
-    // El buró de la institución decide si las cuotas salen de Equifax. Una
-    // consulta del ambiente de prueba contesta por otra persona: no sirve.
-    // La misma regla que la pantalla (CapacidadDePago.jsx): la última consulta,
-    // y sólo si es de producción y tiene su estructura. Buscar la última que
-    // las cumpla daba otra cuota que la pantalla cuando la más nueva no tenía
-    // estructura: la función tomaba una de un mes anterior.
-    const { data: buro, error: errorBuro } = await serviceClient.from("proveedores").select("clave").eq("es_buro", true).maybeSingle();
-    // Sin saber cuál es el buró, las cuotas saldrían de Proveedor_Info_1 sin que nadie se entere.
-    if (errorBuro) return responder({ error: "No se pudo leer cuál es el buró de la institución." }, 500);
-    let equifax: { id: string; created_at: string; estructura: Record<string, unknown> | null } | null = null;
-    if (buro?.clave === "equifax") {
-      const { data, error } = await serviceClient
-        .from("consultas_equifax")
-        .select("id, created_at, ambiente, estructura")
-        .eq("identificacion", cedula)
-        .eq("tipo_identificacion", "C")
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (error) return responder({ error: "No se pudo leer la consulta de Equifax." }, 500);
-      equifax = data?.ambiente === "produccion" && data?.estructura ? data : null;
+    const pedido = { cedula: ident.cedula as string, estandar, actorId: actor!.id };
+    if (soloNivel) {
+      const r = await leerSoloElNivel(serviceClient, pedido);
+      return r.ok ? responder({ nivelDeRiesgo: r.nivelDeRiesgo }) : responder({ error: r.error }, r.status);
     }
-
-    perfilEstandar = perfil.standard_profile as Record<string, unknown>;
-    estructuraEquifax = equifax?.estructura ?? null;
-    try {
-      // El mismo reporte que lee el análisis, también si es uno migrado de AWS: el nivel no puede ser otro que el de la recomendación.
-      const delAnalisis = await buroDeLaPersonaParaElAnalisis(serviceClient, { id: cliente.id, cedula });
-      nivelDeRiesgo = await leerElNivelDeRiesgo(serviceClient, perfil, cedula, delAnalisis, estandar.estandar);
-    } catch (e) {
-      console.error("capacidad-de-pago:", e instanceof Error ? e.message : e);
-      return responder({ error: "No se pudo leer el nivel de riesgo de la persona." }, 500);
-    }
-    if (soloNivel) return responder({ nivelDeRiesgo });
-    datos = datosDeCapacidad(perfilEstandar, estructuraEquifax, new Date(), (perfil.estado_por_fuente ?? null) as Record<string, string> | null);
-    try {
-      estimacion = await leerLaEstimacionDelPerfil(serviceClient, perfil.id);
-    } catch (e) {
-      console.error("capacidad-de-pago:", e instanceof Error ? e.message : e);
-      return responder({ error: "No se pudo leer la estimación de ingresos." }, 500);
-    }
-    procedencia = {
-      modo: "persona",
-      perfilDel: perfil.created_at,
-      buroDeLaInstitucion: buro?.clave ?? null,
-      equifaxDel: equifax?.created_at ?? null,
-    };
-
-    await serviceClient.from("audit_log").insert({
-      actor: actor!.id,
-      action: "capacidad.evaluar",
-      client_id: cliente.id,
-      meta: { client_profile_id: perfil.id, consulta_equifax_id: equifax?.id ?? null },
-    });
+    const r = await leerLaPersonaParaLaCapacidad(serviceClient, pedido);
+    if (!r.ok) return responder({ error: r.error }, r.status);
+    persona = r.persona;
   } else {
-    datos = {
-      ingresos: comoLista(cuerpo.ingresos),
-      obligaciones: comoLista(cuerpo.obligaciones),
-      deudasSinCuota: comoLista(cuerpo.deudasSinCuota),
-      fuenteDeLasCuotas: "proveedor_info_1",
-      corteIess: null,
-    } as DatosDeCapacidad;
+    // deno-lint-ignore no-explicit-any
+    const lista = (v: unknown) => comoLista(v) as any[];
+    const datos = { ingresos: lista(cuerpo.ingresos), obligaciones: lista(cuerpo.obligaciones), deudasSinCuota: lista(cuerpo.deudasSinCuota) };
     if (datos.ingresos.some((x) => typeof x?.montoMensual !== "number" || !["sueldo", "aporte_propio", "declarado"].includes(x.tipo))) {
       return responder({ error: "Cada ingreso lleva montoMensual (número) y tipo («sueldo», «aporte_propio» o «declarado»)." }, 400);
     }
@@ -210,29 +134,9 @@ Deno.serve(async (req) => {
     if (datos.deudasSinCuota.some((x) => !x || typeof x !== "object")) {
       return responder({ error: "Cada deuda sin cuota va como objeto: { concepto, saldo, origen }." }, 400);
     }
-    // Un ingreso «declarado» en la lista es lo mismo que ingresoDeclarado: va a su peldaño y no se suma a los demás.
-    const declaradosEnLaLista = datos.ingresos.filter((x) => x.tipo === "declarado");
-    if (ingresoDeclarado === null && declaradosEnLaLista.length > 0) ingresoDeclarado = declaradosEnLaLista.reduce((a, x) => a + x.montoMensual, 0);
-    datos = { ...datos, ingresos: datos.ingresos.filter((x) => x.tipo !== "declarado") };
+    ({ persona, ingresoDeclarado } = personaDelPedido(datos, ingresoDeclarado));
   }
 
   if (!simulacion.ok) return responder({ error: "Las condiciones del crédito no son válidas." }, 400);
-  const r = capacidadVigente({
-    perfil: perfilEstandar, datos, estructuraEquifax, estimacion, condiciones: solicitud, ingresoDeclarado,
-    parametros: parametrosSegunElRiesgo(estandar.estandar, nivelDeRiesgo, parametros), estandar: estandar.estandar,
-  });
-  const { tabla: _tabla, ...resumenSimulacion } = simulacion.simulacion;
-  const { origen, plantilla, version, huella } = estandar;
-  return responder({
-    capacidad: r.capacidad,
-    ingreso: r.ingreso,
-    simulacion: resumenSimulacion,
-    montoMaximo: r.montoMaximo,
-    // Desde capacidad-v9 el declarado no reemplaza al sueldo: no hay un «sólo con el IESS» que comparar.
-    capacidadSoloIess: null,
-    nivelDeRiesgo,
-    datos,
-    procedencia,
-    estandar: { origen, plantilla, version, huella },
-  });
+  return responder(respuestaDeCapacidad({ persona, condiciones: solicitud, simulacion: simulacion.simulacion, ingresoDeclarado, parametros, estandar }));
 });
