@@ -403,7 +403,8 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    cero. La línea base tiene que darles `authenticated` y `service_role` (no `anon`, 113) y
    respetar las restricciones puntuales, como las de la 141.
 8. **Hoja de ruta de la auditoría externa (E6 a E26).** Recuento hecho el 2026-12-25: el estado de cada punto y el orden
-   propuesto, en `auditoria/2026-12-25-recuento-e6-a-e26.md` (fuera de git). E12 (PR 294), E14 y la cédula de E16 (migración 161), hechos. Lo que sigue pide el sí del negocio, porque cambia la base.
+   propuesto, en `auditoria/2026-12-25-recuento-e6-a-e26.md` (fuera de git). E12 (PR 294), E14 y la cédula de E16 (migración 161), hechos. E8 (tope de consultas por
+   usuario, migración 163) construido y sin desplegar: primero se aplica la 163 y después van las funciones. Lo que sigue pide el sí del negocio, porque cambia la base.
 9. **Respaldo local de las consultas crudas de Equifax de la base de AWS** (pedido del
    negocio el 2026-10-22; el negocio ya avisó a quien administra la base). El JSON quedó **en
    pausa desde el 2026-11-30** con **50.620 consultas de 44.038 personas**; desde el 2026-12-02

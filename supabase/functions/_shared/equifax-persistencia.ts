@@ -29,7 +29,7 @@ import {
 import { leerCrudoDeLaConsulta } from "./crudo-equifax-migrado.ts";
 import { calcularEstructura, EQUIFAX_ESTRUCTURA_VERSION } from "./equifax-estructura.ts";
 import { derivarTablas } from "./equifax-tablas.ts";
-import { estaVigenteHastaElCorte, finDeLaVigencia } from "./vigencia-mensual.ts";
+import { estaVigenteHastaElCorte, finDeLaVigencia, inicioDelDiaEcuador } from "./vigencia-mensual.ts";
 
 export const TOPE_DIARIO_POR_DEFECTO = 30;
 
@@ -38,11 +38,7 @@ export function topeDiario(): number {
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : TOPE_DIARIO_POR_DEFECTO;
 }
 
-// 00:00 de Ecuador (UTC-5, sin horario de verano) del día de `ahora`, en UTC.
-export function inicioDelDiaEcuador(ahora: Date = new Date()): Date {
-  const local = new Date(ahora.getTime() - 5 * 60 * 60 * 1000);
-  return new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), 5, 0, 0, 0));
-}
+export { inicioDelDiaEcuador };
 
 // deno-lint-ignore no-explicit-any
 type Base = any;

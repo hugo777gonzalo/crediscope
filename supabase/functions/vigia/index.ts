@@ -45,6 +45,7 @@ import { MODELO } from "../_shared/llm-scoring.ts";
 import { clasificarFallo } from "../_shared/fallos-llm.ts";
 import { probarFuenteDeDatos } from "../_shared/proveedor-info-1-client.ts";
 import { avisar, hayCanal } from "../_shared/notificador.ts";
+import { avisosPorVolumen, leerElTope, usoDeHoy } from "../_shared/tope-por-usuario.ts";
 import { contarRecientes, fuentesMudas, MIN_CONSULTAS_POR_DIA_DE_REFERENCIA } from "../_shared/contenido-por-fuente.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
@@ -375,6 +376,18 @@ async function revisarContenidoPorFuente() {
   }
 }
 
+// Una cuenta que consulta más de lo normal, o una consulta masiva a su nombre (tope-por-usuario.ts). Como el control de contenido,
+// una falla de éste no puede tumbar al vigía.
+async function revisarConsultasPorUsuario() {
+  try {
+    const [tope, usos] = await Promise.all([leerElTope(serviceClient), usoDeHoy(serviceClient)]);
+    const hoy = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
+    for (const a of avisosPorVolumen(usos, tope, hoy)) await avisar(serviceClient, { tipo: "consultas_por_usuario", ...a });
+  } catch (err) {
+    console.error("No se pudieron revisar las consultas por usuario:", (err as Error).message);
+  }
+}
+
 async function registrarEstado(c: Chequeo, incidenteId: string | null) {
   const { data: previo } = await serviceClient
     .from("servicio_estado")
@@ -452,6 +465,7 @@ Deno.serve(async (req) => {
     // caer, lo primero que tiene que salir es esa noticia.
     await revisarPresupuesto();
     await revisarContenidoPorFuente();
+    await revisarConsultasPorUsuario();
 
     return new Response(
       JSON.stringify({

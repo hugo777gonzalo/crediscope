@@ -10,6 +10,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.121.0";
 import { cabecerasCors } from "../_shared/cors.ts";
 import { exigirEsquema } from "../_shared/version-esquema.ts";
 import { type Actor, clavesIguales, exigirRol, identificarActor } from "../_shared/autorizacion.ts";
+import { revisarElTope } from "../_shared/tope-por-usuario.ts";
 import { clasificarIdentificacion } from "../_shared/identificacion.ts";
 import { consultarYGuardarPerfil } from "../_shared/consulta-de-perfil.ts";
 
@@ -138,6 +139,17 @@ Deno.serve(async (req) => {
   // auditoría del 2026-09-16 encontró 2.637 consultas sin responsable.
   // Ya se comprobó arriba que el responsable declarado existe.
   const actorId: string = actor ? actor.id : (actorDeclarado as string);
+
+  // El tope por cuenta y por día, antes de gastar la consulta. Un guion no lo lleva: ya declaró responsable y base legal, y el vigía avisa.
+  if (!desdeUnGuion) {
+    const tope = await revisarElTope(serviceClient, actorId, "client.structure");
+    if (!tope.ok) {
+      return new Response(JSON.stringify({ error: tope.error }), {
+        status: tope.status,
+        headers: { ...corsHeaders, "content-type": "application/json" },
+      });
+    }
+  }
 
   try {
     // Los pasos 1 a 8 (ingesta, estructura, persistencia y auditoría) viven
