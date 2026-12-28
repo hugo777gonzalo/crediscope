@@ -521,16 +521,18 @@ export interface StandardClientProfile {
   };
 
   transitoVehicular: {
-    tieneLicenciaVigente: boolean;
+    // Desde estructura-v40, null y en camposSinDato si alguna de sus fuentes no contestó.
+    tieneLicenciaVigente: boolean | null;
     puntosLicencia: number | null;
-    numeroMultas: number;
-    valorAdeudadoTransito: number;
+    numeroMultas: number | null;
+    valorAdeudadoTransito: number | null;
     // Solo el conteo, a propósito. Las dos fuentes llegan agrupadas por aseguradora
     // (aseguradora › pólizas › siniestros): se cuentan las pólizas y los siniestros,
     // no las aseguradoras (estructura-v34, conteo-de-seguros.ts). Antes de la v34
     // el número era el de aseguradoras.
-    numeroSiniestros: number;
-    numeroPolizas: number;
+    numeroSiniestros: number | null;
+    numeroPolizas: number | null;
+    camposSinDato?: Record<string, unknown>;
   };
 
   // Demandas de cobro/pagarés/letras de cambio/ejecuciones — señal

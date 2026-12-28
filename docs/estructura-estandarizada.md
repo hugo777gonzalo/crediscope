@@ -966,6 +966,15 @@ interface StandardClientProfile {
 >   (`recalcular-grupos.mjs --grupos=riesgoJudicialCrediticio,riesgoJudicialCivil,riesgoSeguridadCiudadana --bloqueo`),
 >   con el sí del negocio.
 
+> **estructura-v40 (2026-12-28: la licencia, las multas y los seguros sin respuesta son «sin dato»)**
+> - **Por qué:** con la fuente caída, `transitoVehicular` decía «sin licencia» y «0 multas». Medido con 30 personas reconsultadas: 20
+>   perdieron la licencia («WARN») y 12 de 15 las multas de la ANT (HTTP 500).
+> - **Qué cambia:** cada campo es null y va en `camposSinDato` si alguna de sus fuentes no contestó (`error` o `faltante`; el «no hay» de
+>   estas fuentes es el vacío). Las multas salen de tres fuentes: con una caída, el total es sin dato y se guarda lo que dijeron las otras.
+> - **Medido por el estado de las fuentes, sin escribir, sobre las 3.766:** 1.896 con algún campo sin dato (licencia 1.059, multas 1.853,
+>   siniestros 36, pólizas 33). Con marco-v37 el modelo lo lee como sin respuesta; no entra en el bloqueo ni en la capacidad de pago.
+> - **Sin aplicar:** se despliega primero y se recalcula después (`recalcular-grupos.mjs --grupos=transitoVehicular`), con el sí del negocio.
+
 > **estructura-v39 (2026-12-25: el empleo más largo cuenta sólo lo que es trabajo)**
 > - **Por qué:** `laboral.duracionEmpleoMasLargoMeses` contaba el aporte voluntario, y el propio desde la fecha de ingreso aunque fuera
 >   anterior al RUC. La antigüedad del empleo actual no lo hace desde estructura-v14 (decisión del negocio, `reglaDeTrabajo()`). El
