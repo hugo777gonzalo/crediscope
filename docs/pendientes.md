@@ -352,8 +352,9 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    y el trabajador con dos cosas a la vez (cede ante otra evaluación de la misma persona, comprueba su toma al anotar,
    despierta al que sigue apenas puede). La auditoría ya no copia la referencia, el operador ni la autorización; las filas
    de antes los conservan (`audit_log` no se modifica).
-   Falta, en este orden, un PR por parte:
-   - `evaluar-solicitud` sobre los pasos compartidos: hoy comparte la capacidad y las reglas de los fallos.
+   También sin desplegar: `evaluar-solicitud` corre los mismos pasos que la API. Al desplegarlo hay que probar una solicitud desde la
+   pantalla, porque el paso corre ahora dentro de esa función y no en la de cada módulo. Una evaluación de la API que la pantalla marca
+   «desistido» mientras corre queda `en_evaluacion` y sigue ocupando lugar en el tope en curso: falta cerrarla.
    Pide una decisión o una medición: cuánto valen el tope de evaluaciones por día (2.000) y el de pedidos por minuto (600), puestos por
    Claude en la 167 y editables en `config_operativa` (el de 60 evaluaciones por minuto es D4), si `aprobado_con_condiciones` es un estado propio (hoy se guarda como Aprobado, con la
    palabra de la institución en `decisiones[].informada`), D5 (`sin_veredicto` al vencer el plazo con el modelo caído; hoy termina `fallida`),

@@ -120,8 +120,8 @@ cambia la regla misma.
 - `riesgo/` (E10, 2026-11-23; **no está conectado**) — el veredicto de riesgo (`docs/estandar-de-la-institucion.md`, 2.6): funciones puras sobre la capa de hechos y el estándar. `entradaDeRiesgoDesdeHechos()` arma la entrada (sin buró la historia mensual y la baja del endeudamiento quedan en null: «no medido»); `moraVigente()` da el tramo por sector (R2: dólares sobre lo vencido a más de 30 días, bancos sin buró por la letra, IESS y BIESS por días en SBS; manda el peor) y `salidaPorLaMora()` lo lleva a nivel y salida (R3); `historialDeLaPersona()` el decaimiento y «superado» (R4); `demandaDeCobro()` los tramos de R1 (la de una persona natural decae con las mismas ventanas que la de una entidad y un nivel menos: `deUnaPersonaNatural` y `deUnaPersonaNaturalMientrasPesaMenos`; tres en 5 años siguen siendo mal comportamiento, la ponga quien la ponga); `evaluarAtenuantes()` y `evaluarAgravantes()` el orden decidido; `puedeSubirLaIA()` y `techoDeLaIA()` el margen; `calcularVeredictoDeRiesgo()` lo junta. Se mide con `node scripts/medir-riesgo.mjs` (sólo lee). Una decisión nueva del negocio sobre el riesgo es un dato del estándar (forma, plantillas y validador) y su prueba.
 - `modalidades.ts` y la función `evaluar-solicitud` (133) — la solicitud de
   crédito (tabla `solicitudes`) y su evaluación en Básico, Pro o Plus. Corre UN
-  paso por llamada (Proveedor_Info_1 y el modelo juntos pasan los 150 s) y llama a las
-  funciones de cada módulo con la sesión de quien pidió; toma el paso con la
+  paso por llamada (Proveedor_Info_1 y el modelo juntos pasan los 150 s), con los mismos pasos que el
+  trabajador de la API (`correrPasoConPlazo()`, `desde: "pantalla"`: aplica el tope por cuenta y deja la constancia sin `origen`); toma el paso con la
   fila que devolvió la actualización (un paso de Equifax se cobra, y la
   consulta que falta sólo la hace un admin). El modelo y la capacidad van por
   separado (negocio, 2026-10-17). En el contrato son `modalidad` y
@@ -163,8 +163,7 @@ cambia la regla misma.
     (`consulta-de-perfil.ts`, `analisis-de-la-persona.ts`, `equifax-persistencia.ts`), no a
     las funciones por HTTP: así el trabajador es la única pieza con el poder de cobrar a
     Equifax y de gastar modelo, sin una puerta más en esas funciones. `structure-client` y
-    `analyze-client` son envolturas de esos módulos; `evaluar-solicitud` (pantalla) sólo
-    comparte `pasoCapacidad` por ahora.
+    `analyze-client` son envolturas de esos módulos, y `evaluar-solicitud` (pantalla) corre estos mismos pasos.
   - `cola-de-evaluaciones.ts` decide, con funciones puras, qué se anota después de cada paso:
     un fallo pasajero se reintenta con espera (30 s, 2, 5, 10, 20 min; tope de intentos por paso: perfil 5, buró 3, análisis 5, capacidad 3, contados al TOMAR el paso) y
     uno definitivo (`identificacion_no_encontrada`, `tope_diario_agotado`) cierra la
