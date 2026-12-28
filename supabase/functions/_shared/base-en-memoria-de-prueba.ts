@@ -20,6 +20,8 @@ export interface BaseEnMemoria {
   // deno-lint-ignore no-explicit-any
   rpc: (nombre: string, args?: Fila) => Promise<any>;
   filas: (tabla: string) => Fila[];
+  /** Lo que la prueba deja guardado de antemano: no cuenta como escrito. */
+  sembrar: (tabla: string, ...filas: Fila[]) => void;
   /** Las tablas donde se escribió, sin repetir. */
   tablasEscritas: () => string[];
 }
@@ -152,9 +154,12 @@ export function baseEnMemoria(reloj: () => Date = () => new Date()): BaseEnMemor
     rpc(nombre: string, args: Fila = {}) {
       if (nombre === "version_del_esquema") return Promise.resolve({ data: ESQUEMA_MINIMO, error: null });
       if (nombre === "reclamar_evaluaciones") return Promise.resolve({ data: reclamar(args), error: null });
+      // Sin un estándar cargado rige la plantilla, como en una base recién armada.
+      if (nombre === "estandar_vigente") return Promise.resolve({ data: null, error: null });
       return Promise.reject(new Error(`La base en memoria no conoce ${nombre}.`));
     },
     filas: (tabla: string) => copia(filasDe(tabla)),
+    sembrar: (tabla: string, ...filas: Fila[]) => void filasDe(tabla).push(...copia(filas)),
     tablasEscritas: () => [...escritas].sort(),
   };
 }

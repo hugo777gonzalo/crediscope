@@ -47,13 +47,24 @@ export async function rondaDeEvaluaciones({ db, despertar, ahora: reloj = () => 
     await db.from("audit_log").insert({ actor: s.creada_por, action: accion, client_id: s.client_id ?? null, meta: { solicitud_id: s.id, origen: "api", ...meta } });
   }
 
+  // Anota en la fila sólo si sigue siendo la que se tomó: `actualizada_el` cambia en
+  // cada reclamo y en cada toma, así que hace de comprobante. Un paso que tarda más
+  // que el reclamo (180 s) se retoma con el original todavía vivo; sin esto, el que
+  // terminaba último pisaba lo que el otro ya había anotado, y podía reabrir una
+  // evaluación terminada. Devuelve la fila guardada, o null si ya la tiene otro.
+  async function anotar(fila: Fila, cambios: Fila): Promise<Fila | null> {
+    const { data, error } = await db.from("solicitudes").update(cambios).eq("id", fila.id).eq("actualizada_el", fila.actualizada_el).select("*");
+    if (error) console.error("procesar-evaluaciones: no se pudo anotar", error.code);
+    return data?.[0] ?? null;
+  }
+
   async function avanzar(reclamada: Fila): Promise<Suerte> {
     const ahora = reloj();
 
     // Se acabó el plazo sin terminar: se cierra en el paso que quedaba.
     const vencida = despuesDelPlazo(reclamada as FilaDeLaCola, ahora);
     if (vencida) {
-      await db.from("solicitudes").update(vencida).eq("id", reclamada.id);
+      if (!(await anotar(reclamada, vencida))) return "perdida";
       await auditar(reclamada, "solicitud.plazo_vencido", { modalidad: reclamada.modalidad });
       return "terminada";
     }
@@ -62,19 +73,19 @@ export async function rondaDeEvaluaciones({ db, despertar, ahora: reloj = () => 
     const paso = siguientePaso(pasos, ahora);
     if (!paso) {
       if (todosHechos(pasos)) {
-        await db.from("solicitudes").update({ estado: "evaluada", evaluada_el: ahora.toISOString(), terminada_el: ahora.toISOString(), reclamada_hasta: null, actualizada_el: ahora.toISOString() }).eq("id", reclamada.id);
-        return "terminada";
+        const cerrada = await anotar(reclamada, { estado: "evaluada", evaluada_el: ahora.toISOString(), terminada_el: ahora.toISOString(), reclamada_hasta: null, actualizada_el: ahora.toISOString() });
+        return cerrada ? "terminada" : "perdida";
       }
       // Un paso en curso que todavía no se da por caído: se espera, no se pisa.
-      await db.from("solicitudes").update({ reclamada_hasta: null, proximo_intento_el: new Date(ahora.getTime() + ESPERA_SIN_PASO_MS).toISOString(), actualizada_el: ahora.toISOString() }).eq("id", reclamada.id);
-      return "espera";
+      const soltada = await anotar(reclamada, { reclamada_hasta: null, proximo_intento_el: new Date(ahora.getTime() + ESPERA_SIN_PASO_MS).toISOString(), actualizada_el: ahora.toISOString() });
+      return soltada ? "espera" : "perdida";
     }
 
     // Un paso que se tomó todas las veces que se podía y siempre murió a mitad de
     // camino no se retoma: el del buró podría pagarse otra vez.
     const cortado = despuesDeUnPasoCortadoDemasiadasVeces(reclamada as FilaDeLaCola, paso, ahora);
     if (cortado) {
-      await db.from("solicitudes").update(cortado).eq("id", reclamada.id);
+      if (!(await anotar(reclamada, cortado))) return "perdida";
       await auditar(reclamada, "solicitud.paso_fallido", { paso, codigo: "error_interno", definitivo: true, intento: reclamada.intentos });
       return "terminada";
     }
@@ -83,21 +94,15 @@ export async function rondaDeEvaluaciones({ db, despertar, ahora: reloj = () => 
     // filas que devolvió la actualización (CLAUDE.md): un paso del buró se cobra.
     // El intento se cuenta acá, antes de correr: si el trabajador muere con el paso
     // a medias, queda contado.
-    const { data: tomadas } = await db
-      .from("solicitudes")
-      .update({ pasos: marcarPaso(pasos, paso, "en_curso", undefined, ahora), intentos: reclamada.intentos + 1, actualizada_el: ahora.toISOString() })
-      .eq("id", reclamada.id)
-      .eq("actualizada_el", reclamada.actualizada_el)
-      .select("*");
-    const tomada = tomadas?.[0];
+    const tomada = await anotar(reclamada, { pasos: marcarPaso(pasos, paso, "en_curso", undefined, ahora), intentos: reclamada.intentos + 1, actualizada_el: ahora.toISOString() });
     if (!tomada) return "perdida";
 
     const resultado = await correrPaso(paso, tomada, { db, actorId: tomada.creada_por, puedeCobrarEquifax: true, ahora });
     const cambios = despuesDeUnPaso(tomada as FilaDeLaCola, paso, resultado, reloj());
-    const { data: guardada } = await db.from("solicitudes").update(cambios).eq("id", tomada.id).select("*").maybeSingle();
-    // Lo que hizo el paso quedó guardado por su módulo: sin la anotación, el paso
-    // sigue en curso, se da por caído a los 3 minutos y se retoma reutilizando lo
-    // guardado (el buró no se vuelve a pagar).
+    const guardada = await anotar(tomada, cambios);
+    // Falló la base, o el paso tardó tanto que otro ya lo retomó. Lo que hizo el paso
+    // quedó guardado por su módulo, así que quien lo tenga ahora lo reutiliza (el
+    // buró no se vuelve a pagar); si nadie lo tiene, se da por caído a los 3 minutos.
     if (!guardada) {
       console.error("procesar-evaluaciones: el paso terminó pero no se pudo anotar", paso);
       return "perdida";
@@ -132,14 +137,18 @@ export async function rondaDeEvaluaciones({ db, despertar, ahora: reloj = () => 
     filas.map((f) =>
       avanzar(f).catch(async (err) => {
         // Algo nuestro, fuera de un paso: se suelta el reclamo para que otro lo intente.
+        // Sólo si el paso no llegó a tomarse; si no, el reclamo vence solo.
         console.error("procesar-evaluaciones:", (err as Error)?.name);
-        await db.from("solicitudes").update({ reclamada_hasta: null, actualizada_el: reloj().toISOString() }).eq("id", f.id);
+        await anotar(f, { reclamada_hasta: null, actualizada_el: reloj().toISOString() });
         return "espera" as Suerte;
+      }).then(async (suerte) => {
+        // Hay otro paso listo ya: se avisa apenas queda, no al terminar la ronda. Una
+        // evaluación rápida esperaba a la más lenta de las que se reclamaron con ella.
+        // El tope de evaluaciones a la vez lo cuida el reclamo, no la cantidad de avisos.
+        if (suerte === "sigue") await despertar().catch((err) => console.error("procesar-evaluaciones: no se pudo despertar", (err as Error)?.name));
+        return suerte;
       })
     ),
   );
-  const sigue = suertes.filter((x) => x === "sigue").length;
-  // Hay otro paso listo ya: no esperar al minuto de la agenda.
-  if (sigue > 0) await despertar();
-  return { reclamadas: filas.length, sigue };
+  return { reclamadas: filas.length, sigue: suertes.filter((x) => x === "sigue").length };
 }
