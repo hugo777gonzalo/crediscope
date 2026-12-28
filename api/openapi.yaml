@@ -1717,7 +1717,7 @@ components:
         esperaEstimadaSegundos:
           type: integer
           minimum: 0
-          description: Estimación según la cola y el ritmo de los últimos 10 minutos.
+          description: Estimación según la modalidad y las evaluaciones que hay por delante en la cola.
 
     Estado:
       type: string

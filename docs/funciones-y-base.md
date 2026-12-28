@@ -204,6 +204,9 @@ cambia la regla misma.
     `consultas_equifax` gastaría el tope diario y parecería un cobro, y una en `clients` entra
     a los totales. Un total nuevo sobre `solicitudes` filtra el prefijo `00`.
     Los módulos sueltos contestan por las mismas identificaciones, con Equifax simulado como buró.
+  - **Los topes** (`topes-de-la-api.ts`, la 167): por minuto y por día, por credencial, contados en la base; un
+    pedido repetido, mal hecho o rechazado no gasta. Si la espera estimada pasa el plazo, 503 `capacidad-agotada`
+    antes de consultar. Los valores viven en `config_operativa` (`api_tope_*`).
   - **Con qué se entra** (`acceso-de-la-api.ts`, la 166): la sesión de un administrador o, con
     `API_CLIENTES=activo`, la ficha de una credencial (`POST /oauth/token`, `private_key_jwt`). El
     algoritmo lo dice la clave registrada, nunca la aserción. La ficha es un número al azar guardado por su

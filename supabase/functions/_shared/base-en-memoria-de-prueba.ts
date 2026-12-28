@@ -181,6 +181,20 @@ export function baseEnMemoria(reloj: () => Date = () => new Date()): BaseEnMemor
       .flatMap((f) => clienteDeLaApi({ p_client_id: f.client_id, p_ip }).map((c) => ({ ...c, alcances: f.alcances.filter((a: string) => c.alcances.includes(a)) })));
   }
 
+  // Repite consumir_topes_de_la_api() (167): si cambia allá, cambia acá.
+  function consumirTopes({ p_quien, p_topes }: Fila): Fila[] {
+    const s = reloj().getTime() / 1000;
+    const leidos = p_topes.map((t: Fila) => {
+      const ventana = Math.floor((s - 18_000) / t.segundos) * t.segundos + 18_000;
+      return { ...t, ventana, fila: filasDe("api_consumo").find((f) => f.quien === p_quien && f.tope === t.nombre && f.ventana === ventana) };
+    });
+    const usados = (t: Fila) => t.fila?.usados ?? 0;
+    const antes = leidos.map((t: Fila) => usados(t));
+    const entran = leidos.every((t: Fila) => usados(t) < t.tope);
+    if (entran) for (const t of leidos) t.fila ? t.fila.usados++ : filasDe("api_consumo").push({ quien: p_quien, tope: t.nombre, ventana: t.ventana, usados: 1 });
+    return leidos.map((t: Fila, i: number) => ({ nombre: t.nombre, entra: antes[i] < t.tope, quedan: Math.max(0, t.tope - antes[i] - (entran ? 1 : 0)), renueva_en: Math.max(1, Math.ceil(t.ventana + t.segundos - s)) }));
+  }
+
   return {
     from: consulta,
     rpc(nombre: string, args: Fila = {}) {
@@ -188,6 +202,7 @@ export function baseEnMemoria(reloj: () => Date = () => new Date()): BaseEnMemor
       if (nombre === "cliente_de_la_api") return Promise.resolve({ data: clienteDeLaApi(args), error: null });
       if (nombre === "emitir_ficha_de_la_api") return Promise.resolve({ data: emitirFicha(args), error: null });
       if (nombre === "ficha_de_la_api") return Promise.resolve({ data: fichaDeLaApi(args), error: null });
+      if (nombre === "consumir_topes_de_la_api") return Promise.resolve({ data: consumirTopes(args), error: null });
       if (nombre === "informar_decision") return Promise.resolve({ data: informarDecision(args), error: null });
       if (nombre === "reclamar_evaluaciones") return Promise.resolve({ data: reclamar(args), error: null });
       // Sin un estándar cargado rige la plantilla, como en una base recién armada.
