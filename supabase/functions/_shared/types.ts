@@ -497,6 +497,9 @@ export interface StandardClientProfile {
     // Desde estructura-v8: la suma de las cuotas mensuales que informa
     // cada operación (693 de 747 la traen). Los bancos no la informan.
     cuotaMensualTotal?: number | null;
+    // Desde estructura-v41: cada operación al día que la fuente mandó sin su cuota (en cero), con su saldo. La suma de arriba no las
+    // cuenta. No llega al modelo; un perfil anterior no lo trae.
+    operacionesSinCuota?: Array<{ saldo: number }> | null;
     // Desde estructura-v25, como en comportamientoBancario.
     camposSinDato?: Record<string, unknown>;
   };

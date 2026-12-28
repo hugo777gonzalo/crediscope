@@ -175,7 +175,12 @@ export interface HistorialDelEstandar {
   /** Un atraso de más de este número de días empieza una fila más arriba de la tabla (pesa como uno más reciente). */
   atrasoLargoDesdeDias: number;
   /** Con esta cantidad de meses o más con atrasos de más de `masDeDias` días dentro de la ventana, el riesgo no baja de Con observaciones aunque hoy esté al día (negocio, 2026-12-24). */
-  atrasosRepetidos: { mesesConAtraso: number; enLosUltimosMeses: number };
+  atrasosRepetidos: {
+    mesesConAtraso: number;
+    enLosUltimosMeses: number;
+    /** Con esta cantidad de meses o más en la misma ventana, y un atraso de más de estos días, es mal comportamiento, sin mirar el monto (negocio, 2026-12-26). */
+    malComportamiento: { mesesConAtraso: number; masDeDias: number };
+  };
 }
 
 export interface RiesgoDelEstandar {
@@ -229,8 +234,11 @@ export interface MalComportamientoDelEstandar {
     hoyAlDia: { calificacionAdmitida: string[]; diasDeMoraAdmitidos: number };
     endeudamientoALaBaja: { bajaMinima: number; enMeses: number; sinBuro: "no_medido" };
     estabilidad: { mesesMinimos: number };
-    /** R4: el ingreso reportado al IESS sube más que el Salario Básico Unificado del año (el alza se mide contra la del SBU, no contra un 5% fijo). */
-    ingresoAlAlza: { compara: "ultimos_6_meses_contra_los_6_anteriores"; descontandoLaVariacionDelSbu: true };
+    /**
+     * R4: el ingreso reportado al IESS sube más que el Salario Básico Unificado del año (el alza se mide contra la del SBU, no contra un 5% fijo), y además el
+     * de hoy supera al del mismo mes de hace un año en más de `subaMinimaEnUnAnio` (negocio, 2026-12-26).
+     */
+    ingresoAlAlza: { compara: "ultimos_6_meses_contra_los_6_anteriores"; descontandoLaVariacionDelSbu: true; subaMinimaEnUnAnio: number };
     /** Decisión 13: una deuda vigente al día con este saldo o más pesa como atenuante en un banco o el BIESS. */
     deudaVigenteAlDia: { desdeUsd: number };
     /** El tercer atenuante: meses al día desde el último atraso (con buró; sin él, no medido). */

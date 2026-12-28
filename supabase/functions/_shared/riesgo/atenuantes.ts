@@ -8,7 +8,7 @@
 //
 //   Atenuantes: deuda al día en un banco o el BIESS (USD 500 o más); deuda al día en una cooperativa; 12 meses al día desde el
 //   último atraso (con buró); el atraso pasado fue chico; estabilidad; endeudamiento a la baja (con buró); ingreso al alza
-//   (más que el SBU); al día con una casa comercial.
+//   (más que el SBU, y ganando más que hace un año); al día con una casa comercial.
 //   Agravantes: reincidencia; un atraso pasado de más de 90 días; lo vencido de entonces sobre la tolerancia de Negar; un atraso
 //   en los últimos 6 meses aunque hoy esté al día; garante de una operación en atraso; mora en más de un sector; pensión
 //   alimenticia en mora hasta USD 300 (R6); retail en mora a su corte.
@@ -105,7 +105,15 @@ export function evaluarAtenuantes(entrada: EntradaDeRiesgo, estandar: EstandarDe
         if (!(anteriores > 0)) return { ...base, estado: "no_medido", valor: null, porque: "sin_aportes_en_los_6_meses_anteriores" };
         const alza = p6 / anteriores - 1;
         const sbu = sbuDelAnio(anio) / sbuDelAnio(anio - 1) - 1;
-        return { ...base, estado: alza > sbu ? "se_cumple" : "no_se_cumple", valor: Math.round(alza * 1000) / 1000, porque: null };
+        const redondeada = (x: number) => Math.round(x * 1000) / 1000;
+        if (!(alza > sbu)) return { ...base, estado: "no_se_cumple", valor: redondeada(alza), porque: null };
+        // Después de un semestre flojo, volver al mismo sueldo parece un alza (negocio, 2026-12-26): c-55e8fce1 la cumplía ganando 5% menos que
+        // un año antes, y era lo único que le compensaba una mora de hoy. Sin el mes de hace un año (1 de 43 personas) vale sólo la primera cuenta.
+        const { ingresoMensual, haceUnAnio } = entrada.ingresoReportado;
+        if (ingresoMensual !== null && haceUnAnio && ingresoMensual <= haceUnAnio * (1 + a.ingresoAlAlza.subaMinimaEnUnAnio)) {
+          return { ...base, estado: "no_se_cumple", valor: redondeada(ingresoMensual / haceUnAnio - 1), porque: "no_gana_mas_que_hace_un_anio" };
+        }
+        return { ...base, estado: "se_cumple", valor: redondeada(alza), porque: null };
       }
       case "al_dia_con_una_casa_comercial": {
         const si = ops.filter((o) => o.sistema === "comercial" && (o.diasDeMora ?? 0) === 0);

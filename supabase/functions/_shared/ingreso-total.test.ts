@@ -72,6 +72,17 @@ Deno.test("el total nunca queda por debajo del sueldo que ya le pagan, tampoco c
   assertEquals(estimar(persona(), { modeloSinEquifax: modelo(1, -0.1) }).estimado!.total, Math.round(1500 * Math.exp(-0.1)));
 });
 
+Deno.test("un sueldo de 2027 no baja al volver a dólares, y los anteriores siguen como antes", () => {
+  const neto = (anio: number, salario: number, fecha: string) =>
+    variablesDelIngresoTotal(persona({ basesInternas: ok({ tiess: [aporte(anio, 2, salario)] }) }), CEDULA, fecha, `${anio}-02`)!;
+  const de2027 = neto(2027, 1000, "2027-03-15");
+  assertEquals(de2027.variables.sal_ult, 2);
+  assertEquals(Math.round(de2027.sueldoNeto! * 100) / 100, 905.5);
+  assertEquals(Math.round(neto(2026, 1000, "2026-03-15").sueldoNeto! * 100) / 100, 905.5);
+  // Uno de 2025 se sigue llevando al salario básico de 2026, como en el entrenamiento.
+  assertEquals(Math.round(neto(2025, 470, "2025-03-15").sueldoNeto! * 100) / 100, Math.round(482 * 0.9055 * 100) / 100);
+});
+
 Deno.test("los meses sin aporte se cuentan contra lo que el IESS ya informó, no contra el calendario", () => {
   const v = (corte: string | null) => variablesDelIngresoTotal(persona({ basesInternas: sueldo }), CEDULA, FECHA, corte)!.variables;
   assertEquals(v(CORTE).sal_hace, 1);

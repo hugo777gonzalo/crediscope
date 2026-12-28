@@ -26,6 +26,11 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
 - **En producción desde el 2026-12-26: `salida-base-v7`**, sello `dd739e330e3b` (PR 300). **Sello vigente `b2a8e3f67b60`** (2026-12-28, PR 305), 13 de 13, con la migración 163 (`estandar-de-la-institucion.md`, 7.11). Con la Base, 73 personas bajan: 65 a Negar y
   8 a Revisar. Al desplegar, los análisis guardados siguen con las reglas con que se hicieron. **Por decidir:** contar la cuarta parte también a quien
   ya sale Aprobado con Requisitos o Cambio de Condiciones (37 cambian de salida y a 288 se les pide otro documento).
+- **Construidas y sin desplegar (2026-12-28): `riesgo-v6`, `capacidad-v11` y `estructura-v41`** (`estandar-de-la-institucion.md`, 7.12): el ingreso al alza
+  pide ganar más que hace un año, seis meses o más con atrasos es Mal comportamiento, y la cuota en cero de una cooperativa se estima. Con la Base, 44
+  personas cambian de salida. **Falta, con el sí del negocio:** desplegar las funciones y recalcular `comportamientoCooperativas` (sin costo; sin eso, la
+  tercera no le llega a quien ya fue consultado). Al desplegar, pasar a `en_produccion` las fichas `ia.ingreso_mayor_que_hace_un_anio` y
+  `rie.atrasos_prolongados`.
 - **El predictor de ingresos, segundo examen hecho (2026-12-24):** `propuesta-predictor-de-ingresos-para-todos.md`, secciones 11 y 12. El negocio
   decidió (2026-12-25) que toda persona lleva un ingreso estimado y aprobó los tres niveles de confianza. **En producción desde el 2026-12-25** (PR 289,
   sección 13): migración 160, los dos modelos `total-v2` vigentes y las funciones. Reconsultadas las 673 con la consulta incompleta (terminado el 2026-12-26): **3.765 de 3.766
@@ -173,7 +178,7 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   anteriores al 18/10 y los ~86.000 JSON por bajar: no entran en 500 MB. Unas 15.000 personas que
   creó la primera corrida quedaron en `clients` sin datos (`audit_log` impide borrarlas) y entran
   en los totales de personas reales: medirlo antes de dar un total.
-- **Base:** última migración aplicada, la **156** (el corredor, 2026-11-30: la columna `tipo` de `modelos_de_ingreso`, #233), con `ESQUEMA_MINIMO` en 154. Antes, la **155** (el corredor, 2026-11-27). Lo que sigue es de antes: la **150** (marco-v36, el corredor, 2026-11-17; antes la 149, 2026-11-06; la 149 es la limpieza diaria del registro de
+- **Base:** última migración aplicada, la **163** (el corredor, 2026-12-28: tope de consultas por usuario, #305), con `ESQUEMA_MINIMO` en 162 y las 13 funciones en el sello `b2a8e3f67b60`. Antes, la **162** (2026-12-26: requisitos recibidos, #302). Antes, la **156** (el corredor, 2026-11-30: la columna `tipo` de `modelos_de_ingreso`, #233), con `ESQUEMA_MINIMO` en 154. Antes, la **155** (el corredor, 2026-11-27). Lo que sigue es de antes: la **150** (marco-v36, el corredor, 2026-11-17; antes la 149, 2026-11-06; la 149 es la limpieza diaria del registro de
   pg_cron; no hay 137: la del PR 82 pasó a 139), y `ESQUEMA_MINIMO` está en 148 (el crudo en
   Storage). La 146 son los
   permisos por defecto de las tablas nuevas de `public` (PR 127). `auditar-seguridad.mjs` dio 79 de 79
@@ -1012,11 +1017,10 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
     legal de la cartera, contrato con Equifax, atributos protegidos, Básico y Pro sin buró, meta de tiempo y
     gastos) y el archivo del comportamiento mensual para la fase 0, que no cuesta.
 
-22. **Requisitos y políticas de crédito: falta aplicarlo** (negocio, 2026-12-26: los marca el analista, sin adjuntar el
-    documento, y uno sin recibir avisa y no frena la decisión). El código está en la pestaña Requisitos del Expediente.
-    Después de fusionar: la migración **162** con el corredor y recién entonces `--funciones` (`ESQUEMA_MINIMO` 162).
-    Mientras tanto la lista se lee y no se marca. Para después: adjuntar el documento, y políticas propias de cada
-    institución (hoy la tabla muestra las reglas con que se midió el análisis).
+22. **Requisitos y políticas de crédito: en producción desde el 2026-12-26** (PR 302, migración 162). Los marca el
+    analista, sin adjuntar el documento, y uno sin recibir avisa y no frena la decisión. Se probó marcar y desmarcar en
+    `c-5837b8d9`. Falta que el negocio confirme los nombres de la pestaña (`terminologia.md`). Para después: adjuntar el
+    documento, y políticas propias de cada institución (hoy la tabla muestra las reglas con que se midió el análisis).
 23. **Lo que mostró la primera solicitud real con marco-v37** (2026-12-26, `c-5837b8d9`, Plus: Aprobado con Requisitos).
     El Expediente la muestra bien. Quedan dos cosas:
     - El resumen del modelo dice «puntaje», que el negocio retiró: es del marco, no de la pantalla (`revisar-textos.mjs` no lee
@@ -1093,10 +1097,10 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    (`informeLaboratorio.js`) la evidencia sobre quienes el modelo dio por buenos (aprobar o
    revisar) y cayeron (decisión del negocio del 2026-10-06; análisis en
    `docs/propuesta-revision-del-laboratorio.md`, 10.3). Sin datos reales no hay evidencia que juntar.
-5. **2027, cuando se publiquen:** el Salario Básico Unificado y la fracción básica de renta del
-   año nuevo en `SBU_POR_ANIO` y `FRACCION_BASICA_RENTA` (`fuentes-ingreso.ts`). Un año que falta
-   en la tabla de renta no da indicio. Después `node scripts/calcular-columnas-del-perfil.mjs`
-   (`--seco` primero). Se verifica con el control de textos y una persona de cada año.
+5. **Los valores de cada enero:** el Salario Básico Unificado y la fracción básica de renta en `SBU_POR_ANIO` y
+   `FRACCION_BASICA_RENTA` (`fuentes-ingreso.ts`), y el salario también en `SBU` (`variables-del-ingreso-total.ts`) y en
+   `FuentesReglas.jsx`. Un año que falta en la tabla de renta no da indicio. **2027 cargado** ($500 y $12.452). Falta confirmar
+   el acuerdo ministerial que manda emitir el Decreto 538: al 2026-12-28 no se encontró publicado.
 
 ## 5. Riesgos aceptados
 

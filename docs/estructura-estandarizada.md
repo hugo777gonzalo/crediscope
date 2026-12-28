@@ -966,6 +966,17 @@ interface StandardClientProfile {
 >   (`recalcular-grupos.mjs --grupos=riesgoJudicialCrediticio,riesgoJudicialCivil,riesgoSeguridadCiudadana --bloqueo`),
 >   con el sí del negocio.
 
+> **estructura-v41 (negocio, 2026-12-28: las operaciones de cooperativas que llegan sin su cuota). Sin desplegar**
+> - La v40 es la de la licencia, las multas y los seguros sin respuesta (otro PR, del mismo día).
+> - **Por qué:** Proveedor_Info_1 manda «0.0» en la cuota de algunas operaciones al día que en Equifax sí tienen una. La capacidad de pago las
+>   tomaba como si no pagaran nada. El perfil guardaba sólo la suma de las cuotas, y ahí un cero no se ve.
+> - **Qué cambia:** un campo nuevo, `comportamientoCooperativas.operacionesSinCuota`, con el saldo de cada operación a 0 días, sin castigo ni demanda,
+>   cuya cuota es menor que 0,2% del saldo. Ningún otro campo cambia y no llega al modelo.
+> - **Medido sobre las 1.521 operaciones de la cartera:** 111 así, en 81 personas. Las cuotas saltan de 0,08% a 0,67% del saldo, sin nada en el
+>   medio: el corte de 0,2% no toca ninguna cuota de verdad.
+> - **Falta, con el sí del negocio:** desplegar y recalcular (`recalcular-grupos.mjs --grupos=comportamientoCooperativas`, sin costo). Un perfil sin
+>   recalcular no trae el campo y su capacidad queda como antes.
+
 > **estructura-v40 (2026-12-28: la licencia, las multas y los seguros sin respuesta son «sin dato»)**
 > - **Por qué:** con la fuente caída, `transitoVehicular` decía «sin licencia» y «0 multas». Medido con 30 personas reconsultadas: 20
 >   perdieron la licencia («WARN») y 12 de 15 las multas de la ANT (HTTP 500).
