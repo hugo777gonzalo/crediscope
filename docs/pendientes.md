@@ -27,10 +27,12 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   8 a Revisar. Al desplegar, los análisis guardados siguen con las reglas con que se hicieron. **Por decidir:** contar la cuarta parte también a quien
   ya sale Aprobado con Requisitos o Cambio de Condiciones (37 cambian de salida y a 288 se les pide otro documento).
 - **Construidas y sin desplegar (2026-12-28): `riesgo-v6`, `capacidad-v11` y `estructura-v41`** (`estandar-de-la-institucion.md`, 7.12): el ingreso al alza
-  pide ganar más que hace un año, seis meses o más con atrasos es Mal comportamiento, y la cuota en cero de una cooperativa se estima. Con la Base, 44
-  personas cambian de salida. **Falta, con el sí del negocio:** desplegar las funciones y recalcular `comportamientoCooperativas` (sin costo; sin eso, la
-  tercera no le llega a quien ya fue consultado). Al desplegar, pasar a `en_produccion` las fichas `ia.ingreso_mayor_que_hace_un_anio` y
-  `rie.atrasos_prolongados`.
+  pide ganar más que hace un año, y la cuota en cero de una cooperativa se estima. Con la Base, 23 personas cambian de salida. **Falta, con el sí del negocio:** desplegar las funciones y recalcular `comportamientoCooperativas` (sin costo; sin eso, la
+  tercera no le llega a quien ya fue consultado). Al desplegar, pasar a `en_produccion` la ficha `ia.ingreso_mayor_que_hace_un_anio`.
+- **Por corregir: muchos meses de atraso como Mal comportamiento.** Retirada antes de desplegarla (2026-12-28): 15 de las 22 personas que pasaban a Negar
+  tienen una o dos deudas chicas o viejas que se informan todos los meses. Falta sumar lo castigado al resumen mensual de Equifax, distinguir la deuda de banco
+  vendida a una empresa de cobranza, medir y revisar el techo de la IA con castigos grandes (`estandar-de-la-institucion.md`, 7.12, punto 2). En el mismo
+  arreglo, mirar el castigo de menos de USD 20 que hoy cuenta como problema de pago (`c-c2771292`).
 - **El predictor de ingresos, segundo examen hecho (2026-12-24):** `propuesta-predictor-de-ingresos-para-todos.md`, secciones 11 y 12. El negocio
   decidió (2026-12-25) que toda persona lleva un ingreso estimado y aprobó los tres niveles de confianza. **En producción desde el 2026-12-25** (PR 289,
   sección 13): migración 160, los dos modelos `total-v2` vigentes y las funciones. Reconsultadas las 673 con la consulta incompleta (terminado el 2026-12-26): **3.765 de 3.766

@@ -175,12 +175,7 @@ export interface HistorialDelEstandar {
   /** Un atraso de más de este número de días empieza una fila más arriba de la tabla (pesa como uno más reciente). */
   atrasoLargoDesdeDias: number;
   /** Con esta cantidad de meses o más con atrasos de más de `masDeDias` días dentro de la ventana, el riesgo no baja de Con observaciones aunque hoy esté al día (negocio, 2026-12-24). */
-  atrasosRepetidos: {
-    mesesConAtraso: number;
-    enLosUltimosMeses: number;
-    /** Con esta cantidad de meses o más en la misma ventana, y un atraso de más de estos días, es mal comportamiento, sin mirar el monto (negocio, 2026-12-26). */
-    malComportamiento: { mesesConAtraso: number; masDeDias: number };
-  };
+  atrasosRepetidos: { mesesConAtraso: number; enLosUltimosMeses: number };
 }
 
 export interface RiesgoDelEstandar {

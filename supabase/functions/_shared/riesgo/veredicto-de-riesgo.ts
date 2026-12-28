@@ -103,10 +103,9 @@ export function calcularVeredictoDeRiesgo(entrada: EntradaDeRiesgo, estandar: Es
   // ---- el historial (R4) y la demanda de cobro (R1) ----
   const historial = historialDeLaPersona(entrada, e, mora);
   if (historial.tramo !== "no_cuenta") agregar({ codigo: "historial", nivel: NIVEL_DEL_TRAMO[historial.tramo], vigente: false, detalle: historial.efecto, derivaDe: historial.mandaElEvento?.operaciones ?? [] });
-  // Es un mínimo: se agrega sólo si dice algo peor que lo que el historial ya limita.
+  // Es un mínimo: si el historial ya limita, dice lo mismo o algo peor.
   const repetidos = atrasosRepetidos(entrada, e);
-  const porRepetidos: NivelDeRiesgo = repetidos?.prolongados ? "mal_comportamiento" : "con_observaciones";
-  if (repetidos && GRAVEDAD[porRepetidos] > GRAVEDAD[NIVEL_DEL_TRAMO[historial.tramo]]) agregar({ codigo: "atrasos_repetidos", nivel: porRepetidos, vigente: false, detalle: null, derivaDe: [] });
+  if (repetidos && historial.tramo === "no_cuenta") agregar({ codigo: "atrasos_repetidos", nivel: "con_observaciones", vigente: false, detalle: null, derivaDe: [] });
   sinMedir.push(...historial.superado.sinMedir);
   const demanda = demandaDeCobro(entrada, e, historial.superado.superado);
   if (demanda.nivel) agregar({ codigo: "demanda_de_cobro", nivel: demanda.nivel, vigente: false, detalle: demanda.reincidente ? "reincidente" : null, derivaDe: ["jud.cobro.detalle"] });
