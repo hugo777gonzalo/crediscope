@@ -28,6 +28,7 @@ import { columnasDelPerfil } from "./columnas-del-perfil.ts";
 import { guardarCrudoProveedorInfo1, leerCrudoGuardadoDelPerfil } from "./crudo-proveedor-info-1.ts";
 import { estimarYGuardarElIngresoTotal } from "./ingreso-total-guardado.ts";
 import { evaluarControlesBloqueo } from "./controles-bloqueo.ts";
+import { conElBloqueoDeListaNegra } from "./bloqueo-de-lista-negra.ts";
 import {
   completitudDeLaConsulta,
   cuantasFuentesContestaron,
@@ -147,8 +148,9 @@ export async function analizarPersona(o: OpcionesDeAnalisis): Promise<Record<str
     if (reusedError) throw reusedError;
     if (!reused) throw new Error("No se encontró el perfil a reutilizar (profileId) para esta cédula");
     profile = reused.standard_profile;
-    controlBloqueo = reused.control_bloqueo;
     estadoDeCadaFuente = reused.estado_por_fuente ?? {};
+    // También acá: un perfil guardado antes de esta regla pudo quedar sin su bloqueo.
+    controlBloqueo = await conElBloqueoDeListaNegra(db, client.id, reused.control_bloqueo, estadoDeCadaFuente);
     duracionIngestaMs = null;
     clientProfileId = profileId;
     leerConsulta = () => {
@@ -176,7 +178,7 @@ export async function analizarPersona(o: OpcionesDeAnalisis): Promise<Record<str
     // Controles de bloqueo determinísticos (fallecido, listas de
     // control/PEP/OFAC, cédula inconsistente) — NO se delegan al LLM,
     // ver _shared/controles-bloqueo.ts
-    controlBloqueo = evaluarControlesBloqueo(raw, cedula);
+    controlBloqueo = await conElBloqueoDeListaNegra(db, client.id, evaluarControlesBloqueo(raw, cedula), estadoDeCadaFuente);
     duracionIngestaMs = Date.now() - inicioIngesta;
 
     // Se persiste ANTES de llamar al LLM, a propósito: el crudo de

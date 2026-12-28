@@ -120,6 +120,8 @@ export interface HallazgoControlBloqueo {
   bloqueante: boolean;
   // Una advertencia que no bloquea pero limita lo más que puede recomendarse.
   salidaMaxima?: "revisar";
+  // Un bloqueo mantenido de una consulta anterior (bloqueo-de-lista-negra.ts): la fecha en que se vio de verdad.
+  vistoEl?: string;
 }
 
 export interface ResultadoControlBloqueo {
@@ -497,6 +499,9 @@ export interface StandardClientProfile {
     // Desde estructura-v8: la suma de las cuotas mensuales que informa
     // cada operación (693 de 747 la traen). Los bancos no la informan.
     cuotaMensualTotal?: number | null;
+    // Desde estructura-v41: cada operación al día que la fuente mandó sin su cuota (en cero), con su saldo. La suma de arriba no las
+    // cuenta. No llega al modelo; un perfil anterior no lo trae.
+    operacionesSinCuota?: Array<{ saldo: number }> | null;
     // Desde estructura-v25, como en comportamientoBancario.
     camposSinDato?: Record<string, unknown>;
   };
@@ -521,16 +526,18 @@ export interface StandardClientProfile {
   };
 
   transitoVehicular: {
-    tieneLicenciaVigente: boolean;
+    // Desde estructura-v40, null y en camposSinDato si alguna de sus fuentes no contestó.
+    tieneLicenciaVigente: boolean | null;
     puntosLicencia: number | null;
-    numeroMultas: number;
-    valorAdeudadoTransito: number;
+    numeroMultas: number | null;
+    valorAdeudadoTransito: number | null;
     // Solo el conteo, a propósito. Las dos fuentes llegan agrupadas por aseguradora
     // (aseguradora › pólizas › siniestros): se cuentan las pólizas y los siniestros,
     // no las aseguradoras (estructura-v34, conteo-de-seguros.ts). Antes de la v34
     // el número era el de aseguradoras.
-    numeroSiniestros: number;
-    numeroPolizas: number;
+    numeroSiniestros: number | null;
+    numeroPolizas: number | null;
+    camposSinDato?: Record<string, unknown>;
   };
 
   // Demandas de cobro/pagarés/letras de cambio/ejecuciones — señal

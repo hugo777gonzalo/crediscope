@@ -265,6 +265,29 @@ Deno.test("ban.saldo.diners: la deuda propia de Diners, sin la unida a Super ni 
   assertEquals([bc.deudaEnDiners, (bc.camposSinDato as Record<string, unknown>).deudaEnDiners], [null, 0]);
 });
 
+// estructura-v41 (negocio, 2026-12-28)
+Deno.test("coop.operaciones.sin_cuota: cada operación al día con la cuota en cero, sin las castigadas ni las que están en mora", () => {
+  const coop = (saldo: string, cuota: string, extra: Record<string, string> = {}) => ({ razon_social: "COOPERATIVA FICTICIA", num_operacion: `${saldo}-${cuota}`, codRuc: "1", num_dias_morosidad: "0", val_saldo_total: saldo, val_cuota_credito: cuota, ...extra });
+  const derivar = (filas: unknown[], status = "ok") => derivarHechos({ buroCreditoCoop: { status, data: status === "ok" ? { datosSuper: filas } : null } }, contexto("2026-10-01T12:00:00-05:00"));
+  const perfil = (doc: ReturnType<typeof derivar>) => perfilDesdeHechos(doc, "comportamientoCooperativas");
+  const doc = derivar([
+    coop("120000.0", "0.0"),
+    coop("6100.5", "0.4"), // centavos: no es una cuota
+    coop("90000.0", "603.0"), // un hipotecario: 0,67% del saldo es su cuota de verdad
+    coop("3000.0", "150.0"),
+    coop("1.0", "0.0", { num_dias_morosidad: "900", val_cart_castigada: "4000.0" }),
+    coop("800.0", "0.0", { num_dias_morosidad: "12" }),
+    coop("0.0", "0.0"),
+  ]);
+  assertEquals(perfil(doc).operacionesSinCuota, [{ saldo: 120000 }, { saldo: 6100.5 }]);
+  assertEquals(perfil(doc).cuotaMensualTotal, 753.4);
+  assertEquals(doc.hechos.find((h) => h.codigo === "coop.operaciones.sin_cuota")?.registros.length, 2);
+  assertEquals(perfil(derivar([coop("3000.0", "150.0")])).operacionesSinCuota, []);
+  // Sin respuesta de la fuente no es «ninguna»: queda sin dato.
+  const caida = perfil(derivar([], "error"));
+  assertEquals([caida.operacionesSinCuota, (caida.camposSinDato as Record<string, unknown>).operacionesSinCuota], [null, []]);
+});
+
 Deno.test("dif.biess.cantidad (E9): cuántos préstamos ve cada camino, por tipo, sin cambiar la cuenta unida", () => {
   const doc = derivarHechos(conBiessTerminadoEn("15/09/2026"), contexto("2026-10-01T12:00:00-05:00"));
   const difs = doc.diferencias.filter((d) => d.codigo === "dif.biess.cantidad");
