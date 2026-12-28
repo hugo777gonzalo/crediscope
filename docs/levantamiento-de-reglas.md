@@ -4,7 +4,7 @@
 
 Todas las reglas que pueden cambiar la salida, el score, el monto o los requisitos de una persona, en el orden en que se aplican.
 
-Son **135 reglas** en 9 pasos. 90 las puede ajustar la institución, 33 sólo CrediScope y 12 son fijas. 13 tienen un parámetro que hoy no hace nada.
+Son **134 reglas** en 9 pasos. 89 las puede ajustar la institución, 33 sólo CrediScope y 12 son fijas. 13 tienen un parámetro que hoy no hace nada.
 
 ## Cómo se lee
 
@@ -26,7 +26,7 @@ Son **135 reglas** en 9 pasos. 90 las puede ajustar la institución, 33 sólo Cr
 
 | Regla | Paso | Impacto | Riesgo | Quién la ajusta |
 |---|---|---|---|---|
-| Con riesgo Bajo | Decisión | Alto (34,5%) | Alto | La institución, con topes |
+| Con riesgo Bajo | Decisión | Alto (34,6%) | Alto | La institución, con topes |
 | Una cuota estimada prueba que paga | Ingreso | Alto (22,5%) | Medio | La institución, con topes |
 | Lo que ya paga prueba un ingreso | Ingreso | Alto (20,5%) | Alto | La institución, con topes |
 | Si el producto pide colateral | Límites | Alto (17,4%) | Medio | La institución, libre |
@@ -42,9 +42,9 @@ Son **135 reglas** en 9 pasos. 90 las puede ajustar la institución, 33 sólo Cr
 | Demanda con la situación superada | Riesgo de pago | Medio (2,4%) | Medio | La institución, con topes |
 | Pensión alimenticia en mora | Riesgo de pago | Medio (2,1%) | Alto | La institución, con topes |
 | Impedimento para cargos públicos | Riesgo de pago | Medio (2%) | Medio | La institución, con topes |
+| Cuánto dura un atraso pasado | Riesgo de pago | Medio (1,8%) | Alto | La institución, con topes |
 | Carga máxima según el riesgo | Capacidad de pago | Medio (1,7%) | Alto | La institución, con topes |
 | Qué pesa un atraso corto | Riesgo de pago | Medio (1,5%) | Medio | La institución, con topes |
-| Cuánto dura un atraso pasado | Riesgo de pago | Medio (1,5%) | Alto | La institución, con topes |
 | El resultado depende de una cuota estimada | Capacidad de pago | Medio (1,4%) | Medio | CrediScope |
 | Sin evidencia de ingreso ni historial | Límites | Medio (1,4%) | Alto | La institución, con topes |
 | Calificación en bancos | Riesgo de pago | Medio (1,3%) | Alto | La institución, con topes |
@@ -376,7 +376,7 @@ Si alguien con el mismo nombre y otra cédula está en una lista, o alguien con 
 - **Si se afloja**: Ya es el efecto más suave.
 - **A tener en cuenta**: La cédula o el apellido distintos ya muestran que es otra persona. En OFAC se tolera una letra de diferencia, y con la misma fecha de nacimiento no se descarta: pide verificar la identidad.
 - **De dónde sale**: las listas de control
-- **Impacto**: Bajo: a 7 personas (0,2%) les cambia la salida al moverla un paso. A otras 49 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Bajo: a 7 personas (0,2%) les cambia la salida al moverla un paso. A otras 50 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Endurecerla frena a buenos pagadores por su nombre.
 - **Quién la ajusta**: La institución, con topes. Los seis efectos de la lista de controles.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
@@ -461,7 +461,7 @@ Bajo va de 750 a 999; Con observaciones, de 600 a 749; Deteriorado, de 400 a 599
 - **Si se afloja**: Bajarlo lo sube, también sin cambiar la salida.
 - **A tener en cuenta**: La salida sale del nivel de riesgo y no del score: mover las bandas cambia el número, no la decisión. El score mínimo de la Aprobación Directa se mueve junto con el inicio del riesgo Bajo. El score tiene que significar lo mismo en todos los productos; si cambia, deja de compararse con el del mes anterior.
 - **De dónde sale**: ninguna: es una definición
-- **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 2.857 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 2.863 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Rompe la comparación con los análisis anteriores y con quien use el score para cortar.
 - **Quién la ajusta**: La institución, con topes. Cuatro bandas seguidas, de 1 a 999, de 150 puntos o más cada una.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
@@ -506,7 +506,7 @@ Un atraso de más de 30 días es mora y se mide en dólares. Uno más corto sól
 - **Si se afloja**: Con más días, un problema real tarda más en verse.
 - **A tener en cuenta**: En bancos sin buró no hay días: manda la calificación. También define qué atrasos pasados entran al historial.
 - **De dónde sale**: el buró de bancos, las tarjetas Diners, las cooperativas, los préstamos del BIESS, Equifax
-- **Impacto**: Bajo: a 25 personas (0,7%) les cambia la salida al moverla un paso. A otras 17 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Bajo: a 26 personas (0,7%) les cambia la salida al moverla un paso. A otras 15 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Con muchos días se aprueba a quien ya dejó de pagar.
 - **Quién la ajusta**: La institución, con topes. De 1 a 90 días.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
@@ -547,7 +547,7 @@ Con más de 30 días de atraso, el monto vencido decide: poco se acepta, algo m�
 - **Ejemplo**: Debe 120 dólares vencidos hace 45 días en un banco: supera 30 y no llega a 150, así que va a Revisar.
 - **A tener en cuenta**: Los montos se revisan cada enero. En bancos sin buró no hay monto por operación: manda la calificación. Las casas comerciales de Proveedor_Info_1 van al historial, no acá: ese umbral actúa sobre todo con buró.
 - **De dónde sale**: el buró de bancos, las tarjetas Diners, las cooperativas, los préstamos del BIESS, Equifax
-- **Impacto**: Bajo: a 9 personas (0,3%) les cambia la salida al moverla un paso. A otras 12 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Bajo: a 7 personas (0,2%) les cambia la salida al moverla un paso. A otras 12 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Montos altos aprueban a quien hoy no paga.
 - **Quién la ajusta**: La institución, con topes. De 0 a 100.000 dólares; el de aceptar nunca mayor que el de Revisar.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
@@ -592,7 +592,7 @@ Con más de 90 días de atraso, aunque el monto sea tolerable, va a Revisar.
 - **Si se afloja**: Ya es la opción más suave.
 - **A tener en cuenta**: Los 90 días se definen en «Qué es un atraso largo».
 - **De dónde sale**: el buró de bancos, las tarjetas Diners, las cooperativas, los préstamos del BIESS, Equifax
-- **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 9 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Bajo: a 1 personas (menos de 0,1%) les cambia la salida al moverla un paso. A otras 11 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Con Negar se pierde a buenos pagadores por montos chicos.
 - **Quién la ajusta**: La institución, con topes. Revisar o Negar.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
@@ -756,7 +756,7 @@ Si garantiza una deuda en mora de otra persona, pesa un escalón menos que si fu
 - **Si se afloja**: Ya es la opción más suave.
 - **A tener en cuenta**: Cualquier garantía en atraso quita la Aprobación Directa.
 - **De dónde sale**: el buró de bancos, las cooperativas, Equifax
-- **Impacto**: Bajo: a 26 personas (0,7%) les cambia la salida al moverla un paso. A otras 17 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Bajo: a 27 personas (0,8%) les cambia la salida al moverla un paso. A otras 16 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Endurecerla castiga por una deuda ajena.
 - **Quién la ajusta**: La institución, con topes. Sí o no.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
@@ -820,7 +820,7 @@ Un atraso pesa menos con el tiempo, con cortes a los 6, 12 y 24 meses. Si ya se 
 - **Ejemplo**: Un atraso de 40 días hace 9 meses, ya superado: pesa como Con observaciones. El mismo sin superar: Revisar.
 - **A tener en cuenta**: Sin buró casi no hay historia: sólo lo de casas comerciales a su corte. El primer corte también decide hasta cuándo vale un reporte de buró. Un mes informado con 0 dólares vencidos cuenta como monto desconocido: mientras es reciente lleva a Revisar.
 - **De dónde sale**: Equifax, las casas comerciales
-- **Impacto**: Medio: a 55 personas (1,5%) les cambia la salida al moverla un paso. A otras 29 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Medio: a 63 personas (1,8%) les cambia la salida al moverla un paso. A otras 30 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Con cortes cortos se aprueba a quien salió de mora hace poco.
 - **Quién la ajusta**: La institución, con topes. De 1 a 120 meses, en orden creciente.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
@@ -840,7 +840,7 @@ Está superado si hoy está al día en todo y además paga al día una deuda for
 - **Si se afloja**: Una deuda muy chica alcanza para dar por superado un atraso.
 - **A tener en cuenta**: Si una fuente de crédito no contestó, no se da por superado.
 - **De dónde sale**: el buró de bancos, las tarjetas Diners, las cooperativas, los préstamos del BIESS, Equifax
-- **Impacto**: Bajo: a 11 personas (0,3%) les cambia la salida al moverla un paso. A otras 3 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Bajo: a 16 personas (0,4%) les cambia la salida al moverla un paso. A otras 3 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Mal puesta, perdona de más o no perdona nunca.
 - **Quién la ajusta**: La institución, con topes. De 1 a 1.000.000 de dólares; de 1 a 36 meses.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
@@ -893,28 +893,6 @@ Con 2 meses o más de atrasos de más de 30 días en los últimos 24, el riesgo 
 | meses con atraso | 2 | 2 | 2 |
 | en los últimos meses | 24 | 24 | 24 |
 
-#### Muchos meses de atraso
-
-Con 6 meses o más de atrasos en los últimos 24, y uno de más de 180 días, el riesgo es Mal comportamiento, aunque hoy esté al día.
-
-- **Qué mide**: Los meses distintos con más de 30 días de atraso y el máximo de días, en el reporte de Equifax.
-- **Para qué**: Que el nivel mire toda la historia y no sólo el atraso más reciente.
-- **Si se endurece**: Con 4 meses, más personas pasan a Negar por un problema que ya resolvieron.
-- **Si se afloja**: Con 12 meses, sólo cuenta quien casi no pagó en todo un año.
-- **Ejemplo**: Tuvo 13 meses con atrasos y llegó a 451 días. Hoy paga al día: la regla da Negar, y la IA puede subirla si tiene un atenuante de peso.
-- **A tener en cuenta**: No mira cuánto debía, salvo los montos chicos que la institución ya acepta, que siguen sin contar. Con un atenuante de peso, como una deuda al día en un banco, la IA puede subirla hasta donde le alcance la capacidad de pago. Es un criterio de prudencia: no se midió si estas personas pagan peor. Sin un reporte de Equifax no se puede medir y no actúa.
-- **De dónde sale**: Equifax
-- **Impacto**: Bajo: a 10 personas (0,3%) les cambia la salida al moverla un paso. A otras 3 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
-- **Riesgo**: Alto. Lleva a Negar a personas que hoy pueden estar al día.
-- **Quién la ajusta**: La institución, con topes. De 3 a 24 meses con atraso, dentro de la ventana de los atrasos repetidos, y de 90 a 365 días.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, falta publicarla.
-- **En el código**: `rie.atrasos_prolongados` · `riesgo/historial.ts`
-
-| Valor | Base | Conservadora | Optimista |
-|---|---|---|---|
-| meses con atraso | 6 | 6 | 6 |
-| más de días | 180 | 180 | 180 |
-
 #### Las casas comerciales son historial
 
 La mora en casas comerciales que informa Proveedor_Info_1 cuenta como un atraso pasado, a la fecha de su corte, y no como mora de hoy.
@@ -925,7 +903,7 @@ La mora en casas comerciales que informa Proveedor_Info_1 cuenta como un atraso 
 - **Si se afloja**: Ya es la opción más suave.
 - **A tener en cuenta**: Si el proveedor actualiza la fuente, hay que volver a mirar esta regla.
 - **De dónde sale**: las casas comerciales
-- **Impacto**: Medio: a 39 personas (1,1%) les cambia la salida al moverla un paso. A otras 40 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Medio: a 39 personas (1,1%) les cambia la salida al moverla un paso. A otras 41 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Con un dato viejo se niega a quien ya pagó.
 - **Quién la ajusta**: CrediScope.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
@@ -1012,7 +990,7 @@ Si quien demanda es una persona y no una entidad, pesa un nivel menos: Deteriora
 - **Si se afloja**: Un juicio reciente de un particular deja de pedir documentos.
 - **A tener en cuenta**: Quién es persona o entidad lo decide el nombre del demandante: puede equivocarse con un nombre raro.
 - **De dónde sale**: las demandas
-- **Impacto**: Bajo: a 15 personas (0,4%) les cambia la salida al moverla un paso. A otras 17 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Bajo: a 15 personas (0,4%) les cambia la salida al moverla un paso. A otras 18 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Endurecerla niega por pleitos personales.
 - **Quién la ajusta**: La institución, con topes. Nunca pesa más que la de una entidad, ni más con los años.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
@@ -1033,7 +1011,7 @@ Tres o más demandas de cobro en 5 años son Mal comportamiento, demande quien d
 - **Si se afloja**: Con cinco, se necesitan muchas para notarlo.
 - **A tener en cuenta**: No baja aunque la persona esté al día hoy.
 - **De dónde sale**: las demandas
-- **Impacto**: Bajo: a 22 personas (0,6%) les cambia la salida al moverla un paso. A otras 3 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Bajo: a 23 personas (0,6%) les cambia la salida al moverla un paso. A otras 4 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Aflojarla aprueba a quien no paga por costumbre.
 - **Quién la ajusta**: La institución, con topes. De 2 a 20 demandas, en 1 a 10 años.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
@@ -1054,7 +1032,7 @@ Si hoy está al día y paga una deuda formal, la demanda pesa un nivel menos.
 - **Si se afloja**: Ya es la opción más suave.
 - **A tener en cuenta**: No vale con demandas reiteradas.
 - **De dónde sale**: las demandas, el buró de bancos, las tarjetas Diners, las cooperativas, los préstamos del BIESS, Equifax
-- **Impacto**: Medio: a 86 personas (2,4%) les cambia la salida al moverla un paso. A otras 23 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Medio: a 87 personas (2,4%) les cambia la salida al moverla un paso. A otras 23 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Apagarla niega a quien ya se recuperó.
 - **Quién la ajusta**: La institución, con topes. Sí o no.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
@@ -1141,7 +1119,7 @@ Con riesgo Deteriorado y un problema de pago de hoy, lo que iba a quedar en Revi
 - **Ejemplo**: Debe 6.100 dólares de pensión alimenticia, trabaja hace tres años y su deuda no baja: Negar. Con 1.100 y sus créditos al día: Revisar.
 - **A tener en cuenta**: Una pensión impaga de hasta 5.000 dólares, con todos sus créditos al día, queda en Revisar. El monto sale de seis casos leídos a ciegas: es una propuesta. La mora de una deuda ajena que garantiza no alcanza para negar. Un atenuante que no se pudo medir no compensa. No toca a quien le alcanza y sale Aprobado con Requisitos por su riesgo: a ése se le pide el certificado de estar al día. La IA puede volver a Revisar si cita un hecho que la regla no pesó.
 - **De dónde sale**: los aportes al IESS, el buró de bancos, las cooperativas, las pensiones alimenticias, Equifax
-- **Impacto**: Medio: a 142 personas (4%) les cambia la salida al moverla un paso.
+- **Impacto**: Medio: a 144 personas (4%) les cambia la salida al moverla un paso.
 - **Riesgo**: Alto. Decide entre Negar y dar una oportunidad con un problema de pago vigente.
 - **Quién la ajusta**: La institución, con topes. Revisar o Negar; demandas de 0 a 5 años; pensión de 0 a 10.000 dólares; la mora como garante cuenta o no.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
@@ -1317,7 +1295,7 @@ Si paga sus cuotas al día, gana al menos esas cuotas divididas para 0,75. Ese i
 - **Ejemplo**: Paga 300 dólares al mes al día: 300 / 0,75 = 400 dólares de ingreso demostrado.
 - **A tener en cuenta**: Cubre el 94,5% de los ingresos validados: casi nunca exagera. Demuestra el ingreso que ya usa, y no deja lugar para otra cuota: eso lo hace el margen de la regla siguiente.
 - **De dónde sale**: el buró de bancos, las cooperativas, los préstamos del BIESS, Equifax
-- **Impacto**: Alto: a 734 personas (20,5%) les cambia la salida al moverla un paso. A otras 648 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Alto: a 735 personas (20,5%) les cambia la salida al moverla un paso. A otras 644 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Un divisor bajo inventa ingreso.
 - **Quién la ajusta**: La institución, con topes. Divisor de 10% a 100%; aceptado de 0% a 100%.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
@@ -1339,7 +1317,7 @@ A quien paga al día se le deja tomar hasta un 20% más de cuota de lo que ya pa
 - **Ejemplo**: Paga 400 dólares al mes al día: puede sumar una cuota nueva de hasta 80.
 - **A tener en cuenta**: No vale para quien ya paga más que lo verificado. Es una de las perillas que más mueve a los independientes.
 - **De dónde sale**: el buró de bancos, las cooperativas, los préstamos del BIESS, Equifax
-- **Impacto**: Alto: a 572 personas (16%) les cambia la salida al moverla un paso. A otras 370 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Alto: a 573 personas (16%) les cambia la salida al moverla un paso. A otras 370 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Suma deuda a quien puede estar al límite.
 - **Quién la ajusta**: La institución, con topes. De 0% a 50%.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
@@ -1380,7 +1358,7 @@ Si ya paga en cuotas más que todo su ingreso verificado, no se le da deuda nuev
 - **Ejemplo**: Sueldo neto verificado de 500 y cuotas por 650: para prestarle más, la institución confirma el ingreso.
 - **A tener en cuenta**: La institución elige cómo confirmarlo. No exige un documento determinado. No actúa si no hay nada verificado.
 - **De dónde sale**: los aportes al IESS, el buró de bancos, las cooperativas, Equifax
-- **Impacto**: Medio: a 120 personas (3,3%) les cambia la salida al moverla un paso. A otras 71 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Medio: a 120 personas (3,3%) les cambia la salida al moverla un paso. A otras 70 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Aflojarla endeuda más a quien ya está al límite.
 - **Quién la ajusta**: La institución, con topes. De 0,4 a 2 veces.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
@@ -1503,7 +1481,7 @@ La suma de todas las cuotas, con la nueva, no puede pasar del 40% del ingreso ac
 - **Ejemplo**: Gana 1.000 dólares y paga 250 en cuotas: puede tomar una nueva de hasta 150.
 - **A tener en cuenta**: Con la versión 37 la reemplaza la carga según el riesgo; ésta queda como el mínimo de aquélla y para medir a quien no tiene un nivel de riesgo. El 40% es decisión del negocio (2026-10-17). Una de cada diez personas que pagan bien usa más del 61% de su ingreso validado: un límite bajo deja afuera a gente que paga.
 - **De dónde sale**: los aportes al IESS, el buró de bancos, las cooperativas, los préstamos del BIESS, las pensiones alimenticias, Equifax, la solicitud de crédito
-- **Impacto**: Bajo: a 4 personas (0,1%) les cambia la salida al moverla un paso. A otras 6 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Bajo: a 5 personas (0,1%) les cambia la salida al moverla un paso. A otras 3 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Una carga alta aprueba a quien no puede pagar.
 - **Quién la ajusta**: La institución, con topes. De 20% a 60%.
 - **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
@@ -1523,7 +1501,7 @@ En los últimos 5 puntos antes de su carga máxima, alcanza justo: se avisa y, c
 - **Si se afloja**: Con 0, nadie queda como justo.
 - **A tener en cuenta**: Con riesgo Bajo no cambia la aprobación, sólo quita la Aprobación Directa.
 - **De dónde sale**: ninguna: es una definición
-- **Impacto**: Medio: a 45 personas (1,3%) les cambia la salida al moverla un paso. A otras 24 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Medio: a 47 personas (1,3%) les cambia la salida al moverla un paso. A otras 25 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Un margen grande manda a Revisar a quien puede pagar.
 - **Quién la ajusta**: La institución, con topes. De 0 a 15 puntos, menor que la carga máxima.
 - **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
@@ -1544,7 +1522,7 @@ La suma de todas las cuotas, con la nueva, puede llegar a 60% del ingreso acepta
 - **Ejemplo**: Gana 1.000 dólares y paga 250 en cuotas: con riesgo Bajo puede tomar una nueva de hasta 350; con Deteriorado, de hasta 150.
 - **A tener en cuenta**: Se calcula sobre el ingreso: los gastos del hogar no los trae ninguna fuente. Medido sobre 677 créditos: quienes lo pidieron con una carga de 50% o más no se atrasaron más que el resto, con 7 meses de historia a lo sumo en la mitad de los casos. Si la consulta de la persona no quedó guardada, no se conoce su nivel y rige la carga máxima general (40%).
 - **De dónde sale**: los aportes al IESS, el buró de bancos, las cooperativas, los préstamos del BIESS, las pensiones alimenticias, Equifax, la solicitud de crédito
-- **Impacto**: Medio: a 60 personas (1,7%) les cambia la salida al moverla un paso. A otras 134 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Medio: a 60 personas (1,7%) les cambia la salida al moverla un paso. A otras 135 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Pasar de 40% a 60% aumenta la deuda de la mayoría.
 - **Quién la ajusta**: La institución, con topes. Entre la carga máxima y 60%; nunca más carga con más riesgo.
 - **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
@@ -1745,7 +1723,7 @@ El colateral se pide según el monto, el ingreso y el historial, con la tabla de
 - **Si se afloja**: Se presta cualquier monto sin pedirlo.
 - **A tener en cuenta**: El garante y el colateral los decide cada institución (negocio, 2026-11-18).
 - **De dónde sale**: la solicitud de crédito
-- **Impacto**: Alto: a 624 personas (17,4%) les cambia la salida al moverla un paso. A otras 683 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Alto: a 624 personas (17,4%) les cambia la salida al moverla un paso. A otras 684 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Apagarlo en consumo deja montos grandes sin colateral.
 - **Quién la ajusta**: La institución, libre.
 - **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
@@ -1765,7 +1743,7 @@ Se ofrece el monto que sí se presta sin colateral (Cambio de Condiciones).
 - **Si se afloja**: Ninguna es más floja: cambian el camino.
 - **A tener en cuenta**: Elegir según si la institución sabe constituir un colateral rápido.
 - **De dónde sale**: la solicitud de crédito
-- **Impacto**: Alto: a 377 personas (10,5%) les cambia la salida al moverla un paso. A otras 2.151 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Alto: a 377 personas (10,5%) les cambia la salida al moverla un paso. A otras 2.157 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Bajo. Cambia el camino, no a quién se le presta.
 - **Quién la ajusta**: La institución, libre.
 - **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
@@ -1787,7 +1765,7 @@ Es la mejor situación: puede llegar a la Aprobación Directa y hasta 15.000 dó
 - **Si se afloja**: Con 20.000, más monto sin colateral.
 - **A tener en cuenta**: El monto lo pone la capacidad: acá no hay un tope por ingresos. Mientras la Aprobación Directa esté encendida, esta fila tiene que poder llegar a ella.
 - **De dónde sale**: los aportes al IESS, el buró de bancos, las cooperativas, Equifax, la solicitud de crédito
-- **Impacto**: Alto: a 278 personas (7,8%) les cambia la salida al moverla un paso. A otras 260 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Alto: a 278 personas (7,8%) les cambia la salida al moverla un paso. A otras 261 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Es la tabla que permite los montos más altos.
 - **Quién la ajusta**: La institución, con topes. Salidas y montos positivos; el plazo, dentro del producto.
 - **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
@@ -1854,7 +1832,7 @@ Se aprueba si la cuota nueva no supera la mayor cuota que ya paga al día. Para 
 - **Ejemplo**: Su mayor cuota al día es de 220 dólares: se aprueba una nueva de hasta 220.
 - **A tener en cuenta**: Es donde caen los independientes que pagan bien: mover esto los cambia a casi todos.
 - **De dónde sale**: el buró de bancos, las cooperativas, los préstamos del BIESS, Equifax, la solicitud de crédito
-- **Impacto**: Alto: a 529 personas (14,8%) les cambia la salida al moverla un paso. A otras 1.403 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Alto: a 529 personas (14,8%) les cambia la salida al moverla un paso. A otras 1.404 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Se presta sin un ingreso verificado.
 - **Quién la ajusta**: La institución, con topes. Salidas y montos positivos; el plazo, dentro del producto.
 - **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
@@ -1920,7 +1898,7 @@ Como máximo Aprobado con Requisitos: se pide sustentar un ingreso, con el monto
 - **Si se afloja**: Con Aprobar, se presta sin saber de qué vive.
 - **A tener en cuenta**: El ingreso que se pide sale de la cuota nueva y las actuales: es verificable.
 - **De dónde sale**: los aportes al IESS, el buró de bancos, las cooperativas, la solicitud de crédito
-- **Impacto**: Medio: a 169 personas (4,7%) les cambia la salida al moverla un paso. A otras 262 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Medio: a 170 personas (4,7%) les cambia la salida al moverla un paso. A otras 261 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Aflojarla presta sin ninguna prueba de ingreso.
 - **Quién la ajusta**: La institución, con topes. Salidas y montos positivos; el plazo, dentro del producto.
 - **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
@@ -1968,7 +1946,7 @@ Si alcanza, aunque sea justo, Aprobar. Si no entra lo pedido, Cambio de Condicio
 - **Si se afloja**: Aprobar sin ingreso medido presta a ciegas.
 - **A tener en cuenta**: Es la fila de la mayoría de las personas. Un riesgo mayor no puede salir mejor que uno menor: endurecer esta fila obliga a endurecer las de abajo.
 - **De dónde sale**: ninguna: es una definición
-- **Impacto**: Alto: a 1.237 personas (34,5%) les cambia la salida al moverla un paso. A otras 180 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Alto: a 1.242 personas (34,6%) les cambia la salida al moverla un paso. A otras 180 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Decide a la mayor parte de la cartera.
 - **Quién la ajusta**: La institución, con topes. Cualquier salida menos la Aprobación Directa.
 - **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
@@ -2018,7 +1996,7 @@ Si alcanza, Aprobado con Requisitos: ponerse al día y demostrarlo. Con cualquie
 - **Si se afloja**: Ya es lo más que se permite: no se puede aprobar sin el requisito.
 - **A tener en cuenta**: El requisito cambia según el problema: estar al día, el juicio o la pensión alimenticia.
 - **De dónde sale**: ninguna: es una definición
-- **Impacto**: Bajo: a 11 personas (0,3%) les cambia la salida al moverla un paso.
+- **Impacto**: Bajo: a 12 personas (0,3%) les cambia la salida al moverla un paso.
 - **Riesgo**: Alto. Son personas con un problema de pago.
 - **Quién la ajusta**: La institución, con topes. Aprobado con Requisitos, Revisar o Negar.
 - **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
@@ -2294,7 +2272,7 @@ La IA no puede aprobar el monto pedido cuando la cuenta dice que entra uno menor
 - **Si se afloja**: Podría aprobar un monto que no entra.
 - **A tener en cuenta**: La medición muestra a cuántas personas les cambia el margen, no la salida: eso depende de lo que decida la IA.
 - **De dónde sale**: ninguna: es una definición
-- **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 302 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 303 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Aprueba una cuota que no puede pagar.
 - **Quién la ajusta**: CrediScope.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
@@ -2334,7 +2312,7 @@ Con Mal comportamiento, la IA puede mantener Negar o recomendar Revisar o Aproba
 - **Si se afloja**: Ya están las tres.
 - **A tener en cuenta**: La medición muestra a cuántas personas les cambia el margen, no la salida: eso depende de lo que decida la IA.
 - **De dónde sale**: ninguna: es una definición
-- **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 35 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 23 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Es la puerta para aprobar a quien no pagó.
 - **Quién la ajusta**: CrediScope.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
@@ -2374,7 +2352,7 @@ Ocho hechos a favor, del que más pesa al que menos. Para subir hace falta uno d
 - **Si se afloja**: Con ocho, cualquier atenuante alcanza.
 - **A tener en cuenta**: Lo que no se pudo medir no juega en contra. Sin buró no se miden los doce meses ni la baja de la deuda. La medición muestra a cuántas personas les cambia el margen, no la salida: eso depende de lo que decida la IA.
 - **De dónde sale**: el buró de bancos, las cooperativas, los préstamos del BIESS, los aportes al IESS, las casas comerciales, Equifax
-- **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 294 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 267 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Decide cuándo se puede revertir un Negar.
 - **Quién la ajusta**: CrediScope.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
@@ -2396,7 +2374,7 @@ Deuda al día: desde 500 dólares. Estabilidad: 12 meses. Sin atrasos: 12 meses.
 - **Si se afloja**: Con menos, se cumplen por cosas menores.
 - **A tener en cuenta**: La medición muestra a cuántas personas les cambia el margen, no la salida: eso depende de lo que decida la IA.
 - **De dónde sale**: el buró de bancos, las cooperativas, los aportes al IESS, los empleos registrados en el IESS, Equifax
-- **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 28 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 18 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Cambia cuántos casos puede revertir la IA.
 - **Quién la ajusta**: CrediScope.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
@@ -2445,7 +2423,7 @@ Para decir que el ingreso sube, además de los últimos seis meses, el de hoy ti
 - **Ejemplo**: Tiene una mora de hoy y gana 5% menos que hace un año. Su último semestre fue mejor que el anterior, pero eso ya no la compensa.
 - **A tener en cuenta**: Con riesgo Deteriorado puede ser lo único que compensa un problema de pago de hoy: sin esto, la salida es Negar. Quien no tiene un aporte de hace un año se mide sólo por los semestres.
 - **De dónde sale**: los aportes al IESS
-- **Impacto**: Bajo: a 2 personas (menos de 0,1%) les cambia la salida al moverla un paso.
+- **Impacto**: Bajo: a 3 personas (menos de 0,1%) les cambia la salida al moverla un paso.
 - **Riesgo**: Medio. Un alza que no es tal deja en Revisar a quien hoy no paga.
 - **Quién la ajusta**: La institución, con topes. De 0% a 50%.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, falta publicarla.
@@ -2481,7 +2459,7 @@ Un problema de pago de hoy se compensa si la persona hoy está al día, si su de
 - **Para qué**: Separar a quien se está recuperando de quien empeora.
 - **A tener en cuenta**: La estabilidad dejó de alcanzar sola el 2026-12-24: tener trabajo no muestra que esté pagando. Desde el 2026-12-24 lo aplica la regla «Un problema de pago de hoy que nada compensa», no la IA.
 - **De dónde sale**: los aportes al IESS, el buró de bancos, las cooperativas, las pensiones alimenticias, Equifax
-- **Impacto**: Medio: a 132 personas (3,7%) les cambia la salida al moverla un paso.
+- **Impacto**: Medio: a 134 personas (3,7%) les cambia la salida al moverla un paso.
 - **Riesgo**: Alto. Decide entre Negar y dar una oportunidad con un problema de pago vigente.
 - **Quién la ajusta**: CrediScope.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
@@ -2601,7 +2579,7 @@ Se pide un documento que muestre un ingreso neto de al menos el monto que hace f
 - **Ejemplo**: Pide 5.000 dólares a 36 meses y no hay ingreso a la vista: «Sustentar un ingreso neto mensual de al menos USD 455».
 - **A tener en cuenta**: Es el requisito más común.
 - **De dónde sale**: el documento que trae la persona
-- **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 474 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 477 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Pedirlo después de aprobar presta sin conocer el ingreso.
 - **Quién la ajusta**: La institución, con topes. Antes de aprobar o antes de desembolsar. No se puede quitar del catálogo.
 - **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
@@ -2622,7 +2600,7 @@ La institución confirma el ingreso como prefiera; no se exige un documento dete
 - **Si se afloja**: Pedirlo antes de desembolsar aprueba primero y verifica después.
 - **A tener en cuenta**: Decisión del negocio del 2026-12-23.
 - **De dónde sale**: el documento que trae la persona
-- **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 239 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 241 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Confirmarlo después presta a quien puede estar al límite.
 - **Quién la ajusta**: La institución, con topes. Antes de aprobar o antes de desembolsar. No se puede quitar del catálogo.
 - **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.
@@ -2705,7 +2683,7 @@ Un certificado de que ya no debe lo que figura en atraso.
 - **Si se afloja**: Pedirlo antes de desembolsar aprueba primero y verifica después.
 - **A tener en cuenta**: Si se pide antes de desembolsar, la persona puede usar el crédito para ponerse al día.
 - **De dónde sale**: el documento que trae la persona
-- **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 9 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 10 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Pedirlo después presta a quien sigue en mora.
 - **Quién la ajusta**: La institución, con topes. Antes de aprobar o antes de desembolsar. No se puede quitar del catálogo.
 - **Dónde rige**: Con y sin buró. Puede cambiar por producto. En producción.

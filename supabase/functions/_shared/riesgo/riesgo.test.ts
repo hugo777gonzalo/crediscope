@@ -306,7 +306,7 @@ Deno.test("atrasos repetidos: dos meses de más de 30 días en 24 no dejan el ri
   const v = ver([mes("2025-04"), mes("2025-06")]);
   assertEquals(v.nivel, "con_observaciones");
   assertEquals(v.motivos.map((m) => m.codigo), ["atrasos_repetidos"]);
-  assertEquals(v.atrasosRepetidos, { meses: 2, diasMaximos: 52, ultimoMes: "2025-06", prolongados: false });
+  assertEquals(v.atrasosRepetidos, { meses: 2, diasMaximos: 52, ultimoMes: "2025-06" });
   // Un solo mes con el monto tolerado, dos sectores en el mismo mes, montos tolerados, 30 días justos, o uno fuera de la ventana: no alcanza.
   for (const h of [
     [mes("2025-06")],
@@ -322,28 +322,12 @@ Deno.test("atrasos repetidos: dos meses de más de 30 días en 24 no dejan el ri
   assertEquals(ver([mes("2025-04"), mes("2025-06")], estandarCon({ riesgo: { historial: { atrasosRepetidos: { mesesConAtraso: 3 } } } })).nivel, "bajo");
 });
 
-Deno.test("atrasos repetidos: seis meses o más y más de 180 días es mal comportamiento, aunque hoy esté al día y deba poco (negocio, 2026-12-26)", () => {
-  type Mes = NonNullable<EntradaDeRiesgo["historialMensual"]>[number];
-  // Meses seguidos que terminan en 2025-08 (15 meses antes de la consulta), con USD 100: el historial solo los deja en Deteriorado o menos.
-  const seguidos = (cuantos: number, dias: number, extra: Partial<Mes> = {}): Mes[] =>
-    Array.from({ length: cuantos }, (_, i) => ({ mes: `2025-0${8 - i}`, sector: "sbs" as const, diasDeMoraMaxima: i === 0 ? dias : 60, vencido: 100, ...extra }));
-  const ver = (h: Mes[], e = DEFECTO) => calcularVeredictoDeRiesgo(entrada([bancoAlDia()], { conBuro: true, historialMensual: h }), e);
-  const v = ver(seguidos(6, 181));
-  assertEquals([v.nivel, v.malComportamientoHistorico, v.malComportamientoVigente], ["mal_comportamiento", true, false]);
-  assertEquals(v.motivos.at(-1), { codigo: "atrasos_repetidos", nivel: "mal_comportamiento", vigente: false, detalle: null, derivaDe: [] });
-  assertEquals(v.atrasosRepetidos, { meses: 6, diasMaximos: 181, ultimoMes: "2025-08", prolongados: true });
-  // La IA puede subir con un atenuante de peso, como en cualquier mal comportamiento de antes.
-  assertEquals(v.ia?.permiso.puede, true);
-  // Hacen falta las dos cosas, y los montos tolerados siguen sin contar.
-  for (const h of [seguidos(5, 400), seguidos(8, 180), seguidos(8, 400, { vencido: 20 })]) assert(ver(h).nivel !== "mal_comportamiento", JSON.stringify(h.length));
-  // Donde el historial ya dice mal comportamiento no se repite el motivo.
-  const reciente = ver([...seguidos(6, 300), { mes: "2026-10", sector: "sbs", diasDeMoraMaxima: 60, vencido: 900 }]);
-  assertEquals(reciente.motivos.map((m) => m.codigo), ["historial"]);
-  assertEquals(reciente.nivel, "mal_comportamiento");
-  // La institución lo ajusta dentro de los topes, y nunca con menos meses que los atrasos repetidos.
-  const con = (malComportamiento: Record<string, number>, mesesConAtraso = 2) => ({ riesgo: { historial: { atrasosRepetidos: { mesesConAtraso, malComportamiento } } } });
-  assert(ver(seguidos(6, 181), estandarCon(con({ mesesConAtraso: 7 }))).nivel !== "mal_comportamiento");
-  for (const malo of [con({ mesesConAtraso: 2 }), con({ mesesConAtraso: 6 }, 8), con({ masDeDias: 60 })]) assertEquals(configurarEstandar({ plantilla: "base", cambios: malo }).ok, false, JSON.stringify(malo));
+Deno.test("atrasos repetidos: una deuda vieja informada todos los meses no llega a mal comportamiento (negocio, 2026-12-28)", () => {
+  // Una cuenta de teléfono: la misma deuda de USD 240, con más de 900 días, informada seis meses seguidos.
+  const historialMensual = Array.from({ length: 6 }, (_, i) => ({ mes: `2025-0${7 - i}`, sector: "comercial" as const, diasDeMoraMaxima: 900 + i, vencido: 240 }));
+  const v = calcularVeredictoDeRiesgo(entrada([bancoAlDia()], { conBuro: true, historialMensual }), DEFECTO);
+  assertEquals(v.atrasosRepetidos?.meses, 6);
+  assert(v.nivel !== "mal_comportamiento", v.nivel);
 });
 
 Deno.test("un mes con más de 30 días y USD 0 vencidos es un monto desconocido: cuenta, y no tapa a otro que pesa más", () => {
