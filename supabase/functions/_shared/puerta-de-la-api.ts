@@ -21,19 +21,20 @@
 // de la pantalla; la modalidad (`basico`, `pro`, `plus`) decide qué pasos corren,
 // y una modalidad nueva es una entrada más en modalidades.ts.
 //
-// QUIÉN LLAMA. Por ahora, la sesión de un administrador de CrediScope: la API
-// está apagada para terceros, y la modalidad Plus consulta al buró y se cobra. La
-// ficha OAuth con `private_key_jwt` (D2) reemplaza a esta autenticación sin tocar
-// el resto: acá se resuelve un `actor` y nada más depende de cómo se lo identificó.
+// QUIÉN LLAMA. La sesión de un administrador de CrediScope o, con el interruptor
+// API_CLIENTES=activo, la ficha de una credencial de la institución
+// (acceso-de-la-api.ts), que puede sólo lo que dicen sus alcances y desde sus IP. El
+// interruptor nace apagado: la API está cerrada para terceros. Las consultas de una
+// credencial quedan a nombre de la cuenta que responde por ella.
 //
 // EL SANDBOX. Con el interruptor encendido (API_SANDBOX=activo) se aceptan las
 // identificaciones de prueba de la especificación, que corren con los simuladores
 // (sandbox-pasos.ts); apagado, son `identificacion-invalida`. No abre la puerta a
-// nadie más: sigue siendo la sesión de un administrador. Cuando llegue OAuth, una
-// credencial de sandbox tiene que aceptar SÓLO estas identificaciones: si no, con
-// una credencial de prueba se consultaría a una persona de verdad.
+// nadie más. Una credencial de sandbox acepta SÓLO estas identificaciones y ve sólo
+// sus evaluaciones: si no, con una de prueba se consultaría a una persona de verdad.
+// Una de producción, al revés, no acepta ninguna.
 //
-// Lo que todavía no está (no se promete): `/oauth/token`, los avisos y los topes
+// Lo que todavía no está (no se promete): los avisos y los topes
 // por minuto y por día.
 
 import { cabecerasSinCors } from "./cors.ts";
@@ -49,6 +50,7 @@ import { esIdentificacionSimulada } from "./identificacion.ts";
 import { datosDeLaEvaluacionSimulada } from "./sandbox-pasos.ts";
 import { MODULOS_DE_LA_API } from "./modulos-de-la-api.ts";
 import { validarDecisionInformada } from "./decision-de-la-api.ts";
+import { alcanceDeLaOperacion, clienteDeLaFicha, type ClienteDeLaApi, pedirFicha, PREFIJO_DE_LA_FICHA } from "./acceso-de-la-api.ts";
 import { rutaDeLaApi } from "./ruta-de-la-api.ts";
 
 // deno-lint-ignore no-explicit-any
@@ -76,9 +78,14 @@ export interface DependenciasDeLaPuerta {
   despertar: () => Promise<unknown>;
   /** El interruptor del sandbox. Sin decir nada, apagado. */
   sandboxActivo?: boolean;
+  /**
+   * El acceso con credenciales de la institución (`API_CLIENTES=activo`): la dirección de
+   * `/oauth/token`, que es la audiencia de la aserción. Sin decir nada, apagado.
+   */
+  clientes?: { urlDeLaFicha: string } | null;
 }
 
-export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo = false }: DependenciasDeLaPuerta): (req: Request) => Promise<Response> {
+export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo: sandboxEncendido = false, clientes = null }: DependenciasDeLaPuerta): (req: Request) => Promise<Response> {
   async function configNumero(clave: string, porDefecto: number): Promise<number> {
     const { data } = await db.from("config_operativa").select("valor").eq("clave", clave).maybeSingle();
     const n = Number(data?.valor);
@@ -151,11 +158,43 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo =
 
     // Quién llama, ANTES de mirar qué pide (CLAUDE.md, regla 6): el portón de
     // Supabase deja pasar la clave pública, que va en la página.
-    const actor: Actor | null = await identificar(req.headers.get("Authorization"));
+    let actor: Actor | null = null;
+    let credencial: ClienteDeLaApi | null = null;
+    const autorizacion = req.headers.get("Authorization");
+    try {
+      if (clientes && ruta === "/oauth/token" && req.method === "POST") {
+        const sinEsquema = await exigirEsquema(db, base);
+        return sinEsquema ? problema("servicio-no-disponible", "El servicio no está listo.", undefined, { "Retry-After": "60" }) : await pedirFicha(req, { db, audiencia: clientes.urlDeLaFicha, base });
+      }
+      if (clientes && autorizacion?.slice(7).startsWith(PREFIJO_DE_LA_FICHA)) {
+        const ficha = await clienteDeLaFicha(req, db);
+        if (ficha && !ficha.ipPermitida) return problema("sin-permiso", "El pedido no sale de una IP permitida para esta credencial.");
+        credencial = ficha?.cliente ?? null;
+        actor = credencial ? { id: credencial.cuentaId, rol: "admin" } : null;
+      } else {
+        actor = await identificar(autorizacion);
+      }
+    } catch (err) {
+      console.error("api-v1: acceso", (err as Error)?.name);
+      return problema("error-interno", "Algo falló de nuestro lado. Citá el idPedido al pedir soporte.");
+    }
     if (!actor) return problema("no-autenticado", "Falta la ficha de acceso o no es válida.", undefined, { "WWW-Authenticate": 'Bearer error="invalid_token"' });
-    // Plus puede consultar el buró y eso se cobra; hasta que la API tenga sus
-    // propias fichas con alcance por operación, sólo un administrador la usa.
-    if (actor.rol !== "admin") return problema("sin-permiso", "En esta etapa la API la usa sólo un administrador de CrediScope.");
+    // Plus puede consultar el buró y eso se cobra: sin una credencial con su alcance,
+    // sólo un administrador usa la API.
+    if (actor.rol !== "admin") return problema("sin-permiso", "Sin una credencial de la institución, la API la usa sólo un administrador de CrediScope.");
+    if (credencial) {
+      const alcance = alcanceDeLaOperacion(req.method, ruta);
+      if (alcance && !credencial.alcances.includes(alcance)) {
+        return problema("sin-permiso", `La ficha no tiene el alcance ${alcance}.`, undefined, { "WWW-Authenticate": `Bearer error="insufficient_scope", scope="${alcance}"` });
+      }
+    }
+    // Una credencial de producción no usa las identificaciones de prueba; una de sandbox, sólo ésas.
+    const soloSandbox = credencial?.sandbox === true;
+    const sandboxActivo = sandboxEncendido && (!credencial || soloSandbox);
+    if (soloSandbox && !sandboxEncendido) return problema("servicio-no-disponible", "El sandbox no está disponible.", undefined, { "Retry-After": "3600" });
+    // Una credencial ve sólo las evaluaciones de su lado: las simuladas o las de verdad.
+    const deSuLado = (s: Fila) => !credencial || esIdentificacionSimulada(s.identificacion) === soloSandbox;
+    const SOLO_DE_PRUEBA = "Una credencial de sandbox acepta sólo las identificaciones de prueba de la especificación.";
 
     const sinEsquema = await exigirEsquema(db, base);
     // El mensaje de la guarda habla de migraciones: no sale de acá.
@@ -204,7 +243,7 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo =
       const uuid = uuidDeLaEvaluacion(idPublico);
       if (!uuid) return null;
       const { data } = await db.from("solicitudes").select("*").eq("id", uuid).eq("origen", "api").maybeSingle();
-      return data ?? null;
+      return data && deSuLado(data) ? data : null;
     }
 
     async function leer(idPublico: string): Promise<Response> {
@@ -283,7 +322,7 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo =
         return problema("cuerpo-invalido", "Falta la referencia o no tiene el formato de la especificación.", [{ campo: "referencia", motivo: "La referencia tiene de 1 a 64 caracteres: letras, números y . _ / -" }]);
       }
       const { data: filas } = await db.from("solicitudes").select("*").eq("origen", "api").eq("referencia", referencia).order("creada_el", { ascending: false }).limit(20);
-      const evaluaciones = await Promise.all((filas ?? []).map(cargarEvaluacion));
+      const evaluaciones = await Promise.all((filas ?? []).filter(deSuLado).map(cargarEvaluacion));
       return json({ evaluaciones }, 200);
     }
 
@@ -314,7 +353,7 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo =
     async function atenderModulo(req: Request, actor: Actor, ruta: string): Promise<Response> {
       const pedido = await leerElPedido(req);
       if (pedido instanceof Response) return pedido;
-      const r = await MODULOS_DE_LA_API[ruta](pedido.cuerpo, { db, actor, sandbox: sandboxActivo });
+      const r = await MODULOS_DE_LA_API[ruta](pedido.cuerpo, { db, actor, sandbox: sandboxActivo, soloSandbox });
       if (r.ok) return json(r.cuerpo, 200);
       return problema(r.codigo, r.detalle, r.errores, r.codigo === "servicio-no-disponible" ? { "Retry-After": "60" } : {});
     }
@@ -328,6 +367,7 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo =
       if (!validado.ok) return problema(validado.codigo, validado.detalle, validado.errores);
       const { modalidad, condiciones, ingresoDeclarado, datos, identificacion, recibirPerfil: _recibirPerfil } = validado.pedido;
       const simulada = esIdentificacionSimulada(identificacion);
+      if (soloSandbox && !simulada) return problema("identificacion-invalida", SOLO_DE_PRUEBA, [{ campo: "/persona/identificacion", motivo: SOLO_DE_PRUEBA }]);
 
       // Repetir un pedido con la misma clave devuelve la misma evaluación y no
       // vuelve a consultar ni a cobrar; con otro cuerpo es un error de la
@@ -377,6 +417,7 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo =
           client_id: heredado.client_id ?? cliente?.id ?? null,
           client_profile_id: heredado.client_profile_id ?? null,
           creada_por: actor.id,
+          api_cliente: credencial?.clientId ?? null,
           modalidad,
           producto: sc?.producto ?? "consumo",
           // Pro y Plus guardan las condiciones ya validadas; Básico, lo que llegó.
@@ -424,7 +465,7 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo =
         // Sin la referencia, el operador ni la autorización: son texto de la institución,
         // que puede poner ahí una cédula, y la auditoría no se borra con la supresión.
         // «¿Quién vio mis datos y con qué permiso?» se contesta con la fila, por su id.
-        meta: { solicitud_id: creada.id, origen: "api", modalidad, ...(simulada ? { sandbox: true } : {}) },
+        meta: { solicitud_id: creada.id, origen: "api", modalidad, ...(credencial ? { api_cliente: credencial.clientId } : {}), ...(simulada ? { sandbox: true } : {}) },
       });
       // Sin esperar su respuesta: la agenda de la base lo despierta en el peor caso, y la
       // institución no tiene por qué esperar hasta 10 segundos por un aviso interno.

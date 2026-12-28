@@ -23,6 +23,8 @@ export interface ContextoDelModulo {
   db: any;
   actor: Actor;
   sandbox: boolean;
+  /** Una credencial de sandbox: ninguna identificación que no sea de prueba. */
+  soloSandbox?: boolean;
 }
 export type ModuloDeLaApi = (cuerpo: unknown, ctx: ContextoDelModulo) => Promise<RespuestaDeModulo>;
 
@@ -40,6 +42,12 @@ const simulaciones: ModuloDeLaApi = (cuerpo) => {
   return Promise.resolve({ ok: true, cuerpo: { simulacion: v.pedido.incluirTabla ? { ...resumen, tabla } : resumen } });
 };
 
+const SOLO_DE_PRUEBA = "Una credencial de sandbox acepta sólo las identificaciones de prueba de la especificación.";
+const noEsDePrueba = (identificacion: string | null, ctx: ContextoDelModulo): RespuestaDeModulo | null =>
+  ctx.soloSandbox && identificacion !== null && !esIdentificacionSimulada(identificacion)
+    ? { ok: false, codigo: "identificacion-invalida", detalle: SOLO_DE_PRUEBA, errores: [{ campo: "/identificacion", motivo: SOLO_DE_PRUEBA }] }
+    : null;
+
 // La auditoría de una simulada: sin persona, como la de sus evaluaciones.
 const auditarSimulada = ({ db, actor }: ContextoDelModulo, action: string) =>
   db.from("audit_log").insert({ actor: actor.id, action, client_id: null, meta: { origen: "api", sandbox: true } });
@@ -48,6 +56,8 @@ const capacidades: ModuloDeLaApi = async (cuerpo, ctx) => {
   const v = validarPedidoDeCapacidad(cuerpo, ctx);
   if (!v.ok) return invalido(v);
   const { identificacion, condiciones, parametros } = v.pedido;
+  const rechazada = noEsDePrueba(identificacion, ctx);
+  if (rechazada) return rechazada;
   let { ingresoDeclarado } = v.pedido;
   const simulada = esIdentificacionSimulada(identificacion);
   const estandar = simulada ? estandarDeLaPlantilla() : await leerElEstandarVigente(ctx.db);
@@ -72,6 +82,8 @@ const estimaciones: ModuloDeLaApi = async (cuerpo, ctx) => {
   const v = validarPedidoDeEstimacion(cuerpo, ctx);
   if (!v.ok) return invalido(v);
   const { identificacion, evaluacionId } = v.pedido;
+  const rechazada = noEsDePrueba(identificacion, ctx);
+  if (rechazada) return rechazada;
   if (evaluacionId) {
     // Sólo una evaluación de la API y de la misma persona; las de la pantalla no tienen un id que la institución conozca.
     const { data, error } = await ctx.db.from("solicitudes").select("id").eq("id", evaluacionId).eq("origen", "api").eq("identificacion", identificacion).maybeSingle();

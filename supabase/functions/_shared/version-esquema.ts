@@ -44,7 +44,8 @@
 // 160: `ingresos_totales_estimados` y el modelo de tipo «total». Sin ellos ninguna consulta guarda su ingreso total estimado. El número se toma al aplicarla.
 // 162: `solicitudes.requisitos_recibidos` y `marcar_requisito()`. Sin ellos el analista no puede marcar un requisito. El número se toma al aplicarla.
 // 165: `informar_decision()` y el estado `cancelada`. Sin ellos la API no puede registrar la decisión de la institución ni cancelar. El número se toma al aplicarla.
-export const ESQUEMA_MINIMO = 165;
+// 166: las credenciales de la API (`api_clientes`, `api_fichas`) y `solicitudes.api_cliente`. Sin la columna no se guarda ninguna evaluación de la API. El número se toma al aplicarla.
+export const ESQUEMA_MINIMO = 166;
 
 let verificada: number | null = null;
 
