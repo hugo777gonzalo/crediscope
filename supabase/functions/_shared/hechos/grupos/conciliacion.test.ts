@@ -29,7 +29,7 @@ Deno.test("el grupo sólo tiene diferencias: ningún campo del perfil, nada lleg
 
 // ---- Punto 12 ----
 
-const conMultas = (ant: unknown[], amt: unknown[]) => ({ deudasAnt: ok({ deudaAnts: ant }), deudasAmt: ok({ deudaAmt: amt }) });
+const conMultas = (ant: unknown[], amt: unknown[]) => ({ deudasAnt: ok({ deudaAnts: ant }), deudasAmt: ok({ deudaAmt: amt }), deudasEmov: ok({ deudaEmov: [] }) });
 
 Deno.test("dif.tra.posible_repetida: la misma placa y día de emisión en la ANT y la AMT, aunque el monto difiera", () => {
   const doc = derivarHechos(conMultas(
