@@ -218,13 +218,13 @@ Si aparece en la lista negra de Proveedor_Info_1, se niega con score 1.
 
 - **Qué mide**: Si existe un registro en esa lista.
 - **Para qué**: Frenar el fraude documental y a quien ya está en gestión de cobro.
-- **A tener en cuenta**: La lista mezcla dos cosas: fraude documental, que tiene que bloquear siempre, y mal pagador, que el negocio decidió tratar como mala experiencia de pago. Hoy bloquean las dos. Aun sin el bloqueo la persona sigue en Negar por mal comportamiento; lo que cambia es que la IA podría pesar sus atenuantes.
+- **A tener en cuenta**: La lista mezcla dos cosas: fraude documental, que tiene que bloquear siempre, y mal pagador, que el negocio decidió tratar como mala experiencia de pago. Hoy bloquean las dos. Aun sin el bloqueo la persona sigue en Negar por mal comportamiento; lo que cambia es que la IA podría pesar sus atenuantes. Si la persona ya había aparecido y la consulta nueva viene vacía, el bloqueo se mantiene y se avisa que hay que verificarlo: en diciembre de 2026 la lista dejó de traer registros sin dar error. Una lista vacía no protege a quien se consulta por primera vez.
 - **De dónde sale**: la lista negra
 - **Impacto**: Bajo: a 1 personas (menos de 0,1%) les cambia la salida al moverla un paso. A otras 43 les cambia sólo el score, los requisitos, la oferta o el margen de la IA. Niega por sí sola.
 - **Riesgo**: Alto. Sin ella pasa un fraude documental.
 - **Quién la ajusta**: Nadie: es fija.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
-- **En el código**: `con.lista_negra` · `hechos/controles.ts`
+- **En el código**: `con.lista_negra` · `hechos/controles.ts`, `bloqueo-de-lista-negra.ts`
 
 #### Delito de seguridad ciudadana
 

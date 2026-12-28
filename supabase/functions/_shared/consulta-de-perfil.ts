@@ -19,6 +19,7 @@ import { columnasDelPerfil } from "./columnas-del-perfil.ts";
 import { guardarCrudoProveedorInfo1 } from "./crudo-proveedor-info-1.ts";
 import { estimarYGuardarElIngresoTotal } from "./ingreso-total-guardado.ts";
 import { evaluarControlesBloqueo } from "./controles-bloqueo.ts";
+import { conElBloqueoDeListaNegra } from "./bloqueo-de-lista-negra.ts";
 import { loadCorteIess, loadDisabledResources } from "./runtime-config.ts";
 import { cuantasFuentesContestaron, estadoPorFuente, laConsultaSirve, porQueNoSirve } from "./calidad-de-la-consulta.ts";
 import type { RespuestaProveedorInfo1 } from "./types.ts";
@@ -156,7 +157,7 @@ export async function consultarYGuardarPerfil(o: OpcionesDeConsultaDePerfil): Pr
   //     Perfil del Cliente necesita saber si hay un bloqueo activo
   //     para mostrar el aviso, aunque todavía no se corrió el
   //     Análisis con IA.
-  const controlBloqueo = evaluarControlesBloqueo(raw, cedula);
+  const controlBloqueo = await conElBloqueoDeListaNegra(db, client.id, evaluarControlesBloqueo(raw, cedula), estadoDeCadaFuente);
 
   // 7. Persistir
   const { data: saved, error: saveError } = await db
