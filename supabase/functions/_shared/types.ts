@@ -120,6 +120,8 @@ export interface HallazgoControlBloqueo {
   bloqueante: boolean;
   // Una advertencia que no bloquea pero limita lo más que puede recomendarse.
   salidaMaxima?: "revisar";
+  // Un bloqueo mantenido de una consulta anterior (bloqueo-de-lista-negra.ts): la fecha en que se vio de verdad.
+  vistoEl?: string;
 }
 
 export interface ResultadoControlBloqueo {

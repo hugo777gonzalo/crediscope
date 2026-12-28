@@ -36,6 +36,7 @@ function baseFalsa(
     const q = {
       select: () => q,
       eq: () => q,
+      contains: () => q,
       order: () => q,
       limit: () => Promise.resolve({ data: consultas, error: null }),
       insert: (fila: Record<string, unknown>) => {
@@ -189,7 +190,7 @@ async function analizarSimulado(o: { salida: string; credito?: Parameters<typeof
     let insertada: Record<string, unknown> | null = null;
     // deno-lint-ignore no-explicit-any
     const q: any = {};
-    for (const m of ["select", "eq", "is", "in", "order", "limit", "update"]) q[m] = () => q;
+    for (const m of ["select", "eq", "contains", "is", "in", "order", "limit", "update"]) q[m] = () => q;
     q.insert = (fila: Record<string, unknown>) => (escrito.push({ tabla, accion: "insert", fila }), insertada = fila, q);
     q.maybeSingle = () => Promise.resolve({ data: tabla === "clients" ? { id: "persona" } : tabla === "client_profiles" ? perfil : null, error: null });
     q.single = () => Promise.resolve({ data: { id: "fila", ...insertada }, error: null });
@@ -257,4 +258,12 @@ Deno.test("las columnas que guarda el código son las de la migración 159", asy
   assertEquals(nuevas.length, 14);
   for (const c of nuevas) assert(c in fila, c);
   for (const c of COLUMNAS_PARA_REUTILIZAR.split(", ").slice(-6)) assert(nuevas.includes(c), c);
+});
+
+Deno.test("un perfil guardado sin el bloqueo, con la lista negra vacía, se niega por control si la persona ya estuvo en la lista", async () => {
+  await sinRed(async (llamadas) => {
+    const db = baseFalsa({ ...completo(), listaNegra: "ok_vacio", denuncias: "error" }, undefined, [{ created_at: "2026-10-28T21:00:00Z", control_bloqueo: BLOQUEADA }]);
+    const analisis = await analizarPersona({ db, cedula: CEDULA, profileId: "perfil", actorId: "analista" });
+    assertEquals([llamadas(), analisis.crediscope_score, analisis.recomendacion, analisis.veredicto_origen], [0, 1, "negar", "control_bloqueo"]);
+  });
 });
