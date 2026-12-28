@@ -303,6 +303,19 @@ Deno.test("la demora se hace en la cola, sin dormir: a los 60 s sigue en proceso
   assertEquals((await (await e.leer(id)).json()).estado, "completada");
 });
 
+// La supresión borra la solicitud, pero la auditoría no se toca: lo que escribe la
+// institución (podría ser una cédula) no puede quedar copiado ahí.
+Deno.test("la auditoría de una evaluación no copia la referencia, el operador ni la autorización", async () => {
+  const e = entorno();
+  const pedido = e.pedido("0000000001", "basico");
+  assertEquals((await e.pedir(pedido)).status, 202);
+  const auditoria = JSON.stringify(e.db.filas("audit_log"));
+  assert(auditoria.includes("solicitud.crear"));
+  for (const texto of [pedido.referencia, pedido.operador.id, pedido.autorizacion.id]) assert(!auditoria.includes(texto), texto);
+  // Siguen en la fila de la evaluación, que es la que se borra.
+  assertEquals(e.db.filas("solicitudes")[0].referencia, pedido.referencia);
+});
+
 Deno.test("repetir el pedido con la misma clave devuelve la misma evaluación simulada", async () => {
   const e = entorno();
   const cuerpo = e.pedido("0000000001", "plus");
