@@ -1433,7 +1433,7 @@ A toda persona consultada se le estima cuánto gana en total por mes, con su ran
 - **Impacto**: Sin medir. Informa: no cambia ninguna salida.
 - **Riesgo**: Medio. Leída como un ingreso verificado, haría prestar de más.
 - **Quién la ajusta**: CrediScope.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, falta publicarla.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `ing.total_estimado` · `ingreso-total.ts`
 
 #### Confianza de la estimación
@@ -1447,7 +1447,7 @@ Alta: dependiente sin RUC activo. Media: quien tiene RUC activo, pensión, deuda
 - **Impacto**: Sin medir. Informa: no cambia ninguna salida.
 - **Riesgo**: Bajo. Cambia cómo se lee la estimación, no la decisión.
 - **Quién la ajusta**: CrediScope.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, falta publicarla.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `ing.confianza_del_total` · `ingreso-total.ts`
 
 #### Ingreso Mínimo SBU

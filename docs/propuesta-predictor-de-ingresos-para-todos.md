@@ -279,7 +279,7 @@ Equifax, se apoyaba en 70 personas. Con más casos no se sostiene:
   deuda o bienes. Baja: sin ningún rastro. **Aprobado por el negocio el 2026-12-25.**
 - Sin la edad (la consulta básica no contestó) no se estima: falta reconsultar, no es una persona sin ingreso.
 
-## 13. La conexión con la aplicación (2026-12-25, construida y sin publicar)
+## 13. La conexión con la aplicación (2026-12-25, en producción)
 
 - **Qué hace:** cada consulta, cada persona de un lote y cada análisis calculan y guardan el ingreso total estimado, su rango y su confianza
   (`_shared/ingreso-total.ts`, tabla `ingresos_totales_estimados`, migración 160). Con una consulta de Equifax de la persona usa la versión con Equifax.
@@ -310,4 +310,6 @@ llega hasta dos meses atrás, y a los 90 dependientes de la muestra les «faltab
 - La confianza baja son 8 y no las 2 de la sección 12: cuenta también a quien sólo tiene una deuda de menos de USD 500, un RUC cerrado o un sueldo viejo.
 
 **Para publicarlo, en orden:** fusionar, aplicar la 160, publicar los dos modelos con `publicar-modelo-de-ingreso.mjs --vigente`, desplegar las funciones
-y completar la cartera con `--aplicar`. Después, un análisis de prueba con el modelo de lenguaje: el bloque del ingreso nunca le llegó con montos.
+y completar la cartera con `--aplicar`. Hecho en ese orden el 2026-12-25 (salvo los modelos, publicados antes que las funciones para que ninguna consulta
+quedara sin estimar). **Un análisis de prueba** (`c-5837b8d9`, una llamada): el modelo de lenguaje citó el total como estimación, con su rango, la
+comparó con las cuotas que paga y pidió confirmar el ingreso; la salida no cambió. Es un solo caso: no mide cómo lo usa en general.
