@@ -9,6 +9,23 @@ La regla que fijó el negocio:
 > **Un estado dice en qué parte del proceso está algo. Una respuesta dice qué se contestó.**
 > Aprobado y Negado son respuestas. Una evaluación cancelada es un estado.
 
+## 0. Lo que respondió el negocio (2026-12-28)
+
+**Donde difiere de las secciones 1 a 6, manda esta tabla.** Esas secciones quedan como la primera propuesta y se
+rehacen cuando se cierre lo abierto. Todavía no se aplica nada.
+
+| # | Respuesta | Queda |
+|---|---|---|
+| D1 | Estados: Prospección, En Análisis, Analizado, Calificado (lo pone el analista: es la decisión humana), Cliente activo, Cliente cerrado. Aparte, un tipo de persona: Prospecto, Analizado, Calificado, Cliente (Activo o Inactivo) | **Abierto**: qué es Calificado, cuánto dura y cómo se separan los dos datos |
+| D2 | De acuerdo | Se retira «Preaprobado» |
+| D3 | La respuesta es de la solicitud: una persona puede tener una aprobada y otra aprobada con condiciones | **Abierto**: la palabra, «Negada» o «Rechazada» |
+| D4 | Pidió ver el listado completo | **Abierto** |
+| D5 | «Cliente desiste» es un subestado de la solicitud, como «En proceso de desembolso» o «En espera de aceptación de condiciones» | Decidido; falta cerrar la lista de subestados |
+| D6 | De acuerdo | «Aprobar con Requisitos» |
+| D7 | La bandeja es de solicitudes; una persona puede tener varias, incluso a la vez | Cambia la recomendación: la bandeja no pasa a llamarse «Personas» |
+| D8 | Cliente es quien ya recibió un crédito: activo si está vigente, inactivo si lo canceló; se reactiva con uno nuevo | Decidido |
+| D9 | De acuerdo | Una solicitud, varias evaluaciones |
+
 ## 1. Lo que hay que decidir
 
 Lo principal: hoy «Preaprobado», «Aprobado» y «No aprobado» son estados de la persona, y por la regla nueva
