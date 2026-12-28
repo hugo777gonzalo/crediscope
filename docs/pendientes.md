@@ -173,7 +173,7 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   anteriores al 18/10 y los ~86.000 JSON por bajar: no entran en 500 MB. Unas 15.000 personas que
   creó la primera corrida quedaron en `clients` sin datos (`audit_log` impide borrarlas) y entran
   en los totales de personas reales: medirlo antes de dar un total.
-- **Base:** última migración aplicada, la **162** (el corredor, 2026-12-26: requisitos recibidos, #302), con `ESQUEMA_MINIMO` en 162 y las 13 funciones en el sello `c63b45e8a1c1`. Antes, la **156** (el corredor, 2026-11-30: la columna `tipo` de `modelos_de_ingreso`, #233), con `ESQUEMA_MINIMO` en 154. Antes, la **155** (el corredor, 2026-11-27). Lo que sigue es de antes: la **150** (marco-v36, el corredor, 2026-11-17; antes la 149, 2026-11-06; la 149 es la limpieza diaria del registro de
+- **Base:** última migración aplicada, la **163** (el corredor, 2026-12-28: tope de consultas por usuario, #305), con `ESQUEMA_MINIMO` en 162 y las 13 funciones en el sello `b2a8e3f67b60`. Antes, la **162** (2026-12-26: requisitos recibidos, #302). Antes, la **156** (el corredor, 2026-11-30: la columna `tipo` de `modelos_de_ingreso`, #233), con `ESQUEMA_MINIMO` en 154. Antes, la **155** (el corredor, 2026-11-27). Lo que sigue es de antes: la **150** (marco-v36, el corredor, 2026-11-17; antes la 149, 2026-11-06; la 149 es la limpieza diaria del registro de
   pg_cron; no hay 137: la del PR 82 pasó a 139), y `ESQUEMA_MINIMO` está en 148 (el crudo en
   Storage). La 146 son los
   permisos por defecto de las tablas nuevas de `public` (PR 127). `auditar-seguridad.mjs` dio 79 de 79
