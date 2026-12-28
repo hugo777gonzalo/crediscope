@@ -571,6 +571,8 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    esa versión: el texto de `antiguedadEmpleoActualMeses` null (desde v14 también significa
    «su afiliación vigente no es trabajo»: 37 de 2.567 perfiles) y, si el negocio lo pide,
    sacar los atributos de la persona (hoy llegan como contexto sin peso en el score, grupo 12).
+   **marco-v38, escrito el 2026-12-28 y sin aplicar** (rama `claude/marco-v38`, migración 164): las dos frases de abajo y
+   «score» en vez de «puntaje». Falta correr el banco de casos con el modelo (~USD 1,40 por pasada), que espera el sí del negocio.
    **Dos frases sobre las cuotas estimadas** (negocio, 2026-12-26). Salieron de armar, sin llamar a la IA, los
    73 mensajes a los que `salida-base-v7` les cambió la salida. Ninguna es urgente, y se prueban con el modelo
    junto con el resto de esa versión:
