@@ -23,7 +23,7 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   - **Desplegado el 2026-12-25: atrasos repetidos** (`riesgo-v4`, PR 285), sello `c7ec35ffaae5`.
   - **Desplegado el 2026-12-25: los meses con USD 0 en la tabla de decaimiento** (`riesgo-v5`, PR 288; `estandar-de-la-institucion.md`, 2.6), sello
     `ce653e51cbae`.
-- **En producción desde el 2026-12-26: `salida-base-v7`**, sello `dd739e330e3b` (PR 300). **Sello vigente `c63b45e8a1c1`**, 13 de 13, con la migración 162 (PR 302) (`estandar-de-la-institucion.md`, 7.11). Con la Base, 73 personas bajan: 65 a Negar y
+- **En producción desde el 2026-12-26: `salida-base-v7`**, sello `dd739e330e3b` (PR 300). **Sello vigente `b2a8e3f67b60`** (2026-12-28, PR 305), 13 de 13, con la migración 163 (`estandar-de-la-institucion.md`, 7.11). Con la Base, 73 personas bajan: 65 a Negar y
   8 a Revisar. Al desplegar, los análisis guardados siguen con las reglas con que se hicieron. **Por decidir:** contar la cuarta parte también a quien
   ya sale Aprobado con Requisitos o Cambio de Condiciones (37 cambian de salida y a 288 se les pide otro documento).
 - **El predictor de ingresos, segundo examen hecho (2026-12-24):** `propuesta-predictor-de-ingresos-para-todos.md`, secciones 11 y 12. El negocio
@@ -173,7 +173,7 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   anteriores al 18/10 y los ~86.000 JSON por bajar: no entran en 500 MB. Unas 15.000 personas que
   creó la primera corrida quedaron en `clients` sin datos (`audit_log` impide borrarlas) y entran
   en los totales de personas reales: medirlo antes de dar un total.
-- **Base:** última migración aplicada, la **156** (el corredor, 2026-11-30: la columna `tipo` de `modelos_de_ingreso`, #233), con `ESQUEMA_MINIMO` en 154. Antes, la **155** (el corredor, 2026-11-27). Lo que sigue es de antes: la **150** (marco-v36, el corredor, 2026-11-17; antes la 149, 2026-11-06; la 149 es la limpieza diaria del registro de
+- **Base:** última migración aplicada, la **163** (el corredor, 2026-12-28: tope de consultas por usuario, #305), con `ESQUEMA_MINIMO` en 162 y las 13 funciones en el sello `b2a8e3f67b60`. Antes, la **162** (2026-12-26: requisitos recibidos, #302). Antes, la **156** (el corredor, 2026-11-30: la columna `tipo` de `modelos_de_ingreso`, #233), con `ESQUEMA_MINIMO` en 154. Antes, la **155** (el corredor, 2026-11-27). Lo que sigue es de antes: la **150** (marco-v36, el corredor, 2026-11-17; antes la 149, 2026-11-06; la 149 es la limpieza diaria del registro de
   pg_cron; no hay 137: la del PR 82 pasó a 139), y `ESQUEMA_MINIMO` está en 148 (el crudo en
   Storage). La 146 son los
   permisos por defecto de las tablas nuevas de `public` (PR 127). `auditar-seguridad.mjs` dio 79 de 79
@@ -404,7 +404,10 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    respetar las restricciones puntuales, como las de la 141.
 8. **Hoja de ruta de la auditoría externa (E6 a E26).** Recuento hecho el 2026-12-25: el estado de cada punto y el orden
    propuesto, en `auditoria/2026-12-25-recuento-e6-a-e26.md` (fuera de git). E12 (PR 294), E14 y la cédula de E16 (migración 161), hechos. E8 (tope de consultas por
-   usuario, migración 163) construido y sin desplegar: primero se aplica la 163 y después van las funciones. Lo que sigue pide el sí del negocio, porque cambia la base.
+   usuario, migración 163), en producción desde el 2026-12-28 (PR 305).
+   **Por aclarar:** el vigía avisa desde el 26/12 que `afiliacionSiisspol`, `deudasEmov`, `licenciaConducir` y `deudasAnt` traen menos
+   contenido. En las tres primeras, quien ya tenía dato y se reconsultó lo conserva (26 de 26, 19 de 19 y 3 de 3); en `deudasAnt`, 5 de 5 ya no lo
+   traen (pueden haber pagado). Lo reconsultado son sobre todo personas del corte del 28/10: no separa la fuente de la población. Lo que sigue pide el sí del negocio, porque cambia la base.
 9. **Respaldo local de las consultas crudas de Equifax de la base de AWS** (pedido del
    negocio el 2026-10-22; el negocio ya avisó a quien administra la base). El JSON quedó **en
    pausa desde el 2026-11-30** con **50.620 consultas de 44.038 personas**; desde el 2026-12-02
@@ -1009,11 +1012,10 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
     legal de la cartera, contrato con Equifax, atributos protegidos, Básico y Pro sin buró, meta de tiempo y
     gastos) y el archivo del comportamiento mensual para la fase 0, que no cuesta.
 
-22. **Requisitos y políticas de crédito: falta aplicarlo** (negocio, 2026-12-26: los marca el analista, sin adjuntar el
-    documento, y uno sin recibir avisa y no frena la decisión). El código está en la pestaña Requisitos del Expediente.
-    Después de fusionar: la migración **162** con el corredor y recién entonces `--funciones` (`ESQUEMA_MINIMO` 162).
-    Mientras tanto la lista se lee y no se marca. Para después: adjuntar el documento, y políticas propias de cada
-    institución (hoy la tabla muestra las reglas con que se midió el análisis).
+22. **Requisitos y políticas de crédito: en producción desde el 2026-12-26** (PR 302, migración 162). Los marca el
+    analista, sin adjuntar el documento, y uno sin recibir avisa y no frena la decisión. Se probó marcar y desmarcar en
+    `c-5837b8d9`. Falta que el negocio confirme los nombres de la pestaña (`terminologia.md`). Para después: adjuntar el
+    documento, y políticas propias de cada institución (hoy la tabla muestra las reglas con que se midió el análisis).
 23. **Lo que mostró la primera solicitud real con marco-v37** (2026-12-26, `c-5837b8d9`, Plus: Aprobado con Requisitos).
     El Expediente la muestra bien. Quedan dos cosas:
     - El resumen del modelo dice «puntaje», que el negocio retiró: es del marco, no de la pantalla (`revisar-textos.mjs` no lee
