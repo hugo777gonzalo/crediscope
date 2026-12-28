@@ -7,6 +7,7 @@ import { entero, humanizarTexto, mesAnio } from "../lib/formatos.js";
 import AvisoDeError from "../components/ui/AvisoDeError.jsx";
 import Cargando from "../components/ui/Cargando.jsx";
 import InfoTooltip from "../components/InfoTooltip.jsx";
+import TopeDeConsultas from "../components/TopeDeConsultas.jsx";
 
 // Avisos: el canal por donde sale la noticia de que algo pasa, y el
 // único incidente que se puede anticipar.
@@ -26,6 +27,8 @@ const ETIQUETA_TIPO = {
   incidente_abierto: "Se cayó un componente",
   incidente_cerrado: "Volvió un componente",
   presupuesto: "Presupuesto",
+  contenido_por_fuente: "Una fuente dejó de traer datos",
+  consultas_por_usuario: "Consultas por usuario",
 };
 
 const ETIQUETA_ESTADO_AVISO = {
@@ -222,6 +225,8 @@ export default function CostosAvisos() {
           </div>
         )}
       </div>
+
+      <TopeDeConsultas config={config} />
 
       <div className="crediscope-card">
         <h3>Avisos emitidos</h3>

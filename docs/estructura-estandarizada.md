@@ -974,7 +974,8 @@ interface StandardClientProfile {
 > - **Medido sin escribir sobre las 3.766 personas:** cambian 210 de 2.649 con dato, todas para abajo (mediana 27 meses); 51 quedan sin
 >   dato, una de ellas con «-1»; 39 dejan de tener ocho años o más. La antigüedad del empleo actual no cambia en ninguna, y en nadie el más largo
 >   queda por debajo del actual. Ninguna regla lee el campo: lo leen la IA y la pantalla.
-> - **Sin aplicar:** se despliega primero y se recalcula después (`recalcular-grupos.mjs --grupos=laboral`), con el sí del negocio.
+> - **Aplicada el 2026-12-26:** cambió en 269 personas y no en 210, porque la reconsulta trajo la historia laboral de 673 que no la tenían: 202 de las
+>   demás (las mismas de la medición) y 67 de las reconsultadas (antes 8). Ninguna sube.
 
 > **estructura-v38 (negocio, 2026-12-24: un registro de OFAC bloquea sólo si es de la persona)**
 > - **Por qué:** Proveedor_Info_1 busca en OFAC por parecido (le basta con los dos nombres y un apellido) y OFAC no informa la

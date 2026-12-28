@@ -1358,7 +1358,7 @@ hay un problema de pago de hoy y ningún atenuante de la lista se cumple:
 cumplía. Arreglarla ponía Con observaciones a 419 personas que cerraron un negocio, 294 hace dos años o más. Cerrar un negocio no muestra que pague
 mal, y el ingreso perdido ya se ve en la capacidad. El requisito `ruc_activo_y_declaraciones` sigue en el catálogo: lo puede pedir la IA.
 
-### 7.11 Las dos decisiones del 2026-12-26 (salida-base-v7; sin desplegar)
+### 7.11 Las dos decisiones del 2026-12-26 (salida-base-v7; en producción desde el 2026-12-26)
 
 Salen de la revisión a ciegas de los análisis de marco-v37 (`revision-del-analisis`, propuestas 1 y 2). Medido con el crédito de referencia, antes de la
 IA, sobre las 3.585 personas que se pueden analizar, con las mismas entradas para la regla vieja y la nueva.
