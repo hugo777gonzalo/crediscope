@@ -350,12 +350,11 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
 2. **API para la institución, Fase 1: lo que falta después del núcleo** (contrastado con el código el 2026-12-28).
    En producción y apagada para terceros (sólo la sesión de un administrador): la cola (139), el trabajador, `POST` y
    `GET /evaluaciones` y el sandbox, encendido (`API_SANDBOX=activo`) y probado de punta a punta el 2026-10-31.
-   Hechos, sin desplegar: los módulos sueltos `/simulaciones`, `/capacidades-de-pago` y `/estimaciones-de-ingreso`.
+   Hechos, sin desplegar: los módulos sueltos `/simulaciones`, `/capacidades-de-pago` y `/estimaciones-de-ingreso`,
+   y el trabajador con dos cosas a la vez (cede ante otra evaluación de la misma persona, comprueba su toma al anotar,
+   despierta al que sigue apenas puede). La auditoría ya no copia la referencia, el operador ni la autorización; las filas
+   de antes los conservan (`audit_log` no se modifica).
    Falta, en este orden, un PR por parte:
-   - el trabajador: (a) dos evaluaciones simultáneas de la misma persona consultan Proveedor_Info_1 y el modelo dos veces (sólo
-     el buró cede); (b) un paso que tarda más de 180 s se retoma con el original vivo: hace falta comprobar la toma al
-     anotar; (d) `referencia`, `operador_id` y `autorizacion_id` van a `audit_log.meta`, donde una cédula puesta por la
-     institución no la borra la supresión; (e) el trabajador se despierta recién al terminar la ronda entera;
    - `POST /evaluaciones/{id}/cancelacion` y `/decision` (con migración);
    - `/oauth/token` con `private_key_jwt`, la tabla de clientes con sus alcances y sus IP (con migración). Una credencial de
      sandbox acepta sólo las identificaciones de prueba;

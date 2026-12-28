@@ -343,9 +343,10 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo =
         actor: actor.id,
         action: "solicitud.crear",
         client_id: creada.client_id ?? null,
-        // El operador y la autorización responden «¿quién vio mis datos y con qué
-        // permiso?»; la huella del documento no se copia acá.
-        meta: { solicitud_id: creada.id, origen: "api", modalidad, operador_id: datos.operador?.id, autorizacion_id: datos.autorizacion?.id, referencia: datos.referencia, ...(simulada ? { sandbox: true } : {}) },
+        // Sin la referencia, el operador ni la autorización: son texto de la institución,
+        // que puede poner ahí una cédula, y la auditoría no se borra con la supresión.
+        // «¿Quién vio mis datos y con qué permiso?» se contesta con la fila, por su id.
+        meta: { solicitud_id: creada.id, origen: "api", modalidad, ...(simulada ? { sandbox: true } : {}) },
       });
       // Sin esperar su respuesta: la agenda de la base lo despierta en el peor caso, y la
       // institución no tiene por qué esperar hasta 10 segundos por un aviso interno.

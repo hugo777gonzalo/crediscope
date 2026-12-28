@@ -36,6 +36,7 @@ function baseFalsa(
     const q = {
       select: () => q,
       eq: () => q,
+      neq: () => q,
       contains: () => q,
       order: () => q,
       limit: () => Promise.resolve({ data: consultas, error: null }),
