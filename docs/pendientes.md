@@ -26,6 +26,11 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
 - **En producción desde el 2026-12-26: `salida-base-v7`**, sello `dd739e330e3b` (PR 300). **Sello vigente `b2a8e3f67b60`** (2026-12-28, PR 305), 13 de 13, con la migración 163 (`estandar-de-la-institucion.md`, 7.11). Con la Base, 73 personas bajan: 65 a Negar y
   8 a Revisar. Al desplegar, los análisis guardados siguen con las reglas con que se hicieron. **Por decidir:** contar la cuarta parte también a quien
   ya sale Aprobado con Requisitos o Cambio de Condiciones (37 cambian de salida y a 288 se les pide otro documento).
+- **Construidas y sin desplegar (2026-12-28): `riesgo-v6`, `capacidad-v11` y `estructura-v41`** (`estandar-de-la-institucion.md`, 7.12): el ingreso al alza
+  pide ganar más que hace un año, seis meses o más con atrasos es Mal comportamiento, y la cuota en cero de una cooperativa se estima. Con la Base, 44
+  personas cambian de salida. **Falta, con el sí del negocio:** desplegar las funciones y recalcular `comportamientoCooperativas` (sin costo; sin eso, la
+  tercera no le llega a quien ya fue consultado). Al desplegar, pasar a `en_produccion` las fichas `ia.ingreso_mayor_que_hace_un_anio` y
+  `rie.atrasos_prolongados`.
 - **El predictor de ingresos, segundo examen hecho (2026-12-24):** `propuesta-predictor-de-ingresos-para-todos.md`, secciones 11 y 12. El negocio
   decidió (2026-12-25) que toda persona lleva un ingreso estimado y aprobó los tres niveles de confianza. **En producción desde el 2026-12-25** (PR 289,
   sección 13): migración 160, los dos modelos `total-v2` vigentes y las funciones. Reconsultadas las 673 con la consulta incompleta (terminado el 2026-12-26): **3.765 de 3.766

@@ -609,7 +609,31 @@ Deno.test("C1: la cuota estimada sale del tramo de saldo por operación, y sin s
   assertEquals(FACTOR_CUOTA_HIPOTECARIO, 0.0107);
   assertEquals(cuotaPorFactorDeSaldo(null), null);
   assertEquals(cuotaPorFactorDeSaldo(0), null);
-  assertEquals(CAPACIDAD_VERSION, "capacidad-v10");
+  assertEquals(CAPACIDAD_VERSION, "capacidad-v11");
+});
+
+// Negocio, 2026-12-28: Proveedor_Info_1 manda en cero la cuota de algunas operaciones de cooperativas que Equifax sí informa.
+Deno.test("una operación de cooperativa sin cuota se estima sobre su saldo, además de la cuota que informan las otras", () => {
+  const con = (coop: Record<string, unknown>, equifax: Record<string, unknown> | null = null) => {
+    const perfil = perfilDePrueba() as Record<string, any>;
+    perfil.comportamientoBancario = { saldoTotalVigente: 0, deudaEnAtraso: 0 };
+    perfil.comportamientoCooperativas = coop;
+    return datosDeCapacidad(perfil, equifax);
+  };
+  const deCoop = (d: ReturnType<typeof con>) => d.obligaciones.filter((o) => o.concepto.startsWith("Cooperativas"));
+  // Cada saldo con su tramo: 10.000 al 6,2% y 60.000 al 2,5%, en una sola línea.
+  const d = con({ cuotaMensualTotal: 150, operacionesSinCuota: [{ saldo: 10000 }, { saldo: 60000 }] });
+  assertEquals(deCoop(d), [
+    { concepto: "Cooperativas", montoMensual: 150, origen: "Proveedor_Info_1" },
+    { concepto: "Cooperativas (cuota estimada)", montoMensual: 2120, origen: "Proveedor_Info_1", estimada: true, metodoDeEstimacion: "factor_saldo" },
+  ]);
+  assertEquals(d.deudasSinCuota, [{ concepto: "Cooperativas", saldo: 70000, origen: "Proveedor_Info_1", cuotaEstimada: 2120 }]);
+  assertEquals(evaluarCapacidad({ ...d, cuotaNueva: 100 }).obligacionesActuales, 2270);
+  // Sin operaciones así, o con un perfil anterior a estructura-v41, queda como estaba.
+  for (const s of [[], undefined, null]) assertEquals([deCoop(con({ cuotaMensualTotal: 150, operacionesSinCuota: s })).length, con({ cuotaMensualTotal: 150, operacionesSinCuota: s }).deudasSinCuota], [1, []]);
+  // Con Equifax manda su cuota.
+  const conBuro = con({ cuotaMensualTotal: 0, operacionesSinCuota: [{ saldo: 10000 }] }, { deudaActualTitular: { cooperativas: { cuotaMensualUsd: 300, saldoDeudaUsd: 10000 } } });
+  assertEquals(deCoop(conBuro), [{ concepto: "Cooperativas", montoMensual: 300, origen: "Equifax" }]);
 });
 
 Deno.test("C1: una deuda de bancos sin cuota entra al veredicto como cuota estimada, rotulada, y sigue en la lista", () => {
