@@ -23,12 +23,24 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   - **Desplegado el 2026-12-25: atrasos repetidos** (`riesgo-v4`, PR 285), sello `c7ec35ffaae5`.
   - **Desplegado el 2026-12-25: los meses con USD 0 en la tabla de decaimiento** (`riesgo-v5`, PR 288; `estandar-de-la-institucion.md`, 2.6), sello
     `ce653e51cbae`.
-- **En producción desde el 2026-12-26: `salida-base-v7`**, sello `dd739e330e3b` (PR 300). **Sello vigente `b2a8e3f67b60`** (2026-12-28, PR 305), 13 de 13, con la migración 163 (`estandar-de-la-institucion.md`, 7.11). Con la Base, 73 personas bajan: 65 a Negar y
+- **En producción desde el 2026-12-26: `salida-base-v7`**, sello `dd739e330e3b` (PR 300). Reglas en `estandar-de-la-institucion.md`, 7.11. Con la Base, 73 personas bajan: 65 a Negar y
   8 a Revisar. Al desplegar, los análisis guardados siguen con las reglas con que se hicieron. **Por decidir:** contar la cuarta parte también a quien
   ya sale Aprobado con Requisitos o Cambio de Condiciones (37 cambian de salida y a 288 se les pide otro documento).
-- **Construidas y sin desplegar (2026-12-28): `riesgo-v6`, `capacidad-v11` y `estructura-v41`** (`estandar-de-la-institucion.md`, 7.12): el ingreso al alza
-  pide ganar más que hace un año, y la cuota en cero de una cooperativa se estima. Con la Base, 23 personas cambian de salida. **Falta, con el sí del negocio:** desplegar las funciones y recalcular `comportamientoCooperativas` (sin costo; sin eso, la
-  tercera no le llega a quien ya fue consultado). Al desplegar, pasar a `en_produccion` la ficha `ia.ingreso_mayor_que_hace_un_anio`.
+- **En producción desde el 2026-12-28: `riesgo-v6`, `capacidad-v11` y `estructura-v41`**, sello `ed3ebcfc7e5f`, 13 de 13, con la migración 163
+  (PR 310, 311, 312, 313, 315 y 324; `estandar-de-la-institucion.md`, 7.12). El ingreso al alza pide ganar más que hace un año, la cuota en cero de una
+  cooperativa se estima, y la licencia y las multas sin respuesta son «sin dato». Con la Base, 23 personas cambian de salida; los análisis guardados no
+  cambian. Cartera recalculada: 3.765 de 3.766; `c-e35e6d40` queda en la v39 (difiere en la marca del corte del IESS). Base en 446 de 500 MB; auditoría de
+  seguridad, 85 de 85. En 20 personas, `capacidad-de-pago` y `estimar-ingreso` contestan lo mismo que antes con los mismos datos.
+  - **Falta:** Capacidad de pago en la pantalla con una sesión real. La prueba de la API va en su punto, más abajo.
+  - **Cuatro personas que pasan a Negar, confirmadas por el negocio (2026-12-29).** `c-55e8fce1`, `c-d69e44a2` y `c-4bfd6514`, al perder el atenuante del ingreso; `c-cbc82344`, porque la cuota
+    estimada de su cooperativa ya no deja que le alcance. En las cuatro el problema de pago es una letra B1 o B2 de un banco sin días informados, con USD 0 vencidos.
+  - **La mora como codeudor pesa como propia, y se queda así** (negocio, 2026-12-29): pesa más que la de un garante o, como mínimo, igual. Es lo que hace
+    `mora-vigente.ts`, que sólo baja un tramo a `rol === "garante"`; la ficha `rie.garante` decía «garante o codeudor» y se corrigió. La B1 de `c-d69e44a2` y
+    `c-4bfd6514` es de una deuda así. **Falta** analizar las implicaciones legales, y con eso revisar que el resumen para la IA presenta esa deuda como
+    contingente (`garanteContingente()` de `hechos/senales/lecturas.ts`), al revés que la regla. Tratarla como la de un garante cambiaría 19 de 3.766 personas.
+- **En producción desde el 2026-12-29 (PR 323, migración 164):** el administrador levanta un bloqueo de lista negra que se mantiene de una
+  consulta anterior, con motivo y constancia en `audit_log`; rige desde el próximo análisis. **Falta** probarlo en producción
+  con una sesión de administrador.
 - **Por corregir: muchos meses de atraso como Mal comportamiento.** Retirada antes de desplegarla (2026-12-28): 15 de las 22 personas que pasaban a Negar
   tienen una o dos deudas chicas o viejas que se informan todos los meses. Falta sumar lo castigado al resumen mensual de Equifax, distinguir la deuda de banco
   vendida a una empresa de cobranza, medir y revisar el techo de la IA con castigos grandes (`estandar-de-la-institucion.md`, 7.12, punto 2). En el mismo
@@ -397,9 +409,10 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    - Fallan en la fuente: `licenciaConducir` (20 de 30, «WARN») y `deudasAnt` (12 de 15, HTTP 500). También se pierden la renta (8 de 12, E005) y la
      base interna (4 de 30, HTTP 500). El ingreso estimado no cambió en ninguna.
    - `listaNegra` no trajo ningún registro en unas 720 consultas desde el 25/12 (antes, cerca del 1%): `c-77c9533b` quedó sin su bloqueo al
-     reconsultarla. Falta la decisión del negocio y la respuesta del proveedor.
-   - **Falla leída como dato:** `process.ts` escribe `tieneLicenciaVigente: false` y `numeroMultas: 0` cuando la fuente no contestó; tiene que ser
-     «sin dato». Además «vigente» no mira la fecha de vencimiento.
+     reconsultarla. Desde el 2026-12-28 una lista vacía mantiene el bloqueo que ya se había visto (PR 311): reconsultada ese día, volvió a
+     quedar bloqueada, con la fecha en que se vio (2026-10-28). Si el proveedor confirma que salió de la lista, lo levanta el administrador (PR 323). Falta su
+     respuesta.
+   - `tieneLicenciaVigente` no mira la fecha de vencimiento.
    - **No reconsultar la cartera** mientras tanto: el último perfil queda con menos datos que el anterior. Lo que sigue pide el sí del negocio, porque cambia la base.
 9. **Respaldo local de las consultas crudas de Equifax de la base de AWS** (pedido del
    negocio el 2026-10-22; el negocio ya avisó a quien administra la base). El JSON quedó **en
