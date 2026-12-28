@@ -109,20 +109,15 @@ Se adelantó porque apareció un cliente potencial:
 
 **Falta** antes del primer cliente externo:
 
-- **Armar una base nueva desde cero.** Las 001-115 se aplicaron a mano
-  en la plantilla, algunas con datos y arreglos de esta base (la 022
-  inserta perfiles de usuarios que sólo existen acá): no se probó
-  reproducirlas en una base vacía. El camino es un volcado del esquema de
-  la plantilla (`supabase db dump`, que en este CLI necesita Docker) como
-  línea base, más las migraciones desde la 116 con el corredor. Probarlo
-  en un proyecto de prueba antes del cliente.
-- El control de seguridad (`scripts/auditar-seguridad.mjs`) mide sólo la
-  base enlazada: hay que pasarle la base a medir.
+- **Probar el alta en un proyecto vacío.** La línea base, el armado y el
+  control de seguridad por base están construidos (2026-12-28) y probados en
+  una base simulada: `docs/alta-de-una-institucion.md`.
 - La publicación por cliente: un sitio (o una variable de compilación)
   por base, con su dominio en `ORIGENES_PERMITIDOS`.
 
-Pasos de alta en `docs/cumplimiento/alta-de-un-cliente-nuevo.md` (fuera de
-git hasta que el repositorio sea privado).
+Los pasos de la base, en `docs/alta-de-una-institucion.md`; los contratos y la
+inducción, en `docs/cumplimiento/alta-de-un-cliente-nuevo.md` (fuera de git
+hasta que el repositorio sea privado).
 
 ## Lo único que hay que cuidar desde ahora
 

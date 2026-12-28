@@ -94,6 +94,12 @@ jobs:
       # La revisión del análisis dictamina a ciegas (2026-12-25): un marco que sume al
       # mensaje algo que ya concluye se lo mostraría al revisor sin que nadie lo note.
       - run: node scripts/probar-a-ciegas.mjs
+      # La base de una institución nueva (2026-12-28): la línea base más las migraciones
+      # que siguen se arman en un Postgres en memoria. Una migración que sólo anda sobre
+      # los datos de la plantilla dejaría sin alta a la próxima institución. Sin base
+      # alojada y sin red; PGlite sale de package-lock.json, con su huella.
+      - run: npm ci --ignore-scripts
+      - run: node scripts/probar-linea-base.mjs
 
   secretos:
     name: secretos
