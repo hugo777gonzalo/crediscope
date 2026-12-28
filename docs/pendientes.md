@@ -405,9 +405,15 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
 8. **Hoja de ruta de la auditoría externa (E6 a E26).** Recuento hecho el 2026-12-25: el estado de cada punto y el orden
    propuesto, en `auditoria/2026-12-25-recuento-e6-a-e26.md` (fuera de git). E12 (PR 294), E14 y la cédula de E16 (migración 161), hechos. E8 (tope de consultas por
    usuario, migración 163), en producción desde el 2026-12-28 (PR 305).
-   **Por aclarar:** el vigía avisa desde el 26/12 que `afiliacionSiisspol`, `deudasEmov`, `licenciaConducir` y `deudasAnt` traen menos
-   contenido. En las tres primeras, quien ya tenía dato y se reconsultó lo conserva (26 de 26, 19 de 19 y 3 de 3); en `deudasAnt`, 5 de 5 ya no lo
-   traen (pueden haber pagado). Lo reconsultado son sobre todo personas del corte del 28/10: no separa la fuente de la población. Lo que sigue pide el sí del negocio, porque cambia la base.
+   **Las fuentes con menos datos, medidas el 2026-12-28** (30 personas que traían los tres datos en septiembre u octubre, reconsultadas):
+   - `afiliacionSiisspol` y `deudasEmov` están bien (30 de 30): el aviso venía de la población reconsultada el 25/12.
+   - Fallan en la fuente: `licenciaConducir` (20 de 30, «WARN») y `deudasAnt` (12 de 15, HTTP 500). También se pierden la renta (8 de 12, E005) y la
+     base interna (4 de 30, HTTP 500). El ingreso estimado no cambió en ninguna.
+   - `listaNegra` no trajo ningún registro en unas 720 consultas desde el 25/12 (antes, cerca del 1%): `c-77c9533b` quedó sin su bloqueo al
+     reconsultarla. Falta la decisión del negocio y la respuesta del proveedor.
+   - **Falla leída como dato:** `process.ts` escribe `tieneLicenciaVigente: false` y `numeroMultas: 0` cuando la fuente no contestó; tiene que ser
+     «sin dato». Además «vigente» no mira la fecha de vencimiento.
+   - **No reconsultar la cartera** mientras tanto: el último perfil queda con menos datos que el anterior. Lo que sigue pide el sí del negocio, porque cambia la base.
 9. **Respaldo local de las consultas crudas de Equifax de la base de AWS** (pedido del
    negocio el 2026-10-22; el negocio ya avisó a quien administra la base). El JSON quedó **en
    pausa desde el 2026-11-30** con **50.620 consultas de 44.038 personas**; desde el 2026-12-02
