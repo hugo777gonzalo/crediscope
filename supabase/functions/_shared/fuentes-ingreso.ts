@@ -159,9 +159,11 @@ export const CORTE_IESS_CONOCIDO = "2026-07";
 // Salario básico unificado por año. Derivado de los propios datos (la
 // moda del salario de los autoafiliados reproduce la serie oficial) y
 // contrastado con la serie publicada. Sirve para distinguir a quien
-// aporta sobre el mínimo legal de quien eligió aportar más.
+// aporta sobre el mínimo legal de quien eligió aportar más. El de 2027 es el del
+// Decreto Ejecutivo 538 (Registro Oficial 419, tercer suplemento, 2026-11-30); el
+// acuerdo ministerial que manda emitir no se encontró publicado al 2026-12-28.
 const SBU_POR_ANIO: Record<number, number> = {
-  2019: 394, 2020: 400, 2021: 400, 2022: 425, 2023: 450, 2024: 460, 2025: 470, 2026: 482,
+  2019: 394, 2020: 400, 2021: 400, 2022: 425, 2023: 450, 2024: 460, 2025: 470, 2026: 482, 2027: 500,
 };
 const SBU_POR_DEFECTO = 482;
 
@@ -1220,10 +1222,11 @@ export interface IndicioIngresoMayor {
 // Fracción básica exenta del impuesto a la renta de personas naturales, por
 // año fiscal: hasta ese monto de ingreso gravado del año el impuesto es cero.
 // Valores del SRI, verificados el 2026-09-28 (boletín NAC-COM-25-011 para
-// 2025 y tablas publicadas para los demás). Un año que no está acá no da
+// 2025 y tablas publicadas para los demás; 2027, de la resolución
+// NAC-DGERCGC26-00000045 según dos estudios tributarios, 2026-12-28). Un año que no está acá no da
 // indicio: se agrega cuando el SRI publique la tabla.
 const FRACCION_BASICA_RENTA: Record<number, number> = {
-  2022: 11310, 2023: 11722, 2024: 11902, 2025: 12081, 2026: 12208,
+  2022: 11310, 2023: 11722, 2024: 11902, 2025: 12081, 2026: 12208, 2027: 12452,
 };
 // La tarifa más alta de la tabla (37% desde 2023). Con ella se acota el
 // impuesto que puede generar un ingreso: nunca más que el 37% de lo que pasa

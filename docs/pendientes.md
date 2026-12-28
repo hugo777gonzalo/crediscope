@@ -1090,10 +1090,10 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    (`informeLaboratorio.js`) la evidencia sobre quienes el modelo dio por buenos (aprobar o
    revisar) y cayeron (decisión del negocio del 2026-10-06; análisis en
    `docs/propuesta-revision-del-laboratorio.md`, 10.3). Sin datos reales no hay evidencia que juntar.
-5. **2027, cuando se publiquen:** el Salario Básico Unificado y la fracción básica de renta del
-   año nuevo en `SBU_POR_ANIO` y `FRACCION_BASICA_RENTA` (`fuentes-ingreso.ts`). Un año que falta
-   en la tabla de renta no da indicio. Después `node scripts/calcular-columnas-del-perfil.mjs`
-   (`--seco` primero). Se verifica con el control de textos y una persona de cada año.
+5. **Los valores de cada enero:** el Salario Básico Unificado y la fracción básica de renta en `SBU_POR_ANIO` y
+   `FRACCION_BASICA_RENTA` (`fuentes-ingreso.ts`), y el salario también en `SBU` (`variables-del-ingreso-total.ts`) y en
+   `FuentesReglas.jsx`. Un año que falta en la tabla de renta no da indicio. **2027 cargado** ($500 y $12.452). Falta confirmar
+   el acuerdo ministerial que manda emitir el Decreto 538: al 2026-12-28 no se encontró publicado.
 
 ## 5. Riesgos aceptados
 
