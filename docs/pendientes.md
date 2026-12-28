@@ -23,7 +23,7 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   - **Desplegado el 2026-12-25: atrasos repetidos** (`riesgo-v4`, PR 285), sello `c7ec35ffaae5`.
   - **Desplegado el 2026-12-25: los meses con USD 0 en la tabla de decaimiento** (`riesgo-v5`, PR 288; `estandar-de-la-institucion.md`, 2.6), sello
     `ce653e51cbae`.
-- **En producción desde el 2026-12-26: `salida-base-v7`**, sello `dd739e330e3b` (PR 300). **Sello vigente `c63b45e8a1c1`**, 13 de 13, con la migración 162 (PR 302) (`estandar-de-la-institucion.md`, 7.11). Con la Base, 73 personas bajan: 65 a Negar y
+- **En producción desde el 2026-12-26: `salida-base-v7`**, sello `dd739e330e3b` (PR 300). **Sello vigente `b2a8e3f67b60`** (2026-12-28, PR 305), 13 de 13, con la migración 163 (`estandar-de-la-institucion.md`, 7.11). Con la Base, 73 personas bajan: 65 a Negar y
   8 a Revisar. Al desplegar, los análisis guardados siguen con las reglas con que se hicieron. **Por decidir:** contar la cuarta parte también a quien
   ya sale Aprobado con Requisitos o Cambio de Condiciones (37 cambian de salida y a 288 se les pide otro documento).
 - **El predictor de ingresos, segundo examen hecho (2026-12-24):** `propuesta-predictor-de-ingresos-para-todos.md`, secciones 11 y 12. El negocio
@@ -404,7 +404,10 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    respetar las restricciones puntuales, como las de la 141.
 8. **Hoja de ruta de la auditoría externa (E6 a E26).** Recuento hecho el 2026-12-25: el estado de cada punto y el orden
    propuesto, en `auditoria/2026-12-25-recuento-e6-a-e26.md` (fuera de git). E12 (PR 294), E14 y la cédula de E16 (migración 161), hechos. E8 (tope de consultas por
-   usuario, migración 163) construido y sin desplegar: primero se aplica la 163 y después van las funciones. Lo que sigue pide el sí del negocio, porque cambia la base.
+   usuario, migración 163), en producción desde el 2026-12-28 (PR 305).
+   **Por aclarar:** el vigía avisa desde el 26/12 que `afiliacionSiisspol`, `deudasEmov`, `licenciaConducir` y `deudasAnt` traen menos
+   contenido. En las tres primeras, quien ya tenía dato y se reconsultó lo conserva (26 de 26, 19 de 19 y 3 de 3); en `deudasAnt`, 5 de 5 ya no lo
+   traen (pueden haber pagado). Lo reconsultado son sobre todo personas del corte del 28/10: no separa la fuente de la población. Lo que sigue pide el sí del negocio, porque cambia la base.
 9. **Respaldo local de las consultas crudas de Equifax de la base de AWS** (pedido del
    negocio el 2026-10-22; el negocio ya avisó a quien administra la base). El JSON quedó **en
    pausa desde el 2026-11-30** con **50.620 consultas de 44.038 personas**; desde el 2026-12-02
