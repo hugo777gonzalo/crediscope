@@ -6,7 +6,7 @@ import AvisoDeError from "../ui/AvisoDeError.jsx";
 
 // Quita el bloqueo que quedó de una consulta anterior, cuando la lista negra ahora viene vacía (negocio, 2026-12-28).
 //
-// Vacía contesta igual que caída: por eso no se levanta solo y pide decir cómo se verificó. La base exige las mismas dos cosas (169), y esta
+// Vacía contesta igual que caída: por eso no se levanta solo y pide decir cómo se verificó. La base exige las mismas dos cosas (164), y esta
 // pantalla sólo las anticipa. El perfil guardado no cambia, así que el aviso queda a la vista hasta el próximo análisis.
 const MINIMO = 10;
 const MAXIMO = 500;

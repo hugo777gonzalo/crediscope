@@ -1113,7 +1113,7 @@ export function registrarEvento(accion, clientId = null, meta = {}) {
     });
 }
 
-// Sólo un administrador, y sólo si el bloqueo viene de una consulta anterior: lo exige la base (169), que además deja la constancia.
+// Sólo un administrador, y sólo si el bloqueo viene de una consulta anterior: lo exige la base (164), que además deja la constancia.
 export async function levantarBloqueoDeListaNegra(clientId, motivo) {
   const { data, error } = await supabase.rpc("levantar_bloqueo_de_lista_negra", { p_client_id: clientId, p_motivo: motivo });
   if (error) throw error;

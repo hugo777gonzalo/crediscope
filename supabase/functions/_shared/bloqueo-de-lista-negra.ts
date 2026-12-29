@@ -8,7 +8,7 @@
 // Con la fuente caída o apagada no hace falta: es obligatoria, y la consulta ya queda incompleta.
 //
 // El bloqueo se mantiene hasta que se verifique con la fuente; no vence solo. Lo levanta un administrador, con motivo
-// (levantar_bloqueo_de_lista_negra(), 169): la constancia en audit_log es el levantamiento, y desde esa fecha no se miran las consultas de antes.
+// (levantar_bloqueo_de_lista_negra(), 164): la constancia en audit_log es el levantamiento, y desde esa fecha no se miran las consultas de antes.
 
 import type { HallazgoControlBloqueo, ResultadoControlBloqueo } from "./types.ts";
 import { fechaEnEcuador } from "./equifax-estructura.ts";
