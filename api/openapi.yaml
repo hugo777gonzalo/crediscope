@@ -487,6 +487,10 @@ paths:
         medir si el criterio sirve. Se puede informar más de una vez (por
         ejemplo, si la decisión se corrige): vale la última y todas quedan
         registradas. Sólo sobre evaluaciones `completada`.
+
+        Repetir el pedido con la misma `Idempotency-Key` no la registra dos
+        veces; la misma clave con otro cuerpo responde 409
+        (`clave-reutilizada`).
       security:
         - oauth2: [decisiones:escribir]
       parameters:
@@ -523,6 +527,10 @@ paths:
           $ref: '#/components/responses/NoEncontrada'
         '409':
           $ref: '#/components/responses/EstadoNoPermite'
+        '413':
+          $ref: '#/components/responses/CuerpoDemasiadoGrande'
+        '415':
+          $ref: '#/components/responses/TipoNoSoportado'
         '429':
           $ref: '#/components/responses/LimiteExcedido'
         '500':
@@ -554,6 +562,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/EvaluacionAceptada'
+        '400':
+          $ref: '#/components/responses/PedidoInvalido'
         '401':
           $ref: '#/components/responses/NoAutenticado'
         '403':

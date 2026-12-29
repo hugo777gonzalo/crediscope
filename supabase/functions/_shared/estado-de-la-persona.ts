@@ -94,7 +94,9 @@ function cambiosDeUnaSolicitud(s: HechosDeUnaSolicitud): CambioDeEstado[] {
 // dependa del orden en que llegaron las filas.
 function enOrden(solicitudes: HechosDeUnaSolicitud[]): HechosDeUnaSolicitud[] {
   return [...solicitudes]
-    .filter((s) => s && typeof s.id === "string")
+    // Una evaluación cancelada no dice nada de la persona: se pidió por error o se
+    // retiró la autorización antes de consultar. La persona sigue como estaba.
+    .filter((s) => s && typeof s.id === "string" && s.estado !== "cancelada")
     .sort((a, b) => marca(a.creada_el) - marca(b.creada_el) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 
