@@ -225,6 +225,10 @@ paths:
               example:
                 error: invalid_client
                 error_description: La aserción del cliente no es válida.
+        '500':
+          $ref: '#/components/responses/ErrorInterno'
+        '503':
+          $ref: '#/components/responses/NoDisponible'
 
   /evaluaciones:
     post:

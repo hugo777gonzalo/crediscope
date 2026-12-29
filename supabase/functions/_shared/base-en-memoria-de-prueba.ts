@@ -163,10 +163,31 @@ export function baseEnMemoria(reloj: () => Date = () => new Date()): BaseEnMemor
     return "registrada";
   }
 
+  // Las tres de la 166, con las IP comparadas como texto: las redes las prueba la base.
+  const redDe = (c: Fila, ip: string) => c.ips_permitidas.includes(ip);
+  function clienteDeLaApi({ p_client_id, p_ip }: Fila): Fila[] {
+    return filasDe("api_clientes").filter((c) => c.client_id === p_client_id && c.activo !== false).map((c) => ({ ...copia(c), ip_permitida: redDe(c, p_ip) }));
+  }
+  function emitirFicha(p: Fila): boolean {
+    const usadas = filasDe("api_aserciones");
+    if (usadas.some((a) => a.client_id === p.p_client_id && a.huella === p.p_asercion)) return false;
+    usadas.push({ client_id: p.p_client_id, huella: p.p_asercion, vence_el: p.p_asercion_vence });
+    filasDe("api_fichas").push({ huella: p.p_ficha, client_id: p.p_client_id, alcances: p.p_alcances, vence_el: p.p_ficha_vence });
+    return true;
+  }
+  function fichaDeLaApi({ p_ficha, p_ip }: Fila): Fila[] {
+    return filasDe("api_fichas")
+      .filter((f) => f.huella === p_ficha && Date.parse(f.vence_el) > reloj().getTime())
+      .flatMap((f) => clienteDeLaApi({ p_client_id: f.client_id, p_ip }).map((c) => ({ ...c, alcances: f.alcances.filter((a: string) => c.alcances.includes(a)) })));
+  }
+
   return {
     from: consulta,
     rpc(nombre: string, args: Fila = {}) {
       if (nombre === "version_del_esquema") return Promise.resolve({ data: ESQUEMA_MINIMO, error: null });
+      if (nombre === "cliente_de_la_api") return Promise.resolve({ data: clienteDeLaApi(args), error: null });
+      if (nombre === "emitir_ficha_de_la_api") return Promise.resolve({ data: emitirFicha(args), error: null });
+      if (nombre === "ficha_de_la_api") return Promise.resolve({ data: fichaDeLaApi(args), error: null });
       if (nombre === "informar_decision") return Promise.resolve({ data: informarDecision(args), error: null });
       if (nombre === "reclamar_evaluaciones") return Promise.resolve({ data: reclamar(args), error: null });
       // Sin un estándar cargado rige la plantilla, como en una base recién armada.

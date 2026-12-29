@@ -204,9 +204,13 @@ cambia la regla misma.
     `consultas_equifax` gastaría el tope diario y parecería un cobro, y una en `clients` entra
     a los totales. Un total nuevo sobre `solicitudes` filtra el prefijo `00`.
     Los módulos sueltos contestan por las mismas identificaciones, con Equifax simulado como buró.
-    **Cuando llegue OAuth, una credencial de sandbox acepta SÓLO estas identificaciones**: hoy
-    la puerta es de administradores, y con una credencial de prueba se consultaría a una
-    persona de verdad.
+  - **Con qué se entra** (`acceso-de-la-api.ts`, la 166): la sesión de un administrador o, con
+    `API_CLIENTES=activo`, la ficha de una credencial (`POST /oauth/token`, `private_key_jwt`). El
+    algoritmo lo dice la clave registrada, nunca la aserción. La ficha es un número al azar guardado por su
+    huella: desactivar la credencial o quitarle un alcance vale en el pedido siguiente. **Una credencial de
+    sandbox acepta SÓLO las identificaciones de prueba y ve sólo sus evaluaciones**; una de producción, al
+    revés. Las da de alta `scripts/clientes-de-la-api.mjs`. Una operación nueva se suma a
+    `alcanceDeLaOperacion()` (la prueba la compara con la especificación).
 - `variables-de-ingreso.ts` — el vector de entrada del predictor de ingresos (niveles 1 y 2)
   desde el perfil y, el nivel 2, desde la **respuesta cruda** de Equifax (`vectorDeNivel2`; en producción
   `vectorDeNivel2DeLaConsulta`, que la lee con `leerCrudoDeLaConsulta()`). Una sola implementación: la

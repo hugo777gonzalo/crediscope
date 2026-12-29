@@ -164,8 +164,8 @@ if (filas.length > 0 || resultados.length === 0) {
     anotar("Base", control, xs.length === 0, lista(xs));
   }
   anotar("Base", "audit_log no se puede modificar ni borrar", de("audit_inalterable").length === 2, de("audit_inalterable").join(", "));
-  // Las ocho tablas de la 161: una de configuración nueva se suma a la migración que la crea y a este número.
-  anotar("Base", "Todo cambio de configuración deja historial", de("configuracion_con_historial").length === 8, `${de("configuracion_con_historial").length} de 8 tablas`);
+  // Las ocho tablas de la 161 y api_clientes (166): una de configuración nueva se suma a la migración que la crea y a este número.
+  anotar("Base", "Todo cambio de configuración deja historial", de("configuracion_con_historial").length === 9, `${de("configuracion_con_historial").length} de 9 tablas`);
   anotar("Base", "La base rechaza una cédula mal formada", de("cedula_controlada").length === 1);
   const sinActor = Number(de("audit_sin_actor_30d")[0] ?? 0);
   anotar("Base", "Toda consulta de los últimos 30 días tiene responsable", sinActor === 0, `${sinActor} sin actor`);
@@ -325,13 +325,15 @@ for (const tabla of [
   "modelos_de_ingreso", "estimaciones_de_ingreso", "ingresos_totales_estimados",
   // El estándar de la institución por versión (155): sin datos de personas, pero tampoco para el rol anónimo.
   "estandares_de_institucion",
+  // Las credenciales de la API (166).
+  "api_clientes", "api_fichas", "api_aserciones",
 ]) {
   const r = await pedir(`${URL_SUPABASE}/rest/v1/${tabla}?select=*&limit=1`, { headers: h });
   const filasLeidas = Array.isArray(r.cuerpo) ? r.cuerpo.length : 0;
   anotar("Afuera", `Anónimo no lee ${tabla}`, filasLeidas === 0, `HTTP ${r.status}, ${filasLeidas} filas`);
 }
 
-for (const fn of ["metricas_gerenciales", "resumen_fuentes_ingreso", "lab_centro_de_datos", "crear_lote", "reconstruir_resumen_por_persona", "refrescar_consultas_por_dia", "equifax_reemplazar_tablas", "activar_modelo_de_ingreso"]) {
+for (const fn of ["metricas_gerenciales", "resumen_fuentes_ingreso", "lab_centro_de_datos", "crear_lote", "reconstruir_resumen_por_persona", "refrescar_consultas_por_dia", "equifax_reemplazar_tablas", "activar_modelo_de_ingreso", "informar_decision", "cliente_de_la_api", "emitir_ficha_de_la_api", "ficha_de_la_api"]) {
   const r = await pedir(`${URL_SUPABASE}/rest/v1/rpc/${fn}`, {
     method: "POST",
     headers: { ...h, "content-type": "application/json" },
