@@ -79,7 +79,10 @@ import { type LimitesDelCredito, montoMaximoParaCuota, type PedidoDeSimulacion, 
 // dependiente con RUC activo (#233, con la fracción del estándar sólo sobre el adicional) crean espacio; y
 // las fuentes que no contestaron se nombran todas, error o faltante (V7). Las cuotas estimadas de bancos y de Diners
 // cuentan las dos como lo que paga al día (V16), Diners con el factor por tramo y no con el 9% (2026-12-23). La oferta de quien no alcanza sale del peldaño que da más monto (2026-12-22). Las solicitudes ya evaluadas quedan con su capacidad-v7.
-export const CAPACIDAD_VERSION = "capacidad-v10";
+// v11 (2026-12-28, estructura-v41): sin buró, una operación de cooperativa al día que llega con la cuota en cero se cuenta con la cuota estimada sobre
+// su saldo, igual que la deuda de bancos (negocio). Antes no se sumaba ni se nombraba: 81 personas debían USD 1,6 millones que la capacidad no veía. Sólo desde que
+// su perfil trae `operacionesSinCuota`: hasta recalcularlo calcula como la v10.
+export const CAPACIDAD_VERSION = "capacidad-v11";
 
 export interface ParametrosCapacidad {
   /** Fracción: 0.40 quiere decir que las cuotas no pasan del 40% del ingreso neto. */
@@ -744,6 +747,16 @@ export function datosDeCapacidad(
   } else {
     const cuotaCoop = numero(cooperativas?.cuotaMensualTotal);
     if (cuotaCoop !== null && cuotaCoop > 0) obligaciones.push({ concepto: "Cooperativas", montoMensual: cuotaCoop, origen: "Proveedor_Info_1" });
+    // Las que llegaron con la cuota en cero (estructura-v41): cada una con el factor de su propio saldo, en una sola línea. No prueba ingreso: la
+    // cuota informada de las demás sí, y ésta es una estimación nuestra.
+    const saldosSinCuota = (Array.isArray(cooperativas?.operacionesSinCuota) ? cooperativas.operacionesSinCuota : [])
+      .map((o) => numero(comoObjeto(o)?.saldo)).filter((s): s is number => s !== null && s > 0);
+    if (saldosSinCuota.length > 0) {
+      const sumar = (montos: number[]) => Math.round(montos.reduce((t, x) => t + x, 0) * 100) / 100;
+      const cuotaEstimada = sumar(saldosSinCuota.map((s) => cuotaPorFactorDeSaldo(s) as number));
+      deudasSinCuota.push({ concepto: "Cooperativas", saldo: sumar(saldosSinCuota), origen: "Proveedor_Info_1", cuotaEstimada });
+      obligaciones.push({ concepto: "Cooperativas (cuota estimada)", montoMensual: cuotaEstimada, origen: "Proveedor_Info_1", estimada: true, metodoDeEstimacion: "factor_saldo" });
+    }
     // Sin buró, Proveedor_Info_1 trae el saldo de los bancos pero no la cuota.
     const saldoBancos = (numero(bancario?.saldoTotalVigente) ?? 0) + (numero(bancario?.deudaEnAtraso) ?? numero(bancario?.saldoEnMoraBuroCredito) ?? 0);
     // La parte de Diners es una tarjeta (estructura-v37; capacidad-v8) y se cuenta con la cuota de una tarjeta. Un perfil

@@ -169,6 +169,8 @@ export const CAMPOS_DE_LA_CAPACIDAD_QUE_NO_LLEGAN = [
   "comportamientoBancario.operacionesIessBiess",
   // Estructura-v37: la parte de Diners de los totales de bancos, para contarla como tarjeta.
   "comportamientoBancario.deudaEnDiners",
+  // Estructura-v41: las operaciones de cooperativas que llegaron sin cuota. En la lista de campos del buró no hace falta: con Equifax el grupo entero se va.
+  "comportamientoCooperativas.operacionesSinCuota",
 ];
 // La providencia de certificación (estructura-v23, E12) la resuelve el código:
 // no bloquea y topa la salida en Revisar (`salidaMaxima`). El mensaje sigue

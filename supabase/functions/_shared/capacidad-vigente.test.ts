@@ -1,4 +1,4 @@
-// La capacidad vigente (capacidad-v10) de punta a punta: la escalera armada desde el perfil y medida con
+// La capacidad vigente (capacidad-v11) de punta a punta: la escalera armada desde el perfil y medida con
 // un estándar. Perfiles inventados: el repositorio es público.
 //
 // deno test --allow-env --allow-read=supabase/functions supabase/functions/_shared/
@@ -43,7 +43,7 @@ function calcular(perfil: Perfil | null, extra: { plantilla?: NombreDePlantilla;
 
 Deno.test("las cifras de la cuenta salen del peldaño que sostiene, con la forma de siempre", () => {
   const r = calcular(perfilLimpio("dependiente_privado", [sueldo(1000)]));
-  assertEquals([r.version, r.capacidad.version, CAPACIDAD_VERSION], ["capacidad-v10", "capacidad-v10", "capacidad-v10"]);
+  assertEquals([r.version, r.capacidad.version, CAPACIDAD_VERSION], ["capacidad-v11", "capacidad-v11", "capacidad-v11"]);
   assertEquals([r.veredicto, r.capacidad.veredicto, r.cumple], ["alcanza", "alcanza", true]);
   assertEquals([r.capacidad.ingresoReportado, r.capacidad.aportePersonal, r.capacidad.ingresoNeto], [1000, 94.5, 905.5]);
   assertEquals(r.capacidad.cuotaMaximaAdmisible, 362.2);

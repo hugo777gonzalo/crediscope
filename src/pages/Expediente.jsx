@@ -4,7 +4,7 @@ import { ArrowLeft, Plus } from "lucide-react";
 import { getAnalisisPorId, getExpediente, getIngresoTotalEstimado, getSegmentConfig, getSolicitud, getSolicitudesDeLaPersona, getUltimaConsultaEquifax } from "../lib/api.js";
 import { supabase } from "../lib/supabaseClient.js";
 import { useSession } from "../lib/useSession.js";
-import { useProfile } from "../lib/useProfile.js";
+import { useProfile, esAdmin } from "../lib/useProfile.js";
 import { useBuro } from "../lib/useBuro.js";
 import { setUltimaCedula } from "../lib/ultimaCedula.js";
 import { nombreCorto } from "../lib/perfilClienteCampos.js";
@@ -267,6 +267,7 @@ export default function Expediente() {
         falloLaEstimacion={Boolean(estimacion.error)}
         irAPestana={irAPestana}
         alDecidir={alDecidir}
+        bloqueo={{ clientId: datos.client.id, auditoria: datos.auditoria, esAdmin: esAdmin(miPerfil), alLevantar: recargar }}
       />
     ),
     capacidad: () =>

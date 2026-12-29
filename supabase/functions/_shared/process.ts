@@ -268,7 +268,12 @@ function dentroUltimos12Meses(fecha: unknown): boolean {
 // `cumplimiento.enListaControl` y el control de bloqueo, sólo en quien tiene registros en `ofacsOpr` (10 de 3.766; 9 dejan de bloquearse).
 // estructura-v39 (2026-12-25): duracionEmpleoMasLargoMeses cuenta como empleo sólo lo que la antigüedad cuenta como trabajo (la regla del
 // negocio de la v14): antes un aporte voluntario, o uno propio de antes de abrir el RUC, podía salir como el empleo más largo.
-export const PROCESS_VERSION = "estructura-v39"; // ver docs/estructura-estandarizada.md
+// estructura-v40 (2026-12-28): en `transitoVehicular`, con la fuente de la licencia, de alguna de las multas o de los seguros sin
+// respuesta el campo es null y va en camposSinDato (hasta la v39, «sin licencia» y «0 multas»). Acá `faltante` es una falla: de 30
+// personas con licencia, a 20 les contestó «WARN» y de 15 con multas, a 12 les contestó HTTP 500.
+// estructura-v41 (negocio, 2026-12-28): `comportamientoCooperativas.operacionesSinCuota`, cada operación al día que llegó con la cuota en cero, con
+// su saldo. Sin Equifax, la capacidad de pago le estima la cuota. Ningún otro campo cambia y no llega al modelo; un perfil anterior no lo trae.
+export const PROCESS_VERSION = "estructura-v41"; // ver docs/estructura-estandarizada.md
 
 // corteIess: el corte vigente del registro del IESS. Llega de afuera
 // porque se deduce de los datos ya consultados (ver loadCorteIess) en
@@ -659,6 +664,8 @@ export function buildStandardProfile(raw: RespuestaProveedorInfo1, cedula: strin
     tieneOperacionConDemanda: c.tieneOperacionConDemanda,
     tieneOperacionCastigada: c.tieneOperacionCastigada,
     cuotaMensualTotal: c.cuotaMensualTotal,
+    // Desde estructura-v41, para la capacidad de pago. No llega al modelo.
+    operacionesSinCuota: c.operacionesSinCuota,
   } as StandardClientProfile["comportamientoCooperativas"], c);
 
   // ---- comportamientoInterno (grupo nuevo — scoring propio Proveedor_Info_1) ----
@@ -710,7 +717,7 @@ export function buildStandardProfile(raw: RespuestaProveedorInfo1, cedula: strin
     (total, registros) => total + registros.reduce((s, r) => s + (num(esResumenConInfracciones(r) ? r.valorAdeudado : r.total) ?? 0), 0),
     0
   );
-  const transitoVehicular: StandardClientProfile["transitoVehicular"] = {
+  const loDeTransito = {
     // Solo el conteo. Las dos fuentes llegan agrupadas por aseguradora y se cuentan las hojas, no las
     // aseguradoras (estructura-v34; ver conteo-de-seguros.ts).
     numeroSiniestros: contarSiniestros(arr(fuentes, "siniestros", "siniestros")),
@@ -720,6 +727,21 @@ export function buildStandardProfile(raw: RespuestaProveedorInfo1, cedula: strin
     numeroMultas,
     valorAdeudadoTransito,
   };
+  // De qué fuentes sale cada campo: con una sin respuesta, un 0 o un «no» sería una falla escrita como dato (estructura-v40).
+  const MULTAS = ["deudasAnt", "deudasAmt", "deudasEmov"];
+  const FUENTES_DE_TRANSITO: Record<keyof typeof loDeTransito, string[]> = {
+    numeroSiniestros: ["siniestros"], numeroPolizas: ["polizas"],
+    tieneLicenciaVigente: ["licenciaConducir"], puntosLicencia: ["licenciaConducir"],
+    numeroMultas: MULTAS, valorAdeudadoTransito: MULTAS,
+  };
+  const sinDatoDeTransito = Object.fromEntries(
+    Object.entries(loDeTransito).filter(([campo]) => FUENTES_DE_TRANSITO[campo as keyof typeof loDeTransito].some((f) => estadoRecurso(fuentes, f) !== "ok")),
+  );
+  const transitoVehicular = {
+    ...loDeTransito,
+    ...Object.fromEntries(Object.keys(sinDatoDeTransito).map((campo) => [campo, null])),
+    ...(Object.keys(sinDatoDeTransito).length > 0 ? { [CLAVE_SIN_DATO]: sinDatoDeTransito } : {}),
+  } as StandardClientProfile["transitoVehicular"];
 
   // ---- riesgoJudicialCrediticio / riesgoJudicialCivil ----
   // Desde estructura-v27 salen de la capa de hechos (etapa B del grupo 3,
