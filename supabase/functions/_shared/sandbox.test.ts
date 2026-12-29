@@ -410,7 +410,7 @@ Deno.test({
   async fn() {
     const s = { id: "33333333-3333-4333-8333-333333333333", identificacion: CEDULA_INVENTADA, modalidad: "plus", pasos: pasosIniciales("plus"), creada_el: new Date().toISOString() };
     const db = baseEnMemoria();
-    const resultado = await correrPaso("perfil", s, { db, actorId: ADMIN.id, puedeCobrarEquifax: false });
+    const resultado = await correrPaso("perfil", s, { db, actorId: ADMIN.id, puedeCobrarEquifax: false, desde: "api" as const });
     // Sin credenciales de Proveedor_Info_1 en la prueba, el camino real termina en «no contestó».
     assert(!resultado.ok);
     assertEquals(resultado.fallo.codigo, "fuentes_no_disponibles");
@@ -422,7 +422,7 @@ Deno.test("un 00 fuera de la tabla en la cola falla cerrado, sin salir a ninguna
   const db = baseEnMemoria();
   const salidas = await conTrampaEnLaRed(async () => {
     for (const paso of ["perfil", "buro", "analisis", "capacidad"] as const) {
-      const r = await correrPaso(paso, s, { db, actorId: ADMIN.id, puedeCobrarEquifax: true });
+      const r = await correrPaso(paso, s, { db, actorId: ADMIN.id, puedeCobrarEquifax: true, desde: "api" as const });
       assert(!r.ok);
     }
   });

@@ -6,7 +6,7 @@
 
 import { assert, assertEquals, assertNotEquals } from "jsr:@std/assert@1.0.19";
 import { type BaseEnMemoria, baseEnMemoria } from "./base-en-memoria-de-prueba.ts";
-import { correrPaso } from "./pasos-de-evaluacion.ts";
+import { constanciaDe, correrPaso, correrPasoConPlazo } from "./pasos-de-evaluacion.ts";
 import { type Paso, pasosIniciales, type RegistroDePaso } from "./modalidades.ts";
 import { rondaDeEvaluaciones } from "./trabajador-de-evaluaciones.ts";
 
@@ -121,7 +121,7 @@ for (const paso of ["perfil", "buro", "analisis"] as const) {
     const registro = (el: string) => paso === "buro" ? pasosIniciales("plus").map((p) => (p.paso === "buro" ? { ...p, estado: "en_curso", el } : p)) : enCurso(paso, el);
     const primera = await solicitud(db, { ...comun, pasos: registro(antes) });
     const segunda = await solicitud(db, { ...comun, pasos: registro(despues) });
-    const contexto = { db: conNada(db), actorId: "institucion", puedeCobrarEquifax: true };
+    const contexto = { db: conNada(db), actorId: "institucion", puedeCobrarEquifax: true, desde: "api" as const };
 
     const cede = await sinRed(() => correrPaso(paso, segunda, contexto));
     assert(!cede.r.ok);
@@ -149,6 +149,65 @@ Deno.test("si la otra se quedó colgada hace más de 3 minutos, no se cede", asy
   const comun = { identificacion: DE_NADIE };
   await solicitud(db, { ...comun, pasos: enCurso("perfil", new Date(Date.now() - 4 * 60_000).toISOString()) });
   const s = await solicitud(db, { ...comun, pasos: enCurso("perfil", new Date().toISOString()) });
-  const { r } = await sinRed(() => correrPaso("perfil", s, { db: conNada(db), actorId: "institucion", puedeCobrarEquifax: true }));
+  const { r } = await sinRed(() => correrPaso("perfil", s, { db: conNada(db), actorId: "institucion", puedeCobrarEquifax: true, desde: "api" as const }));
   assertNotEquals(r.ok ? "" : r.fallo.detalle.slice(0, 15), "Otra evaluación");
+});
+
+// Una base que contesta `usadas` a la cuenta de consultas de hoy, y anota sus filtros.
+function conConsultasDeHoy(db: BaseEnMemoria, usadas: number) {
+  const filtros: unknown[][] = [];
+  const cuenta: Fila = { then: (ok: (r: unknown) => void) => ok({ count: usadas, error: null }) };
+  for (const m of ["select", "eq", "in", "gte", "is"]) cuenta[m] = (...a: unknown[]) => (filtros.push([m, ...a]), cuenta);
+  const base = conNada(db);
+  return { filtros, db: { ...base, from: (tabla: string) => (tabla === "audit_log" ? { ...cuenta, insert: () => Promise.resolve({ error: null }) } : base.from(tabla)) } };
+}
+
+Deno.test("desde la pantalla el paso del perfil respeta el tope por cuenta; la API no lo lleva", async () => {
+  const mem = baseEnMemoria();
+  const s = await solicitud(mem, { identificacion: DE_NADIE, origen: "pantalla", pasos: enCurso("perfil", new Date().toISOString()) });
+  const { db, filtros } = conConsultasDeHoy(mem, 100);
+  const contexto = { db, actorId: "analista", puedeCobrarEquifax: false };
+  const { r, salidas } = await sinRed(() => correrPaso("perfil", s, { ...contexto, desde: "pantalla" }));
+  assert(!r.ok);
+  if (!r.ok) assertEquals([r.fallo.codigo, /tope de 100 consultas por día/.test(r.fallo.detalle), salidas], ["tope_diario_agotado", true, 0]);
+  assert(filtros.some((f) => f[0] === "is" && f[1] === "meta->>origen"));
+
+  // Por debajo del tope, y desde la API con el tope pasado, sigue de largo.
+  for (const [desde, usadas] of [["pantalla", 99], ["api", 100]] as const) {
+    const otro = await sinRed(() => correrPaso("perfil", s, { ...contexto, db: conConsultasDeHoy(mem, usadas).db, desde }));
+    assert(otro.r.ok || otro.r.fallo.codigo !== "tope_diario_agotado", desde);
+  }
+});
+
+Deno.test("lo que se consulta desde la pantalla queda sin origen, que es como lo cuenta el tope", () => {
+  assertEquals(constanciaDe("pantalla", "s-1").meta, { solicitud_id: "s-1" });
+  assertEquals(constanciaDe("pantalla", "s-1").equifax.origen, "consulta");
+  assertEquals(constanciaDe("api", "s-1").meta, { origen: "api", solicitud_id: "s-1" });
+  assertEquals(constanciaDe("api", "s-1").equifax.origen, "api");
+});
+
+Deno.test("sin una consulta vigente, quien no es administrador no le cobra Equifax a nadie", async () => {
+  const mem = baseEnMemoria();
+  const s = await solicitud(mem, { identificacion: DE_NADIE, client_id: "persona", origen: "pantalla", modalidad: "plus" });
+  const { r, salidas } = await sinRed(() => correrPaso("buro", s, { db: conNada(mem), actorId: "analista", desde: "pantalla", puedeCobrarEquifax: false }));
+  assertEquals([r.ok ? "" : r.fallo.codigo, salidas], ["buro_requiere_consulta_previa", 0]);
+});
+
+Deno.test("si el paso pasa su plazo se contesta con la espera, y el trabajo sigue hasta terminar", async () => {
+  const mem = baseEnMemoria();
+  const s = await solicitud(mem, { identificacion: DE_NADIE, client_id: "persona", modalidad: "plus" });
+  let soltar = () => {};
+  const espera = new Promise<void>((ok) => (soltar = ok));
+  const lenta: Fila = { then: (ok: (r: unknown) => void) => espera.then(() => ok({ data: [], error: null })), maybeSingle: () => espera.then(() => ({ data: null, error: null })) };
+  for (const m of ["select", "eq", "neq", "not", "lte", "gte", "in", "is", "order", "limit"]) lenta[m] = () => lenta;
+  let sostenido: Promise<unknown> | null = null;
+  const contexto = { db: { from: () => lenta }, actorId: "analista", desde: "pantalla" as const, puedeCobrarEquifax: false };
+  const r = await correrPasoConPlazo("buro", s, contexto, 20, (t) => (sostenido = t));
+  assert(!r.ok);
+  if (!r.ok) assert(r.fallo.esperarMs >= 180_000, String(r.fallo.esperarMs));
+  soltar();
+  assertEquals(((await sostenido) as unknown as Fila).fallo.codigo, "buro_requiere_consulta_previa");
+  // A tiempo, contesta lo del paso.
+  const aTiempo = await correrPasoConPlazo("buro", s, { ...contexto, db: conNada(mem) }, 5_000, () => {});
+  assertEquals(aTiempo.ok ? "" : aTiempo.fallo.codigo, "buro_requiere_consulta_previa");
 });

@@ -97,7 +97,7 @@ export async function rondaDeEvaluaciones({ db, despertar, ahora: reloj = () => 
     const tomada = await anotar(reclamada, { pasos: marcarPaso(pasos, paso, "en_curso", undefined, ahora), intentos: reclamada.intentos + 1, actualizada_el: ahora.toISOString() });
     if (!tomada) return "perdida";
 
-    const resultado = await correrPaso(paso, tomada, { db, actorId: tomada.creada_por, puedeCobrarEquifax: true, ahora });
+    const resultado = await correrPaso(paso, tomada, { db, desde: "api", actorId: tomada.creada_por, puedeCobrarEquifax: true, ahora });
     const cambios = despuesDeUnPaso(tomada as FilaDeLaCola, paso, resultado, reloj());
     const guardada = await anotar(tomada, cambios);
     // Falló la base, o el paso tardó tanto que otro ya lo retomó. Lo que hizo el paso

@@ -1,9 +1,10 @@
 // Los pasos de una evaluación (perfil, buró, análisis y capacidad), llamados
-// directamente y no por HTTP: es lo que corre el trabajador de la API
-// (`procesar-evaluaciones`).
+// directamente y no por HTTP: es lo que corren el trabajador de la API
+// (`procesar-evaluaciones`) y la pantalla (`evaluar-solicitud`). Lo que cambia entre
+// los dos es `ctx.desde`: el tope por cuenta y la constancia que queda.
 //
-// Por qué no llaman a `structure-client`, `consultar-equifax` y `analyze-client`
-// como hace `evaluar-solicitud` para la pantalla: esas funciones se autentican
+// Por qué no llaman a `structure-client`, `consultar-equifax` y `analyze-client`:
+// esas funciones se autentican
 // con la sesión de un analista, y para que el trabajador entrara habría que
 // abrirles una puerta más (una clave de servicio) a la consulta que cobra al
 // buró y a la que gasta modelo. Acá el trabajador es la única pieza con ese
@@ -29,6 +30,8 @@ import { type BuroParaElNivel, leerElNivelDeRiesgo } from "./riesgo/nivel-de-la-
 import { esIdentificacionSimulada } from "./identificacion.ts";
 import { type FalloDeUnPaso, falloDeUnPaso, type Paso, pasoEnCurso, type RegistroDePaso, resumenDelAnalisis } from "./modalidades.ts";
 import type { ResultadoDelPaso } from "./cola-de-evaluaciones.ts";
+import { reestimarElIngresoTotalConEquifax } from "./ingreso-total-guardado.ts";
+import { revisarElTope } from "./tope-por-usuario.ts";
 import { correrPasoSimulado } from "./sandbox-pasos.ts";
 
 // deno-lint-ignore no-explicit-any
@@ -37,6 +40,8 @@ type Fila = Record<string, any>;
 export interface ContextoDeLosPasos {
   // deno-lint-ignore no-explicit-any
   db: any;
+  /** Quién la hace avanzar: la API con su trabajador, o una persona desde la pantalla. */
+  desde: "api" | "pantalla";
   /** Quién se hace cargo de las consultas: el usuario que creó la evaluación. */
   actorId: string;
   /**
@@ -54,16 +59,28 @@ const fecha = (iso: string) => new Date(iso).toLocaleDateString("es-EC", { timeZ
 const fallido = (paso: Paso, status: number, motivo?: string | null): ResultadoDelPaso => ({ ok: false, fallo: falloDeUnPaso(paso, status, motivo) });
 const fallo = (detalle: string, codigo: FalloDeUnPaso["codigo"], esperarMs = 0): ResultadoDelPaso => ({ ok: false, fallo: { detalle, codigo, esperarMs } });
 
-// La evaluación de la pantalla tiene su propia copia de los pasos y comparte estas
-// reglas: `evaluar-solicitud` importa lo de abajo.
+/**
+ * Con qué constancia queda lo que se consulta. Lo de la pantalla va SIN `origen`: así
+ * lo cuentan el tope por cuenta y el vigía (tope-por-usuario.ts), y así quedaba cuando
+ * la pantalla pasaba por `structure-client` y `consultar-equifax`.
+ */
+export function constanciaDe(desde: ContextoDeLosPasos["desde"], solicitudId: string) {
+  // Sin el id de la autorización ni la referencia: texto libre de la institución, y
+  // esta base legal queda en la constancia de la consulta, que no se corrige. La
+  // constancia ya enlaza a la persona; la evaluación, por su id, a su autorización.
+  const baseLegal = "Contrato con la institución: autorización del titular garantizada por la IFI; consulta de buró Equifax para calificación crediticia, pedida ";
+  return desde === "api"
+    ? { meta: { origen: "api", solicitud_id: solicitudId }, equifax: { origen: "api" as const, baseLegal: baseLegal + "por la API (modalidad Plus)" } }
+    : { meta: { solicitud_id: solicitudId }, equifax: { origen: "consulta" as const, baseLegal: baseLegal + "desde una solicitud de crédito (flujo Plus)" } };
+}
 
 // Reintentar no cambia nada: la misma consulta se reutiliza hasta el corte del mes.
-export const EQUIFAX_SIN_REPORTE = "Equifax contestó sin reporte de crédito: Plus no puede calcular la capacidad sin las cuotas del buró.";
+const EQUIFAX_SIN_REPORTE = "Equifax contestó sin reporte de crédito: Plus no puede calcular la capacidad sin las cuotas del buró.";
 
 // Un control ya niega a la persona y a su consulta le falta una obligatoria: el buró
 // se cobraría para nada y la capacidad saldría de una deuda a medias, que parece menor.
-export const seNiegaPorControl = (s: Fila) => s.resultado?.perfil?.negadaPorControl === true;
-export const PASO_QUE_NO_HACE_FALTA = { ok: true as const, cambios: {}, detalle: "No hizo falta: un control de bloqueo ya niega a la persona.", resultado: {} };
+const seNiegaPorControl = (s: Fila) => s.resultado?.perfil?.negadaPorControl === true;
+const PASO_QUE_NO_HACE_FALTA = { ok: true as const, cambios: {}, detalle: "No hizo falta: un control de bloqueo ya niega a la persona.", resultado: {} };
 
 export async function falloDeConsultaIncompleta(db: Fila, clientId: string, estado: Record<string, string>): Promise<FalloDeUnPaso> {
   const revisionManual = await requiereRevisionManual(db, clientId);
@@ -97,6 +114,23 @@ export async function correrPaso(paso: Paso, s: Fila, ctx: ContextoDeLosPasos): 
     // Sin el mensaje: un error de la base o de una fuente puede traer datos.
     console.error("pasos-de-evaluacion:", paso, (err as Error)?.name);
     return fallido(paso, 500);
+  }
+}
+
+/**
+ * Un paso para quien espera la respuesta (la pantalla): si pasa el plazo se contesta que
+ * no terminó, con la espera antes de reintentar, y el paso sigue por `sostener`: una
+ * consulta a Equifax ya pagada tiene que llegar a guardarse. El reintento la reutiliza.
+ */
+export async function correrPasoConPlazo(paso: Paso, s: Fila, ctx: ContextoDeLosPasos, plazoMs: number, sostener: (trabajo: Promise<unknown>) => void): Promise<ResultadoDelPaso> {
+  const trabajo = correrPaso(paso, s, ctx);
+  sostener(trabajo);
+  let reloj: ReturnType<typeof setTimeout> | undefined;
+  const vencido = new Promise<ResultadoDelPaso>((resolver) => (reloj = setTimeout(() => resolver(fallido(paso, 0)), plazoMs)));
+  try {
+    return await Promise.race([trabajo, vencido]);
+  } finally {
+    clearTimeout(reloj);
   }
 }
 
@@ -164,7 +198,13 @@ async function pasoPerfil(s: Fila, ctx: ContextoDeLosPasos): Promise<ResultadoDe
   const otra = await otraLoEstaHaciendo(db, s, "perfil");
   if (otra === null) return fallo(SIN_LEER_LAS_OTRAS, "error_interno");
   // Proveedor_Info_1 tarda del orden de un minuto: antes no hay nada para reutilizar.
-  if (otra) return fallo("Otra evaluación de esta persona está consultando las fuentes en este momento. Se reintenta enseguida y se reutiliza lo que traiga.", "fuentes_no_disponibles", 60_000);
+  if (otra) return fallo("Otra evaluación de esta persona está consultando las fuentes en este momento. Al reintentar en un minuto se reutiliza lo que traiga.", "fuentes_no_disponibles", 60_000);
+
+  // Una cuenta robada no puede recorrer la población desde la pantalla (auditoría E8).
+  if (ctx.desde === "pantalla") {
+    const tope = await revisarElTope(db, ctx.actorId, "client.structure");
+    if (!tope.ok) return fallo(tope.error, tope.status === 429 ? "tope_diario_agotado" : "error_interno");
+  }
 
   const r = await consultarYGuardarPerfil({
     db,
@@ -172,7 +212,7 @@ async function pasoPerfil(s: Fila, ctx: ContextoDeLosPasos): Promise<ResultadoDe
     ingresado: s.identificacion,
     tipoIdentificacion: "cedula",
     actorId: ctx.actorId,
-    metaDeAuditoria: { origen: "api", solicitud_id: s.id },
+    metaDeAuditoria: constanciaDe(ctx.desde, s.id).meta,
   });
   if (!r.ok) return fallido("perfil", r.status);
   const g = r.guardado;
@@ -211,19 +251,16 @@ async function pasoBuro(s: Fila, ctx: ContextoDeLosPasos): Promise<ResultadoDelP
   const otra = await otraLoEstaHaciendo(db, s, "buro");
   if (otra === null) return fallo(SIN_LEER_LAS_OTRAS, "error_interno");
   if (otra) {
-    return fallo("Otra evaluación de esta persona está consultando Equifax en este momento. Se reintenta enseguida: si esa consulta quedó guardada, se reutiliza.", "buro_no_disponible", 45_000);
+    return fallo("Otra evaluación de esta persona está consultando Equifax en este momento. Al reintentar en un minuto se reutiliza, si quedó guardada.", "buro_no_disponible", 45_000);
   }
 
-  // Sin el id de la autorización ni la referencia: texto libre de la institución, y
-  // esta base legal queda en la constancia de la consulta, que no se corrige. La
-  // constancia ya enlaza a la persona; la evaluación, por su id, a su autorización.
-  const baseLegal = "Contrato con la institución: autorización del titular garantizada por la IFI; consulta de buró Equifax para calificación crediticia, pedida por la API (modalidad Plus)";
+  const { origen, baseLegal } = constanciaDe(ctx.desde, s.id).equifax;
   const r = await procesarConsultaEquifax({
     db,
     cedula: s.identificacion,
     actorId: ctx.actorId,
     baseLegal,
-    origen: "api",
+    origen,
     transporte: { tipo: "funcion" },
   });
   if (r.resultado === "rechazada") {
@@ -235,6 +272,8 @@ async function pasoBuro(s: Fila, ctx: ContextoDeLosPasos): Promise<ResultadoDelP
     return { ok: false, fallo: cobrada ? { ...f, noReintentar: true } : f };
   }
   if (r.resultado === "simulada") return fallido("buro", 500);
+  // La consulta nueva mejora la estimación del ingreso, que lee la capacidad. Nunca lanza: lo pagado ya está guardado.
+  if (r.resultado === "consultada") await reestimarElIngresoTotalConEquifax(db, { id: r.fila.client_id, cedula: s.identificacion });
 
   // La misma regla que el camino de arriba y que el modelo. La consulta se
   // reutiliza aunque no tenga su estructura (las tablas pueden fallar después de
@@ -267,13 +306,13 @@ async function pasoAnalisis(s: Fila, ctx: ContextoDeLosPasos): Promise<Resultado
   // condiciones de crédito no hay nada que reutilizar y la espera es de medio minuto.
   const otra = await otraLoEstaHaciendo(ctx.db, s, "analisis");
   if (otra === null) return fallo(SIN_LEER_LAS_OTRAS, "error_interno");
-  if (otra) return fallo("Otra evaluación de esta persona se está analizando en este momento. Se reintenta enseguida y, si es el mismo pedido, se reutiliza.", "error_interno", 30_000);
+  if (otra) return fallo("Otra evaluación de esta persona se está analizando en este momento. Al reintentar en un minuto se reutiliza, si es el mismo pedido.", "error_interno", 30_000);
   const analisis = await analizarPersona({
     db: ctx.db,
     cedula: s.identificacion,
     profileId: s.client_profile_id,
     actorId: ctx.actorId,
-    contextoExtra: { origen: "api", solicitudId: s.id },
+    contextoExtra: { origen: ctx.desde, solicitudId: s.id },
     credito: { condiciones: condicionesDeLaSolicitud(s), ingresoDeclarado: ingresoDeclaradoDeLaSolicitud(s) },
   });
   const resumen = resumenDelAnalisis(analisis);
