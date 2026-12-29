@@ -40,6 +40,7 @@ condiciones USD 25.000. Los cuatro se guardan por separado, así un desistimient
 
 | Estado | Qué quiere decir | Detalle |
 |---|---|---|
+| Ingresada | Entró y su análisis todavía no empezó. Es el estado inicial (negocio, 2026-12-29) | En la cola · Guardada sin analizar |
 | En análisis | La evaluación corre o no pudo terminar | Consultando fuentes · Analizando · Incompleta (una fuente obligatoria no contestó) |
 | Por decidir | Hay Recomendación y falta la Respuesta | Pendiente del analista · Falta un documento · Reabierta |
 | Respondida | La institución contestó: si Aprobada y Negada son respuestas, faltaba el nombre de esta parte del proceso. En pantalla se lee la Respuesta, no la palabra «Respondida» | Informada a la persona · Venció |
@@ -98,7 +99,8 @@ Queda una regla fácil: **Aprobar y Negar se recomiendan; Aprobada y Negada se r
    personas van en una pantalla aparte, «Personas».
 6. **Volver a evaluar no crea otra solicitud**: una solicitud puede tener varias evaluaciones y vale la última.
 7. **Con varias solicitudes a la vez**, el estado de calificación de la persona sale de la última que siga abierta y,
-   si no hay ninguna abierta, de la última respondida. Con una negada y otra en análisis, figura En análisis.
+   si no hay ninguna abierta, de la última respondida. Con una negada y otra en análisis, figura En análisis. Una
+   Ingresada no cuenta todavía: la persona sigue como estaba hasta que el análisis empiece.
 8. **Quién aprueba y hasta qué monto** lo decide cada institución. Los usuarios y roles para eso son de una etapa
    posterior.
 
@@ -106,8 +108,10 @@ Queda una regla fácil: **Aprobar y Negar se recomiendan; Aprobada y Negada se r
 
 ```mermaid
 flowchart LR
-  S[Solicitud: En análisis] --> R[/Recomendación de CrediScope/]
-  S -->|se cancela o está duplicada| X([Anulada])
+  I[Solicitud: Ingresada] --> S[En análisis]
+  I -->|se cancela o está duplicada| X([Anulada])
+  S --> R[/Recomendación de CrediScope/]
+  S -->|se cancela o está duplicada| X
   R --> D[Por decidir]
   D --> RE[/Respuesta de la institución/]
   RE --> SE[/Seguimiento/]
@@ -286,6 +290,8 @@ El riesgo mide qué se puede romper. «Texto» quiere decir que sólo cambia lo 
 |---|---|---|---|---|
 | **Expediente**, selector de solicitudes | Se lee la Respuesta y, si no hay, el estado: «Negada», «Por decidir». «Sin decidir» → «Por decidir» | Texto y cálculo en pantalla | Bajo | 1 |
 | **Nueva solicitud**, recientes | «Evaluada» → «Por decidir»; mismo cálculo que el Expediente | Texto | Bajo | 1 |
+| **Expediente** y **Nueva solicitud** | «Ingresada» mientras ningún paso empezó: la regla con que la API dice `recibida` | Cálculo en pantalla | Bajo | 1 |
+| **Nueva solicitud**, guardar sin analizar | Hoy crearla y analizarla es un solo botón: Ingresada dura hasta que alguien la abre o la cola la toma. Falta poder guardarla y analizarla después | Pantalla | Bajo: la función ya las crea por separado | 3 |
 | **Solicitud** y sus pasos | «Recomendación del modelo» → «Recomendación», en 5 textos (dos los escribe el servicio) | Texto | Bajo | 1 |
 | **Requisitos**, tabla de políticas | Columna «Estado» → «Cómo quedó» | Texto | Bajo | 1 |
 | **Bandeja** de hoy | Filtro «Estado» → «Estado del análisis»; columna «Resultado» → «Recomendación» | Texto | Bajo | 1 |

@@ -40,6 +40,17 @@ igual("elegida: sin solicitudes, el crédito de referencia", P.elegida([], null)
 igual("referencia: el último análisis sin solicitud", P.analisisDeReferencia(previos, [s2, s1])?.id, "a1");
 igual("referencia: ninguno si todos son de solicitudes", P.analisisDeReferencia(previos.slice(0, 2), [s2, s1]), null);
 
+// ---- El estado de una solicitud: en qué parte del proceso está (docs/definiciones-estados-y-respuestas.md)
+const conPasos = (perfil, mas = {}) => P.estadoDeLaSolicitud({ id: "s3", estado: "en_evaluacion", intentos: 0, decision: null, pasos: [{ paso: "perfil", ...perfil }, { paso: "analisis", estado: "pendiente" }], ...mas });
+igual("estado: entró y nadie empezó", conPasos({ estado: "pendiente" }), "Ingresada");
+igual("estado: el primer paso corre", conPasos({ estado: "en_curso" }), "En análisis");
+igual("estado: va por la mitad", conPasos({ estado: "hecho" }), "En análisis");
+igual("estado: la cola la tomó y espera para reintentar", conPasos({ estado: "pendiente" }, { intentos: 1 }), "En análisis");
+igual("estado: desistió antes de empezar", conPasos({ estado: "pendiente" }, { decision: "desistido" }), "Desistió");
+igual("estado: cancelada sin empezar", conPasos({ estado: "pendiente" }, { estado: "cancelada" }), "Evaluación cancelada");
+igual("estado: sin los pasos no se inventa que no empezó", P.estadoDeLaSolicitud({ estado: "en_evaluacion", decision: null }), "En análisis");
+igual("estado: evaluada y sin respuesta", P.estadoDeLaSolicitud(s2), "Por decidir");
+
 // ---- La recomendación de arriba
 const condiciones = { tasa_nominal_anual: 15.6, sistema: "frances", desgravamen: { tasaPorcentaje: 0.6, periodicidad: "anual", base: "saldo" } };
 const deLaSolicitud = (mas) => ({ ...s2, ...condiciones, resultado: { analisis: { score: 712, recomendacion: "revisar", salida: "cambio_de_condiciones", ...mas }, capacidad: { capacidad: { cuotaNueva: 283.68 } } } });

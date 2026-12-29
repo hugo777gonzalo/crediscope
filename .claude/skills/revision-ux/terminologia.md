@@ -91,7 +91,7 @@ Las definiciones de estado, Recomendación, Respuesta y Seguimiento están en `d
 | Antes | Ahora | Dónde |
 |---|---|---|
 | Sin decidir · Evaluada | **Por decidir** | Expediente, Nueva solicitud, Cronología |
-| En evaluación (una solicitud) | **En análisis** | Idem |
+| En evaluación (una solicitud) | **Ingresada** si el análisis no empezó; **En análisis** si ya corre | Idem |
 | Aprobado · Rechazado (lo que contesta la institución) | **Aprobada · Negada** | Expediente, Solicitud, Cronología. Las claves `aprobado` y `rechazado` no cambian |
 | Recomendación del modelo | **Recomendación** | Solicitud y sus pasos, modalidad Básico, Laboratorio |
 | Aprobación · Revisión · Observación · Negación (análisis viejos) · dictamen | **Aprobar · Revisar · Observar · Negar** · recomendación | Análisis guardado |
