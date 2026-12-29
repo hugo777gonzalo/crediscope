@@ -2,6 +2,7 @@ import * as XLSX from "xlsx";
 import { diaEcuador, fechaHoraOrdenable, formatearFechaHora } from "./fechas.js";
 import { ETIQUETA_SEGMENTO, ETIQUETA_ESTADO, quienDeclara } from "./fuentesIngresoConsolidado.js";
 import { esIngresoMinimoSbu } from "./ingresosCampos.js";
+import { ETIQUETA_ESTADO_DEL_LOTE } from "./lotes.js";
 import { clasificarPerfilLaboral } from "../../supabase/functions/_shared/perfil-laboral.ts";
 import { indiciosDeIngresoMayor } from "../../supabase/functions/_shared/fuentes-ingreso.ts";
 import { conLosValoresDeAntes } from "../../supabase/functions/_shared/campos-sin-dato.ts";
@@ -53,7 +54,7 @@ function hojaResumenProceso(lote, items) {
     [],
     ["Nombre", lote.nombre],
     ["Archivo cargado", lote.archivo ?? ""],
-    ["Estado", lote.estado],
+    ["Estado del lote", ETIQUETA_ESTADO_DEL_LOTE[lote.estado] ?? lote.estado],
     ["Cargado el", formatearFechaHora(lote.created_at)],
     ["Arrancó el", lote.iniciado_at ? formatearFechaHora(lote.iniciado_at) : "—"],
     ["Terminó el", lote.terminado_at ? formatearFechaHora(lote.terminado_at) : "—"],
@@ -160,7 +161,7 @@ const COMO_LEER = [
   ["· indicios_ingreso_mayor: sólo cuando hay un dato que lo sostiene -- paga una nómina mayor que lo que declara para sí, u"],
   ["  el SRI lo obliga a llevar contabilidad. Sin indicios no se afirma que gane más de lo reportado."],
   [],
-  ["Sobre el estado de la clasificación:"],
+  ["Sobre el respaldo del ingreso (columna estado_clasificacion):"],
   ["· Confirmado por un tercero — un empleador declara y paga sobre esa base."],
   ["· Por confirmar — el monto lo puso la propia persona, o no existe."],
   ["· Sin determinar — no hay evidencia de ingreso en ninguna fuente."],

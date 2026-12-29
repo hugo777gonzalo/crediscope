@@ -110,7 +110,7 @@ function Politicas({ politicas }) {
               <tr>
                 <th scope="col">Política</th>
                 {/* Segunda: en un teléfono la tabla se desplaza y al final no se veía. */}
-                <th scope="col">Estado</th>
+                <th scope="col">Cómo quedó</th>
                 <th scope="col">Esta solicitud</th>
                 <th scope="col">Lo que pide</th>
               </tr>

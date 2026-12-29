@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Layers, Upload, CheckCircle2, Clock, AlertTriangle } from "lucide-react";
 import { getLotes } from "../lib/api.js";
 import { formatearFechaHora } from "../lib/fechas.js";
+import { ETIQUETA_ESTADO_DEL_LOTE } from "../lib/lotes.js";
 import Kpi from "../components/ui/Kpi.jsx";
 import AvisoDeError from "../components/ui/AvisoDeError.jsx";
 import Cargando from "../components/ui/Cargando.jsx";
@@ -15,13 +16,6 @@ import InfoTooltip from "../components/InfoTooltip.jsx";
 // repetidas, las que no eran consultables y las que la fuente no
 // encontró -- y cada una de esas tres es un problema distinto, con un
 // responsable distinto.
-
-const ETIQUETA_ESTADO = {
-  preparado: "Listo para arrancar",
-  en_proceso: "En proceso",
-  terminado: "Terminado",
-  cancelado: "Cancelado",
-};
 
 const COLOR_ESTADO = {
   preparado: "var(--warn)",
@@ -109,7 +103,7 @@ export default function Lotes() {
                       </td>
                       <td>
                         <span className="crediscope-tag" style={{ background: "var(--panel-muted)", color: COLOR_ESTADO[l.estado], fontWeight: 700 }}>
-                          {ETIQUETA_ESTADO[l.estado] ?? l.estado}
+                          {ETIQUETA_ESTADO_DEL_LOTE[l.estado] ?? l.estado}
                         </span>
                       </td>
                       <td style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{l.total_validas}</td>

@@ -83,12 +83,27 @@ El resto de pantallas, pestañas y botones, en oración: «Personas por segmento
 Se conservan, con el aviso «(retirado)», los nombres de procesos que tienen historial
 en Costos (`analizar-feedback`, `proponer-ajustes`, `correr-backtest`).
 
-### Decididos el 2026-12-29, sin aplicar
+### Decididos el 2026-12-29: la etapa 1, aplicada
 
 Las definiciones de estado, Recomendación, Respuesta y Seguimiento están en `docs/definiciones-estados-y-respuestas.md`
-(secciones 1 y 3) y se aplican por etapas (sección 6). **Hasta que entre cada etapa, en pantalla siguen los nombres de este
-archivo**: no mezclarlos de a uno. Un texto nuevo no usa los que se van: Preaprobado, Rechazado, No aprobado, Aprobación
-Directa (→ Aprobar Directo) y Aprobado con Requisitos (→ Aprobar con Requisitos).
+(secciones 1 y 3) y se aplican por etapas (sección 6). El control corta con los nombres viejos que no tienen otro uso.
+
+| Antes | Ahora | Dónde |
+|---|---|---|
+| Sin decidir · Evaluada | **Por decidir** | Expediente, Nueva solicitud, Cronología |
+| En evaluación (una solicitud) | **Ingresada** si el análisis no empezó; **En análisis** si ya corre | Idem |
+| Aprobado · Rechazado (lo que contesta la institución) | **Aprobada · Negada** | Expediente, Solicitud, Cronología. Las claves `aprobado` y `rechazado` no cambian |
+| Recomendación del modelo | **Recomendación** | Solicitud y sus pasos, modalidad Básico, Laboratorio |
+| Aprobación · Revisión · Observación · Negación (análisis viejos) · dictamen | **Aprobar · Revisar · Observar · Negar** · recomendación | Análisis guardado |
+| Estado (de una política de crédito) | **Cómo quedó** | Requisitos |
+| Estado · Resultado (en la bandeja) | **Estado del análisis** · **Recomendación** | Bandeja |
+| Estado (del ingreso) | **Respaldo del ingreso** | Personas por segmento |
+| Información de Solicitudes | **Información de los Análisis**; el archivo, `CrediScope_Analisis_...` | Descargas |
+| Lo que decidió la institución | **Cómo terminó la solicitud** | Laboratorio: tiene una respuesta y tres estados |
+| Negado por bloqueo · Buenos rechazados | **Negar, por un control** · **Buenos negados** | Laboratorio |
+
+**Los de las etapas que faltan siguen en pantalla**: no cambiarlos de a uno. Un texto nuevo no usa los que se van:
+Preaprobado, No aprobado, Aprobación Directa (→ Aprobar Directo) y Aprobado con Requisitos (→ Aprobar con Requisitos).
 
 ### Decididos el 2026-10-18 y aplicados ese día (#52)
 
@@ -113,14 +128,14 @@ código no molesta.
 | Lo que dice cómo se llama a la API | **especificación de la API** (`api/openapi.yaml`); en el código y los documentos técnicos, «el contrato de la API» | «contrato» a secas en una pantalla o con el negocio | El **contrato** a secas es el comercial entre CrediScope y la institución (la IFI declara que tiene la autorización de cada persona). La especificación técnica no es ese contrato: el negocio los confundió el 2026-10-19 al leer un informe. |
 | El número de 1 a 999 | **Score** («Score promedio»; en una frase, «el score») | «Puntaje» | Decidido el 2026-10-12. El score de **Aval** es otro: «Score de Aval» o, dentro de su pantalla, «el score». El de **Equifax**, «Score de Equifax» siempre, también dentro de su pantalla, y sin el medidor del Score de CrediScope (negocio, 2026-10-13: nunca se mezclan). |
 | Lo que se recomienda, desde marco-v37 | Las seis **salidas**: **Aprobación Directa · Aprobar · Cambio de Condiciones · Aprobado con Requisitos · Revisar · Negar** (`NOMBRE_DE_LA_SALIDA`, `textos-de-la-salida.ts`) | «Condicionado» (es la clave interna; el control corta), «Rechazar» | Negocio, 2026-11-11 y 2026-11-18. La calculan las reglas de la institución y la IA la mueve sólo dentro de su margen. Van con su nombre, no en sustantivo |
-| La recomendación de tres valores | **Aprobar / Revisar / Negar** en la bandeja, Monitoreo, la línea de tiempo del Expediente y los análisis anteriores a marco-v37. **Observar** se retiró en marco-v27 y sólo queda en análisis viejos | usarla donde ya está la salida | Negocio, 2026-12-22 (V14). En un análisis viejo la tarjeta grande dice Aprobación / Revisión / Negación **a propósito**: es el dictamen, no una orden (negocio, 2026-10-12). La pantalla de la persona es la excepción: dice Aprobar / Revisar / Negar arriba y en la Cronología, para no nombrar de dos formas lo mismo (negocio, 2026-12-26) |
+| La recomendación de tres valores | **Aprobar / Revisar / Negar** en la bandeja, Monitoreo, la línea de tiempo del Expediente y los análisis anteriores a marco-v37. **Observar** se retiró en marco-v27 y sólo queda en análisis viejos | usarla donde ya está la salida | Negocio, 2026-12-22 (V14). Desde el 2026-12-29 también la tarjeta grande de un análisis viejo, que decía Aprobación / Revisión / Negación (negocio, 2026-10-12): lo mismo no se nombra de dos formas |
 | Lo que acompaña a la salida | **Requisitos** · «Entra con: $X a N meses» (la oferta) · «Medido con el crédito de referencia» o «Crédito pedido» · «Las reglas daban X → el análisis lo cambió» (sólo si el movimiento valió) | mostrar un movimiento descartado | marco-v37 (`DetalleDeLaSalida.jsx`) |
 | Los requisitos y las políticas, en su pestaña | **Requisitos** («Recibido» / «Sin recibir») · **Políticas de crédito**, con **Cumple · Para revisar · No cumple · Sin medir** | «Validado», «Verificado» para un requisito (nadie revisó el documento acá) | Propuestos el 2026-12-26: el negocio aprobó la pantalla, falta que confirme los nombres |
 | El riesgo según las reglas | **Bajo · Con observaciones · Deteriorado · Mal comportamiento** | los niveles del modelo («moderado», «muy alto»), que quedan sólo en análisis viejos | Negocio, 2026-12-24 |
 | La capacidad, dentro del análisis | **Alcanza · Alcanza justo · Con la carga extendida · Con otro monto o plazo · No alcanza · Sin medir** | | Negocio, 2026-12-24. En Capacidad de pago y en la Solicitud el mismo veredicto se dice de otra manera: sección 5 |
 | Con qué se prueba el ingreso, dentro del análisis | **Verificado · Sin verificar · Sin evidencia** | «inferido» | Negocio, 2026-12-24 |
 | El historial de crédito, dentro del análisis | **Probado · Corto · Sin historial** | «excelente», «malo» (del modelo, en análisis viejos) | Negocio, 2026-12-24 |
-| Lo que decide la institución con una solicitud | **Aprobado / Rechazado** | confundirlo con la recomendación del modelo | El modelo aconseja; la institución decide, y lo marca el analista en la solicitud (negocio, 2026-10-18). Son dos columnas, no una (`docs/modelo-de-la-persona.md`, sección 4). La Solicitud muestra por separado lo que dice el modelo y lo que dicen los números (capacidad de pago): no se combinan en una sola cara (negocio, 2026-10-17). |
+| Lo que contesta la institución en una solicitud | **Aprobada / Negada**, en femenino: es de la solicitud | «Rechazado»; confundirlo con la recomendación (Aprobar / Negar, en verbo) | CrediScope aconseja; la institución decide, y lo marca el analista en la solicitud (negocio, 2026-10-18). Son dos columnas, no una (`docs/modelo-de-la-persona.md`, sección 4). La Solicitud muestra por separado lo que dice el modelo y lo que dicen los números (capacidad de pago): no se combinan en una sola cara (negocio, 2026-10-17). |
 | La persona evaluada | **persona**. **Cliente** sólo es quien tiene un crédito (estados Cliente activo y Cliente cerrado). El nombre de producto es «Perfil de la Persona» | «Titular», «sujeto» (sólo en derechos del titular); «cliente» para quien no tiene crédito | Decidido el 2026-10-12 con el árbol de la persona (`docs/modelo-de-la-persona.md`). El control avisa de cada «cliente» suelto. |
 | Los estados de la persona | **Prospecto · En proceso · Preaprobado · Aprobado · No aprobado · Cliente activo · Cliente cerrado** (decididos; el nombre de pantalla se aplica con los estados) | llamar «Estado» a los dos estados en una pantalla; «Solicitante» | El **estado de la persona** no es el **estado del análisis** (Analizado, Sin analizar, No se completó, La consulta falló, Consulta incompleta, Revisión manual) ni el **estado de la evaluación** de la API (`en_proceso`, `completada`...). Hoy sólo existe el del análisis. |
 | Lo que cuelga de la persona | **Solicitudes · Direcciones · Empleos · Referencias · Documentos · Scores · Créditos** | «historial» para una de ellas | Los nombres del árbol del negocio; una pantalla nueva usa éstos. |
@@ -172,7 +187,6 @@ el segundo estado de la persona es **En proceso**; quien fue rechazado o desisti
 
 - el mismo veredicto de capacidad tiene dos juegos de nombres: «Alcanza justo» en el análisis y «Le alcanza,
   pero justo» en Capacidad de pago y la Solicitud (visto el 2026-12-24);
-- si el dictamen del modelo («Negación») y la decisión de la solicitud («Rechazado») dicen lo mismo;
 - cómo pasa la persona de En proceso a Preaprobado cuando el modelo dice «Revisar», y si
   quien está en No aprobado vuelve a En proceso al pedir otro crédito;
 - «Explorador de la fuente de datos»: confirmar que «fuentes» era aceptar la recomendación.

@@ -34,7 +34,7 @@ export interface DefinicionDeModalidad {
 export const MODALIDADES: Record<Modalidad, DefinicionDeModalidad> = {
   basico: {
     nombre: "Básico",
-    descripcion: "Perfil, fuentes de ingreso y la recomendación del modelo. Sin capacidad de pago.",
+    descripcion: "Perfil, fuentes de ingreso y la recomendación. Sin capacidad de pago.",
     exigeCondiciones: false,
     pasos: ["perfil", "analisis"],
   },
@@ -55,7 +55,7 @@ export const MODALIDADES: Record<Modalidad, DefinicionDeModalidad> = {
 export const NOMBRE_DEL_PASO: Record<Paso, string> = {
   perfil: "Perfil y fuentes de ingreso",
   buro: "Buró de la institución",
-  analisis: "Recomendación del modelo",
+  analisis: "Recomendación",
   capacidad: "Cuota y capacidad de pago",
 };
 

@@ -612,11 +612,12 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
     rehagan esos procesos (negocio, 2026-10-19). Para la bandeja conviene calcularlo en la base
     (`resumen_por_persona`): hoy la regla vive sólo en `estado-de-la-persona.ts` y las dos copias
     tendrían que cambiar juntas. Cliente activo y Cliente cerrado esperan a los créditos.
-    Abiertas en `docs/modelo-de-la-persona.md`, sección 5: si el dictamen del modelo y la
-    decisión de la institución usan el mismo verbo, y confirmar «Explorador de la fuente de datos».
-    **Definiciones nuevas (negocio, 2026-12-28 y 2026-12-29), sin aplicar**: Aprobado o Negado son respuestas y no
+    Abierta en `docs/modelo-de-la-persona.md`, sección 5: confirmar «Explorador de la fuente de datos».
+    **Definiciones nuevas (negocio, 2026-12-28 y 2026-12-29)**: Aprobado o Negado son respuestas y no
     estados; la solicitud tiene Estado, Recomendación, Respuesta y Seguimiento. Están en
-    `docs/definiciones-estados-y-respuestas.md`, con el mapa por etapas (sección 6). El negocio autorizó la etapa 1 el 2026-12-29.
+    `docs/definiciones-estados-y-respuestas.md`, con el mapa por etapas (sección 6). La 1, los nombres en pantalla,
+    está hecha; el texto del paso «Recomendación» espera al próximo despliegue de las funciones. Las 2 a 5 esperan el
+    sí del negocio, y «Aprobar Directo» y «Aprobar con Requisitos», la próxima versión del marco.
 11. **Qué consulta de Equifax entra en la capacidad de pago.** La pantalla y la función usan la
     última de la persona aunque haya vencido; Plus, sólo la vigente; Pro, ninguna. El enlace
     «Ver el detalle de la capacidad de pago» de la solicitud puede dar otra cuota que la

@@ -2,6 +2,7 @@ import { completitudDeLaConsulta, FUENTES, obligatoriasSinRespuesta, porQueElAna
 import { NOMBRE_DE_LA_DECISION } from "../../supabase/functions/_shared/estado-de-la-persona.ts";
 import { NOMBRE_DEL_NIVEL_DE_RIESGO, NOMBRE_DE_LA_SALIDA, partesDeLaCelda, textoDelRequisito } from "../../supabase/functions/_shared/textos-de-la-salida.ts";
 import { MODALIDADES } from "../../supabase/functions/_shared/modalidades.ts";
+import { estadoDeLaApi } from "../../supabase/functions/_shared/cola-de-evaluaciones.ts";
 import { simularCredito } from "../../supabase/functions/_shared/simulador-credito.ts";
 import { ETIQUETA_ORIGEN, origenDeFuente } from "./ingresosCampos.js";
 import { diaEcuador, formatearFecha, formatearFechaHora } from "./fechas.js";
@@ -94,13 +95,19 @@ export function casoDeLaPersona({ solicitud = null, analisis = null, estadoDeLaC
   };
 }
 
-/** El estado de una solicitud en el selector: la decisión de la institución y, sin ella, cómo va la evaluación. */
+/**
+ * ¿Entró y todavía no empezó a analizarse? Es la «recibida» de la API, con su misma regla: ningún paso corrió ni se intentó. Le pasa a la que
+ * espera en la cola y a la que se cerró apenas creada; decir «En análisis» de ésas era decir que alguien las estaba mirando (negocio, 2026-12-29).
+ */
+export const sinEmpezar = (s) => Boolean(s?.pasos?.length) && estadoDeLaApi(s) === "recibida";
+
+/** Lo que se lee de una solicitud en una lista: lo que respondió la institución y, sin eso, en qué parte del proceso está. */
 export function estadoDeLaSolicitud(s) {
   if (s.decision) return NOMBRE_DE_LA_DECISION[s.decision] ?? s.decision;
-  if (s.estado === "en_evaluacion") return "En evaluación";
+  if (s.estado === "en_evaluacion") return sinEmpezar(s) ? "Ingresada" : "En análisis";
   if (s.estado === "fallida") return "No se completó";
   if (s.estado === "cancelada") return "Evaluación cancelada";
-  return "Sin decidir";
+  return "Por decidir";
 }
 
 /**

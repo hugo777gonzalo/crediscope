@@ -110,7 +110,7 @@ export default function PestanaComparar({ corte, corteId, cortes, poblacion }) {
                   { nombre: corte.nombre, puntos: adelgazar(c.a.roc.puntos) },
                   { nombre: otro?.nombre ?? "otro", color: "var(--warn)", puntos: adelgazar(c.b.roc.puntos) },
                 ]}
-                x={{ titulo: "Buenos rechazados", min: 0, max: 1, formato: (v) => pct(v, 0) }}
+                x={{ titulo: "Buenos negados", min: 0, max: 1, formato: (v) => pct(v, 0) }}
                 y={{ titulo: "Malos detectados", min: 0, max: 1, formato: (v) => pct(v, 0) }}
                 diagonal
                 etiqueta="Curvas ROC de los dos cortes"

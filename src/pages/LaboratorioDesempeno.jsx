@@ -35,7 +35,7 @@ export const PESTANAS_DESEMPENO = [
   { clave: "matriz", texto: "Matriz de confusión", calculo: "matriz", Componente: ({ ultimo }) => <PestanaMatriz resultado={ultimo("matriz")} /> },
   { clave: "umbrales", texto: "Umbrales", usaPoblacion: true, Componente: PestanaUmbrales },
   { clave: "cuadrantes", texto: "Con y sin crédito", calculo: "cuadrantes", requiere: conSolicitudes, Componente: ({ ultimo }) => <PestanaCuadrantes resultado={ultimo("cuadrantes")} /> },
-  { clave: "decision", texto: "Lo que decidió la institución", requiere: conSolicitudes, Componente: PestanaDecisionInstitucion },
+  { clave: "decision", texto: "Cómo terminó la solicitud", requiere: conSolicitudes, Componente: PestanaDecisionInstitucion },
   { clave: "cosechas", texto: "Cosechas", usaPoblacion: true, Componente: PestanaCosechas },
   { clave: "segmentos", texto: "Segmentos", usaPoblacion: true, Componente: PestanaSegmentos },
   { clave: "calibracion", texto: "Calibración", usaPoblacion: true, Componente: PestanaCalibracion },

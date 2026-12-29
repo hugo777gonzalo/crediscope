@@ -13,7 +13,7 @@ import { formatearFecha, haceCuanto } from "../lib/fechas.js";
 import { entero, moneda, plural } from "../lib/formatos.js";
 import { ETIQUETA_ESTADO_BANDEJA, etiquetaConsultaPosteriorIncompleta } from "../lib/bandeja.js";
 import { rutaDeRegreso } from "../lib/regresoBandeja.js";
-import { analisisDeReferencia, casoDeLaPersona, elegida, PESTANAS, pestanaDeLaDireccion, REFERENCIA } from "../lib/solicitudDeLaPersona.js";
+import { analisisDeReferencia, casoDeLaPersona, elegida, PESTANAS, pestanaDeLaDireccion, REFERENCIA, sinEmpezar } from "../lib/solicitudDeLaPersona.js";
 import SegmentosPerfil from "../components/SegmentosPerfil.jsx";
 import { presentacionDeLaRecomendacion } from "../components/RecomendacionCard.jsx";
 import CapacidadDeLaSolicitud from "../components/credito/CapacidadDeLaSolicitud.jsx";
@@ -238,6 +238,7 @@ export default function Expediente() {
       ? null
       : porQueElAnalisisSeMarca(estadoDelAnalisis) || (analisis.veredicto_origen === "modelo" && completitudDeLaConsulta(estadoDelAnalisis) === "parcial" ? porQueEsParcial(estadoDelAnalisis) : null);
   const pasoFallido = solicitud?.pasos?.find((p) => p.estado === "fallido") ?? null;
+  const ingresada = sinEmpezar(solicitud);
 
   const condiciones = new URLSearchParams({ cedula });
   if (solicitud?.monto) {
@@ -360,10 +361,15 @@ export default function Expediente() {
         {estadoSinScore ? <Aviso titulo={ETIQUETA_ESTADO_BANDEJA[estadoSinScore]}>{porQueNoSePuedeAnalizar(perfil?.estado_por_fuente, estadoSinScore === "revision_manual")}</Aviso> : null}
         {avisoDelAnalisis ? <Aviso>{avisoDelAnalisis}</Aviso> : null}
         {solicitud?.estado === "en_evaluacion" || pasoFallido ? (
-          <Aviso tipo={pasoFallido ? "peligro" : "informacion"} titulo={pasoFallido ? "La evaluación no se completó" : "La solicitud está en evaluación"}>
+          <Aviso
+            tipo={pasoFallido ? "peligro" : "informacion"}
+            titulo={pasoFallido ? "La evaluación no se completó" : ingresada ? "La solicitud está ingresada" : "La solicitud está en análisis"}
+          >
             <p style={{ margin: 0 }}>
               {pasoFallido?.detalle ? `${pasoFallido.detalle} ` : ""}
-              <Link to={`/solicitud/${solicitud.id}`}>{pasoFallido ? "Ver la evaluación y reintentar" : "Ver cómo va"}</Link>
+              {/* La de la API la toma el trabajador; la de la pantalla avanza sólo con alguien mirándola (Solicitud.jsx). */}
+              {ingresada ? `El análisis todavía no empezó: ${solicitud.origen === "api" ? "espera su turno en la cola" : "empieza al abrir la solicitud"}. ` : ""}
+              <Link to={`/solicitud/${solicitud.id}`}>{pasoFallido ? "Ver la evaluación y reintentar" : ingresada ? "Abrir la solicitud" : "Ver cómo va"}</Link>
             </p>
           </Aviso>
         ) : null}

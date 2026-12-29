@@ -64,12 +64,12 @@ function Detalle({ h }) {
         <p style={{ margin: 0, fontSize: 13 }}>
           Con la condición: {num(h.con)} personas, {num(h.malos_con)} malas ({pct(h.tasa_con)}, entre {pct(h.ic_con?.[0])} y {pct(h.ic_con?.[1])}). Sin ella:{" "}
           {num(h.sin)} personas, {num(h.malos_sin)} malas ({pct(h.tasa_sin)}, entre {pct(h.ic_sin?.[0])} y {pct(h.ic_sin?.[1])}). Razón de momios{" "}
-          {dec(h.razon_de_momios, 2)}; dentro de cada recomendación del modelo, {dec(h.razon_de_momios_ajustada, 2)}
+          {dec(h.razon_de_momios, 2)}; dentro de cada recomendación, {dec(h.razon_de_momios_ajustada, 2)}
           {h.parte_no_explicada !== null && h.parte_no_explicada !== undefined ? ` (queda el ${pct(h.parte_no_explicada, 0)} del efecto)` : ""}.
         </p>
       ) : (
         <p style={{ margin: 0, fontSize: 13 }}>
-          {num(h.con)} personas con el dato{h.sin ? `, ${num(h.sin)} sin él` : ""}. Un valor numérico no se ajusta por la recomendación del modelo: mirar
+          {num(h.con)} personas con el dato{h.sin ? `, ${num(h.sin)} sin él` : ""}. Un valor numérico no se ajusta por la recomendación: mirar
           los tramos.
         </p>
       )}
@@ -77,7 +77,7 @@ function Detalle({ h }) {
         <table className="crediscope-table" style={{ margin: 0 }}>
           <thead>
             <tr>
-              <th>Recomendación del modelo</th>
+              <th>Recomendación</th>
               <th style={{ textAlign: "right" }}>Con la condición</th>
               <th style={{ textAlign: "right" }}>Tasa</th>
               <th style={{ textAlign: "right" }}>Sin la condición</th>
@@ -339,8 +339,8 @@ export default function PestanaCrudo({ resultado, corteId, corte = null }) {
         <h3 style={{ marginTop: 0 }}>
           Lo que el modelo no vio
           <InfoTooltip etiqueta="Qué campos entran acá">
-            Campos del crudo que se asocian al impago, que siguen separando a buenos de malos dentro de cada recomendación del
-            modelo (la mitad del efecto o más) y que la estructura no lee.
+            Campos del crudo que se asocian al impago, que siguen separando a buenos de malos dentro de cada recomendación
+            (la mitad del efecto o más) y que la estructura no lee.
           </InfoTooltip>
         </h3>
         {noVistos.length ? <TablaHallazgos lista={noVistos} columnas="corto" corte={corte} /> : <p className="crediscope-muted" style={{ marginBottom: 0 }}>Ninguno en este corte.</p>}

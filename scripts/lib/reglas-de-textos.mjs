@@ -34,6 +34,15 @@ export const REGLAS = [
   { id: "cliente-generico", nivel: "aviso", patron: /(?<![Pp]erfil del )\b[Cc]lientes?\b(?! (activo|activa|cerrado|cerrada|interno)\b)/, motivo: "«Cliente» es quien tiene un crédito (Cliente activo, Cliente cerrado); antes es una persona (docs/modelo-de-la-persona.md, decisión del 2026-10-12).", cambiar: "persona" },
   { id: "fuente-de-ingreso-segmento", nivel: "aviso", patron: /^Fuente de ingreso$/i, motivo: "Cuando el valor es Independiente / Dependiente privado / ..., eso es el «Segmento» (el negocio lo dejó con ese nombre).", cambiar: "Segmento" },
 
+  // ---- Un estado no es una respuesta (docs/definiciones-estados-y-respuestas.md, negocio, 2026-12-29)
+  { id: "sin-decidir", nivel: "error", patron: /\bSin decidir\b/, motivo: "La solicitud evaluada que la institución todavía no contestó está «Por decidir» (negocio, 2026-12-29).", cambiar: "Por decidir" },
+  { id: "rechazado", nivel: "error", patron: /^Rechazado$/, motivo: "La respuesta de la institución es «Negada», y es de la solicitud (negocio, 2026-12-29). La clave guardada `rechazado` no es texto de pantalla.", cambiar: "Negada" },
+  { id: "buenos-rechazados", nivel: "error", patron: /\b(buenos|malos|entre los) rechazados\b/i, motivo: "La respuesta negativa tiene un solo verbo: negar (negocio, 2026-12-29).", cambiar: "negados" },
+  { id: "negado-por-bloqueo", nivel: "error", patron: /\bnegad[oa]s? por bloqueo\b/i, motivo: "Es la recomendación Negar, con su motivo (negocio, 2026-12-29).", cambiar: "Negar, por un control" },
+  { id: "dictamen", nivel: "error", patron: /\bdict[aá]men(es)?\b/i, motivo: "Lo que da CrediScope se llama «Recomendación» en todas las pantallas (negocio, 2026-12-25 y 2026-12-29).", cambiar: "recomendación" },
+  { id: "recomendacion-del-modelo", nivel: "error", patron: /\brecomendaci[oó]n del modelo\b/i, motivo: "Desde marco-v37 la dan las reglas y la IA sólo la mueve: es «Recomendación» a secas (negocio, 2026-12-25).", cambiar: "Recomendación" },
+  { id: "informacion-de-solicitudes", nivel: "error", patron: /\bInformaci[oó]n de Solicitudes\b/i, motivo: "El archivo trae una fila por análisis: de 542, sólo 4 salieron de una solicitud (2026-12-28).", cambiar: "Información de los Análisis" },
+
   // ---- Jerga y anglicismos (sólo «score» y «colateral» son del negocio)
   { id: "llm", nivel: "error", patron: /\bLLM\b/, motivo: "Jerga de proveedor. Para el analista es «el modelo» o «Análisis con IA».", cambiar: "el modelo / Análisis con IA" },
   { id: "ingesta", nivel: "aviso", patron: /\bingesta\b/i, motivo: "Anglicismo de datos. Es «consulta a la fuente».", cambiar: "consulta a la fuente de datos" },

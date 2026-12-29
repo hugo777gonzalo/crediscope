@@ -295,7 +295,7 @@ export async function getSolicitud(id) {
 export async function getSolicitudesRecientes({ limite = 8 } = {}) {
   const { data, error } = await supabase
     .from("solicitudes")
-    .select("id, identificacion, modalidad, monto, plazo_meses, estado, creada_el, decision, resultado->analisis->recomendacion, resultado->capacidad->capacidad->veredicto")
+    .select("id, identificacion, modalidad, monto, plazo_meses, estado, pasos, intentos, creada_el, decision, resultado->analisis->recomendacion, resultado->capacidad->capacidad->veredicto")
     // Una prueba del sandbox de la API no es una solicitud de nadie.
     .not("identificacion", "like", `${PREFIJO_DE_LA_IDENTIFICACION_SIMULADA}%`)
     .order("creada_el", { ascending: false })
@@ -310,7 +310,7 @@ export async function getSolicitudesRecientes({ limite = 8 } = {}) {
 export async function getSolicitudesDeLaPersona(identificacion) {
   const { data, error } = await supabase
     .from("solicitudes")
-    .select("id, creada_el, modalidad, monto, plazo_meses, estado, evaluada_el, analysis_result_id, decision, decision_motivo, decidida_el, decisiones, recomendacion:resultado->analisis->>recomendacion")
+    .select("id, creada_el, modalidad, monto, plazo_meses, estado, pasos, intentos, evaluada_el, analysis_result_id, decision, decision_motivo, decidida_el, decisiones, recomendacion:resultado->analisis->>recomendacion")
     .eq("identificacion", identificacion)
     .order("creada_el", { ascending: true });
   if (error) throw error;

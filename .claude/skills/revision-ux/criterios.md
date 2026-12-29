@@ -245,8 +245,8 @@ Una pantalla nueva o cambiada se revisa contra eso:
   Preaprobado, Aprobado, Cliente activo, Cliente cerrado.
 - **Score**, no «puntaje». Y no se mezcla el score de CrediScope con el de Aval en la
   misma etiqueta.
-- La **recomendación del modelo** (Aprobar / Revisar / Negar) y la **decisión de la
-  institución** (Aprobado / Rechazado) son dos cosas y no comparten columna.
+- La **recomendación** (Aprobar / Revisar / Negar) y la **respuesta de la institución**
+  (Aprobada / Negada) son dos cosas y no comparten columna.
 
 ## 10. Antes de dar la pantalla por buena
 

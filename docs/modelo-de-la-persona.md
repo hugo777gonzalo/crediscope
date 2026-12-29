@@ -180,10 +180,9 @@ control que corta con el nombre viejo.
    analista decide (el modelo aconseja, no rechaza), y manda la última solicitud,
    así que quien vuelve a pedir pasa a En proceso. Cambiarlo es tocar
    `estado-de-la-persona.ts` y su prueba.
-7. **¿«Negación» o «Rechazo»?** La tarjeta grande del Expediente dice «Negación»
-   (el dictamen del modelo); el diagrama de la solicitud dice «Rechazado». Se dejó
-   «Negación» y se separó el modelo de la decisión (sección 4), pero el negocio
-   puede preferir un solo verbo para los dos.
+7. **¿«Negación» o «Rechazo»?** Contestado el 2026-12-29: un solo verbo, negar. La
+   recomendación es **Negar** y la respuesta de la institución, **Negada**
+   (`docs/definiciones-estados-y-respuestas.md`).
 8. **«Explorador de la fuente de datos».** Se interpretó «fuentes», en la respuesta
    del negocio, como aceptar la recomendación (el nombre largo). Si quería dejar
    «Explorador de Fuentes», es un cambio de una línea en `navegacion.js` y en la
