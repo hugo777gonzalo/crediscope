@@ -726,7 +726,9 @@ paths:
         Una deuda sin cuota informada no se cuenta como cero: se devuelve en
         `datos.deudasSinCuota` y `obligacionesIncompletas` es `true`. Si tiene
         saldo, su cuota se estima con un porcentaje del saldo por mes (de 2,5% a 6,5% según el tramo de saldo por operación; 1,07% si es hipotecario; 9% si es una tarjeta) y entra en
-        `datos.obligaciones` con `estimada: true`; sin saldo, no se cuenta. `datos`
+        `datos.obligaciones` con `estimada: true`; sin saldo, no se cuenta. Desde
+        `capacidad-v11`, también la operación de una cooperativa que la fuente
+        informa al día y con la cuota en cero. `datos`
         dice con qué ingresos y cuotas se midió, y qué fuentes no contestaron:
         el cálculo sigue con lo que se vio y los avisos las nombran.
       security:
@@ -782,7 +784,7 @@ paths:
                   summary: Respuesta al pedido con los datos de la IFI
                   value:
                     capacidad:
-                      version: capacidad-v10
+                      version: capacidad-v11
                       veredicto: alcanza
                       cumple: true
                       ingresoReportado: 1200
@@ -911,7 +913,7 @@ paths:
                   summary: Con una persona y su Ingreso declarado (las cuotas, de Equifax); no alcanza, con lo que lo haría alcanzar
                   value:
                     capacidad:
-                      version: capacidad-v10
+                      version: capacidad-v11
                       veredicto: no_alcanza
                       cumple: false
                       ingresoReportado: 1200
@@ -3580,7 +3582,7 @@ components:
             hallazgos: []
           capacidadDePago:
             capacidad:
-              version: capacidad-v10
+              version: capacidad-v11
               veredicto: no_alcanza
               cumple: false
               ingresoReportado: 1200

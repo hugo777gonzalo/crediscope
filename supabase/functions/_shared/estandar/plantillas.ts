@@ -118,7 +118,7 @@ export const PLANTILLA_BASE: EstandarDeLaInstitucion = {
       hoyAlDia: { calificacionAdmitida: ["A1"], diasDeMoraAdmitidos: 0 },
       endeudamientoALaBaja: { bajaMinima: 0.1, enMeses: 12, sinBuro: "no_medido" },
       estabilidad: { mesesMinimos: 12 },
-      ingresoAlAlza: { compara: "ultimos_6_meses_contra_los_6_anteriores", descontandoLaVariacionDelSbu: true },
+      ingresoAlAlza: { compara: "ultimos_6_meses_contra_los_6_anteriores", descontandoLaVariacionDelSbu: true, subaMinimaEnUnAnio: 0.05 },
       deudaVigenteAlDia: { desdeUsd: 500 },
       mesesAlDiaDesdeElUltimoAtraso: { mesesMinimos: 12, sinBuro: "no_medido" },
     },

@@ -11,7 +11,11 @@ Laboratorio en `docs/laboratorio-guia.md`, «Cómo está construido».
   ya tenía ese commit de la corrida anterior, está bien.
 - Desde un worktree, los guiones leen `.env.functions` y escriben en
   `research/` de la carpeta principal (`scripts/_comun/entorno.mjs`).
-  `auditar-seguridad.mjs` no: lee `.env` del directorio donde se corre, así que va desde la carpeta principal.
+  `auditar-seguridad.mjs` también (2026-12-28); mide la plantilla, u otra base con `--cliente=<clave>`.
+- **Base de una institución nueva** (`docs/alta-de-una-institucion.md`): `generar-linea-base.mjs` escribe `supabase/linea-base/`
+  leyendo el catálogo de la plantilla, `armar-base-nueva.mjs` la aplica a una base vacía y `probar-linea-base.mjs` la arma en
+  memoria en cada PR, **con las migraciones que siguen**: una migración nueva tiene que andar en una base sin datos. Una tabla
+  nueva se clasifica en `_comun/filas-del-producto.mjs` al volver a generar la línea base.
 - `db query` se arma sólo con `scripts/_comun/consulta-sql.mjs` (CLI 3, 2026-11-04): las lecturas van
   con `--read-only`, y lo que escribe corta antes de empezar sin `SUPABASE_YES` exportada en ese shell.
 - Un guion que corre horas escucha el evento `error` de su cliente de `pg` (si no, una conexión muerta
