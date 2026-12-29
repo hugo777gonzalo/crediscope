@@ -34,8 +34,7 @@
 // sus evaluaciones: si no, con una de prueba se consultaría a una persona de verdad.
 // Una de producción, al revés, no acepta ninguna.
 //
-// Lo que todavía no está (no se promete): los avisos y los topes
-// por minuto y por día.
+// Lo que todavía no está (no se promete): los avisos.
 
 import { cabecerasSinCors } from "./cors.ts";
 import { exigirEsquema } from "./version-esquema.ts";
@@ -51,6 +50,7 @@ import { datosDeLaEvaluacionSimulada } from "./sandbox-pasos.ts";
 import { MODULOS_DE_LA_API } from "./modulos-de-la-api.ts";
 import { validarDecisionInformada } from "./decision-de-la-api.ts";
 import { alcanceDeLaOperacion, clienteDeLaFicha, type ClienteDeLaApi, pedirFicha, PREFIJO_DE_LA_FICHA } from "./acceso-de-la-api.ts";
+import { consumirTopes, esperaEstimada, noLlegaAlPlazo } from "./topes-de-la-api.ts";
 import { rutaDeLaApi } from "./ruta-de-la-api.ts";
 
 // deno-lint-ignore no-explicit-any
@@ -65,9 +65,10 @@ const SONDEO_MS = 2_000;
 // Cuántas evaluaciones de la institución pueden estar en curso a la vez. Es un
 // valor de la institución, no de la plataforma: vive en config_operativa.
 const TOPE_EN_CURSO_POR_DEFECTO = 50;
-// Segundos que se estiman para terminar, según lo que corre cada modalidad
-// (Proveedor_Info_1 ~60 s, Equifax unos segundos, el modelo ~25 s; docs de la propuesta, 2.1 a 2.4).
-const ESPERA_BASE_S: Record<string, number> = { basico: 90, pro: 95, plus: 105 };
+// Los demás topes, si la configuración no trae uno (los de la 167).
+const TOPE_POR_MINUTO = 60;
+const TOPE_POR_DIA = 2_000;
+const TOPE_DE_PEDIDOS_POR_MINUTO = 600;
 
 export interface DependenciasDeLaPuerta {
   // Cliente de servicio de supabase-js.
@@ -201,6 +202,12 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo: 
     if (sinEsquema) return problema("servicio-no-disponible", "El servicio no está listo para recibir evaluaciones.", undefined, { "Retry-After": "60" });
 
     try {
+      // Todo pedido de una credencial cuenta, también una lectura: preguntar sin
+      // parar por el estado también gasta la base.
+      if (credencial) {
+        const pedidos = await consumirTopes(db, credencial.clientId, [{ nombre: "pedidos", tope: await configNumero("api_tope_pedidos_por_minuto", TOPE_DE_PEDIDOS_POR_MINUTO), segundos: 60 }]);
+        if (pedidos.rechazo) return problema(pedidos.rechazo.codigo, pedidos.rechazo.detalle, undefined, pedidos.encabezados);
+      }
       if (ruta === "/evaluaciones" && req.method === "POST") return await crear(req, actor);
       if (ruta === "/evaluaciones" && req.method === "GET") return await buscar(new URL(req.url).searchParams.get("referencia"));
       const m = /^\/evaluaciones\/([^/]+)$/.exec(ruta);
@@ -228,9 +235,9 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo: 
       });
     }
 
-    function aceptada(s: Fila, enCurso: number, extra: Record<string, string> = {}): Response {
+    function aceptada(s: Fila, adelante: number, extra: Record<string, string> = {}): Response {
       const id = idDeLaEvaluacion(s.id);
-      const espera = (ESPERA_BASE_S[s.modalidad] ?? 90) + Math.floor(enCurso / 8) * 60;
+      const espera = esperaEstimada(s.modalidad, adelante);
       return json(
         { id, estado: estadoDeLaApi(s as unknown as FilaDeLaCola), referencia: s.referencia, recibidaEl: new Date(s.creada_el).toISOString(), esperaEstimadaSegundos: espera },
         202,
@@ -405,6 +412,19 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo: 
       if (enCurso >= (await configNumero("api_tope_en_curso", TOPE_EN_CURSO_POR_DEFECTO))) {
         return problema("limite-de-velocidad", "Hay demasiadas evaluaciones en curso. Reintentá en unos minutos.", undefined, { "Retry-After": "30" });
       }
+      // Las interactivas pasan primero: una nueva espera sólo a las otras interactivas.
+      let adelante = enCurso;
+      if (datos.prioridad !== "diferida") {
+        const { count: interactivas } = await db.from("solicitudes").select("id", { count: "exact", head: true }).eq("origen", "api").eq("estado", "en_evaluacion").eq("prioridad", "interactiva");
+        adelante = interactivas ?? enCurso;
+      }
+      const tarde = noLlegaAlPlazo(modalidad, datos.prioridad, adelante);
+      if (tarde) return problema("capacidad-agotada", tarde.detalle, undefined, { "Retry-After": String(tarde.reintentarEn) });
+
+      // Lo último antes de guardar: un pedido mal hecho, repetido o rechazado no gasta el tope.
+      const [porMinuto, porDia] = await Promise.all([configNumero("api_tope_por_minuto", TOPE_POR_MINUTO), configNumero("api_tope_por_dia", TOPE_POR_DIA)]);
+      const topes = await consumirTopes(db, credencial?.clientId ?? `cuenta:${actor.id}`, [{ nombre: "por-minuto", tope: porMinuto, segundos: 60 }, { nombre: "por-dia", tope: porDia, segundos: 86_400 }]);
+      if (topes.rechazo) return problema(topes.rechazo.codigo, topes.rechazo.detalle, undefined, topes.encabezados);
 
       const { data: cliente } = await db.from("clients").select("id").eq("cedula", identificacion).maybeSingle();
       const ahora = new Date();
@@ -481,11 +501,11 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo: 
           await new Promise((r) => setTimeout(r, Math.min(SONDEO_MS, Math.max(0, limite - Date.now()))));
           const { data: actual } = await db.from("solicitudes").select("*").eq("id", creada.id).maybeSingle();
           if (actual && esEstadoFinal(estadoDeLaApi(actual as unknown as FilaDeLaCola))) {
-            return await respuestaDeLaEvaluacion(actual, { Location: direccionDe(actual.id), "Preference-Applied": `wait=${segundos}` });
+            return await respuestaDeLaEvaluacion(actual, { Location: direccionDe(actual.id), "Preference-Applied": `wait=${segundos}`, ...topes.encabezados });
           }
         }
       }
-      return aceptada(creada, enCurso);
+      return aceptada(creada, adelante, topes.encabezados);
     }
 
     async function buscarPorClave(clave: string): Promise<Fila | null> {

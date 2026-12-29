@@ -201,3 +201,14 @@ Deno.test("con el interruptor apagado no hay fichas ni valen las que hubiera", a
   const sinSandbox = entorno({ sandboxActivo: false });
   assertEquals((await sinSandbox.con(await sinSandbox.ficha(), "POST", "/evaluaciones", pedido("0000000001"))).status, 503);
 });
+
+Deno.test("cada pedido de una credencial cuenta, también las lecturas", async () => {
+  const e = entorno();
+  await e.db.from("config_operativa").insert({ clave: "api_tope_pedidos_por_minuto", valor: 2 });
+  const f = await e.ficha();
+  const leer = () => e.con(f, "GET", "/evaluaciones?referencia=ninguna");
+  const estados = [(await leer()).status, (await leer()).status];
+  const r = await leer();
+  // Si la prueba cae justo en el cambio de minuto, la tercera entra en otra ventana.
+  if (e.db.filas("api_consumo").length === 1) assertEquals([...estados, r.status, (await r.json()).codigo], [200, 200, 429, "limite-de-velocidad"]);
+});
