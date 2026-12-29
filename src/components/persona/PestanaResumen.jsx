@@ -135,7 +135,7 @@ function Requisitos({ caso, solicitud, acciones, enlace }) {
   );
 }
 
-export default function PestanaResumen({ caso, solicitud, analisis, perfil, perfilLeido, cedula, consulta, conducta, estimacion, falloLaEstimacion, irAPestana, alDecidir }) {
+export default function PestanaResumen({ caso, solicitud, analisis, perfil, perfilLeido, cedula, consulta, conducta, estimacion, falloLaEstimacion, irAPestana, alDecidir, bloqueo }) {
   const f = perfilLeido?.fuentesIngreso ?? null;
   const capacidad = solicitud?.resultado?.capacidad?.capacidad ?? null;
   const hallazgos = perfil?.control_bloqueo?.hallazgos ?? [];
@@ -201,7 +201,7 @@ export default function PestanaResumen({ caso, solicitud, analisis, perfil, perf
       </div>
 
       <aside className="crediscope-persona-lateral">
-        {hallazgos.length ? <ListaControlPanel controlBloqueo={perfil.control_bloqueo} /> : null}
+        {hallazgos.length ? <ListaControlPanel controlBloqueo={perfil.control_bloqueo} consultadoEl={perfil.created_at} {...bloqueo} /> : null}
         {conAnalisis ? <Requisitos caso={caso} solicitud={solicitud} acciones={analisis?.acciones_sugeridas ?? []} enlace={irAPestana("requisitos")} /> : null}
         {solicitud ? (
           <DecisionDeLaSolicitud key={solicitud.id} solicitud={solicitud} alDecidir={alDecidir} plegada />
