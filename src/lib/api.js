@@ -304,6 +304,33 @@ export async function getSolicitudesRecientes({ limite = 8 } = {}) {
   return data ?? [];
 }
 
+/**
+ * Las que se guardaron sin analizar y esperan que alguien las empiece, de la más vieja a la más nueva: { filas, total }. El filtro es la regla
+ * de `sinEmpezar()` dicha en la consulta: los pasos corren en orden, así que con el primero pendiente no empezó ninguno. Las de la API no
+ * entran: las toma el trabajador.
+ */
+export async function getSolicitudesSinAnalizar({ limite = 20 } = {}) {
+  const { data, count, error } = await supabase
+    .from("solicitudes")
+    .select("id, identificacion, modalidad, monto, plazo_meses, estado, pasos, intentos, creada_el, decision", { count: "exact" })
+    .eq("estado", "en_evaluacion")
+    .eq("origen", "pantalla")
+    .is("decision", null)
+    .eq("pasos->0->>estado", "pendiente")
+    .order("creada_el", { ascending: true })
+    .limit(limite);
+  if (error) throw error;
+  return { filas: data ?? [], total: count ?? 0 };
+}
+
+/** ¿Tiene algún análisis completo, con solicitud o sin ella? Uno que falló no cuenta: no hay nada que leer. */
+export async function tieneAnalisisCompleto(clientId) {
+  if (!clientId) return false;
+  const { data, error } = await supabase.from("analysis_results").select("id").eq("client_id", clientId).is("fallo", null).is("fallo_tipo", null).limit(1);
+  if (error) throw error;
+  return data.length > 0;
+}
+
 // Los hechos de cada solicitud de una persona, para calcular su estado
 // (_shared/estado-de-la-persona.ts, 134), y lo que las distingue en la pantalla
 // de la persona. Sin el resultado entero: sólo la recomendación del modelo.

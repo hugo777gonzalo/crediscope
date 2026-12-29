@@ -8,7 +8,7 @@ import { baseEnMemoria } from "./base-en-memoria-de-prueba.ts";
 import { sePuedeCancelar } from "./cola-de-evaluaciones.ts";
 import { validarDecisionInformada } from "./decision-de-la-api.ts";
 import { erroresContraLaEspecificacion, cumpleLaEspecificacion } from "./especificacion-de-prueba.ts";
-import { estadoDeLaPersona } from "./estado-de-la-persona.ts";
+import { estadoDeCalificacion, hechosDeLaFila } from "./estado-de-la-persona.ts";
 import { pasosIniciales } from "./modalidades.ts";
 import { crearPuertaDeLaApi } from "./puerta-de-la-api.ts";
 import { rondaDeEvaluaciones } from "./trabajador-de-evaluaciones.ts";
@@ -169,8 +169,9 @@ Deno.test("la puerta acepta y rechaza la misma decisión que la especificación"
   assert(!validarDecisionInformada({ ...DECISION, decididaEl: new Date(Date.now() + 3_600_000).toISOString() }).ok);
 });
 
-Deno.test("una evaluación cancelada no mueve el estado de la persona", () => {
+Deno.test("una evaluación cancelada no mueve el estado de calificación de la persona", () => {
   const cancelada = { id: "b", creada_el: "2026-10-02T00:00:00Z", estado: "cancelada" };
-  assertEquals(estadoDeLaPersona([cancelada]).estado, "prospecto");
-  assertEquals(estadoDeLaPersona([{ id: "a", creada_el: "2026-10-01T00:00:00Z", estado: "evaluada", decision: "aprobado", decidida_el: "2026-10-01T01:00:00Z" }, cancelada]).estado, "aprobado");
+  assertEquals(estadoDeCalificacion([cancelada].map(hechosDeLaFila)).estado, "sin_analizar");
+  const respondida = { id: "a", creada_el: "2026-10-01T00:00:00Z", estado: "evaluada", decision: "aprobado", decidida_el: "2026-10-01T01:00:00Z" };
+  assertEquals(estadoDeCalificacion([respondida, cancelada].map(hechosDeLaFila)), { estado: "calificado", respuesta: "aprobado" });
 });
