@@ -1,45 +1,30 @@
-// El estado de la persona (docs/modelo-de-la-persona.md), calculado desde los
-// hechos: sus solicitudes, lo que recomendó el modelo y lo que decidió la
-// institución (134). No se escribe a mano en ningún lado (negocio, 2026-10-12):
-// un estado guardado aparte se desfasa de los hechos el primer día que alguien
-// corrige una decisión.
+// El estado de calificación de la persona (docs/definiciones-estados-y-respuestas.md,
+// sección 1) y lo que la institución responde a una solicitud (134).
 //
-// Lo importan la pantalla y las funciones: una sola implementación.
+// El estado se calcula desde los hechos y no se escribe a mano en ningún lado
+// (negocio, 2026-10-12): uno guardado aparte se desfasa de los hechos el primer
+// día que alguien corrige una respuesta. Lo importan la pantalla y las
+// funciones: una sola implementación.
 //
-// Decisiones que el negocio no tomó y que se resolvieron así hasta que diga
-// otra cosa (modelo-de-la-persona.md, sección 5, punto 6):
-//   - manda la última solicitud. Quien quedó No aprobado y vuelve a pedir un
-//     crédito pasa a En proceso; quien fue aprobado y pide otro, también;
-//   - Preaprobado es sólo cuando el modelo recomienda Aprobar (P3 del plan de la
-//     demo). Con Revisar o Negar la persona sigue En proceso hasta que el
-//     analista decide: el modelo aconseja, no rechaza.
-// Cliente activo y Cliente cerrado necesitan los créditos, que todavía no
-// existen como entidad: esta función no los devuelve nunca.
+// Hasta el 2026-12-29 eran Prospecto, En proceso, Preaprobado, Aprobado y No
+// aprobado. El negocio los separó: aprobar o negar es una respuesta, y es de la
+// solicitud. El otro dato de la persona, su tipo (Prospecto, Cliente activo,
+// Cliente inactivo), sale de los créditos, que todavía no existen: no se calcula.
 
-export const ESTADO_DE_LA_PERSONA_VERSION = "estado-persona-v1";
+import { estadoDeLaApi, type FilaDeLaCola } from "./cola-de-evaluaciones.ts";
 
-export type EstadoDeLaPersona =
-  | "prospecto"
-  // «En proceso». No se usa el código en_proceso: ya es un estado de la
-  // evaluación en api/openapi.yaml (modelo-de-la-persona.md, 5).
-  | "con_solicitud"
-  | "preaprobado"
-  | "aprobado"
-  | "no_aprobado"
-  | "cliente_activo"
-  | "cliente_cerrado";
+export type EstadoDeCalificacion = "sin_analizar" | "en_analisis" | "analizado" | "calificado";
 
-export const NOMBRE_DEL_ESTADO: Record<EstadoDeLaPersona, string> = {
-  prospecto: "Prospecto",
-  con_solicitud: "En proceso",
-  preaprobado: "Preaprobado",
-  aprobado: "Aprobado",
-  no_aprobado: "No aprobado",
-  cliente_activo: "Cliente activo",
-  cliente_cerrado: "Cliente cerrado",
+export const NOMBRE_DEL_ESTADO_DE_CALIFICACION: Record<EstadoDeCalificacion, string> = {
+  sin_analizar: "Sin analizar",
+  en_analisis: "En análisis",
+  analizado: "Analizado",
+  calificado: "Calificado",
 };
 
 export type Decision = "aprobado" | "rechazado" | "desistido";
+/** Lo que contesta la institución. Desistir no es una respuesta: lo hace quien pidió el crédito. */
+export type Respuesta = Exclude<Decision, "desistido">;
 
 // En femenino: la respuesta es de la solicitud, no de la persona (docs/definiciones-estados-y-respuestas.md). Las claves guardadas no cambian.
 export const NOMBRE_DE_LA_DECISION: Record<Decision, string> = {
@@ -48,22 +33,32 @@ export const NOMBRE_DE_LA_DECISION: Record<Decision, string> = {
   desistido: "Desistió",
 };
 
-// Lo que hace falta de una fila de `solicitudes`. La recomendación es la de
-// resultado.analisis.recomendacion.
+/**
+ * ¿Entró y todavía no empezó a analizarse? Es la «recibida» de la API, con su misma regla: ningún paso corrió ni se intentó. Le pasa a la que
+ * espera en la cola y a la que se guardó sin analizar; decir «En análisis» de ésas era decir que alguien las estaba mirando (negocio, 2026-12-29).
+ */
+export function sinEmpezar(s: Partial<FilaDeLaCola> | null | undefined): boolean {
+  return Boolean(s?.pasos?.length) && estadoDeLaApi(s as FilaDeLaCola) === "recibida";
+}
+
+// Lo que hace falta de una solicitud para saber en qué está la persona.
 export interface HechosDeUnaSolicitud {
   id: string;
   creada_el: string;
   estado: string;
-  evaluada_el?: string | null;
-  decision?: string | null;
-  decidida_el?: string | null;
-  recomendacion?: string | null;
+  /** Entró y ningún paso de su evaluación empezó. */
+  ingresada: boolean;
+  /** Tiene un análisis, aunque después fallara otro paso o la persona desistiera. */
+  analizada: boolean;
+  desistio: boolean;
+  respuesta: Respuesta | null;
+  respondida_el: string | null;
 }
 
-export interface CambioDeEstado {
-  estado: EstadoDeLaPersona;
-  desde: string | null;
-  solicitudId: string | null;
+export interface CalificacionDeLaPersona {
+  estado: EstadoDeCalificacion;
+  /** Sólo en Calificado: decir que alguien la revisó sin decir qué contestó se lee como que es apta. */
+  respuesta: Respuesta | null;
 }
 
 const marca = (iso: string | null | undefined) => {
@@ -71,59 +66,47 @@ const marca = (iso: string | null | undefined) => {
   return Number.isFinite(t) ? t : -Infinity;
 };
 
-function estadoPorDecision(decision: string | null | undefined): EstadoDeLaPersona | null {
-  if (decision === "aprobado") return "aprobado";
-  if (decision === "rechazado" || decision === "desistido") return "no_aprobado";
-  return null;
+// La última por esa fecha; el id desempata para que el resultado no dependa del orden en que llegaron las filas.
+function ultimaPor(solicitudes: HechosDeUnaSolicitud[], fecha: "creada_el" | "respondida_el"): HechosDeUnaSolicitud | null {
+  return [...solicitudes].sort((a, b) => marca(b[fecha]) - marca(a[fecha]) || (a.id < b.id ? 1 : -1))[0] ?? null;
 }
 
-// Los estados por los que pasó la persona con UNA solicitud, en orden.
-function cambiosDeUnaSolicitud(s: HechosDeUnaSolicitud): CambioDeEstado[] {
-  const cambios: CambioDeEstado[] = [{ estado: "con_solicitud", desde: s.creada_el, solicitudId: s.id }];
-  // Un desistimiento puede llegar antes de que termine la evaluación: entonces
-  // la persona nunca estuvo Preaprobada, aunque la evaluación termine después.
-  const decididaAntes = s.decision && marca(s.decidida_el) < marca(s.evaluada_el);
-  if (s.estado === "evaluada" && s.recomendacion === "aprobar" && !decididaAntes) {
-    cambios.push({ estado: "preaprobado", desde: s.evaluada_el ?? null, solicitudId: s.id });
-  }
-  const porDecision = estadoPorDecision(s.decision);
-  if (porDecision) cambios.push({ estado: porDecision, desde: s.decidida_el ?? null, solicitudId: s.id });
-  return cambios;
+// Abierta: se está analizando o espera la respuesta. Una Ingresada todavía no
+// dice nada de la persona; una evaluación que no se completó o se canceló,
+// tampoco: contarlas la dejaba En proceso para siempre.
+const estaAbierta = (s: HechosDeUnaSolicitud) => !s.respuesta && !s.desistio && (s.estado === "evaluada" || (s.estado === "en_evaluacion" && !s.ingresada));
+
+/**
+ * Con varias solicitudes manda la última que siga abierta y, si no hay ninguna, la última respondida (negocio, 2026-12-29): con una negada y
+ * otra en análisis, la persona está En análisis. `tieneAnalisis`: si hay un análisis completo de la persona hecho sin solicitud, con el crédito
+ * de referencia o en un lote; sin eso, a quien sólo pasó por un lote se la daba por no analizada.
+ */
+export function estadoDeCalificacion(solicitudes: HechosDeUnaSolicitud[], { tieneAnalisis = false }: { tieneAnalisis?: boolean } = {}): CalificacionDeLaPersona {
+  const abierta = ultimaPor(solicitudes.filter(estaAbierta), "creada_el");
+  if (abierta) return { estado: abierta.estado === "evaluada" ? "analizado" : "en_analisis", respuesta: null };
+  const respondida = ultimaPor(solicitudes.filter((s) => s.respuesta), "respondida_el");
+  if (respondida) return { estado: "calificado", respuesta: respondida.respuesta };
+  return { estado: tieneAnalisis || solicitudes.some((s) => s.analizada) ? "analizado" : "sin_analizar", respuesta: null };
 }
 
-// Ordena por fecha de creación; el id desempata para que el resultado no
-// dependa del orden en que llegaron las filas.
-function enOrden(solicitudes: HechosDeUnaSolicitud[]): HechosDeUnaSolicitud[] {
-  return [...solicitudes]
-    // Una evaluación cancelada no dice nada de la persona: se pidió por error o se
-    // retiró la autorización antes de consultar. La persona sigue como estaba.
-    .filter((s) => s && typeof s.id === "string" && s.estado !== "cancelada")
-    .sort((a, b) => marca(a.creada_el) - marca(b.creada_el) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-}
+const esRespuesta = (d: unknown): d is Respuesta => d === "aprobado" || d === "rechazado";
 
-// El historial completo: un cambio por cada estado por el que pasó, el
-// primero siempre Prospecto (sin fecha: no se sabe desde cuándo la conocemos).
-export function historialDeLaPersona(solicitudes: HechosDeUnaSolicitud[]): CambioDeEstado[] {
-  const historial: CambioDeEstado[] = [{ estado: "prospecto", desde: null, solicitudId: null }];
-  for (const s of enOrden(solicitudes)) historial.push(...cambiosDeUnaSolicitud(s));
-  return historial;
-}
-
-export function estadoDeLaPersona(solicitudes: HechosDeUnaSolicitud[]): CambioDeEstado {
-  const historial = historialDeLaPersona(solicitudes);
-  return historial[historial.length - 1];
-}
-
-// Desde una fila de `solicitudes` tal como la lee la pantalla o la función.
+// Desde una fila de `solicitudes` tal como la lee la pantalla o la función. La
+// respuesta es la última que dio la institución aunque después la persona
+// desistiera: desistir se guarda todavía como una decisión más (134) y taparía
+// que alguien ya la había revisado.
 export function hechosDeLaFila(fila: Record<string, any>): HechosDeUnaSolicitud {
+  const decisiones: Record<string, any>[] = fila.decisiones?.length ? fila.decisiones : [{ decision: fila.decision, decididaEl: fila.decidida_el }];
+  const respuesta = decisiones.filter((d) => esRespuesta(d?.decision)).pop() ?? null;
   return {
     id: fila.id,
     creada_el: fila.creada_el,
     estado: fila.estado,
-    evaluada_el: fila.evaluada_el ?? null,
-    decision: fila.decision ?? null,
-    decidida_el: fila.decidida_el ?? null,
-    recomendacion: fila.recomendacion ?? fila.resultado?.analisis?.recomendacion ?? null,
+    ingresada: sinEmpezar(fila),
+    analizada: Boolean(fila.analysis_result_id),
+    desistio: fila.decision === "desistido",
+    respuesta: respuesta?.decision ?? null,
+    respondida_el: respuesta?.decididaEl ?? null,
   };
 }
 

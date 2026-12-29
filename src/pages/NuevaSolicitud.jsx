@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { CheckCircle2, Layers, ShieldAlert } from "lucide-react";
-import { evaluarSolicitud, getSolicitudesRecientes } from "../lib/api.js";
+import { CheckCircle2, Layers } from "lucide-react";
+import { evaluarSolicitud, getSolicitudesRecientes, getSolicitudesSinAnalizar } from "../lib/api.js";
 import { useBuro } from "../lib/useBuro.js";
 import { useProfile, esAdmin } from "../lib/useProfile.js";
 import { aNumero, useCondicionesDelCredito } from "../lib/credito.js";
-import { moneda, plural } from "../lib/formatos.js";
-import { TARIFA_EQUIFAX_USD } from "../lib/costoEquifax.js";
+import { entero, moneda, plural } from "../lib/formatos.js";
 import { formatearFechaHora } from "../lib/fechas.js";
 import { estadoDeLaSolicitud } from "../lib/solicitudDeLaPersona.js";
 import CondicionesDelCredito from "../components/credito/CondicionesDelCredito.jsx";
+import ConfirmarPlus from "../components/credito/ConfirmarPlus.jsx";
 import IngresoDeclarado from "../components/credito/IngresoDeclarado.jsx";
 import Aviso from "../components/ui/Aviso.jsx";
 import AvisoDeError from "../components/ui/AvisoDeError.jsx";
@@ -26,6 +26,23 @@ import { validarPedido } from "../../supabase/functions/_shared/simulador-credit
 // Las modalidades son tarjetas que dicen qué hace cada una, para que alguien
 // que no estuvo en el diseño entienda la diferencia sin preguntar.
 
+function ListaDeSolicitudes({ solicitudes }) {
+  return (
+    <div className="crediscope-capacidad-lista">
+      {solicitudes.map((s) => (
+        <Link key={s.id} to={`/solicitud/${s.id}`} className="crediscope-capacidad-fila crediscope-solicitud-reciente">
+          <span>
+            <strong>{MODALIDADES[s.modalidad]?.nombre}</strong> · {s.identificacion}
+            {s.monto ? ` · ${moneda(Number(s.monto))} a ${plural(s.plazo_meses, "mes", "meses")}` : ""}
+            <span className="crediscope-celda-sub">{formatearFechaHora(s.creada_el)}</span>
+          </span>
+          <span>{estadoDeLaSolicitud(s)}</span>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
 export default function NuevaSolicitud() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -37,10 +54,13 @@ export default function NuevaSolicitud() {
   const [modalidad, setModalidad] = useState(Object.hasOwn(MODALIDADES, params.get("modalidad") ?? "") ? params.get("modalidad") : "pro");
   const [declarado, setDeclarado] = useState("");
   const { valores, cambiar, pedido } = useCondicionesDelCredito({ monto: params.get("monto") ?? undefined, plazo: params.get("plazo") ?? undefined });
-  const [enviando, setEnviando] = useState(false);
+  const [enviando, setEnviando] = useState(null);
   const [error, setError] = useState(null);
   const [recientes, setRecientes] = useState(null);
   const [errorRecientes, setErrorRecientes] = useState(null);
+  // Las que alguien guardó sin analizar: sin esta lista, una que ya no está entre las recientes sólo se encontraba sabiendo la cédula.
+  const [sinAnalizar, setSinAnalizar] = useState({ filas: [], total: 0 });
+  const [errorSinAnalizar, setErrorSinAnalizar] = useState(null);
   // A qué (modalidad y persona) se le pidió confirmar: si cambia cualquiera de las dos, hay que confirmar de nuevo.
   const [confirmadaPara, setConfirmadaPara] = useState(null);
   const botonesDeModalidad = useRef({});
@@ -52,6 +72,8 @@ export default function NuevaSolicitud() {
       setRecientes([]);
       setErrorRecientes(err);
     });
+    setErrorSinAnalizar(null);
+    getSolicitudesSinAnalizar().then(setSinAnalizar).catch(setErrorSinAnalizar);
   }
 
   useEffect(cargarRecientes, []);
@@ -75,7 +97,7 @@ export default function NuevaSolicitud() {
       setConfirmadaPara(llaveDeConfirmacion);
       return;
     }
-    crear();
+    crear({ analizar: true });
   }
 
   // Las modalidades son un grupo de opciones: una sola parada con el tabulador y las flechas para cambiar.
@@ -90,9 +112,10 @@ export default function NuevaSolicitud() {
     botonesDeModalidad.current[siguiente]?.focus();
   }
 
-  async function crear() {
+  // `enviando` guarda cuál de los dos botones se apretó.
+  async function crear({ analizar }) {
     setConfirmadaPara(null);
-    setEnviando(true);
+    setEnviando(analizar ? "analizar" : "guardar");
     setError(null);
     try {
       const declaradoNumero = aNumero(declarado);
@@ -105,10 +128,10 @@ export default function NuevaSolicitud() {
         // declarado juntos, dentro de `solicitudDeCredito`.
         ...(def.exigeCondiciones ? { solicitudDeCredito: { ...pedido, ...ingresoDeclarado } } : {}),
       });
-      navigate(`/solicitud/${creada.id}`);
+      navigate(`/solicitud/${creada.id}`, { state: { analizar } });
     } catch (err) {
       setError(err);
-      setEnviando(false);
+      setEnviando(null);
     }
   }
 
@@ -206,34 +229,41 @@ export default function NuevaSolicitud() {
       {error ? <AvisoDeError error={error} /> : null}
 
       {confirmando ? (
-        <div className="crediscope-equifax-confirmar" role="group" aria-labelledby="solicitud-confirmar-titulo" style={{ marginTop: 18 }}>
-          <p id="solicitud-confirmar-titulo" className="crediscope-equifax-confirmar-titulo">
-            <ShieldAlert size={18} aria-hidden="true" />
-            Plus puede cobrar una consulta a Equifax
-          </p>
-          <p className="crediscope-muted">
-            Si la persona ya tiene una consulta vigente, se usa sin volver a pagar. Si no, se consulta ahora y se cobra ({moneda(TARIFA_EQUIFAX_USD, 2)} por consulta).
-            Queda registrado quién la pidió.
-          </p>
-          <div className="crediscope-equifax-confirmar-botones">
-            <button type="button" className="crediscope-btn" onClick={crear} disabled={enviando}>
-              {enviando ? "Creando la solicitud..." : "Sí, evaluar en Plus"}
-            </button>
-            <button type="button" className="crediscope-btn crediscope-btn-ghost" onClick={() => setConfirmadaPara(null)} disabled={enviando}>
-              Cancelar
-            </button>
-          </div>
-        </div>
+        <ConfirmarPlus
+          texto={enviando ? "Creando la solicitud..." : "Sí, evaluar en Plus"}
+          enviando={Boolean(enviando)}
+          alConfirmar={() => crear({ analizar: true })}
+          alCancelar={() => setConfirmadaPara(null)}
+        />
       ) : (
         <div className="crediscope-solicitud-acciones">
-          <button type="submit" className="crediscope-btn crediscope-solicitud-evaluar" disabled={!listo || enviando}>
-            {enviando ? "Creando la solicitud..." : `Evaluar en ${def.nombre}`}
+          <button type="submit" className="crediscope-btn crediscope-solicitud-evaluar" disabled={!listo || Boolean(enviando)}>
+            {enviando === "analizar" ? "Creando la solicitud..." : `Evaluar en ${def.nombre}`}
+          </button>
+          <button
+            type="button"
+            className="crediscope-btn crediscope-btn-ghost crediscope-solicitud-evaluar"
+            disabled={!listo || Boolean(enviando)}
+            onClick={() => crear({ analizar: false })}
+          >
+            {enviando === "guardar" ? "Guardando..." : "Guardar sin analizar"}
           </button>
           <span className="crediscope-muted">
             {modalidad === "basico" ? "Consulta a la persona si no tiene un perfil de los últimos 7 días y arma la recomendación." : "Consulta a la persona si hace falta, arma la recomendación y calcula la cuota y la capacidad."}
           </span>
         </div>
       )}
+
+      {errorSinAnalizar ? <AvisoDeError error={errorSinAnalizar} alReintentar={cargarRecientes} /> : null}
+      {sinAnalizar.total ? (
+        <section className="crediscope-card" style={{ marginTop: 24 }}>
+          <h3 style={{ marginTop: 0 }}>Ingresadas sin analizar · {entero(sinAnalizar.total)}</h3>
+          <ListaDeSolicitudes solicitudes={sinAnalizar.filas} />
+          {sinAnalizar.total > sinAnalizar.filas.length ? (
+            <p className="crediscope-credito-ayuda">Se muestran las {entero(sinAnalizar.filas.length)} más antiguas.</p>
+          ) : null}
+        </section>
+      ) : null}
 
       <section className="crediscope-card" style={{ marginTop: 24 }}>
         <h3 style={{ marginTop: 0 }}>Solicitudes recientes</h3>
@@ -249,18 +279,7 @@ export default function NuevaSolicitud() {
             Todavía no hay solicitudes.
           </p>
         ) : (
-          <div className="crediscope-capacidad-lista">
-            {recientes.map((r) => (
-              <Link key={r.id} to={`/solicitud/${r.id}`} className="crediscope-capacidad-fila crediscope-solicitud-reciente">
-                <span>
-                  <strong>{MODALIDADES[r.modalidad]?.nombre}</strong> · {r.identificacion}
-                  {r.monto ? ` · ${moneda(Number(r.monto))} a ${plural(r.plazo_meses, "mes", "meses")}` : ""}
-                  <span className="crediscope-celda-sub">{formatearFechaHora(r.creada_el)}</span>
-                </span>
-                <span>{estadoDeLaSolicitud(r)}</span>
-              </Link>
-            ))}
-          </div>
+          <ListaDeSolicitudes solicitudes={recientes} />
         )}
       </section>
     </form>

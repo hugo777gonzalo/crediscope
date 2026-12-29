@@ -608,16 +608,16 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    (`EQUIFAX_TOPE_DIARIO`, hoy 30 en toda la base). Falta decidir **quién paga** cada institución
    y su tope propio, y qué pasa cuando el tope diario se agota a mitad de un día de campaña (hoy
    la evaluación termina `fallida`/`tope_diario_agotado`, sin reintentar hasta mañana).
-10. **Estados de la persona en la bandeja, el Expediente y Monitoreo.** Se hace cuando se
+10. **El estado de calificación en la bandeja y en Monitoreo.** Se hace cuando se
     rehagan esos procesos (negocio, 2026-10-19). Para la bandeja conviene calcularlo en la base
     (`resumen_por_persona`): hoy la regla vive sólo en `estado-de-la-persona.ts` y las dos copias
-    tendrían que cambiar juntas. Cliente activo y Cliente cerrado esperan a los créditos.
+    tendrían que cambiar juntas. El tipo de persona (Prospecto, Cliente activo, Cliente inactivo) espera a los créditos.
     Abierta en `docs/modelo-de-la-persona.md`, sección 5: confirmar «Explorador de la fuente de datos».
     **Definiciones nuevas (negocio, 2026-12-28 y 2026-12-29)**: Aprobado o Negado son respuestas y no
     estados; la solicitud tiene Estado, Recomendación, Respuesta y Seguimiento. Están en
     `docs/definiciones-estados-y-respuestas.md`, con el mapa por etapas (sección 6). La 1, los nombres en pantalla,
-    está hecha; el texto del paso «Recomendación» espera al próximo despliegue de las funciones. Las 2 a 5 esperan el
-    sí del negocio, y «Aprobar Directo» y «Aprobar con Requisitos», la próxima versión del marco.
+    y la 2, el estado de calificación y guardar una solicitud sin analizarla, están hechas; el texto del paso
+    «Recomendación» espera al próximo despliegue de las funciones. Las 3 a 5 esperan el sí del negocio, y «Aprobar Directo» y «Aprobar con Requisitos», la próxima versión del marco.
 11. **Qué consulta de Equifax entra en la capacidad de pago.** La pantalla y la función usan la
     última de la persona aunque haya vencido; Plus, sólo la vigente; Pro, ninguna. El enlace
     «Ver el detalle de la capacidad de pago» de la solicitud puede dar otra cuota que la

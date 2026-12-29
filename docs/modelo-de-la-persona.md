@@ -6,9 +6,9 @@ llama cada cosa. **Lo que está escrito como decidido lo escribió el negocio;
 lo que dice «propuesta» es de quien redactó este documento y está para
 confirmar.**
 
-**Los estados de la sección 1 van a cambiar.** El negocio decidió el 2026-12-28 y el 2026-12-29 que Aprobado o
-Negado son respuestas y no estados: las definiciones nuevas están en `docs/definiciones-estados-y-respuestas.md`.
-Hasta que se aplique cada etapa, lo que está en la aplicación es lo de acá.
+**Los estados cambiaron el 2026-12-29.** El negocio decidió que Aprobado o Negado son respuestas a una solicitud y no
+estados de la persona: las definiciones están en `docs/definiciones-estados-y-respuestas.md`, y ese documento manda sobre
+éste. Acá queda el árbol de la persona y la historia de los nombres.
 
 ## 1. Qué se decidió
 
@@ -34,24 +34,17 @@ Persona → Solicitud → Evaluación → Aprobado / Rechazado → Cliente
                                                           (si se desembolsa / se genera el crédito)
 ```
 
-Los estados de la persona:
+La persona tiene dos datos (desde el 2026-12-29):
 
-| Estado | Qué quiere decir |
-|---|---|
-| **Prospecto** | Una persona que todavía no pidió nada. |
-| **En proceso** | Pidió un crédito y se está evaluando. Se llamó «Solicitante» hasta el 2026-10-18, cuando el negocio eligió este nombre (sección 5). |
-| **Preaprobado** | Pasó la evaluación y falta confirmarlo. La preaprobación la da el modelo (decisión del 2026-10-17). |
-| **Aprobado** | La institución aprobó la solicitud. |
-| **No aprobado** | Fue rechazado o desistió. Estado propio, decidido el 2026-10-18. |
-| **Cliente activo** | Tiene un crédito desembolsado. |
-| **Cliente cerrado** | Tuvo créditos y ya no debe nada. |
+| Dato | Valores | De dónde sale |
+|---|---|---|
+| **Estado de calificación** | Sin analizar · En análisis · Analizado · Calificado | De sus solicitudes y sus análisis: `estadoDeCalificacion()` (`supabase/functions/_shared/estado-de-la-persona.ts`). Nunca se guarda. Se ve en el Expediente y en la Solicitud, y Calificado lleva al lado la respuesta |
+| **Tipo de persona** | Prospecto · Cliente activo · Cliente inactivo | De sus créditos. No se calcula: los créditos no existen como entidad |
 
-**Construidos el 2026-10-18** (134): el estado se calcula desde las solicitudes
-con `estadoDeLaPersona()` (`supabase/functions/_shared/estado-de-la-persona.ts`)
-y se muestra en la solicitud. Cliente activo y Cliente cerrado todavía no se
-calculan: necesitan los créditos, que no existen como entidad.
+Del 2026-10-18 (134) al 2026-12-29 fue un solo dato con siete valores: Prospecto, En proceso, Preaprobado, Aprobado,
+No aprobado, Cliente activo y Cliente cerrado.
 
-Cómo se escriben en pantalla: «Prospecto», «Cliente activo» (oración, no
+Cómo se escriben en pantalla: «Sin analizar», «Cliente activo» (oración, no
 mayúsculas). Dos cosas que el negocio también resolvió ese día:
 
 - **«Score»** en lugar de «Puntaje» y de «score» suelto: un solo nombre, en
@@ -59,13 +52,13 @@ mayúsculas). Dos cosas que el negocio también resolvió ese día:
   la plantilla que llenan las instituciones (`puntaje`, `fuente_puntaje`) no se
   tocan: son un contrato de datos.
 - **«Persona» y no «cliente»** para quien se consulta o se evalúa. «Cliente» sólo
-  para quien está en Cliente activo o Cliente cerrado.
+  para quien es Cliente activo o Cliente inactivo.
 
 ## 2. Qué existe hoy y qué falta
 
 | Del árbol | Hoy | Falta |
 |---|---|---|
-| **Persona** | `clients` (la cédula; `es_sintetico` marca las 240 de prueba de Aval). 2.572 reales. El estado de la persona se calcula desde sus solicitudes (134); falta mostrarlo en la bandeja, en el Expediente y en Monitoreo. |
+| **Persona** | `clients` (la cédula; `es_sintetico` marca las 240 de prueba de Aval). 2.572 reales. El estado de calificación se calcula desde sus solicitudes y sus análisis, y se ve en el Expediente y en la Solicitud; falta en la bandeja y en Monitoreo. |
 | **Solicitudes** | **Es una entidad desde el 2026-10-17** (tabla `solicitudes`, 133, función `evaluar-solicitud`): modalidad (Básico, Pro, Plus), monto, plazo, tasa, Ingreso declarado, los pasos de su evaluación y lo que produjo cada módulo. La bandeja (`bandeja_solicitudes`) sigue armando una fila por persona con su último perfil y análisis, y el Laboratorio tiene `lab_solicitudes` (las de una institución dentro de un corte, sólo para analizar): son otra cosa. | El producto elegido y el monto aprobado. La decisión de la institución ya está (134): `decision`, su motivo, quién y cuándo, y el historial en `decisiones`. |
 | **Direcciones** | No hay un registro. El perfil sólo cuenta cuántas trajo la fuente y si alguna se actualizó en los últimos 12 meses. | Una tabla de direcciones de la persona, con su origen. |
 | **Empleos** | Dentro del perfil de cada consulta (`standard_profile.laboral` y las fuentes de ingreso). El Expediente los muestra en «Con qué paga». | Un historial propio por empleo, que no dependa de la última consulta. |
@@ -104,7 +97,7 @@ mayúsculas). Dos cosas que el negocio también resolvió ese día:
    pasan de uno al siguiente. Es la pantalla que hoy no existe y que la jefatura
    necesita.
 5. **El Laboratorio usa los mismos nombres**: «Con crédito» son las personas que
-   llegaron a Cliente activo o Cliente cerrado; «Sin crédito», las que se
+   llegaron a Cliente activo o Cliente inactivo; «Sin crédito», las que se
    quedaron antes.
 6. **La API para las instituciones** (`api/openapi.yaml`) usa estos nombres para
    sus recursos y estados: persona, solicitud, score, crédito. **Alineado el
@@ -115,9 +108,9 @@ mayúsculas). Dos cosas que el negocio también resolvió ese día:
    - el score y la recomendación (`aprobar`, `revisar`, `negar`) van aparte;
    - el `estado` del contrato es el de la evaluación, y lo dice. El de la
      persona y el crédito no están en la v1: esperan que se construyan los
-     estados. Si se exponen, el de la persona va como `estadoDeLaPersona` y
-     tiene que evitar el código `en_proceso`, que ya es un estado de la
-     evaluación (el segundo estado de la persona se llama «En proceso»);
+     estados. Si se expone, el de la persona va como `estadoDeCalificacion`,
+     con los códigos `sin_analizar`, `en_analisis`, `analizado` y `calificado`,
+     que no chocan con los de la evaluación;
    - la solicitud ya está en el contrato (`solicitudDeCredito`, `modalidad`) y
      su evaluación trae `capacidadDePago` aparte de la recomendación del
      modelo (2026-10-17 y 18).
@@ -128,7 +121,7 @@ mayúsculas). Dos cosas que el negocio también resolvió ese día:
   **crédito**. Un conteo dice qué cuenta: «2.572 personas», no «2.572 clientes».
 - «Cliente» sólo con crédito. Si una pantalla habla de todas las personas
   consultadas, es «persona», aunque diga «cliente» desde hace tiempo.
-- El **estado de la persona** y el **estado del análisis** son dos cosas. No se
+- El **estado de calificación** de la persona y el **estado del análisis** son dos cosas. No se
   los llama los dos «Estado» en la misma pantalla.
 - **La recomendación del modelo** (Aprobar / Revisar / Negar) **no es la decisión
   de la solicitud** (Aprobado / Rechazado): la primera aconseja y la segunda la
@@ -136,11 +129,13 @@ mayúsculas). Dos cosas que el negocio también resolvió ese día:
 
 El control de textos (`scripts/revisar-textos.mjs`) corta con «puntaje» y avisa
 de cada «cliente» que no sea «Cliente activo» o «Cliente
-cerrado».
+inactivo».
 
 ## 5. Lo que se decidió y lo que queda abierto
 
 ### Decidido el 2026-10-18
+
+Los puntos 1, 2, 5 y 6 los reemplazaron las definiciones del 2026-12-29: quedan como historia.
 
 Cuatro de los puntos que estaban abiertos los cerró el negocio. **Aplicados el
 mismo día** (134): el estado de la persona se calcula y se ve en la solicitud,
@@ -170,19 +165,15 @@ control que corta con el nombre viejo.
    2026-10-17 (P3 de `docs/plan-demo-ifi.md`, sección 0.1). El estado se sigue
    calculando de los hechos (sección 3, propuesta 1).
 
-### Sigue abierto
-
-6. **Cómo se calcula el paso de «En proceso» a «Preaprobado» cuando el modelo
-   recomienda «Revisar»** (la zona gris del modelo): ¿sigue En proceso hasta
-   que alguien decide? Y si una persona «No aprobada» vuelve a pedir un crédito,
-   ¿vuelve a «En proceso»? El negocio no lo dijo. **Se construyó así hasta que
-   diga otra cosa**: con Revisar o Negar la persona sigue En proceso hasta que el
-   analista decide (el modelo aconseja, no rechaza), y manda la última solicitud,
-   así que quien vuelve a pedir pasa a En proceso. Cambiarlo es tocar
-   `estado-de-la-persona.ts` y su prueba.
+6. **¿Cómo se pasa de «En proceso» a «Preaprobado» si se recomienda «Revisar»?** Contestado el 2026-12-29: esos dos
+   estados ya no existen. Al terminar el análisis la persona está Analizada, recomiende lo que recomiende, y con varias
+   solicitudes manda la última abierta.
 7. **¿«Negación» o «Rechazo»?** Contestado el 2026-12-29: un solo verbo, negar. La
    recomendación es **Negar** y la respuesta de la institución, **Negada**
    (`docs/definiciones-estados-y-respuestas.md`).
+
+### Sigue abierto
+
 8. **«Explorador de la fuente de datos».** Se interpretó «fuentes», en la respuesta
    del negocio, como aceptar la recomendación (el nombre largo). Si quería dejar
    «Explorador de Fuentes», es un cambio de una línea en `navegacion.js` y en la

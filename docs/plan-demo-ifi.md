@@ -358,7 +358,8 @@ esa lista; lo decidido con el negocio, en la sección 0.1.
   datos de la API en la solicitud (#59, 135) y la supresión de una solicitud sin persona
   (136). Las tres modalidades se probaron de punta a punta el 2026-10-18 con una persona
   real; Plus pagó una consulta de Equifax, autorizada por el negocio.
-- **Estados de la persona (2026-10-18):** el analista marca Aprobado, Rechazado o Desistió
+- **Estados de la persona (2026-10-18; reemplazados el 2026-12-29 por el estado de calificación,
+  `docs/definiciones-estados-y-respuestas.md`):** el analista marca Aprobado, Rechazado o Desistió
   en `/solicitud/:id`, con motivo (vale la última; todas quedan en `decisiones`); el estado
   se calcula con `estadoDeLaPersona()`. Con Revisar o Negar la persona sigue En proceso hasta
   que decide el analista, y manda la última solicitud: lo resolvió Claude sin palabra del

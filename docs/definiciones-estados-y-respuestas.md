@@ -1,9 +1,9 @@
 # Definiciones: estados, respuestas y demás conceptos
 
 Análisis del 2026-12-28, pedido por el negocio, con lo que respondió ese día y el 2026-12-29. **Las definiciones
-de las secciones 1 a 3 son las del negocio. Se aplican por etapas** (sección 6): **la 1, los nombres en pantalla, está
-hecha** (2026-12-29). Lo de las demás sigue en la aplicación con los nombres de `docs/modelo-de-la-persona.md` y de
-`terminologia.md` de la habilidad `revision-ux`. Las secciones 4 y 5 describen cómo estaba antes de la etapa 1.
+de las secciones 1 a 3 son las del negocio. Se aplican por etapas** (sección 6): **están hechas la 1, los nombres en
+pantalla, y la 2, el estado de calificación de la persona** (2026-12-29). Lo de las demás sigue en la aplicación con los
+nombres de `terminologia.md` de la habilidad `revision-ux`. Las secciones 4 y 5 describen cómo estaba antes de la etapa 1.
 
 La regla que fijó el negocio:
 
@@ -100,7 +100,9 @@ Queda una regla fácil: **Aprobar y Negar se recomiendan; Aprobada y Negada se r
 6. **Volver a evaluar no crea otra solicitud**: una solicitud puede tener varias evaluaciones y vale la última.
 7. **Con varias solicitudes a la vez**, el estado de calificación de la persona sale de la última que siga abierta y,
    si no hay ninguna abierta, de la última respondida. Con una negada y otra en análisis, figura En análisis. Una
-   Ingresada no cuenta todavía: la persona sigue como estaba hasta que el análisis empiece.
+   Ingresada no cuenta todavía: la persona sigue como estaba hasta que el análisis empiece. Tampoco cuenta una
+   evaluación que no se completó o se canceló. Desistir no es una respuesta: no califica a nadie ni borra la que ya había.
+   Un análisis hecho sin solicitud (el crédito de referencia o un lote) deja a la persona Analizada.
 8. **Quién aprueba y hasta qué monto** lo decide cada institución. Los usuarios y roles para eso son de una etapa
    posterior.
 
@@ -291,7 +293,7 @@ El riesgo mide qué se puede romper. «Texto» quiere decir que sólo cambia lo 
 | **Expediente**, selector de solicitudes | Se lee la Respuesta y, si no hay, el estado: «Negada», «Por decidir». «Sin decidir» → «Por decidir» | Texto y cálculo en pantalla | Bajo | 1 |
 | **Nueva solicitud**, recientes | «Evaluada» → «Por decidir»; mismo cálculo que el Expediente | Texto | Bajo | 1 |
 | **Expediente** y **Nueva solicitud** | «Ingresada» mientras ningún paso empezó: la regla con que la API dice `recibida` | Cálculo en pantalla | Bajo | 1 |
-| **Nueva solicitud**, guardar sin analizar | Hoy crearla y analizarla es un solo botón: Ingresada dura hasta que alguien la abre o la cola la toma. Falta poder guardarla y analizarla después | Pantalla | Bajo: la función ya las crea por separado | 3 |
+| **Nueva solicitud**, guardar sin analizar | «Guardar sin analizar» junto a «Evaluar», y la lista «Ingresadas sin analizar». La guardada empieza con «Empezar el análisis»: abrirla ya no consulta ni cobra nada por sí sola | Pantalla | Bajo: la función ya las creaba por separado | 2 |
 | **Solicitud** y sus pasos | «Recomendación del modelo» → «Recomendación», en 5 textos (dos los escribe el servicio) | Texto | Bajo | 1 |
 | **Requisitos**, tabla de políticas | Columna «Estado» → «Cómo quedó» | Texto | Bajo | 1 |
 | **Bandeja** de hoy | Filtro «Estado» → «Estado del análisis»; columna «Resultado» → «Recomendación» | Texto | Bajo | 1 |
@@ -300,7 +302,7 @@ El riesgo mide qué se puede romper. «Texto» quiere decir que sólo cambia lo 
 | **Análisis guardado** (viejos) | Aprobación, Revisión, Negación → Aprobar, Revisar, Negar; se retira «dictamen» | Texto | Bajo | 1 |
 | **Laboratorio** | «Lo que decidió la institución» → «Cómo terminó la solicitud»; «rechazados» → «negados»; «Negado por bloqueo» → «Negar, por un control» | Texto. La plantilla que llenan las instituciones no se toca | Bajo | 1 |
 | **Recomendación** | «Aprobar Directo» y «Aprobar con Requisitos», en pantalla, en las reglas y en el texto que lee el modelo | Texto **y versión del marco** | Medio: va con una versión nueva del marco, no sola. Si la pantalla cambia antes, el texto de la IA diría el nombre viejo al lado del nuevo | Con el marco |
-| **Estado de la persona** (`estado-de-la-persona.ts`) | Los dos datos de la sección 1; una evaluación que no se completó o se canceló no cuenta. Tipo de persona da Prospecto a todos hasta que haya un dato de créditos: no se muestra mientras tanto | Cálculo, sin datos | Medio: lo usan dos pantallas y sus pruebas | 2 |
+| **Estado de la persona** (`estado-de-la-persona.ts`) | Los dos datos de la sección 1; una evaluación que no se completó o se canceló no cuenta. Tipo de persona da Prospecto a todos hasta que haya un dato de créditos: no se calcula ni se muestra mientras tanto | Cálculo, sin datos | Medio: lo usan dos pantallas y sus pruebas | 2 |
 | **Solicitud**, tarjeta de la decisión | Pasa a «Respuesta», con las tres y las condiciones aprobadas (monto, plazo, tasa, seguros); «Reabrir», con motivo; y el Seguimiento, aparte | Pantalla | Medio | 3 |
 | **Tabla `solicitudes`** | El estado «Respondida», las tres respuestas, el seguimiento con quién y cuándo, la solicitud enlazada y la marca de reabierta; `desistido` deja de ser una decisión | **Datos: migración** | Medio: hay una sola decisión real, un Aprobado, y no cambia | 3 |
 | **Funciones** (`decidir_solicitud`, `informar_decision`, `evaluar-solicitud`, la cola) | Los mismos valores; el freno por desistimiento mira el seguimiento | Funciones | Medio: ese freno evita consultas que se cobran | 3 |
@@ -316,7 +318,9 @@ El riesgo mide qué se puede romper. «Texto» quiere decir que sólo cambia lo 
 
 1. **Nombres. Hecha el 2026-12-29.** No tocó datos. El texto del paso «Recomendación» lo escribe el servicio: cambia
    en las evaluaciones que se hagan después de desplegar las funciones.
-2. **Estado de calificación.** Sin migración: el cálculo se rehace y las pantallas lo toman.
+2. **Estado de calificación y guardar sin analizar. Hecha el 2026-12-29.** Sin migración: el cálculo se rehízo
+   (`estadoDeCalificacion()`) y lo muestran el Expediente, ahora también sin solicitudes, y la Solicitud. La bandeja y
+   Monitoreo lo toman en la 4.
 3. **Respuesta, Seguimiento, el aviso de otra solicitud y la vigencia**, juntos en base, funciones, pantalla y API,
    **antes de abrir la API**. Para no cortar
    nada: primero la base acepta los valores nuevos junto con los viejos, después se despliegan las funciones y al
@@ -334,7 +338,7 @@ fusionar, y es de otra sesión.
   proceso se siguieron leyendo el código, no reproduciéndolos.
 - **Verificado en la base** (sólo lectura): los conteos de solicitudes, análisis y bandeja. Las 9 solicitudes de la
   API son todas de prueba.
-- **Verificado en el navegador** (etapa 1, 2026-12-29): las pantallas cambiadas, contra una base simulada con personas
+- **Verificado en el navegador** (etapas 1 y 2, 2026-12-29): las pantallas cambiadas, contra una base simulada con personas
   inventadas, no con casos reales.
 - **No verificado:** si alguien usa afuera el nombre del archivo de Descargas.
 - **Queda para el negocio, sin urgencia:** los dos usos de «Revisión manual» (20), el nombre «Evaluación
