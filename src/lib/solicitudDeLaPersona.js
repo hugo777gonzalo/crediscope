@@ -99,7 +99,7 @@ export function estadoDeLaSolicitud(s) {
   if (s.decision) return NOMBRE_DE_LA_DECISION[s.decision] ?? s.decision;
   if (s.estado === "en_evaluacion") return "En evaluación";
   if (s.estado === "fallida") return "No se completó";
-  if (s.estado === "cancelada") return "Cancelada";
+  if (s.estado === "cancelada") return "Evaluación cancelada";
   return "Sin decidir";
 }
 
@@ -256,9 +256,12 @@ export function cronologia({ client, consultas, analisisPrevios, auditoria, soli
       detalle: a.meta?.requisito ? textoDelRequisito(a.meta.requisito) : null,
       solicitudId: a.meta?.solicitud_id ?? null,
     }));
+  const deLevantamientos = (auditoria ?? [])
+    .filter((a) => a.action === "bloqueo.lista_negra_levantado")
+    .map((a) => ({ clave: `levantamiento-${a.id}`, tipo: "consulta", cuando: a.created_at, que: "Se levantó el bloqueo por lista negra", detalle: a.meta?.motivo ?? null }));
   // El alta cierra la lista por abajo: distingue «entró y se la consultó el mismo día» de «estaba cargada hace meses».
   const alta = client ? [{ clave: "alta", tipo: "consulta", cuando: client.created_at, que: "Primera vez en el sistema" }] : [];
-  return [...deConsultas, ...deAnalisis, ...deSolicitudes, ...deRequisitos, ...deBuros, ...alta].sort((a, b) => new Date(b.cuando) - new Date(a.cuando));
+  return [...deConsultas, ...deAnalisis, ...deSolicitudes, ...deRequisitos, ...deLevantamientos, ...deBuros, ...alta].sort((a, b) => new Date(b.cuando) - new Date(a.cuando));
 }
 
 /** Los últimos análisis completos, del más viejo al más nuevo, para leer qué cambió. Con uno solo no hay nada que comparar. */

@@ -188,6 +188,9 @@ export interface AtrasosRepetidos {
  * Quien se atrasó más de una vez no es riesgo Bajo aunque hoy esté al día. null: no llega a la cantidad, o no hay reporte de Equifax.
  *
  * Un mes informado con USD 0 vencidos cuenta (`cuentaElMes()`): son 484 de los 1.886 meses, y c-5837b8d9 salía como si nunca se hubiera atrasado.
+ *
+ * La cantidad de meses no alcanza para Mal comportamiento (negocio, 2026-12-28): una sola deuda vieja con una telefónica o una recaudadora se informa
+ * todos los meses y parecía muchos atrasos. Con seis meses y más de 180 días, 15 de 22 personas pasaban a Negar por eso (estandar-de-la-institucion.md, 7.12).
  */
 export function atrasosRepetidos(entrada: EntradaDeRiesgo, estandar: EstandarDeLaInstitucion): AtrasosRepetidos | null {
   const e = exigirEstandarValido(estandar);

@@ -1025,6 +1025,12 @@ Las de seguridad y de la auditoría externa del 2026-10-09 están acá; el detal
   `CASCADE` es la protección (`solicitudes` referencia a `consultas_equifax`); las personas
   creadas por error no se pueden borrar porque `audit_log` es inmutable y las referencia.
 
+- **Un mes con atraso no es un atraso nuevo: la misma deuda se informa todos los meses, y un castigo llega con USD 0** (2026-12-28, 7.12 de
+  `estandar-de-la-institucion.md`). Una regla que contaba meses de atraso mandaba a Negar a 22 personas; en 15 eran una o dos deudas chicas o viejas con una
+  telefónica, un comercio o una recaudadora, en un caso de USD 1. La medición contó meses, días y salidas, y no quién informaba ni cuánto: se fusionó así
+  y se retiró antes de desplegarla. Además, al castigar una deuda el monto pasa de `vencido_usd` a `cartera_castigada_usd`, que el resumen mensual
+  (`mesesConMoraPorSistema`) no lleva, y una deuda de banco vendida a una empresa de cobranza aparece como «comercial».
+
 ## Laboratorio
 
 - **Dos consultas de la misma persona difieren aunque no le haya pasado

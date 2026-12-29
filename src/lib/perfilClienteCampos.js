@@ -344,7 +344,7 @@ export const GRUPOS_CONFIG = {
   },
   transitoVehicular: {
     mensajeVacio: "Sin licencia ni multas de tránsito registradas.",
-    presencia: (p) => p.transitoVehicular?.tieneLicenciaVigente || (p.transitoVehicular?.numeroMultas ?? 0) > 0,
+    presencia: (p) => camposSinDato(p, "transitoVehicular").length > 0 || p.transitoVehicular?.tieneLicenciaVigente || (p.transitoVehicular?.numeroMultas ?? 0) > 0,
     campos: [
       ["tieneLicenciaVigente", "Licencia vigente", "booleano_si_true"],
       ["puntosLicencia", "Puntos de licencia", "numero"],
@@ -394,6 +394,15 @@ export function nombreCorto(nombreCompleto) {
 // de alguien cuyo buró no respondió. Se muestra una fila por fuente, no una
 // por campo: con bancos caído eran 13 «sin dato» seguidos.
 const FUENTE_DEL_CAMPO = {
+  // Desde estructura-v40: cada campo sale de su propia fuente.
+  transitoVehicular: {
+    tieneLicenciaVigente: "Licencia de conducir",
+    puntosLicencia: "Licencia de conducir",
+    numeroMultas: "Multas de tránsito",
+    valorAdeudadoTransito: "Multas de tránsito",
+    numeroSiniestros: "Siniestros",
+    numeroPolizas: "Pólizas",
+  },
   comportamientoBancario: {
     figuraEnRegistroDeudores: "Registro de deudores",
     numeroDeudasRetail: "Casas comerciales",
@@ -521,6 +530,14 @@ export function filasVisibles(profile, grupo) {
     grupo === "riesgoSeguridadCiudadana" && Array.isArray(categoriasParciales) && categoriasParciales.length > 0
       ? [{ etiqueta: "Categorías (según las fuentes que contestaron)", texto: categoriasParciales.join(", ") }]
       : [];
+  // Lo mismo con las multas: una fuente caída no esconde las que informaron las otras dos.
+  const multas = grupo === "transitoVehicular" ? profile?.transitoVehicular?.camposSinDato : null;
+  if (multas?.numeroMultas > 0) {
+    parcial.push(
+      { etiqueta: "Multas (según las fuentes que contestaron)", texto: formatValor(multas.numeroMultas, "numero") },
+      { etiqueta: "Valor adeudado (según las fuentes que contestaron)", texto: formatValor(multas.valorAdeudadoTransito, "moneda") },
+    );
+  }
   return [...avisos, ...parcial, ...filas];
 }
 
