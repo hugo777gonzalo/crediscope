@@ -1,9 +1,9 @@
 # Definiciones: estados, respuestas y demás conceptos
 
 Análisis del 2026-12-28, pedido por el negocio, con lo que respondió ese día y el 2026-12-29. **Las definiciones
-de las secciones 1 a 3 son las del negocio. Todavía no se aplicaron:** no cambió ninguna pantalla, tabla, función ni
-la API. Hasta que se aplique cada etapa (sección 6), en la aplicación siguen los nombres de
-`docs/modelo-de-la-persona.md` y de `terminologia.md` de la habilidad `revision-ux`.
+de las secciones 1 a 3 son las del negocio. Se aplican por etapas** (sección 6): **están hechas la 1, los nombres en
+pantalla, y la 2, el estado de calificación de la persona** (2026-12-29). Lo de las demás sigue en la aplicación con los
+nombres de `terminologia.md` de la habilidad `revision-ux`. Las secciones 4 y 5 describen cómo estaba antes de la etapa 1.
 
 La regla que fijó el negocio:
 
@@ -40,6 +40,7 @@ condiciones USD 25.000. Los cuatro se guardan por separado, así un desistimient
 
 | Estado | Qué quiere decir | Detalle |
 |---|---|---|
+| Ingresada | Entró y su análisis todavía no empezó. Es el estado inicial (negocio, 2026-12-29) | En la cola · Guardada sin analizar |
 | En análisis | La evaluación corre o no pudo terminar | Consultando fuentes · Analizando · Incompleta (una fuente obligatoria no contestó) |
 | Por decidir | Hay Recomendación y falta la Respuesta | Pendiente del analista · Falta un documento · Reabierta |
 | Respondida | La institución contestó: si Aprobada y Negada son respuestas, faltaba el nombre de esta parte del proceso. En pantalla se lee la Respuesta, no la palabra «Respondida» | Informada a la persona · Venció |
@@ -98,7 +99,10 @@ Queda una regla fácil: **Aprobar y Negar se recomiendan; Aprobada y Negada se r
    personas van en una pantalla aparte, «Personas».
 6. **Volver a evaluar no crea otra solicitud**: una solicitud puede tener varias evaluaciones y vale la última.
 7. **Con varias solicitudes a la vez**, el estado de calificación de la persona sale de la última que siga abierta y,
-   si no hay ninguna abierta, de la última respondida. Con una negada y otra en análisis, figura En análisis.
+   si no hay ninguna abierta, de la última respondida. Con una negada y otra en análisis, figura En análisis. Una
+   Ingresada no cuenta todavía: la persona sigue como estaba hasta que el análisis empiece. Tampoco cuenta una
+   evaluación que no se completó o se canceló. Desistir no es una respuesta: no califica a nadie ni borra la que ya había.
+   Un análisis hecho sin solicitud (el crédito de referencia o un lote) deja a la persona Analizada.
 8. **Quién aprueba y hasta qué monto** lo decide cada institución. Los usuarios y roles para eso son de una etapa
    posterior.
 
@@ -106,8 +110,10 @@ Queda una regla fácil: **Aprobar y Negar se recomiendan; Aprobada y Negada se r
 
 ```mermaid
 flowchart LR
-  S[Solicitud: En análisis] --> R[/Recomendación de CrediScope/]
-  S -->|se cancela o está duplicada| X([Anulada])
+  I[Solicitud: Ingresada] --> S[En análisis]
+  I -->|se cancela o está duplicada| X([Anulada])
+  S --> R[/Recomendación de CrediScope/]
+  S -->|se cancela o está duplicada| X
   R --> D[Por decidir]
   D --> RE[/Respuesta de la institución/]
   RE --> SE[/Seguimiento/]
@@ -286,6 +292,8 @@ El riesgo mide qué se puede romper. «Texto» quiere decir que sólo cambia lo 
 |---|---|---|---|---|
 | **Expediente**, selector de solicitudes | Se lee la Respuesta y, si no hay, el estado: «Negada», «Por decidir». «Sin decidir» → «Por decidir» | Texto y cálculo en pantalla | Bajo | 1 |
 | **Nueva solicitud**, recientes | «Evaluada» → «Por decidir»; mismo cálculo que el Expediente | Texto | Bajo | 1 |
+| **Expediente** y **Nueva solicitud** | «Ingresada» mientras ningún paso empezó: la regla con que la API dice `recibida` | Cálculo en pantalla | Bajo | 1 |
+| **Nueva solicitud**, guardar sin analizar | «Guardar sin analizar» junto a «Evaluar», y la lista «Ingresadas sin analizar». La guardada empieza con «Empezar el análisis»: abrirla ya no consulta ni cobra nada por sí sola | Pantalla | Bajo: la función ya las creaba por separado | 2 |
 | **Solicitud** y sus pasos | «Recomendación del modelo» → «Recomendación», en 5 textos (dos los escribe el servicio) | Texto | Bajo | 1 |
 | **Requisitos**, tabla de políticas | Columna «Estado» → «Cómo quedó» | Texto | Bajo | 1 |
 | **Bandeja** de hoy | Filtro «Estado» → «Estado del análisis»; columna «Resultado» → «Recomendación» | Texto | Bajo | 1 |
@@ -294,7 +302,7 @@ El riesgo mide qué se puede romper. «Texto» quiere decir que sólo cambia lo 
 | **Análisis guardado** (viejos) | Aprobación, Revisión, Negación → Aprobar, Revisar, Negar; se retira «dictamen» | Texto | Bajo | 1 |
 | **Laboratorio** | «Lo que decidió la institución» → «Cómo terminó la solicitud»; «rechazados» → «negados»; «Negado por bloqueo» → «Negar, por un control» | Texto. La plantilla que llenan las instituciones no se toca | Bajo | 1 |
 | **Recomendación** | «Aprobar Directo» y «Aprobar con Requisitos», en pantalla, en las reglas y en el texto que lee el modelo | Texto **y versión del marco** | Medio: va con una versión nueva del marco, no sola. Si la pantalla cambia antes, el texto de la IA diría el nombre viejo al lado del nuevo | Con el marco |
-| **Estado de la persona** (`estado-de-la-persona.ts`) | Los dos datos de la sección 1; una evaluación que no se completó o se canceló no cuenta. Tipo de persona da Prospecto a todos hasta que haya un dato de créditos: no se muestra mientras tanto | Cálculo, sin datos | Medio: lo usan dos pantallas y sus pruebas | 2 |
+| **Estado de la persona** (`estado-de-la-persona.ts`) | Los dos datos de la sección 1; una evaluación que no se completó o se canceló no cuenta. Tipo de persona da Prospecto a todos hasta que haya un dato de créditos: no se calcula ni se muestra mientras tanto | Cálculo, sin datos | Medio: lo usan dos pantallas y sus pruebas | 2 |
 | **Solicitud**, tarjeta de la decisión | Pasa a «Respuesta», con las tres y las condiciones aprobadas (monto, plazo, tasa, seguros); «Reabrir», con motivo; y el Seguimiento, aparte | Pantalla | Medio | 3 |
 | **Tabla `solicitudes`** | El estado «Respondida», las tres respuestas, el seguimiento con quién y cuándo, la solicitud enlazada y la marca de reabierta; `desistido` deja de ser una decisión | **Datos: migración** | Medio: hay una sola decisión real, un Aprobado, y no cambia | 3 |
 | **Funciones** (`decidir_solicitud`, `informar_decision`, `evaluar-solicitud`, la cola) | Los mismos valores; el freno por desistimiento mira el seguimiento | Funciones | Medio: ese freno evita consultas que se cobran | 3 |
@@ -308,18 +316,20 @@ El riesgo mide qué se puede romper. «Texto» quiere decir que sólo cambia lo 
 
 ### Orden sugerido
 
-1. **Nombres.** No toca datos y se ve enseguida.
-2. **Estado de calificación.** Sin migración: el cálculo se rehace y las pantallas lo toman.
+1. **Nombres. Hecha el 2026-12-29.** No tocó datos. El texto del paso «Recomendación» lo escribe el servicio: cambia
+   en las evaluaciones que se hagan después de desplegar las funciones.
+2. **Estado de calificación y guardar sin analizar. Hecha el 2026-12-29.** Sin migración: el cálculo se rehízo
+   (`estadoDeCalificacion()`) y lo muestran el Expediente, ahora también sin solicitudes, y la Solicitud. La bandeja y
+   Monitoreo lo toman en la 4.
 3. **Respuesta, Seguimiento, el aviso de otra solicitud y la vigencia**, juntos en base, funciones, pantalla y API,
-   **después de que entren los PR 318 a 322** (tocan los mismos archivos) y **antes de abrir la API**. Para no cortar
+   **antes de abrir la API**. Para no cortar
    nada: primero la base acepta los valores nuevos junto con los viejos, después se despliegan las funciones y al
    final se retiran los viejos.
 4. **La bandeja de solicitudes y la pantalla Personas.**
 5. **Las evaluaciones de una misma solicitud.**
 
 «Aprobar Directo» y «Aprobar con Requisitos» van con una versión nueva del marco: marco-v38 está en el PR 307, sin
-fusionar, y es de otra sesión. Los PR 318 a 322 no necesitan esperar. Lo único que conviene ajustar en el 318 es el
-texto «Cancelada», que debería decir «Evaluación cancelada».
+fusionar, y es de otra sesión.
 
 ## 7. Qué se verificó y qué no
 
@@ -328,7 +338,8 @@ texto «Cancelada», que debería decir «Evaluación cancelada».
   proceso se siguieron leyendo el código, no reproduciéndolos.
 - **Verificado en la base** (sólo lectura): los conteos de solicitudes, análisis y bandeja. Las 9 solicitudes de la
   API son todas de prueba.
-- **No verificado:** las pantallas no se abrieron en el navegador; los textos salen del código. No se revisó si
-  alguien usa afuera el nombre del archivo de Descargas.
+- **Verificado en el navegador** (etapas 1 y 2, 2026-12-29): las pantallas cambiadas, contra una base simulada con personas
+  inventadas, no con casos reales.
+- **No verificado:** si alguien usa afuera el nombre del archivo de Descargas.
 - **Queda para el negocio, sin urgencia:** los dos usos de «Revisión manual» (20), el nombre «Evaluación
   Crediticia» del menú (19) y los dos juegos de nombres de la capacidad de pago (14).

@@ -42,8 +42,8 @@ export default function PestanaDiscriminacion({ corteId, poblacion }) {
         <div className="crediscope-card" style={{ margin: 0 }}>
           <h3 style={{ marginTop: 0 }}>Curva ROC</h3>
           <GraficoLineas
-            series={[{ nombre: "Motor", puntos: adelgazar(roc.puntos).map((p) => ({ x: p.x, y: p.y, titulo: p.puntaje === null ? "inicio" : `rechazando hasta ${p.puntaje}: ${pct(p.y)} de los malos y ${pct(p.x)} de los buenos` })) }]}
-            x={{ titulo: "Buenos rechazados (1 − especificidad)", min: 0, max: 1, formato: (v) => pct(v, 0) }}
+            series={[{ nombre: "Motor", puntos: adelgazar(roc.puntos).map((p) => ({ x: p.x, y: p.y, titulo: p.puntaje === null ? "inicio" : `negando hasta ${p.puntaje}: ${pct(p.y)} de los malos y ${pct(p.x)} de los buenos` })) }]}
+            x={{ titulo: "Buenos negados (1 − especificidad)", min: 0, max: 1, formato: (v) => pct(v, 0) }}
             y={{ titulo: "Malos detectados (sensibilidad)", min: 0, max: 1, formato: (v) => pct(v, 0) }}
             diagonal
             etiqueta="Curva ROC"
@@ -70,7 +70,7 @@ export default function PestanaDiscriminacion({ corteId, poblacion }) {
               { nombre: "Al azar", color: "var(--text-muted)", punteada: true, puntos: [{ x: 0, y: pr.base }, { x: 1, y: pr.base }] },
             ]}
             x={{ titulo: "Malos detectados (sensibilidad)", min: 0, max: 1, formato: (v) => pct(v, 0) }}
-            y={{ titulo: "Malos entre los rechazados (precisión)", min: 0, max: 1, formato: (v) => pct(v, 0) }}
+            y={{ titulo: "Malos entre los negados (precisión)", min: 0, max: 1, formato: (v) => pct(v, 0) }}
             etiqueta="Curva de precisión y sensibilidad"
           />
         </div>

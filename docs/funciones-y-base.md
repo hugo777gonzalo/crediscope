@@ -142,12 +142,11 @@ cambia la regla misma.
   134): vale la última y todas quedan en `decisiones`.
   Los requisitos que pidió el análisis se marcan como recibidos con la acción `marcar_requisito` (`marcar_requisito()`, 162;
   `requisitos-de-la-solicitud.ts`): cada marca se agrega a `requisitos_recibidos`, vale la última y ninguna frena la decisión.
-- `estado-de-la-persona.ts` → `estadoDeLaPersona()` — el estado de la persona
-  (Prospecto, En proceso, Preaprobado, Aprobado, No aprobado) calculado desde sus
-  solicitudes, nunca guardado a mano. Manda la última solicitud; Preaprobado es
-  sólo con la evaluación terminada y el modelo en Aprobar. El código de «En
-  proceso» es `con_solicitud`: `en_proceso` ya es un estado de la evaluación en
-  el contrato. Cliente activo y Cliente cerrado esperan a que existan los créditos.
+- `estado-de-la-persona.ts` → `estadoDeCalificacion()` — el estado de calificación de la persona (Sin analizar, En
+  análisis, Analizado, Calificado) calculado desde sus solicitudes y sus análisis, nunca guardado a mano. Manda la última
+  solicitud abierta y, si no hay, la última respondida; Calificado devuelve además la respuesta. No cuentan una Ingresada
+  (`sinEmpezar()`, la `recibida` de la API), una que no se completó ni una cancelada. El tipo de persona (Prospecto,
+  Cliente activo, Cliente inactivo) espera a que existan los créditos (`docs/definiciones-estados-y-respuestas.md`).
 - **La API para instituciones (núcleo, 2026-10-21; desplegado y apagado para terceros).** Una evaluación
   de la API es una fila de `solicitudes` con `origen = 'api'` (139): los mismos pasos y
   módulos que usa la pantalla, y la `modalidad` decide cuáles corren (un flujo nuevo es una

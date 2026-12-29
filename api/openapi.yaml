@@ -1731,13 +1731,11 @@ components:
         `completada`, `persona_no_encontrada`, `fallida` y `cancelada` son
         finales y no cambian nunca.
 
-        Es el estado de la evaluación, no el de la persona (de Prospecto a
-        Cliente cerrado, `docs/modelo-de-la-persona.md`), que la v1 no expone.
-        Si se expone, va con otro nombre (`estadoDeLaPersona`): los dos no se
-        llaman «estado» en el mismo lugar. Ojo con `en_proceso`: es también
-        como se llama el segundo estado de la persona (decidido el
-        2026-10-18), y los dos valores no pueden convivir con el mismo
-        código.
+        Es el estado de la evaluación, no el estado de calificación de la
+        persona (Sin analizar, En análisis, Analizado, Calificado;
+        `docs/definiciones-estados-y-respuestas.md`), que la v1 no expone. Si
+        se expone, va con otro nombre (`estadoDeCalificacion`): los dos no se
+        llaman «estado» en el mismo lugar.
 
     Evaluacion:
       type: object

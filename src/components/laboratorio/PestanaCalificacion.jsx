@@ -161,7 +161,7 @@ export default function PestanaCalificacion({ resultado }) {
                   <td style={{ textAlign: "right" }}>{crudo.puesto ? `${num(crudo.puesto)} de ${num(crudo.hallazgos)}` : "—"}</td>
                 </tr>
                 <tr>
-                  <td>Parte del efecto que no explica la recomendación del modelo</td>
+                  <td>Parte del efecto que no explica la recomendación</td>
                   <td style={{ textAlign: "right" }}>{pct(crudo.parte_no_explicada, 0)}</td>
                 </tr>
                 <tr>

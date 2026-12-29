@@ -1,0 +1,19 @@
+import { NOMBRE_DE_LA_DECISION, NOMBRE_DEL_ESTADO_DE_CALIFICACION } from "../../../supabase/functions/_shared/estado-de-la-persona.ts";
+
+// El color es de la respuesta, no del estado: Calificado sólo dice que una persona de la institución ya la revisó.
+const CLASE = { aprobado: "crediscope-tag-ok", rechazado: "crediscope-tag-bad" };
+
+/**
+ * El estado de calificación de la persona, con su nombre delante: en las mismas pantallas conviven el estado del análisis y el de la solicitud,
+ * y el negocio pidió no llamar «Estado» a dos cosas distintas. `calificacion`: lo que devuelve `estadoDeCalificacion()`.
+ */
+export default function EstadoDeCalificacion({ calificacion }) {
+  if (!calificacion) return null;
+  const { estado, respuesta } = calificacion;
+  return (
+    <span className={`crediscope-tag ${CLASE[respuesta] ?? "crediscope-tag-neutral"}`}>
+      Estado de calificación: {NOMBRE_DEL_ESTADO_DE_CALIFICACION[estado]}
+      {respuesta ? ` · ${NOMBRE_DE_LA_DECISION[respuesta]}` : ""}
+    </span>
+  );
+}

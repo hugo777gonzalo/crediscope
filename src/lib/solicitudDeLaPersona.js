@@ -1,5 +1,5 @@
 import { completitudDeLaConsulta, FUENTES, obligatoriasSinRespuesta, porQueElAnalisisSeMarca, recomendacionDeLaEntrega } from "../../supabase/functions/_shared/calidad-de-la-consulta.ts";
-import { NOMBRE_DE_LA_DECISION } from "../../supabase/functions/_shared/estado-de-la-persona.ts";
+import { NOMBRE_DE_LA_DECISION, sinEmpezar } from "../../supabase/functions/_shared/estado-de-la-persona.ts";
 import { NOMBRE_DEL_NIVEL_DE_RIESGO, NOMBRE_DE_LA_SALIDA, partesDeLaCelda, textoDelRequisito } from "../../supabase/functions/_shared/textos-de-la-salida.ts";
 import { MODALIDADES } from "../../supabase/functions/_shared/modalidades.ts";
 import { simularCredito } from "../../supabase/functions/_shared/simulador-credito.ts";
@@ -94,13 +94,13 @@ export function casoDeLaPersona({ solicitud = null, analisis = null, estadoDeLaC
   };
 }
 
-/** El estado de una solicitud en el selector: la decisión de la institución y, sin ella, cómo va la evaluación. */
+/** Lo que se lee de una solicitud en una lista: lo que respondió la institución y, sin eso, en qué parte del proceso está. */
 export function estadoDeLaSolicitud(s) {
   if (s.decision) return NOMBRE_DE_LA_DECISION[s.decision] ?? s.decision;
-  if (s.estado === "en_evaluacion") return "En evaluación";
+  if (s.estado === "en_evaluacion") return sinEmpezar(s) ? "Ingresada" : "En análisis";
   if (s.estado === "fallida") return "No se completó";
   if (s.estado === "cancelada") return "Evaluación cancelada";
-  return "Sin decidir";
+  return "Por decidir";
 }
 
 /**

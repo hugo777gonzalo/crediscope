@@ -5,7 +5,7 @@ import { MensajeError, Cargando, SinGuardar, ETIQUETA_RECOMENDACION, num, pct } 
 import { useGuardarResultado } from "../../lib/useGuardarResultado.js";
 import InfoTooltip from "../InfoTooltip.jsx";
 
-// Lo que decidió la institución con cada recomendación del motor (101: la
+// Cómo terminó cada solicitud según la recomendación del motor (101: la
 // hoja "Solicitudes no desembolsadas" del archivo). Responde a "¿qué pasa
 // con lo que mandamos a revisar?": cuánto terminó desembolsado, negado o
 // desistido, y cómo le fue a cada grupo según la reconsulta del buró. Los
@@ -27,7 +27,7 @@ export default function PestanaDecisionInstitucion({ corteId }) {
     <div>
       <SinGuardar error={sinGuardar} />
       <div className="crediscope-card" style={{ overflowX: "auto" }}>
-        <h3 style={{ marginTop: 0 }}>Recomendación del motor × decisión de la institución</h3>
+        <h3 style={{ marginTop: 0 }}>Recomendación del motor × cómo terminó la solicitud</h3>
         <table className="crediscope-table">
           <thead>
             <tr>

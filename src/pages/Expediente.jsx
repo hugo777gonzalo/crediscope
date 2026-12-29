@@ -21,7 +21,7 @@ import EncabezadoIngresos from "../components/ingresos/EncabezadoIngresos.jsx";
 import PanelDeIngresos from "../components/ingresos/PanelDeIngresos.jsx";
 import AnalizarSinSolicitud from "../components/persona/AnalizarSinSolicitud.jsx";
 import BandaDeRecomendacion from "../components/persona/BandaDeRecomendacion.jsx";
-import EstadoDeLaPersona from "../components/persona/EstadoDeLaPersona.jsx";
+import EstadoDeCalificacion from "../components/persona/EstadoDeCalificacion.jsx";
 import PestanaCronologia from "../components/persona/PestanaCronologia.jsx";
 import PestanaDeudas from "../components/persona/PestanaDeudas.jsx";
 import PestanaRequisitos from "../components/persona/PestanaRequisitos.jsx";
@@ -32,7 +32,7 @@ import AvisoDeError from "../components/ui/AvisoDeError.jsx";
 import Cargando from "../components/ui/Cargando.jsx";
 import { conLosValoresDeAntes } from "../../supabase/functions/_shared/campos-sin-dato.ts";
 import { completitudDeLaConsulta, FUENTES, metaDeLaConsulta, porQueElAnalisisSeMarca, porQueEsParcial, porQueNoSePuedeAnalizar } from "../../supabase/functions/_shared/calidad-de-la-consulta.ts";
-import { estadoDeLaPersona, hechosDeLaFila } from "../../supabase/functions/_shared/estado-de-la-persona.ts";
+import { estadoDeCalificacion, hechosDeLaFila, sinEmpezar } from "../../supabase/functions/_shared/estado-de-la-persona.ts";
 import { CORTE_IESS_CONOCIDO } from "../../supabase/functions/_shared/fuentes-ingreso.ts";
 import { clasificarIdentificacion } from "../../supabase/functions/_shared/identificacion.ts";
 import { loadCorteIess } from "../../supabase/functions/_shared/runtime-config.ts";
@@ -238,6 +238,7 @@ export default function Expediente() {
       ? null
       : porQueElAnalisisSeMarca(estadoDelAnalisis) || (analisis.veredicto_origen === "modelo" && completitudDeLaConsulta(estadoDelAnalisis) === "parcial" ? porQueEsParcial(estadoDelAnalisis) : null);
   const pasoFallido = solicitud?.pasos?.find((p) => p.estado === "fallido") ?? null;
+  const ingresada = sinEmpezar(solicitud);
 
   const condiciones = new URLSearchParams({ cedula });
   if (solicitud?.monto) {
@@ -332,7 +333,9 @@ export default function Expediente() {
             {f?.segmento ? <span>{ETIQUETA_SEGMENTO[f.segmento] ?? f.segmento}</span> : null}
             <span>{perfil ? `Consultada ${haceCuanto(perfil.created_at)}` : "Sin consulta"}</span>
             {cabecera?.perfil_origen === "lote" ? <span className="crediscope-sello-lote">De lote</span> : null}
-            {solicitudes.length ? <EstadoDeLaPersona estado={estadoDeLaPersona(solicitudes.map(hechosDeLaFila)).estado} /> : null}
+            <EstadoDeCalificacion
+              calificacion={estadoDeCalificacion(solicitudes.map(hechosDeLaFila), { tieneAnalisis: datos.analisisPrevios.some((a) => !a.fallo && !a.fallo_tipo) })}
+            />
           </p>
           {etiquetaConsultaPosteriorIncompleta(cabecera) ? <p className="crediscope-persona-incompleta">{etiquetaConsultaPosteriorIncompleta(cabecera)}</p> : null}
         </div>
@@ -359,11 +362,16 @@ export default function Expediente() {
         {detalle.error ? <AvisoDeError error={detalle.error} /> : null}
         {estadoSinScore ? <Aviso titulo={ETIQUETA_ESTADO_BANDEJA[estadoSinScore]}>{porQueNoSePuedeAnalizar(perfil?.estado_por_fuente, estadoSinScore === "revision_manual")}</Aviso> : null}
         {avisoDelAnalisis ? <Aviso>{avisoDelAnalisis}</Aviso> : null}
-        {solicitud?.estado === "en_evaluacion" || pasoFallido ? (
-          <Aviso tipo={pasoFallido ? "peligro" : "informacion"} titulo={pasoFallido ? "La evaluación no se completó" : "La solicitud está en evaluación"}>
+        {/* Quien desistió no sigue: los pasos que faltaban no corren más, aunque la solicitud quede sin terminar. */}
+        {(solicitud?.estado === "en_evaluacion" && !solicitud.decision) || pasoFallido ? (
+          <Aviso
+            tipo={pasoFallido ? "peligro" : "informacion"}
+            titulo={pasoFallido ? "La evaluación no se completó" : ingresada ? "La solicitud está ingresada" : "La solicitud está en análisis"}
+          >
             <p style={{ margin: 0 }}>
               {pasoFallido?.detalle ? `${pasoFallido.detalle} ` : ""}
-              <Link to={`/solicitud/${solicitud.id}`}>{pasoFallido ? "Ver la evaluación y reintentar" : "Ver cómo va"}</Link>
+              {ingresada ? `El análisis todavía no empezó${solicitud.origen === "api" ? ": espera su turno en la cola" : ""}. ` : ""}
+              <Link to={`/solicitud/${solicitud.id}`}>{pasoFallido ? "Ver la evaluación y reintentar" : ingresada ? "Abrir la solicitud" : "Ver cómo va"}</Link>
             </p>
           </Aviso>
         ) : null}

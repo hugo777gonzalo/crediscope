@@ -12,6 +12,7 @@ import {
 } from "../lib/api.js";
 import { descargarExcelLote } from "../lib/exportLote.js";
 import { formatearFechaHora } from "../lib/fechas.js";
+import { ETIQUETA_ESTADO_DEL_LOTE } from "../lib/lotes.js";
 import AvisoDeError from "../components/ui/AvisoDeError.jsx";
 import Cargando from "../components/ui/Cargando.jsx";
 import { entero } from "../lib/formatos.js";
@@ -25,13 +26,6 @@ import { entero } from "../lib/formatos.js";
 //
 // El refresco se apaga cuando el lote termina: seguir preguntando por
 // algo que ya no cambia es gasto sin motivo.
-
-const ETIQUETA_ESTADO = {
-  preparado: "Listo para arrancar",
-  en_proceso: "En proceso",
-  terminado: "Terminado",
-  cancelado: "Cancelado",
-};
 
 const ETIQUETA_ITEM = {
   pendiente: "Pendiente",
@@ -130,7 +124,7 @@ export default function LoteDetalle() {
         <div>
           <h2 style={{ marginBottom: 4 }}>{lote.nombre}</h2>
           <p className="crediscope-muted" style={{ margin: 0 }}>
-            {ETIQUETA_ESTADO[lote.estado]} · cargado el {formatearFechaHora(lote.created_at)}
+            {ETIQUETA_ESTADO_DEL_LOTE[lote.estado]} · cargado el {formatearFechaHora(lote.created_at)}
             {lote.archivo ? ` · ${lote.archivo}` : ""}
           </p>
         </div>

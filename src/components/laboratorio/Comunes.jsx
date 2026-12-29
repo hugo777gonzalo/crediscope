@@ -45,7 +45,7 @@ export const ETIQUETA_RECOMENDACION = {
   aprobar: "Aprobar",
   revisar: "Revisar",
   negar: "Negar",
-  bloqueado: "Negado por bloqueo",
+  bloqueado: "Negar, por un control",
   "sin recomendación": "Sin recomendación",
 };
 

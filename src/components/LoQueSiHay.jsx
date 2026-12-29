@@ -17,7 +17,7 @@ import { conLosValoresDeAntes } from "../../supabase/functions/_shared/campos-si
 // El resultado era que una caída de seis minutos del proveedor dejaba
 // al analista sin NADA, teniendo el 70% de la información en la base.
 //
-// Esto no reemplaza el dictamen: lo dice explícitamente. Da lo
+// Esto no reemplaza la recomendación: lo dice explícitamente. Da lo
 // verificable para que alguien pueda decidir a mano mientras tanto.
 
 function Dato({ etiqueta, valor, detalle }) {
@@ -48,7 +48,7 @@ export default function LoQueSiHay({ perfil, cedula, hallazgos = [] }) {
           <h3 style={{ margin: "0 0 6px" }}>Lo que sí está disponible</h3>
           <p className="crediscope-muted" style={{ marginTop: 0 }}>
             Esta parte del análisis no depende del proveedor de inteligencia artificial: se calcula acá, con datos que ya se
-            consultaron. <strong>No es un dictamen</strong> — es lo verificable, para decidir a mano mientras tanto.
+            consultaron. <strong>No es una recomendación</strong> — es lo verificable, para decidir a mano mientras tanto.
           </p>
 
           <div style={{ display: "flex", gap: 24, flexWrap: "wrap", margin: "14px 0" }}>

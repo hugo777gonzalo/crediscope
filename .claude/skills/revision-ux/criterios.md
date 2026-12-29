@@ -238,15 +238,15 @@ Una pantalla nueva o cambiada se revisa contra eso:
 - Dice **de qué entidad** habla: una persona, una solicitud, un score, un crédito, una
   dirección, un empleo, una referencia o un documento. Un conteo dice qué cuenta:
   «2.572 personas», no «2.572 clientes».
-- **«Cliente» sólo con un crédito** (Cliente activo, Cliente cerrado). El resto es «persona».
-- Si muestra un **estado**, es el de la persona o el del análisis, y lo dice. No hay una
+- **«Cliente» sólo con un crédito** (Cliente activo, Cliente inactivo). El resto es «persona».
+- Si muestra un **estado**, es el de calificación de la persona, el de la solicitud o el del análisis, y lo dice. No hay una
   columna «Estado» sin apellido.
-- Los estados de la persona se escriben exactos: Prospecto, Solicitante (por renombrar),
-  Preaprobado, Aprobado, Cliente activo, Cliente cerrado.
+- El estado de calificación se escribe exacto: Sin analizar, En análisis, Analizado, Calificado. Calificado va con la
+  respuesta al lado: solo, se lee como que la persona es apta.
 - **Score**, no «puntaje». Y no se mezcla el score de CrediScope con el de Aval en la
   misma etiqueta.
-- La **recomendación del modelo** (Aprobar / Revisar / Negar) y la **decisión de la
-  institución** (Aprobado / Rechazado) son dos cosas y no comparten columna.
+- La **recomendación** (Aprobar / Revisar / Negar) y la **respuesta de la institución**
+  (Aprobada / Negada) son dos cosas y no comparten columna.
 
 ## 10. Antes de dar la pantalla por buena
 
