@@ -8,13 +8,13 @@ import { aNumero, useCondicionesDelCredito } from "../lib/credito.js";
 import { moneda, plural } from "../lib/formatos.js";
 import { TARIFA_EQUIFAX_USD } from "../lib/costoEquifax.js";
 import { formatearFechaHora } from "../lib/fechas.js";
+import { estadoDeLaSolicitud } from "../lib/solicitudDeLaPersona.js";
 import CondicionesDelCredito from "../components/credito/CondicionesDelCredito.jsx";
 import IngresoDeclarado from "../components/credito/IngresoDeclarado.jsx";
 import Aviso from "../components/ui/Aviso.jsx";
 import AvisoDeError from "../components/ui/AvisoDeError.jsx";
 import Cargando from "../components/ui/Cargando.jsx";
 import { MODALIDADES, NOMBRE_DEL_PASO } from "../../supabase/functions/_shared/modalidades.ts";
-import { NOMBRE_DE_LA_DECISION } from "../../supabase/functions/_shared/estado-de-la-persona.ts";
 import { clasificarIdentificacion } from "../../supabase/functions/_shared/identificacion.ts";
 import { validarPedido } from "../../supabase/functions/_shared/simulador-credito.ts";
 
@@ -25,8 +25,6 @@ import { validarPedido } from "../../supabase/functions/_shared/simulador-credit
 //
 // Las modalidades son tarjetas que dicen qué hace cada una, para que alguien
 // que no estuvo en el diseño entienda la diferencia sin preguntar.
-
-const ESTADO_DE_LA_SOLICITUD = { en_evaluacion: "En evaluación", evaluada: "Evaluada", fallida: "No se completó" };
 
 export default function NuevaSolicitud() {
   const navigate = useNavigate();
@@ -232,7 +230,7 @@ export default function NuevaSolicitud() {
             {enviando ? "Creando la solicitud..." : `Evaluar en ${def.nombre}`}
           </button>
           <span className="crediscope-muted">
-            {modalidad === "basico" ? "Consulta a la persona si no tiene un perfil de los últimos 7 días y le pide su recomendación al modelo." : "Consulta a la persona si hace falta, le pide su recomendación al modelo y calcula la cuota y la capacidad."}
+            {modalidad === "basico" ? "Consulta a la persona si no tiene un perfil de los últimos 7 días y arma la recomendación." : "Consulta a la persona si hace falta, arma la recomendación y calcula la cuota y la capacidad."}
           </span>
         </div>
       )}
@@ -259,8 +257,7 @@ export default function NuevaSolicitud() {
                   {r.monto ? ` · ${moneda(Number(r.monto))} a ${plural(r.plazo_meses, "mes", "meses")}` : ""}
                   <span className="crediscope-celda-sub">{formatearFechaHora(r.creada_el)}</span>
                 </span>
-                {/* Decidida, lo que importa es lo que decidió la institución. */}
-                <span>{r.decision ? NOMBRE_DE_LA_DECISION[r.decision] : (ESTADO_DE_LA_SOLICITUD[r.estado] ?? r.estado)}</span>
+                <span>{estadoDeLaSolicitud(r)}</span>
               </Link>
             ))}
           </div>

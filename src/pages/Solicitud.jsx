@@ -199,7 +199,7 @@ export default function Solicitud() {
                 </div>
               </div>
             ) : (
-              <p style={{ margin: 0 }}>El modelo no dio una recomendación esta vez.</p>
+              <p style={{ margin: 0 }}>No hay una recomendación esta vez.</p>
             )}
             {/* El crédito pedido ya está arriba: sólo se dice con cuál se midió si fue el de referencia (Básico). */}
             <DetalleDeLaSalida

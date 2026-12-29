@@ -94,13 +94,13 @@ export function casoDeLaPersona({ solicitud = null, analisis = null, estadoDeLaC
   };
 }
 
-/** El estado de una solicitud en el selector: la decisión de la institución y, sin ella, cómo va la evaluación. */
+/** Lo que se lee de una solicitud en una lista: lo que respondió la institución y, sin eso, en qué parte del proceso está. */
 export function estadoDeLaSolicitud(s) {
   if (s.decision) return NOMBRE_DE_LA_DECISION[s.decision] ?? s.decision;
-  if (s.estado === "en_evaluacion") return "En evaluación";
+  if (s.estado === "en_evaluacion") return "En análisis";
   if (s.estado === "fallida") return "No se completó";
   if (s.estado === "cancelada") return "Evaluación cancelada";
-  return "Sin decidir";
+  return "Por decidir";
 }
 
 /**

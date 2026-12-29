@@ -9,7 +9,7 @@ const ETIQUETA_REC = {
   aprobar: "Aprobar",
   revisar: "Revisar",
   negar: "Negar",
-  bloqueado: "Negado por bloqueo",
+  bloqueado: "Negar, por un control",
   "sin recomendación": "Sin recomendación (marcos viejos)",
 };
 
@@ -67,7 +67,7 @@ export default function PestanaDesempeno({ resultado }) {
       <div className="crediscope-card">
         <h3 style={{ marginTop: 0 }}>Tasa de impago por tramo de score</h3>
         <p className="crediscope-muted" style={{ marginTop: 0, fontSize: 13 }}>
-          Sin los negados por bloqueo
+          Sin los que negó un control
           <InfoTooltip etiqueta="Por qué se dejan afuera">Su score lo fuerza la política.</InfoTooltip>
         </p>
         {(r.por_tramo ?? []).map((t) => (

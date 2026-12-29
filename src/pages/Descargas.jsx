@@ -18,13 +18,13 @@ const NUM = new Intl.NumberFormat("es-EC");
 // mezclarlos hacía que el tablero terminara con un formulario de fechas
 // pegado abajo.
 
-// Información de Solicitudes: descarga de la información completa con la
+// Información de los Análisis: descarga de la información completa con la
 // que se evaluó a cada persona, en el rango de fechas que se elija —
 // para trabajarla en Power BI/Excel (correlación contra el
 // incumplimiento, tasas por variable, cortes por producto).
 //
 // El total se cuenta en el servidor antes de descargar nada: son ~10 KB
-// de perfil por solicitud, así que traerlas solo para contarlas sería
+// de perfil por análisis, así que traerlas solo para contarlas sería
 // caro y lento a medida que la cartera crece.
 export default function Descargas() {
   const [desde, setDesde] = useState("");
@@ -90,9 +90,9 @@ export default function Descargas() {
 
       <div className="crediscope-card">
         <h3 style={{ marginTop: 0 }}>
-          Información de Solicitudes
+          Información de los Análisis
           <InfoTooltip etiqueta="Qué trae el archivo">
-            Una fila por solicitud: la información con la que se evaluó a la persona, el score, la recomendación y, si ya se
+            Una fila por análisis: la información con la que se evaluó a la persona, el score, la recomendación y, si ya se
             cargó la cosecha, si el crédito incumplió.
           </InfoTooltip>
         </h3>
@@ -114,12 +114,12 @@ export default function Descargas() {
               "Contando..."
             ) : (
               <>
-                TOTAL: <strong>{NUM.format(total ?? 0)}</strong> {total === 1 ? "solicitud" : "solicitudes"}
+                TOTAL: <strong>{NUM.format(total ?? 0)}</strong> análisis
                 {/* Se avisa antes de descargar, no después: quien baja el
                     archivo para correlacionar tiene que saber que le falta
                     la parte vieja del rango. */}
                 {pasaElTope
-                  ? ` — el archivo lleva las ${NUM.format(TOPE_DESCARGA_SOLICITUDES)} más recientes`
+                  ? ` — el archivo lleva los ${NUM.format(TOPE_DESCARGA_SOLICITUDES)} más recientes`
                   : " a descargar"}
               </>
             )}
@@ -137,17 +137,17 @@ export default function Descargas() {
           <p className="crediscope-muted" style={{ marginBottom: 0, fontSize: 14 }}>
             {descargado.n < descargado.de ? (
               <>
-                Se descargaron <strong>{NUM.format(descargado.n)} de {NUM.format(descargado.de)}</strong> solicitudes: las más
+                Se descargaron <strong>{NUM.format(descargado.n)} de {NUM.format(descargado.de)}</strong> análisis: los más
                 recientes del rango. Para el resto, acotá las fechas y descargá de nuevo.
               </>
             ) : (
-              <>Se descargaron {NUM.format(descargado.n)} solicitudes.</>
+              <>Se descargaron {NUM.format(descargado.n)} análisis.</>
             )}{" "}
             El archivo trae una segunda hoja con lo que conviene tener en cuenta antes de sacar conclusiones.
           </p>
         ) : sinNada && !contando ? (
           <p className="crediscope-muted" style={{ marginBottom: 0, fontSize: 14 }}>
-            No hay solicitudes en ese rango de fechas.
+            No hay análisis en ese rango de fechas.
           </p>
         ) : null}
         </div>

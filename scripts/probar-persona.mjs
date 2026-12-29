@@ -69,12 +69,12 @@ igual("políticas: sin respuesta de un control no dice que cumple", estados({ so
 const conMarcas = P.cronologia({ consultas: [], analisisPrevios: [], solicitudes: [], auditoria: [{ id: 9, action: "solicitud.requisito", created_at: "2026-12-21T15:00:00Z", meta: { solicitud_id: "s2", requisito: "certificado_del_juicio", recibido: true } }] });
 igual("cronología: el requisito recibido, con su nombre", conMarcas.map((h) => [h.que, h.detalle, h.solicitudId]), [["Requisito recibido", "Certificado del estado del juicio", "s2"]]);
 const hitos = P.cronologia({ client: { created_at: "2026-08-01T15:00:00Z" }, consultas: [], analisisPrevios: previos, auditoria: [], solicitudes: [s2, s1] });
-igual("cronología: las decisiones salen todas", hitos.filter((h) => h.que.startsWith("Decisión")).map((h) => h.que), ["Decisión: Desistió", "Decisión: Rechazado"]);
+igual("cronología: las decisiones salen todas", hitos.filter((h) => h.que.startsWith("Decisión")).map((h) => h.que), ["Decisión: Desistió", "Decisión: Negada"]);
 igual("cronología: de lo último a lo primero", hitos.map((h) => h.cuando), [...hitos.map((h) => h.cuando)].sort().reverse());
 igual("cronología: nunca inventa que nadie decidió", hitos.some((h) => /nadie/i.test(`${h.que} ${h.detalle ?? ""}`)), false);
 const comparados = P.comparacionDeAnalisis({ analisisPrevios: [analisis("a4", "2026-12-21", { fallo_tipo: "proveedor" }), ...previos], solicitudes: [s2, s1], consultas: [] });
 igual("comparación: del más viejo al más nuevo, sin los que fallaron", comparados.map((c) => c.id), ["a1", "a2", "a3"]);
-igual("comparación: la decisión de cada una", comparados.map((c) => c.decision), [null, "Desistió", "Sin decidir"]);
+igual("comparación: la decisión de cada una", comparados.map((c) => c.decision), [null, "Desistió", "Por decidir"]);
 const mismoDia = [analisis("b2", "2026-10-18", { created_at: "2026-10-18T16:47:42Z", indicador_riesgo: "moderado" }), analisis("b1", "2026-10-18", { created_at: "2026-10-18T16:47:09Z", veredicto_riesgo: "deteriorado", indicador_riesgo: "moderado" })];
 const delMismoDia = P.comparacionDeAnalisis({ analisisPrevios: mismoDia, solicitudes: [{ ...s1, analysis_result_id: "b1", modalidad: "plus" }, { ...s2, analysis_result_id: "b2", modalidad: "pro" }], consultas: [] });
 igual("comparación: el mismo día lleva la hora", delMismoDia.map((c) => /11:47/.test(c.cuando)), [true, true]);

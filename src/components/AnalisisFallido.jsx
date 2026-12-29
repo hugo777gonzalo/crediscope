@@ -74,7 +74,7 @@ export default function AnalisisFallido({ fallo, tipo, hayVeredicto = false }) {
           {hayVeredicto ? (
             <p style={{ margin: "12px 0 0", fontSize: 13 }}>
               <strong>El caso igual quedó resuelto.</strong> Un control de bloqueo lo decidió por una regla nuestra, que no
-              depende del proveedor. Lo que falta es la lectura del caso en lenguaje natural, no el dictamen.
+              depende del proveedor. Lo que falta es la lectura del caso en lenguaje natural, no la recomendación.
             </p>
           ) : (
             <p style={{ margin: "12px 0 0", fontSize: 13 }}>

@@ -319,7 +319,7 @@ async function pasoAnalisis(s: Fila, ctx: ContextoDeLosPasos): Promise<Resultado
   return {
     ok: true,
     cambios: { analysis_result_id: analisis.id },
-    detalle: resumen.recomendacion ? "El modelo dio su recomendación." : "El modelo no dio una recomendación.",
+    detalle: resumen.recomendacion ? "Hay una recomendación." : "No hay una recomendación.",
     resultado: { analisis: resumen },
   };
 }

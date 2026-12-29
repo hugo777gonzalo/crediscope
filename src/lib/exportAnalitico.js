@@ -95,13 +95,13 @@ const COMO_LEER = [
   ["· fecha_analisis y hora_analisis están en hora de Ecuador continental (UTC-5)."],
   [],
   ["La columna perfil_vinculo dice de dónde salió la información de esa fila:"],
-  ["· exacto — quedó registrada al correr la solicitud. Es la información con la que se evaluó."],
-  ["· inferido_anterior — se dedujo por fecha (solicitudes viejas). El perfil es anterior a la"],
-  ["  solicitud, así que es una aproximación razonable."],
-  ["· inferido_posterior — se dedujo por fecha pero el perfil es POSTERIOR a la solicitud: puede"],
+  ["· exacto — quedó registrada al correr el análisis. Es la información con la que se evaluó."],
+  ["· inferido_anterior — se dedujo por fecha (análisis viejos). El perfil es anterior al"],
+  ["  análisis, así que es una aproximación razonable."],
+  ["· inferido_posterior — se dedujo por fecha pero el perfil es POSTERIOR al análisis: puede"],
   ["  incluir información que todavía no existía al evaluar. Excluir estas filas de cualquier"],
   ["  análisis sobre qué se podía saber de antemano."],
-  ["· sin_perfil — esa solicitud no tiene información guardada; sólo score y recomendación."],
+  ["· sin_perfil — ese análisis no tiene información guardada; sólo score y recomendación."],
   [],
   ["Advertencias antes de sacar conclusiones:"],
   ["1. Sólo hay resultado real de los créditos que se desembolsaron. De los que se negaron no se"],
@@ -143,6 +143,6 @@ export function descargarTablaAnalitica(registros, { desde, hasta } = {}) {
   // El nombre lleva el rango exportado: si no, dos descargas distintas
   // terminan siendo dos archivos indistinguibles en la misma carpeta.
   const rango = desde && hasta ? `${desde}_a_${hasta}` : hoyEcuador();
-  XLSX.writeFile(libro, `CrediScope_Solicitudes_${rango}.xlsx`);
+  XLSX.writeFile(libro, `CrediScope_Analisis_${rango}.xlsx`);
   return filas.length;
 }

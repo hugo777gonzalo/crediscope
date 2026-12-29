@@ -226,7 +226,7 @@ export default function Solicitudes() {
           </div>
 
           <div className="crediscope-filtro">
-            <label htmlFor="b-estado">Estado</label>
+            <label htmlFor="b-estado">Estado del análisis</label>
             <select id="b-estado" value={filtros.estado} onChange={(e) => cambiar({ estado: e.target.value })}>
               <option value="">Todos</option>
               {Object.entries(ETIQUETA_ESTADO_BANDEJA).map(([clave, texto]) => (
@@ -331,7 +331,7 @@ export default function Solicitudes() {
                     <th>Segmento</th>
                     <th className="crediscope-cifra">Ingreso reportado al IESS</th>
                     <th className="crediscope-cifra">Score</th>
-                    <th>Resultado</th>
+                    <th>Recomendación</th>
                     <th>Consultas</th>
                     <th></th>
                   </tr>

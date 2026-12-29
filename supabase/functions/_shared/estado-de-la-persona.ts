@@ -41,9 +41,10 @@ export const NOMBRE_DEL_ESTADO: Record<EstadoDeLaPersona, string> = {
 
 export type Decision = "aprobado" | "rechazado" | "desistido";
 
+// En femenino: la respuesta es de la solicitud, no de la persona (docs/definiciones-estados-y-respuestas.md). Las claves guardadas no cambian.
 export const NOMBRE_DE_LA_DECISION: Record<Decision, string> = {
-  aprobado: "Aprobado",
-  rechazado: "Rechazado",
+  aprobado: "Aprobada",
+  rechazado: "Negada",
   desistido: "Desistió",
 };
 

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { getCasos } from "../../lib/laboratorio.js";
 import { formatearDia } from "../../lib/fechas.js";
-import { MensajeError, Etiqueta, num } from "./Comunes.jsx";
+import { MensajeError, Etiqueta, ETIQUETA_RECOMENDACION, num } from "./Comunes.jsx";
 
 // Los casos, para leerlos con todo a la vista (diseño, 7.4): desde cada
 // operación se llega al perfil del cliente y al análisis que se le hizo,
@@ -67,7 +67,7 @@ export default function PestanaCasos({ corteId, esSintetico }) {
                     <td><Link to={`/perfil/${c.cedula}`}>{c.cedula}</Link></td>
                     <td>{formatearDia(c.fecha_desembolso)}</td>
                     <td style={{ textAlign: "right" }}>{c.puntaje ?? "—"}</td>
-                    <td>{c.veredicto_origen === "control_bloqueo" ? "Negado por bloqueo" : c.recomendacion ?? "—"}</td>
+                    <td>{ETIQUETA_RECOMENDACION[c.veredicto_origen === "control_bloqueo" ? "bloqueado" : c.recomendacion] ?? "—"}</td>
                     <td>{c.malo === null ? "—" : c.malo ? <Etiqueta texto="Cayó" color="var(--bad)" /> : <Etiqueta texto="Pagó" color="var(--good)" />}</td>
                     <td className="crediscope-muted" style={{ fontSize: 13 }}>
                       {filtro === "excluidas" ? c.motivo_exclusion : c.fuente_puntaje === "sintetico" ? "sintético" : c.marco_version ?? "—"}

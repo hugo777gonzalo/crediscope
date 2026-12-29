@@ -1,9 +1,9 @@
 # Definiciones: estados, respuestas y demás conceptos
 
 Análisis del 2026-12-28, pedido por el negocio, con lo que respondió ese día y el 2026-12-29. **Las definiciones
-de las secciones 1 a 3 son las del negocio. Todavía no se aplicaron:** no cambió ninguna pantalla, tabla, función ni
-la API. Hasta que se aplique cada etapa (sección 6), en la aplicación siguen los nombres de
-`docs/modelo-de-la-persona.md` y de `terminologia.md` de la habilidad `revision-ux`.
+de las secciones 1 a 3 son las del negocio. Se aplican por etapas** (sección 6): **la 1, los nombres en pantalla, está
+hecha** (2026-12-29). Lo de las demás sigue en la aplicación con los nombres de `docs/modelo-de-la-persona.md` y de
+`terminologia.md` de la habilidad `revision-ux`. Las secciones 4 y 5 describen cómo estaba antes de la etapa 1.
 
 La regla que fijó el negocio:
 
@@ -308,18 +308,18 @@ El riesgo mide qué se puede romper. «Texto» quiere decir que sólo cambia lo 
 
 ### Orden sugerido
 
-1. **Nombres.** No toca datos y se ve enseguida.
+1. **Nombres. Hecha el 2026-12-29.** No tocó datos. El texto del paso «Recomendación» lo escribe el servicio: cambia
+   en las evaluaciones que se hagan después de desplegar las funciones.
 2. **Estado de calificación.** Sin migración: el cálculo se rehace y las pantallas lo toman.
 3. **Respuesta, Seguimiento, el aviso de otra solicitud y la vigencia**, juntos en base, funciones, pantalla y API,
-   **después de que entren los PR 318 a 322** (tocan los mismos archivos) y **antes de abrir la API**. Para no cortar
+   **antes de abrir la API**. Para no cortar
    nada: primero la base acepta los valores nuevos junto con los viejos, después se despliegan las funciones y al
    final se retiran los viejos.
 4. **La bandeja de solicitudes y la pantalla Personas.**
 5. **Las evaluaciones de una misma solicitud.**
 
 «Aprobar Directo» y «Aprobar con Requisitos» van con una versión nueva del marco: marco-v38 está en el PR 307, sin
-fusionar, y es de otra sesión. Los PR 318 a 322 no necesitan esperar. Lo único que conviene ajustar en el 318 es el
-texto «Cancelada», que debería decir «Evaluación cancelada».
+fusionar, y es de otra sesión.
 
 ## 7. Qué se verificó y qué no
 
@@ -328,7 +328,8 @@ texto «Cancelada», que debería decir «Evaluación cancelada».
   proceso se siguieron leyendo el código, no reproduciéndolos.
 - **Verificado en la base** (sólo lectura): los conteos de solicitudes, análisis y bandeja. Las 9 solicitudes de la
   API son todas de prueba.
-- **No verificado:** las pantallas no se abrieron en el navegador; los textos salen del código. No se revisó si
-  alguien usa afuera el nombre del archivo de Descargas.
+- **Verificado en el navegador** (etapa 1, 2026-12-29): las pantallas cambiadas, contra una base simulada con personas
+  inventadas, no con casos reales.
+- **No verificado:** si alguien usa afuera el nombre del archivo de Descargas.
 - **Queda para el negocio, sin urgencia:** los dos usos de «Revisión manual» (20), el nombre «Evaluación
   Crediticia» del menú (19) y los dos juegos de nombres de la capacidad de pago (14).

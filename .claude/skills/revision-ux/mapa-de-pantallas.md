@@ -55,7 +55,7 @@ agrupa en «Solicitudes»).
 | Ruta | Archivo | Quién | Qué hace | Se tiene que parecer a |
 |---|---|---|---|---|
 | `/reportes` | `Reportes.jsx` | todos | «Monitoreo › Panorama»: tablero para jefatura (KPI, distribución del score, consultas por mes, recomendación, riesgo, actividad, tiempos, explorador por grupo) | Bandeja (recomendaciones), Panorama (cantidad de personas) |
-| `/reportes/descargas` | `Descargas.jsx` | admin | Exportar planos (solicitudes por rango de fechas) | Registra `exportacion.solicitudes` |
+| `/reportes/descargas` | `Descargas.jsx` | admin | Exportar planos (análisis por rango de fechas) | Registra `exportacion.solicitudes` |
 
 ## Consultas por lote (admin)
 
