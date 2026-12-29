@@ -5,9 +5,9 @@ Cómo se arma la base de una institución nueva (una por institución,
 contratos y la inducción están en `docs/cumplimiento/alta-de-un-cliente-nuevo.md`,
 fuera de git.
 
-**Estado (2026-12-28):** probado en una base simulada en memoria. **Falta probarlo
-en un proyecto vacío de Supabase** (sección 5): hasta entonces no se usa con una
-institución.
+**Estado (2026-12-29):** el armado y las migraciones que siguen ya se probaron en un
+proyecto vacío de Supabase. **Falta probar ahí las funciones** (sección 5): hasta entonces
+no se usa con una institución.
 
 ## 1. Cómo se arma el esquema
 
@@ -37,7 +37,8 @@ escriben afuera del repositorio: cada uno se hace con el sí del negocio.
 1. **Crear el proyecto** de Supabase: Postgres 17, región acordada en el contrato. En
    Auth: registro público cerrado, URL del sitio y reglas de contraseña.
 2. **Sumarlo a `clientes/directorio.json`** por PR: clave, nombre, `proyecto`, `url` y
-   `"secretos": "clientes/<clave>.env"`. `sitio`, cuando esté publicado.
+   `"secretos": "clientes/<clave>.env"`. `sitio`, cuando esté publicado. Una base de prueba no va
+   ahí sino en `clientes/directorio.local.json`, fuera de git: sólo se la toca nombrándola con `--cliente`.
 3. **Crear `clientes/<clave>.env`** en la carpeta principal (fuera de git):
    - generadas al azar para esta base, nunca las de otra: `VIGIA_CLAVE`, `GUIONES_CLAVE`;
    - del proyecto: `VITE_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`;
@@ -95,9 +96,19 @@ escriben afuera del repositorio: cada uno se hace con el sí del negocio.
   el número de `esquema_version`, llama a tres funciones (esperan 503), lo repone y vuelve a llamarlas. No
   corre en la plantilla ni en una base con personas. No llama a ninguna fuente ni al modelo.
 
-## 5. Propuesta: la prueba en un proyecto vacío
+## 5. La prueba en un proyecto vacío
 
-Por decidir. Nada de esto está hecho.
+El negocio la autorizó el 2026-12-28. Hecho hasta el 2026-12-29:
+
+- La línea base entró en un solo pedido de 424 KB, en 10 segundos, con el rol `postgres` de Supabase, y
+  los 786 objetos quedaron iguales a la plantilla (`--comparar`, las dos en la 163).
+- El corredor le aplicó después las 164 a 168.
+- Un proyecto nuevo trae abierto el registro público de cuentas: hay que cerrarlo (paso 1).
+- Faltan las funciones, el 503 y el control de seguridad completo. La prueba se frenó ahí porque
+  `--funciones` pide un commit de `main` sin cambios y la entrada de una prueba no se fusiona: de eso salió
+  el directorio local.
+
+Cómo se planteó:
 
 - **Qué proyecto:** uno nuevo, `crediscope-prueba-alta`, en la misma organización y región que la
   plantilla (`us-west-2`). No una rama de Supabase: las ramas piden plan pago y copian de la
@@ -113,5 +124,5 @@ Por decidir. Nada de esto está hecho.
 - **Qué puede fallar ahí y no en la simulación:** que el rol `postgres` de Supabase no pueda algún paso (no es
   superusuario), que la API no acepte 423 KB en un solo pedido, y las extensiones `pg_cron`, `pg_net` y Vault
   de verdad.
-- **Qué se borra después:** el proyecto entero, `clientes/prueba-alta.env` y su entrada del directorio (que no se
-  fusiona: vive en la rama de la prueba). La plantilla no se toca.
+- **Qué se borra después:** el proyecto entero, `clientes/prueba-alta.env` y su entrada de
+  `clientes/directorio.local.json`. La plantilla no se toca.
