@@ -1,31 +1,31 @@
 {
- "medidoEl": "2026-12-26",
+ "medidoEl": "2026-12-28",
  "plantilla": "base",
  "mesesDeLaVentana": null,
  "personas": 3766,
  "analizables": 3585,
  "plantillas": {
   "base": {
-   "condicionado": 1820,
-   "cambio_de_condiciones": 306,
-   "negar": 610,
-   "aprobar": 627,
-   "revisar": 196,
+   "condicionado": 1829,
+   "cambio_de_condiciones": 303,
+   "negar": 617,
+   "aprobar": 618,
+   "revisar": 192,
    "aprobacion_directa": 26
   },
   "conservadora": {
-   "condicionado": 2090,
-   "negar": 953,
-   "cambio_de_condiciones": 128,
-   "revisar": 246,
+   "condicionado": 2087,
+   "negar": 958,
+   "cambio_de_condiciones": 129,
+   "revisar": 243,
    "aprobar": 168
   },
   "optimista": {
-   "aprobar": 805,
-   "condicionado": 1821,
-   "negar": 553,
-   "cambio_de_condiciones": 192,
-   "revisar": 171,
+   "aprobar": 797,
+   "condicionado": 1830,
+   "negar": 557,
+   "cambio_de_condiciones": 190,
+   "revisar": 168,
    "aprobacion_directa": 43
   }
  },
@@ -83,10 +83,10 @@
   "con.delito_de_seguridad": {
    "masEstricto": null,
    "masFlexible": {
-    "cambianDeSalida": 20,
-    "mejoran": 20,
+    "cambianDeSalida": 19,
+    "mejoran": 19,
     "empeoran": 0,
-    "cambianSoloElDetalle": 10
+    "cambianSoloElDetalle": 11
    }
   },
   "con.efectos": {
@@ -262,18 +262,18 @@
   },
   "rie.mora_larga_y_chica": {
    "masEstricto": {
-    "cambianDeSalida": 2,
+    "cambianDeSalida": 1,
     "mejoran": 0,
-    "empeoran": 2,
-    "cambianSoloElDetalle": 10
+    "empeoran": 1,
+    "cambianSoloElDetalle": 11
    },
    "masFlexible": null
   },
   "rie.mora_media_con_capacidad": {
    "masEstricto": {
-    "cambianDeSalida": 10,
+    "cambianDeSalida": 7,
     "mejoran": 0,
-    "empeoran": 10,
+    "empeoran": 7,
     "cambianSoloElDetalle": 0
    },
    "masFlexible": null
@@ -289,16 +289,16 @@
   },
   "rie.calificacion_en_bancos": {
    "masEstricto": {
-    "cambianDeSalida": 9,
+    "cambianDeSalida": 8,
     "mejoran": 0,
-    "empeoran": 9,
-    "cambianSoloElDetalle": 38
+    "empeoran": 8,
+    "cambianSoloElDetalle": 39
    },
    "masFlexible": {
-    "cambianDeSalida": 45,
-    "mejoran": 45,
+    "cambianDeSalida": 48,
+    "mejoran": 48,
     "empeoran": 0,
-    "cambianSoloElDetalle": 16
+    "cambianSoloElDetalle": 13
    }
   },
   "rie.bancos_sin_dias": {
@@ -344,10 +344,10 @@
   },
   "rie.garante": {
    "masEstricto": {
-    "cambianDeSalida": 26,
+    "cambianDeSalida": 27,
     "mejoran": 0,
-    "empeoran": 26,
-    "cambianSoloElDetalle": 17
+    "empeoran": 27,
+    "cambianSoloElDetalle": 16
    },
    "masFlexible": null
   },
@@ -492,10 +492,10 @@
   },
   "rie.demanda_superada": {
    "masEstricto": {
-    "cambianDeSalida": 86,
+    "cambianDeSalida": 87,
     "mejoran": 0,
-    "empeoran": 86,
-    "cambianSoloElDetalle": 24
+    "empeoran": 87,
+    "cambianSoloElDetalle": 23
    },
    "masFlexible": null
   },
@@ -510,9 +510,9 @@
   },
   "rie.pension_alimenticia": {
    "masEstricto": {
-    "cambianDeSalida": 78,
+    "cambianDeSalida": 77,
     "mejoran": 0,
-    "empeoran": 78,
+    "empeoran": 77,
     "cambianSoloElDetalle": 56
    },
    "masFlexible": {
@@ -538,14 +538,14 @@
   },
   "rie.problema_de_pago_de_hoy": {
    "masEstricto": {
-    "cambianDeSalida": 65,
+    "cambianDeSalida": 66,
     "mejoran": 0,
-    "empeoran": 65,
+    "empeoran": 66,
     "cambianSoloElDetalle": 0
    },
    "masFlexible": {
-    "cambianDeSalida": 137,
-    "mejoran": 137,
+    "cambianDeSalida": 144,
+    "mejoran": 144,
     "empeoran": 0,
     "cambianSoloElDetalle": 0
    }
@@ -561,10 +561,10 @@
   },
   "ing.cota_por_cuotas": {
    "masEstricto": {
-    "cambianDeSalida": 746,
+    "cambianDeSalida": 735,
     "mejoran": 0,
-    "empeoran": 469,
-    "cambianSoloElDetalle": 649
+    "empeoran": 460,
+    "cambianSoloElDetalle": 644
    },
    "masFlexible": {
     "cambianDeSalida": 3,
@@ -575,24 +575,24 @@
   },
   "ing.margen_sobre_lo_que_paga": {
    "masEstricto": {
-    "cambianDeSalida": 578,
+    "cambianDeSalida": 573,
     "mejoran": 0,
-    "empeoran": 283,
-    "cambianSoloElDetalle": 372
+    "empeoran": 278,
+    "cambianSoloElDetalle": 370
    },
    "masFlexible": {
-    "cambianDeSalida": 321,
+    "cambianDeSalida": 322,
     "mejoran": 189,
     "empeoran": 0,
-    "cambianSoloElDetalle": 248
+    "cambianSoloElDetalle": 246
    }
   },
   "ing.cuota_estimada_como_pagada": {
    "masEstricto": {
-    "cambianDeSalida": 816,
+    "cambianDeSalida": 808,
     "mejoran": 0,
-    "empeoran": 606,
-    "cambianSoloElDetalle": 609
+    "empeoran": 601,
+    "cambianSoloElDetalle": 605
    },
    "masFlexible": null
   },
@@ -604,10 +604,10 @@
     "cambianSoloElDetalle": 40
    },
    "masFlexible": {
-    "cambianDeSalida": 122,
-    "mejoran": 112,
+    "cambianDeSalida": 120,
+    "mejoran": 111,
     "empeoran": 0,
-    "cambianSoloElDetalle": 71
+    "cambianSoloElDetalle": 70
    }
   },
   "ing.la_deuda_crece": {
@@ -632,22 +632,22 @@
     "cambianSoloElDetalle": 0
    },
    "masFlexible": {
-    "cambianDeSalida": 6,
-    "mejoran": 6,
+    "cambianDeSalida": 5,
+    "mejoran": 5,
     "empeoran": 0,
     "cambianSoloElDetalle": 3
    }
   },
   "cap.margen_justo": {
    "masEstricto": {
-    "cambianDeSalida": 30,
+    "cambianDeSalida": 28,
     "mejoran": 0,
-    "empeoran": 30,
+    "empeoran": 28,
     "cambianSoloElDetalle": 14
    },
    "masFlexible": {
-    "cambianDeSalida": 49,
-    "mejoran": 49,
+    "cambianDeSalida": 47,
+    "mejoran": 47,
     "empeoran": 0,
     "cambianSoloElDetalle": 25
    }
@@ -656,8 +656,8 @@
    "masEstricto": {
     "cambianDeSalida": 60,
     "mejoran": 0,
-    "empeoran": 49,
-    "cambianSoloElDetalle": 136
+    "empeoran": 48,
+    "cambianSoloElDetalle": 135
    },
    "masFlexible": null
   },
@@ -681,14 +681,14 @@
   },
   "cap.depende_de_lo_estimado": {
    "masEstricto": {
-    "cambianDeSalida": 22,
+    "cambianDeSalida": 21,
     "mejoran": 0,
-    "empeoran": 22,
+    "empeoran": 21,
     "cambianSoloElDetalle": 0
    },
    "masFlexible": {
-    "cambianDeSalida": 53,
-    "mejoran": 53,
+    "cambianDeSalida": 49,
+    "mejoran": 49,
     "empeoran": 0,
     "cambianSoloElDetalle": 0
    }
@@ -719,18 +719,18 @@
   "lim.colateral_del_producto": {
    "masEstricto": null,
    "masFlexible": {
-    "cambianDeSalida": 635,
-    "mejoran": 184,
+    "cambianDeSalida": 624,
+    "mejoran": 183,
     "empeoran": 0,
-    "cambianSoloElDetalle": 688
+    "cambianSoloElDetalle": 684
    }
   },
   "lim.sobre_el_monto_sin_colateral": {
    "masEstricto": {
-    "cambianDeSalida": 388,
+    "cambianDeSalida": 377,
     "mejoran": 0,
     "empeoran": 0,
-    "cambianSoloElDetalle": 2147
+    "cambianSoloElDetalle": 2157
    },
    "masFlexible": null
   },
@@ -778,14 +778,14 @@
   },
   "lim.inferido_probado": {
    "masEstricto": {
-    "cambianDeSalida": 538,
+    "cambianDeSalida": 529,
     "mejoran": 0,
-    "empeoran": 480,
-    "cambianSoloElDetalle": 1395
+    "empeoran": 472,
+    "cambianSoloElDetalle": 1404
    },
    "masFlexible": {
-    "cambianDeSalida": 16,
-    "mejoran": 8,
+    "cambianDeSalida": 15,
+    "mejoran": 7,
     "empeoran": 0,
     "cambianSoloElDetalle": 1
    }
@@ -823,7 +823,7 @@
     "cambianDeSalida": 170,
     "mejoran": 0,
     "empeoran": 170,
-    "cambianSoloElDetalle": 257
+    "cambianSoloElDetalle": 261
    },
    "masFlexible": null
   },
@@ -843,10 +843,10 @@
   },
   "dec.riesgo_bajo": {
    "masEstricto": {
-    "cambianDeSalida": 1223,
+    "cambianDeSalida": 1242,
     "mejoran": 0,
-    "empeoran": 1218,
-    "cambianSoloElDetalle": 182
+    "empeoran": 1237,
+    "cambianSoloElDetalle": 180
    },
    "masFlexible": null
   },
@@ -858,17 +858,17 @@
     "cambianSoloElDetalle": 103
    },
    "masFlexible": {
-    "cambianDeSalida": 21,
-    "mejoran": 21,
+    "cambianDeSalida": 20,
+    "mejoran": 20,
     "empeoran": 0,
     "cambianSoloElDetalle": 23
    }
   },
   "dec.riesgo_deteriorado": {
    "masEstricto": {
-    "cambianDeSalida": 15,
+    "cambianDeSalida": 12,
     "mejoran": 0,
-    "empeoran": 15,
+    "empeoran": 12,
     "cambianSoloElDetalle": 0
    },
    "masFlexible": null
@@ -947,7 +947,7 @@
     "cambianDeSalida": 0,
     "mejoran": 0,
     "empeoran": 0,
-    "cambianSoloElDetalle": 2198
+    "cambianSoloElDetalle": 2210
    },
    "masFlexible": null
   },
@@ -957,7 +957,7 @@
     "cambianDeSalida": 0,
     "mejoran": 0,
     "empeoran": 0,
-    "cambianSoloElDetalle": 306
+    "cambianSoloElDetalle": 303
    }
   },
   "ia.salidas_con_mal_comportamiento": {
@@ -965,7 +965,7 @@
     "cambianDeSalida": 0,
     "mejoran": 0,
     "empeoran": 0,
-    "cambianSoloElDetalle": 25
+    "cambianSoloElDetalle": 23
    },
    "masFlexible": null
   },
@@ -1015,16 +1015,30 @@
    },
    "masFlexible": null
   },
-  "ia.con_riesgo_deteriorado": {
+  "ia.ingreso_mayor_que_hace_un_anio": {
    "masEstricto": {
-    "cambianDeSalida": 17,
+    "cambianDeSalida": 3,
     "mejoran": 0,
-    "empeoran": 17,
+    "empeoran": 3,
     "cambianSoloElDetalle": 0
    },
    "masFlexible": {
-    "cambianDeSalida": 127,
-    "mejoran": 127,
+    "cambianDeSalida": 2,
+    "mejoran": 2,
+    "empeoran": 0,
+    "cambianSoloElDetalle": 0
+   }
+  },
+  "ia.con_riesgo_deteriorado": {
+   "masEstricto": {
+    "cambianDeSalida": 11,
+    "mejoran": 0,
+    "empeoran": 11,
+    "cambianSoloElDetalle": 0
+   },
+   "masFlexible": {
+    "cambianDeSalida": 134,
+    "mejoran": 134,
     "empeoran": 0,
     "cambianSoloElDetalle": 0
    }
@@ -1044,7 +1058,7 @@
     "cambianDeSalida": 0,
     "mejoran": 0,
     "empeoran": 0,
-    "cambianSoloElDetalle": 468
+    "cambianSoloElDetalle": 477
    }
   },
   "req.confirmacion_del_ingreso": {
@@ -1071,7 +1085,7 @@
     "cambianDeSalida": 0,
     "mejoran": 0,
     "empeoran": 0,
-    "cambianSoloElDetalle": 13
+    "cambianSoloElDetalle": 10
    }
   },
   "req.juicio": {

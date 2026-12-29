@@ -387,8 +387,9 @@ function validar(raiz: unknown): string[] {
       }
       const es = objeto("malComportamiento.atenuantes.estabilidad", at.estabilidad, ["mesesMinimos"]);
       if (es) numero("malComportamiento.atenuantes.estabilidad.mesesMinimos", es.mesesMinimos, 1, 60, { entero: true });
-      const ia = objeto("malComportamiento.atenuantes.ingresoAlAlza", at.ingresoAlAlza, ["compara", "descontandoLaVariacionDelSbu"]);
+      const ia = objeto("malComportamiento.atenuantes.ingresoAlAlza", at.ingresoAlAlza, ["compara", "descontandoLaVariacionDelSbu", "subaMinimaEnUnAnio"]);
       if (ia) {
+        fraccion("malComportamiento.atenuantes.ingresoAlAlza.subaMinimaEnUnAnio", ia.subaMinimaEnUnAnio, 0, 0.5);
         if (ia.descontandoLaVariacionDelSbu !== true) error("malComportamiento.atenuantes.ingresoAlAlza.descontandoLaVariacionDelSbu", "el alza se mide contra la variación del Salario Básico Unificado (R4): tiene que ser verdadero.");
         if (ia.compara !== "ultimos_6_meses_contra_los_6_anteriores") error("malComportamiento.atenuantes.ingresoAlAlza.compara", "tiene que ser «ultimos_6_meses_contra_los_6_anteriores».");
       }

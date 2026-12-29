@@ -229,8 +229,11 @@ export interface MalComportamientoDelEstandar {
     hoyAlDia: { calificacionAdmitida: string[]; diasDeMoraAdmitidos: number };
     endeudamientoALaBaja: { bajaMinima: number; enMeses: number; sinBuro: "no_medido" };
     estabilidad: { mesesMinimos: number };
-    /** R4: el ingreso reportado al IESS sube más que el Salario Básico Unificado del año (el alza se mide contra la del SBU, no contra un 5% fijo). */
-    ingresoAlAlza: { compara: "ultimos_6_meses_contra_los_6_anteriores"; descontandoLaVariacionDelSbu: true };
+    /**
+     * R4: el ingreso reportado al IESS sube más que el Salario Básico Unificado del año (el alza se mide contra la del SBU, no contra un 5% fijo), y además el
+     * de hoy supera al del mismo mes de hace un año en más de `subaMinimaEnUnAnio` (negocio, 2026-12-26).
+     */
+    ingresoAlAlza: { compara: "ultimos_6_meses_contra_los_6_anteriores"; descontandoLaVariacionDelSbu: true; subaMinimaEnUnAnio: number };
     /** Decisión 13: una deuda vigente al día con este saldo o más pesa como atenuante en un banco o el BIESS. */
     deudaVigenteAlDia: { desdeUsd: number };
     /** El tercer atenuante: meses al día desde el último atraso (con buró; sin él, no medido). */
