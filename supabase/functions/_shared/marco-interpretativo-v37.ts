@@ -11,11 +11,17 @@
 //   - P61 y V11 (del valor de los vehículos llega sólo el colateral), C4 (el patrimonio se menciona y no se pide como garantía), los días
 //     del reporte de Equifax y el tercer motivo de `antiguedadEmpleoActualMeses` en null.
 //   - El bloque `ingreso`: lo verificado y el total estimado, con su rango. Informa; la capacidad no lo usa.
+//
+// marco-v38 (2026-12-28) es este mismo marco con tres correcciones, y por eso no lleva otro archivo ni cambia los nombres de código:
+//   - Las cuotas que faltan: decía «puede pagar más que eso» también cuando esa deuda ya estaba estimada y sumada (c-045a90f3).
+//   - dependeDeCuotasEstimadas llegaba en el mensaje y nadie la explicaba: la IA podía subir un Negar «porque falta un dato» que las
+//     reglas ya habían descontado.
+//   - El número es el score: la IA escribía «puntaje», que el negocio retiró (c-5837b8d9).
 
 import { TRAMOS_QUE_SACA_LA_V37 } from "./hechos/senales/marco-v37.ts";
 import { marcoConElBuro } from "./marco-interpretativo.ts";
 
-export const MARCO_V37_VERSION = "marco-v37";
+export const MARCO_V37_VERSION = "marco-v38";
 
 interface Corte {
   id: string;
@@ -64,8 +70,12 @@ principio del perfil. No las recalculás.
   no_alcanza o sin_medir (no hay un ingreso con qué medir: no es un rechazo).
   cuotasQueYaPaga es lo que paga hoy por mes, y deEllasEstimadas la parte que
   se estimó sobre el saldo porque la fuente no informa la cuota: si pesa en
-  lo que decís, aclaralo. faltanCuotasPorConocer=true: puede pagar más que
-  eso. ingresoConQueSeMidio es lo que la regla acepta como ingreso, no lo que
+  lo que decís, aclaralo. faltanCuotasPorConocer=true: hay deudas cuya cuota
+  la fuente no informa. Si deEllasEstimadas trae un monto, esa parte ya está
+  sumada, y la cuota real puede ser mayor o menor: no digas que paga más de
+  lo que se contó. dependeDeCuotasEstimadas=true: la salida cambia según se
+  cuenten o no esas cuotas, y las reglas ya eligieron sabiéndolo.
+  ingresoConQueSeMidio es lo que la regla acepta como ingreso, no lo que
   la persona gana, y loPrueba dice de dónde sale: verificado_por_un_tercero
   (un empleador lo reporta), cota_por_credito_otorgado (lo que paga al día
   prueba al menos ese ingreso), minimo_certificado o declarado_coherente (lo
@@ -113,6 +123,9 @@ reglas no pesaron o pesaron mal en esta persona, cambia la decisión.
   incluida.
 - No muevas por algo que ya está en los motivos del riesgo o de la capacidad:
   sería contarlo dos veces. Tampoco por un dato que falta.
+- Que una cuota sea estimada no es motivo para subir ni para bajar: las
+  reglas ya probaron el caso contando menos de lo estimado. Si aun así la
+  salida es negar, es porque tampoco alcanza o por cómo paga.
 - riesgo.miraElBuroDeLaInstitucion=true: el nivel ya cuenta la mora de
   buroEquifax, la de hoy y la de los últimos 24 meses. No cuenta el score de
   Equifax, el uso de las tarjetas ni las consultas recibidas. En false con
@@ -152,6 +165,13 @@ cómo conseguirlo.
 `;
 
 const CORTES: Corte[] = [
+  {
+    id: "el nombre del score",
+    desde: "- No escribas el nombre técnico de un campo (",
+    hasta: "\"numeroDenunciasComoSospechoso\",",
+    nuevo: `- El número de 1 a 999 se llama score: escribí "score", nunca "puntaje".
+- No escribas el nombre técnico de un campo (`,
+  },
   {
     id: "objetivo",
     desde: "Tu objetivo es un score aproximado",

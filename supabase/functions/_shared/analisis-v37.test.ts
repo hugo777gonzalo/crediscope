@@ -37,6 +37,16 @@ Deno.test("los días del reporte se explican sólo con la sección de Equifax, y
   assertEquals([/"sin\s+historial" es para quien/.test(marcoV37(false)), /"sin\s+historial" es para quien/.test(marcoV37(true))], [false, true]);
 });
 
+Deno.test("marco-v38: las cuotas estimadas no empujan para un lado, y el número se llama score", () => {
+  for (const [nombre, texto] of TEXTOS) {
+    const plano = texto.replace(/\s+/g, " ");
+    assert(!plano.includes("puede pagar más que eso"), nombre);
+    for (const queda of ["la cuota real puede ser mayor o menor", "dependeDeCuotasEstimadas=true", "no es motivo para subir ni para bajar", 'escribí "score", nunca "puntaje". - No escribas el nombre técnico de un campo ("numeroDenuncias']) {
+      assertEquals(plano.split(queda).length, 2, `${nombre}: ${queda}`);
+    }
+  }
+});
+
 // ---------------------------------------------------------------- el pedido
 
 const control = { bloqueado: false, hallazgos: [] };

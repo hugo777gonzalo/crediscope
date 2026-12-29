@@ -230,7 +230,7 @@ Deno.test("marco-v37: la fila lleva la salida, las reglas y el crédito de refer
   const { fila, pedidos } = await analizarSimulado({ salida: "cambio_de_condiciones" });
   assertEquals(
     [fila.rules_version, fila.salida, fila.salida_base, fila.veredicto_riesgo, fila.fallo],
-    ["marco-v37", "cambio_de_condiciones", "cambio_de_condiciones", "bajo", null],
+    ["marco-v38", "cambio_de_condiciones", "cambio_de_condiciones", "bajo", null],
   );
   assert(fila.oferta, JSON.stringify([fila.salida, fila.oferta, fila.requisitos]));
   assert(/^[0-9a-f]{64}$/.test(fila.estandar_huella));
