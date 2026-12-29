@@ -182,8 +182,6 @@ export interface AtrasosRepetidos {
   diasMaximos: number;
   /** aaaa-mm */
   ultimoMes: string;
-  /** Tantos meses y tantos días que ya es mal comportamiento (`atrasosRepetidos.malComportamiento`). */
-  prolongados: boolean;
 }
 
 /**
@@ -191,8 +189,8 @@ export interface AtrasosRepetidos {
  *
  * Un mes informado con USD 0 vencidos cuenta (`cuentaElMes()`): son 484 de los 1.886 meses, y c-5837b8d9 salía como si nunca se hubiera atrasado.
  *
- * `prolongados` no mira cuánto se debía ni si hoy está al día (negocio, 2026-12-26): 27 personas con seis meses o más y más de 180 días no llegaban a
- * Mal comportamiento porque el historial pesa un solo mes, el más reciente. c-204aef1a tuvo 13 meses y llegó a 451 días.
+ * La cantidad de meses no alcanza para Mal comportamiento (negocio, 2026-12-28): una sola deuda vieja con una telefónica o una recaudadora se informa
+ * todos los meses y parecía muchos atrasos. Con seis meses y más de 180 días, 15 de 22 personas pasaban a Negar por eso (estandar-de-la-institucion.md, 7.12).
  */
 export function atrasosRepetidos(entrada: EntradaDeRiesgo, estandar: EstandarDeLaInstitucion): AtrasosRepetidos | null {
   const e = exigirEstandarValido(estandar);
@@ -205,9 +203,7 @@ export function atrasosRepetidos(entrada: EntradaDeRiesgo, estandar: EstandarDeL
   // Dos sectores atrasados el mismo mes son un solo mes malo.
   const meses = [...new Set(cuentan.map((m) => m.mes))].sort();
   if (meses.length < r.mesesConAtraso) return null;
-  const diasMaximos = Math.max(...cuentan.map((m) => m.diasDeMoraMaxima));
-  const prolongados = meses.length >= r.malComportamiento.mesesConAtraso && diasMaximos > r.malComportamiento.masDeDias;
-  return { meses: meses.length, diasMaximos, ultimoMes: meses[meses.length - 1], prolongados };
+  return { meses: meses.length, diasMaximos: Math.max(...cuentan.map((m) => m.diasDeMoraMaxima)), ultimoMes: meses[meses.length - 1] };
 }
 
 // ---------------------------------------------------------------- la demanda de cobro (R1 y decisión 12)

@@ -43,7 +43,7 @@ const booleano = (v: unknown) => typeof v === "boolean";
 // RFC 6901: «~» y «/» dentro de un nombre se escriben «~0» y «~1».
 const puntero = (nombre: string) => nombre.replaceAll("~", "~0").replaceAll("/", "~1");
 
-interface Campo {
+export interface Campo {
   vale: (v: unknown) => boolean;
   motivo: string;
   obligatorio?: boolean;
@@ -149,6 +149,14 @@ function conLaIdentificacion(invalida: string | null, errores: ErrorDeCampo[]): 
   const deLaIdentificacion = invalida === null ? [] : [{ campo: "/identificacion", motivo: invalida }];
   if (invalida !== null && errores.length === 0) return { ok: false, codigo: "identificacion-invalida", detalle: invalida, errores: deLaIdentificacion };
   return errores.length > 0 ? noCumple([...errores, ...deLaIdentificacion]) : null;
+}
+
+/** Un cuerpo plano contra su forma: los obligatorios, los de más y cada valor. Null si cumple. */
+export function validarForma(cuerpo: unknown, forma: Record<string, Campo>): PedidoInvalido | null {
+  if (!esObjeto(cuerpo)) return NO_ES_OBJETO;
+  const errores: ErrorDeCampo[] = [];
+  revisar(cuerpo, forma, "", errores);
+  return errores.length > 0 ? noCumple(errores) : null;
 }
 
 export function validarPedidoDeSimulacion(cuerpo: unknown): Resultado<SimulacionPedida> {

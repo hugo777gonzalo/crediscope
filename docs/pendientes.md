@@ -27,10 +27,12 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   8 a Revisar. Al desplegar, los análisis guardados siguen con las reglas con que se hicieron. **Por decidir:** contar la cuarta parte también a quien
   ya sale Aprobado con Requisitos o Cambio de Condiciones (37 cambian de salida y a 288 se les pide otro documento).
 - **Construidas y sin desplegar (2026-12-28): `riesgo-v6`, `capacidad-v11` y `estructura-v41`** (`estandar-de-la-institucion.md`, 7.12): el ingreso al alza
-  pide ganar más que hace un año, seis meses o más con atrasos es Mal comportamiento, y la cuota en cero de una cooperativa se estima. Con la Base, 44
-  personas cambian de salida. **Falta, con el sí del negocio:** desplegar las funciones y recalcular `comportamientoCooperativas` (sin costo; sin eso, la
-  tercera no le llega a quien ya fue consultado). Al desplegar, pasar a `en_produccion` las fichas `ia.ingreso_mayor_que_hace_un_anio` y
-  `rie.atrasos_prolongados`.
+  pide ganar más que hace un año, y la cuota en cero de una cooperativa se estima. Con la Base, 23 personas cambian de salida. **Falta, con el sí del negocio:** desplegar las funciones y recalcular `comportamientoCooperativas` (sin costo; sin eso, la
+  tercera no le llega a quien ya fue consultado). Al desplegar, pasar a `en_produccion` la ficha `ia.ingreso_mayor_que_hace_un_anio`.
+- **Por corregir: muchos meses de atraso como Mal comportamiento.** Retirada antes de desplegarla (2026-12-28): 15 de las 22 personas que pasaban a Negar
+  tienen una o dos deudas chicas o viejas que se informan todos los meses. Falta sumar lo castigado al resumen mensual de Equifax, distinguir la deuda de banco
+  vendida a una empresa de cobranza, medir y revisar el techo de la IA con castigos grandes (`estandar-de-la-institucion.md`, 7.12, punto 2). En el mismo
+  arreglo, mirar el castigo de menos de USD 20 que hoy cuenta como problema de pago (`c-c2771292`).
 - **El predictor de ingresos, segundo examen hecho (2026-12-24):** `propuesta-predictor-de-ingresos-para-todos.md`, secciones 11 y 12. El negocio
   decidió (2026-12-25) que toda persona lleva un ingreso estimado y aprobó los tres niveles de confianza. **En producción desde el 2026-12-25** (PR 289,
   sección 13): migración 160, los dos modelos `total-v2` vigentes y las funciones. Reconsultadas las 673 con la consulta incompleta (terminado el 2026-12-26): **3.765 de 3.766
@@ -350,18 +352,18 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
 2. **API para la institución, Fase 1: lo que falta después del núcleo** (contrastado con el código el 2026-12-28).
    En producción y apagada para terceros (sólo la sesión de un administrador): la cola (139), el trabajador, `POST` y
    `GET /evaluaciones` y el sandbox, encendido (`API_SANDBOX=activo`) y probado de punta a punta el 2026-10-31.
-   Hechos, sin desplegar: los módulos sueltos `/simulaciones`, `/capacidades-de-pago` y `/estimaciones-de-ingreso`,
+   Hechos, sin desplegar: `/evaluaciones/{id}/cancelacion` y `/decision` (con la 165, que se aplica antes de desplegar), los módulos sueltos `/simulaciones`, `/capacidades-de-pago` y `/estimaciones-de-ingreso`,
    y el trabajador con dos cosas a la vez (cede ante otra evaluación de la misma persona, comprueba su toma al anotar,
    despierta al que sigue apenas puede). La auditoría ya no copia la referencia, el operador ni la autorización; las filas
    de antes los conservan (`audit_log` no se modifica).
    Falta, en este orden, un PR por parte:
-   - `POST /evaluaciones/{id}/cancelacion` y `/decision` (con migración);
    - `/oauth/token` con `private_key_jwt`, la tabla de clientes con sus alcances y sus IP (con migración). Una credencial de
      sandbox acepta sólo las identificaciones de prueba;
    - topes por minuto y por día con `RateLimit`, y el 503 `capacidad-agotada` (hoy sólo el tope de evaluaciones en curso);
    - avisos firmados (`evaluacion.terminada`);
    - `evaluar-solicitud` sobre los pasos compartidos: hoy comparte la capacidad y las reglas de los fallos.
-   Pide una decisión o una medición: D5 (`sin_veredicto` al vencer el plazo con el modelo caído; hoy termina `fallida`),
+   Pide una decisión o una medición: si `aprobado_con_condiciones` es un estado propio (hoy se guarda como Aprobado, con la
+   palabra de la institución en `decisiones[].informada`), D5 (`sin_veredicto` al vencer el plazo con el modelo caído; hoy termina `fallida`),
    `recibirPerfil` (se valida y no se entrega: espera el permiso de Proveedor_Info_1, 3.3) y (c) la CPU y la memoria de
    `POR_INVOCACION = 4`, que se mide en producción con el sandbox.
    Lo hace Claude (D6 a D15, 2.9). Se verifica con el lint estricto de Redocly y `deno test`; de punta a punta, sólo con el
@@ -381,15 +383,11 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    `docs/propuesta-estructura-equifax.md` quedaron explicados: aperturas posteriores al corte, BIESS
    (va en otra fuente de Proveedor_Info_1) y comercial. Las 63 filas de retail traen el corte de julio de 2025.
    Importa: sostiene «un solo buró por institución».
-7. **Base de una institución nueva desde cero.** Falta la línea base del esquema (E15),
-   parametrizar `auditar-seguridad.mjs` por base y probar el 503 de `exigirEsquema()` con la
-   primera base atrasada. Importa: hoy hay una sola base y es requisito del primer cliente
-   externo (`docs/plan-segundo-cliente.md`). Lo hace Claude; se verifica armando una base vacía
-   con el corredor y con el control en ok contra ella. Desde el 2026-10-30 Supabase no da acceso a
-   la Data API a las tablas nuevas de `public`: la 146 fija los privilegios por defecto para lo
-   que se cree después, pero las tablas de la 001 a la 144 no los traen en una base armada desde
-   cero. La línea base tiene que darles `authenticated` y `service_role` (no `anon`, 113) y
-   respetar las restricciones puntuales, como las de la 141.
+7. **Base de una institución nueva desde cero.** Construida y probada en una base simulada (2026-12-28,
+   `docs/alta-de-una-institucion.md`): línea base en la 163, armado, control de seguridad por base y la prueba
+   del 503. **Falta:** la prueba en un proyecto vacío de Supabase (sección 5 de ese documento: qué proyecto, qué cuesta y qué
+   se borra). La decide el negocio y la corre Claude; se verifica con `--comparar` sin diferencias y el control en ok contra
+   ella. Falta también la migración que recorta los permisos de más de `authenticated` (sección 3): no es urgente.
 8. **Hoja de ruta de la auditoría externa (E6 a E26).** Recuento hecho el 2026-12-25: el estado de cada punto y el orden
    propuesto, en `auditoria/2026-12-25-recuento-e6-a-e26.md` (fuera de git). E12 (PR 294), E14 y la cédula de E16 (migración 161), hechos. E8 (tope de consultas por
    usuario, migración 163), en producción desde el 2026-12-28 (PR 305).

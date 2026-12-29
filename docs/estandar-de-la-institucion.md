@@ -381,7 +381,7 @@ esto (F14):
 - Un control más, `limita_a_revisar` (R5: la providencia de certificación).
 - **Lo que sumaron las 14 decisiones de R2, R3 y R4 (E10, 2026-11-22)**, en `riesgo.moraVigente` (`montoQueSeCompara`,
   `bancosSinBuro`, `variosSectores`, `retailDelProveedor`), en `riesgo.historial` (`decaimientoEnMeses`, `superado`,
-  `demandaDeCobroSuperadoBajaUnTramo`, `atrasoLargoDesdeDias` y, desde el 2026-12-24, `atrasosRepetidos`, con `malComportamiento` desde el 2026-12-28) y en `malComportamiento` (`atenuantesEnOrden`,
+  `demandaDeCobroSuperadoBajaUnTramo`, `atrasoLargoDesdeDias` y, desde el 2026-12-24, `atrasosRepetidos`) y en `malComportamiento` (`atenuantesEnOrden`,
   `agravantesEnOrden`, `paraSubirHaceFaltaUnoDeLosPrimeros`, `conMoraDeHoyLaIAPuedeSubirHasta`, y los atenuantes
   `deudaVigenteAlDia` y `mesesAlDiaDesdeElUltimoAtraso`; `ingresoAlAlza` ya no lleva el 5% entre semestres, que se mide contra el SBU; desde el 2026-12-28 suma `subaMinimaEnUnAnio`). Las
   claves `diasDeMoraEnCooperativas` y `diasDeMoraCreditoIessBiess` del ejemplo quedaron en `diasDeMoraIessBiess` (las
@@ -626,7 +626,7 @@ persona hoy al día, la IA puede llegar hasta lo más alto que el estándar le d
 vencidos: son 484 de 1.886 y no son montos chicos (`c-5837b8d9`, dos meses de 52 días, salía como si nunca se hubiera atrasado). No cuentan los montos que
 la institución tolera. De 194 personas en Bajo con Equifax, 19 pasan a Con observaciones: con el crédito de referencia ninguna cambia de salida; con
 USD 20.000 a 60 meses, 2. No se midió si pagan peor.
-**Con 6 meses o más y uno de más de 180 días (`atrasosRepetidos.malComportamiento`), es Mal comportamiento** (`riesgo-v6`; 7.12, sin desplegar).
+La cantidad de meses no alcanza para Mal comportamiento: se construyó y se retiró antes de desplegarla (7.12, punto 2).
 
 **Los meses con USD 0 también cuentan en la tabla de decaimiento (negocio, 2026-12-25; `riesgo-v5`, sin desplegar).** De las 691 filas de Equifax con
 más de 30 días y USD 0 vencidos, en 465 toda la deuda figura «por vencer» (el monto no vino) y en 226 está castigada o en juicio. Se toman como un monto
@@ -1390,10 +1390,10 @@ Con la Base cambian 73 personas, y ninguna que no subiera por una cuota estimada
 Negar. Ninguna tiene reporte de Equifax. **En la Conservadora el efecto es mayor (278 personas)**: su carga máxima es menor y una cuota
 estimada no le prueba un ingreso a nadie, así que más gente dependía de borrarla.
 
-### 7.12 Tres decisiones más de esa revisión (riesgo-v6, capacidad-v11 y estructura-v41; sin desplegar)
+### 7.12 Dos decisiones más de esa revisión, y una retirada (riesgo-v6, capacidad-v11 y estructura-v41; sin desplegar)
 
 Son las propuestas 3, 7 y 9 de la misma revisión, aprobadas entre el 2026-12-26 y el 2026-12-28. Medido como en 7.11, con el crédito de referencia y antes
-de la IA, sobre las 3.585 personas que se pueden analizar. Con las tres apagadas, el código nuevo da lo mismo que el anterior en todas.
+de la IA, sobre las 3.585 personas que se pueden analizar. Con las reglas apagadas, el código nuevo da lo mismo que el anterior en todas.
 
 **1. «Ingreso al alza» pide ganar más que hace un año** (`malComportamiento.atenuantes.ingresoAlAlza.subaMinimaEnUnAnio`, 0,05). La regla comparaba sólo
 los últimos seis meses con los seis anteriores: después de un semestre flojo, volver al mismo sueldo parecía un alza. `c-55e8fce1` la cumplía ganando 5%
@@ -1401,13 +1401,19 @@ menos que un año antes, y era lo único que le compensaba una mora de hoy. Ahor
 año anterior. De las 43 personas de riesgo deteriorado que la cumplían, 14 dejan de cumplirla. A 10 era lo único que las compensaba: 4 ya salían en
 Negar por otro motivo y **6 pasan a Negar** (4 desde Revisar y 2 desde Aprobado con Requisitos). A quien no tiene un aporte de hace un año se la mide como antes.
 
-**2. Muchos meses de atraso es Mal comportamiento** (`riesgo.historial.atrasosRepetidos.malComportamiento`: 6 meses y más de 180 días, en los mismos 24
-meses). El historial pesa un solo mes, el que más limita. `c-204aef1a` tuvo 13 meses con atraso y llegó a 451 días, y salía Deteriorado. Son 27 personas, y
-**22 pasan a Negar** (15 desde Revisar, 6 desde Aprobado con Requisitos y 1 desde Cambio de Condiciones); 5 ya estaban ahí.
-- Es un mal comportamiento de antes, no de hoy: con un atenuante de peso la IA puede subirlas (a 25 de las 27). Rige el techo de siempre para ese
-  caso, que llega hasta donde alcance la capacidad (2.6). Por eso `c-204aef1a`, que antes podía llegar a Aprobado con Requisitos, ahora puede llegar a Aprobar.
-- Los montos que la institución tolera siguen sin contar. Sin un reporte de Equifax no se mide.
-- **Es un criterio de prudencia:** no se midió si estas personas pagan peor.
+**2. Muchos meses de atraso, retirada antes de desplegarla** (negocio, 2026-12-28). Decía que 6 meses o más con atraso en los últimos 24, y uno de más de 180
+días, es Mal comportamiento: `c-204aef1a` tuvo 13 meses, llegó a 451 días y salía Deteriorado. Pasaban a Negar 22 personas, y al mirar en el reporte quién
+informaba cada mes:
+- **En 15 son una o dos deudas chicas o viejas** con una telefónica, un comercio, un servicio público o una recaudadora. Se informan todos los meses, y la
+  regla las contaba como muchos atrasos. `c-6ea69b2d` pasaba a Negar por USD 1.
+- **En 7 el atraso es serio.** Cinco tienen de 8 a 13 meses en un banco o una cooperativa. En las otras dos (`c-24116956` y `c-2d84079e`) lo informa una
+  empresa de cobranza, con deudas castigadas de años: contar sólo bancos y cooperativas las dejaría afuera.
+- **Al resumen mensual le falta lo castigado.** `mesesConMoraPorSistema` lleva sólo `vencido_usd`: un mes castigado llega a las reglas con USD 0 o 1
+  (`equifax-estructura.ts`). También pasa con lo que hoy está en producción.
+
+**Para volver a proponerla:** sumar lo castigado al monto del mes, distinguir una deuda de banco vendida a una empresa de cobranza de una cuenta de
+teléfono, medir quién informa cada mes y revisar hasta dónde puede subir la IA a quien tiene castigos grandes. Mientras tanto esas personas quedan con
+la regla de 2.6, salvo `c-c2771292`, que pasa a Negar por el punto 1: su problema de pago de hoy es un castigo de menos de USD 20 con una telefónica.
 
 **3. Una cooperativa con la cuota en cero se estima** (`capacidad-v11`), con el mismo factor por tramo que los bancos y cada operación con su propio saldo.
 Sólo sin Equifax, que informa la cuota. Son 111 operaciones al día en 81 personas; 6 tienen Equifax y no les cambia nada. De las otras, **17 cambian de
@@ -1418,17 +1424,17 @@ salida**: 9 de Aprobar y 5 de Cambio de Condiciones a Aprobado con Requisitos, 2
   depende de ella, se pide el detalle de la deuda.
 - **A quien ya fue consultado le llega al recalcular su perfil**, no al desplegar (estructura-v41).
 
-**Las tres juntas:**
+**Las dos juntas:**
 
 | Salida | Base, antes | Base | Conservadora, antes | Conservadora | Optimista, antes | Optimista |
 |---|---|---|---|---|---|---|
 | Aprobar | 653 | 644 | 168 | 168 | 848 | 840 |
-| Cambio de Condiciones | 306 | 302 | 128 | 129 | 192 | 190 |
-| Aprobado con Requisitos | 1.820 | 1.823 | 2.090 | 2.087 | 1.821 | 1.821 |
-| Revisar | 196 | 178 | 246 | 224 | 171 | 154 |
-| Negar | 610 | 638 | 953 | 977 | 553 | 580 |
+| Cambio de Condiciones | 306 | 303 | 128 | 129 | 192 | 190 |
+| Aprobado con Requisitos | 1.820 | 1.829 | 2.090 | 2.087 | 1.821 | 1.830 |
+| Revisar | 196 | 192 | 246 | 243 | 171 | 168 |
+| Negar | 610 | 617 | 953 | 958 | 553 | 557 |
 
-Cambian de salida 44 personas con la Base, 27 con la Conservadora y 40 con la Optimista. Una sola queda en Aprobar por deber más (`c-e8b3dffe`, sólo con la
+Cambian de salida 23 personas con la Base, 8 con la Conservadora y 17 con la Optimista. Una sola queda en Aprobar por deber más (`c-e8b3dffe`, sólo con la
 Conservadora): con su sueldo le alcanzaba justo, y al no alcanzarle pasa a sostenerla un crédito que ya le otorgaron. Es como elige la escalera el peldaño,
 no estas reglas.
 
