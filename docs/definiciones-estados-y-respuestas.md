@@ -42,7 +42,7 @@ condiciones USD 25.000. Los cuatro se guardan por separado, así un desistimient
 |---|---|---|
 | En análisis | La evaluación corre o no pudo terminar | Consultando fuentes · Analizando · Incompleta (una fuente obligatoria no contestó) |
 | Por decidir | Hay Recomendación y falta la Respuesta | Pendiente del analista · Falta un documento · Reabierta |
-| Respondida | La institución contestó. En pantalla se lee la Respuesta, no la palabra «Respondida» | Informada a la persona · Venció |
+| Respondida | La institución contestó: si Aprobada y Negada son respuestas, faltaba el nombre de esta parte del proceso. En pantalla se lee la Respuesta, no la palabra «Respondida» | Informada a la persona · Venció |
 | Anulada | No sigue y no hubo Respuesta | Duplicada · Evaluación cancelada |
 
 **Recomendación**
@@ -82,12 +82,14 @@ Queda una regla fácil: **Aprobar y Negar se recomiendan; Aprobada y Negada se r
 
 ### Las reglas
 
-1. **Reabrir** una solicitud lo hace el analista, con motivo obligatorio. Vuelve a Por decidir y la Respuesta
-   anterior queda en el historial.
+1. **Reabrir** una solicitud lo hace una persona de la institución (el analista u otra), con motivo obligatorio.
+   Vuelve a Por decidir y la Respuesta anterior queda en el historial.
 2. **Otra solicitud de la misma persona.** CrediScope avisa, en la pantalla y en lo que devuelve la API, que ya hay
    una: con su fecha, su Recomendación y su Respuesta. No suma las cuotas: si son dos créditos o se elige uno lo
    decide la institución.
-3. **Cuánto vale una calificación** lo fija cada institución, en sus parámetros.
+3. **Cuánto vale una calificación** lo fija cada institución, en sus parámetros. Hasta que lo haga valen los plazos
+   de hoy: 7 días para el perfil y hasta el 17 del mes para Equifax. Una calificación vencida lo dice con su fecha y
+   no se borra.
 4. **La explicación para quien pidió el crédito** no es obligatoria en CrediScope ni se redacta aparte. La institución
    decide si usa los Puntos positivos, los Puntos negativos y las Observaciones que el análisis ya devuelve; es lo que
    se le recomienda. La norma de datos crediticios (SPDP-SPD-2026-0052-R, artículo 26) pide una explicación
@@ -107,7 +109,7 @@ flowchart LR
   R --> D[Por decidir]
   D --> RE[/Respuesta de la institución/]
   RE --> SE[/Seguimiento/]
-  RE -->|la reabre el analista| D
+  RE -->|una persona la reabre| D
 ```
 
 **Ejemplo.** Una persona pide USD 5.000 a 24 meses. CrediScope recomienda Cambio de Condiciones y la institución
@@ -119,14 +121,10 @@ aprueba USD 3.000.
 | Cuando la institución contesta | Persona: Aprobado | Persona: Calificado. Respuesta: Aprobada con condiciones, por USD 3.000. Seguimiento: En decisión |
 | Si no le sirve | La decisión pasa a Desistió y tapa la aprobación | Seguimiento: No acepta condiciones. La Respuesta no cambia |
 
-### Lo que se completó al escribirlo y el negocio tiene que mirar
+### Lo que falta que el negocio confirme
 
-- **«Respondida».** Si Aprobada y Negada son respuestas, no pueden ser además estados: faltaba el nombre de esa parte
-  del proceso.
-- **Con qué plazos arranca la vigencia** hasta que la institución fije los suyos: los de hoy, 7 días para el perfil y
-  hasta el 17 del mes para Equifax. Una calificación vencida lo dice con su fecha y no se borra.
-- **Con varias solicitudes a la vez**, el estado de calificación de la persona sale de la última que siga abierta; si
-  no hay ninguna abierta, de la última respondida.
+**Con varias solicitudes a la vez**, de cuál sale el estado de calificación de la persona. Propuesto: de la última que
+siga abierta y, si no hay ninguna abierta, de la última respondida.
 
 ## 2. Hasta dónde llega CrediScope por ahora
 
@@ -301,7 +299,7 @@ El riesgo mide qué se puede romper. «Texto» quiere decir que sólo cambia lo 
 | **Recomendación** | «Aprobar Directo» y «Aprobar con Requisitos», en pantalla, en las reglas y en el texto que lee el modelo | Texto **y versión del marco** | Medio: va con una versión nueva del marco, no sola. Si la pantalla cambia antes, el texto de la IA diría el nombre viejo al lado del nuevo | Con el marco |
 | **Estado de la persona** (`estado-de-la-persona.ts`) | Los dos datos de la sección 1; una evaluación que no se completó o se canceló no cuenta. Tipo de persona da Prospecto a todos hasta que haya un dato de créditos: no se muestra mientras tanto | Cálculo, sin datos | Medio: lo usan dos pantallas y sus pruebas | 2 |
 | **Solicitud**, tarjeta de la decisión | Pasa a «Respuesta», con las tres y las condiciones aprobadas (monto, plazo, tasa, seguros); «Reabrir», con motivo; y el Seguimiento, aparte | Pantalla | Medio | 3 |
-| **Tabla `solicitudes`** | Las tres respuestas, el seguimiento con quién y cuándo, la solicitud enlazada y la marca de reabierta; `desistido` deja de ser una decisión | **Datos: migración** | Medio: hay una sola decisión real, un Aprobado, y no cambia | 3 |
+| **Tabla `solicitudes`** | El estado «Respondida», las tres respuestas, el seguimiento con quién y cuándo, la solicitud enlazada y la marca de reabierta; `desistido` deja de ser una decisión | **Datos: migración** | Medio: hay una sola decisión real, un Aprobado, y no cambia | 3 |
 | **Funciones** (`decidir_solicitud`, `informar_decision`, `evaluar-solicitud`, la cola) | Los mismos valores; el freno por desistimiento mira el seguimiento | Funciones | Medio: ese freno evita consultas que se cobran | 3 |
 | **Otra solicitud de la misma persona** | El aviso con fecha, Recomendación y Respuesta, en la Solicitud y en la respuesta de la API. Hoy ninguna de las dos avisa; sólo se ve en la Cronología del Expediente | Pantalla, función y **especificación** | Bajo | 3 |
 | **Parámetros de la institución** | Cuánto vale una calificación. Hoy los 7 días están fijos en `evaluar-solicitud` (`VIGENCIA_DEL_PERFIL_DIAS`), y el día de Equifax en `vigencia-mensual.ts` y en su copia de la base | Pantalla, datos y función | Medio: el corte de Equifax decide cuándo se vuelve a pagar. La institución puede acortar la vigencia, pero una consulta de otro mes no se da por vigente | 3 |
