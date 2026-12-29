@@ -325,15 +325,15 @@ for (const tabla of [
   "modelos_de_ingreso", "estimaciones_de_ingreso", "ingresos_totales_estimados",
   // El estándar de la institución por versión (155): sin datos de personas, pero tampoco para el rol anónimo.
   "estandares_de_institucion",
-  // Las credenciales de la API (166) y su consumo (167).
-  "api_clientes", "api_fichas", "api_aserciones", "api_consumo",
+  // Las credenciales de la API (166) y su consumo (167), y los avisos (168).
+  "api_clientes", "api_fichas", "api_aserciones", "api_consumo", "api_avisos",
 ]) {
   const r = await pedir(`${URL_SUPABASE}/rest/v1/${tabla}?select=*&limit=1`, { headers: h });
   const filasLeidas = Array.isArray(r.cuerpo) ? r.cuerpo.length : 0;
   anotar("Afuera", `Anónimo no lee ${tabla}`, filasLeidas === 0, `HTTP ${r.status}, ${filasLeidas} filas`);
 }
 
-for (const fn of ["metricas_gerenciales", "resumen_fuentes_ingreso", "lab_centro_de_datos", "crear_lote", "reconstruir_resumen_por_persona", "refrescar_consultas_por_dia", "equifax_reemplazar_tablas", "activar_modelo_de_ingreso", "informar_decision", "cliente_de_la_api", "emitir_ficha_de_la_api", "ficha_de_la_api", "consumir_topes_de_la_api"]) {
+for (const fn of ["metricas_gerenciales", "resumen_fuentes_ingreso", "lab_centro_de_datos", "crear_lote", "reconstruir_resumen_por_persona", "refrescar_consultas_por_dia", "equifax_reemplazar_tablas", "activar_modelo_de_ingreso", "informar_decision", "cliente_de_la_api", "emitir_ficha_de_la_api", "ficha_de_la_api", "consumir_topes_de_la_api", "registrar_aviso_de_la_api", "reclamar_avisos_de_la_api"]) {
   const r = await pedir(`${URL_SUPABASE}/rest/v1/rpc/${fn}`, {
     method: "POST",
     headers: { ...h, "content-type": "application/json" },

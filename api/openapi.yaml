@@ -1327,11 +1327,14 @@ webhooks:
         CrediScope lo envía a la dirección https que la IFI registró. Firma
         según Standard Webhooks: `webhook-signature` es
         `v1,<base64 de HMAC-SHA256(secreto, webhook-id + "." + webhook-timestamp + "." + cuerpo)>`.
+        El secreto se entrega como `whsec_<base64>`: la clave del HMAC son los
+        bytes que quedan al decodificar lo que sigue al prefijo.
         La IFI tiene que verificar la firma, rechazar los avisos con más de 5
         minutos y descartar los `webhook-id` repetidos.
 
         Si la IFI no responde 2xx en 10 segundos, se reintenta durante 24 horas
-        (a los 1, 5, 15 y 60 minutos, y a las 3, 6, 12 y 24 horas). El resultado
+        (a los 1, 5, 15 y 60 minutos, y a las 3, 6, 12 y 24 horas, con unos
+        minutos de más al azar). Una redirección cuenta como no recibido. El resultado
         se puede leer igual con `GET /evaluaciones/{id}`.
       parameters:
         - name: webhook-id

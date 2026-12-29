@@ -207,6 +207,9 @@ cambia la regla misma.
   - **Los topes** (`topes-de-la-api.ts`, la 167): por minuto y por día, por credencial, contados en la base; un
     pedido repetido, mal hecho o rechazado no gasta. Si la espera estimada pasa el plazo, 503 `capacidad-agotada`
     antes de consultar. Los valores viven en `config_operativa` (`api_tope_*`).
+  - **Los avisos** (`avisos-de-la-api.ts`, la 168): los crea un disparador al terminar la evaluación y los manda
+    `procesar-evaluaciones`, firmados con el secreto de Vault. Sin datos de la persona. La dirección la registra sólo
+    CrediScope (`clientes-de-la-api.mjs --aviso=`): nunca se lee de un pedido.
   - **Con qué se entra** (`acceso-de-la-api.ts`, la 166): la sesión de un administrador o, con
     `API_CLIENTES=activo`, la ficha de una credencial (`POST /oauth/token`, `private_key_jwt`). El
     algoritmo lo dice la clave registrada, nunca la aserción. La ficha es un número al azar guardado por su

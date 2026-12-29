@@ -203,6 +203,12 @@ export function baseEnMemoria(reloj: () => Date = () => new Date()): BaseEnMemor
       if (nombre === "emitir_ficha_de_la_api") return Promise.resolve({ data: emitirFicha(args), error: null });
       if (nombre === "ficha_de_la_api") return Promise.resolve({ data: fichaDeLaApi(args), error: null });
       if (nombre === "consumir_topes_de_la_api") return Promise.resolve({ data: consumirTopes(args), error: null });
+      // El reclamo de la 168 sobre avisos ya sembrados, con la dirección y el secreto en la fila.
+      if (nombre === "reclamar_avisos_de_la_api") {
+        const listos = filasDe("api_avisos").filter((a) => a.estado === "pendiente" && Date.parse(a.proximo_intento_el) <= reloj().getTime()).slice(0, args.p_max);
+        for (const a of listos) a.intentos++;
+        return Promise.resolve({ data: copia(listos), error: null });
+      }
       if (nombre === "informar_decision") return Promise.resolve({ data: informarDecision(args), error: null });
       if (nombre === "reclamar_evaluaciones") return Promise.resolve({ data: reclamar(args), error: null });
       // Sin un estándar cargado rige la plantilla, como en una base recién armada.
