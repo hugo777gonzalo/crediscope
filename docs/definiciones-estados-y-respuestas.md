@@ -97,7 +97,9 @@ Queda una regla fácil: **Aprobar y Negar se recomiendan; Aprobada y Negada se r
 5. **La bandeja es de solicitudes**: una fila por solicitud, y la misma persona puede aparecer varias veces. Las
    personas van en una pantalla aparte, «Personas».
 6. **Volver a evaluar no crea otra solicitud**: una solicitud puede tener varias evaluaciones y vale la última.
-7. **Quién aprueba y hasta qué monto** lo decide cada institución. Los usuarios y roles para eso son de una etapa
+7. **Con varias solicitudes a la vez**, el estado de calificación de la persona sale de la última que siga abierta y,
+   si no hay ninguna abierta, de la última respondida. Con una negada y otra en análisis, figura En análisis.
+8. **Quién aprueba y hasta qué monto** lo decide cada institución. Los usuarios y roles para eso son de una etapa
    posterior.
 
 ### El recorrido
@@ -120,11 +122,6 @@ aprueba USD 3.000.
 | Al terminar la evaluación | Persona: Preaprobado | Persona: Analizado. Solicitud: Por decidir. Recomendación: Cambio de Condiciones |
 | Cuando la institución contesta | Persona: Aprobado | Persona: Calificado. Respuesta: Aprobada con condiciones, por USD 3.000. Seguimiento: En decisión |
 | Si no le sirve | La decisión pasa a Desistió y tapa la aprobación | Seguimiento: No acepta condiciones. La Respuesta no cambia |
-
-### Lo que falta que el negocio confirme
-
-**Con varias solicitudes a la vez**, de cuál sale el estado de calificación de la persona. Propuesto: de la última que
-siga abierta y, si no hay ninguna abierta, de la última respondida.
 
 ## 2. Hasta dónde llega CrediScope por ahora
 
