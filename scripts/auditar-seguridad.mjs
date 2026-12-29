@@ -3,7 +3,14 @@
 // del procedimiento (auditoria/), y lo que hay que correr después de
 // tocar permisos, políticas, funciones o la publicación.
 //
-//   node scripts/auditar-seguridad.mjs
+//   node scripts/auditar-seguridad.mjs                     la plantilla (producción)
+//   node scripts/auditar-seguridad.mjs --cliente=<clave>   otra base de clientes/directorio.json
+//
+// Con --cliente, TODO sale de esa base: la referencia y la URL, del directorio;
+// la clave pública (VITE_SUPABASE_ANON_KEY) y las de servicio, de su archivo de
+// secretos. Si falta algo corta antes de medir: hasta el 2026-12-28 medía
+// siempre la base enlazada, y un «todo cerrado» de la base equivocada es peor
+// que no medir.
 //
 // Dos partes:
 //   1. El catálogo de la base viva (por el CLI de Supabase): RLS,
@@ -26,23 +33,30 @@ import { existsSync, readFileSync, readdirSync, writeFileSync, rmSync, mkdtempSy
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { comandoDeConsulta } from "./_comun/consulta-sql.mjs";
 
-const leerEnv = (archivo) =>
-  Object.fromEntries(
-    readFileSync(archivo, "utf8")
-      .split(/\r?\n/)
-      .filter((l) => l.includes("=") && !l.trim().startsWith("#"))
-      .map((l) => [l.slice(0, l.indexOf("=")).trim(), l.slice(l.indexOf("=") + 1).trim().replace(/^["']|["']$/g, "")])
-  );
+import { buscarBase, leerSecretos } from "./_comun/bases.mjs";
+import { comandoDeConsulta } from "./_comun/consulta-sql.mjs";
 
-const front = leerEnv(".env");
-const URL_SUPABASE = front.VITE_SUPABASE_URL;
+const opcion = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
+const CLIENTE = opcion("cliente") ?? "plantilla";
+const base = buscarBase(CLIENTE);
+const ES_LA_PLANTILLA = CLIENTE === "plantilla";
+// La plantilla guarda la clave pública en .env, que es el de la pantalla; las
+// demás bases, en su único archivo.
+const SERVICIO = leerSecretos(base.secretos);
+const front = ES_LA_PLANTILLA ? leerSecretos(".env") : SERVICIO;
+const URL_SUPABASE = base.url;
 const CLAVE_PUBLICA = front.VITE_SUPABASE_ANON_KEY;
-// Para las pruebas del camino de los guiones (E4). Sin el archivo, esas
-// pruebas se informan como no hechas.
-const SERVICIO = existsSync(".env.functions") ? leerEnv(".env.functions") : {};
-const SITIO = process.argv.find((a) => a.startsWith("--sitio="))?.slice("--sitio=".length) ?? "https://hugo777gonzalo.github.io/crediscope/";
+if (!CLAVE_PUBLICA) {
+  console.error(`Falta VITE_SUPABASE_ANON_KEY (la clave pública) en ${ES_LA_PLANTILLA ? ".env" : base.secretos}: sin ella no se prueba nada desde afuera.`);
+  process.exit(1);
+}
+if (front.VITE_SUPABASE_URL && front.VITE_SUPABASE_URL.replace(/\/$/, "") !== URL_SUPABASE) {
+  console.error(`La VITE_SUPABASE_URL de ese archivo no es la de "${CLIENTE}" en el directorio: se mediría una base con las claves de otra.`);
+  process.exit(1);
+}
+const SITIO = opcion("sitio") ?? base.sitio;
+console.log(`Base: ${CLIENTE} (${base.nombre})`);
 
 const resultados = [];
 const anotar = (area, control, ok, detalle = "", informativo = false) =>
@@ -120,7 +134,7 @@ const carpeta = mkdtempSync(path.join(tmpdir(), "auditar-"));
 const archivoSql = path.join(carpeta, "catalogo.sql");
 writeFileSync(archivoSql, SQL);
 try {
-  const salida = execSync(comandoDeConsulta(archivoSql), {
+  const salida = execSync(comandoDeConsulta(archivoSql, { proyecto: base.proyecto }), {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -205,7 +219,7 @@ if (filas.length > 0 || resultados.length === 0) {
     const archivoC = path.join(carpetaC, "cedulas.sql");
     writeFileSync(archivoC, `select count(*)::int as n from clients where cedula in (${[...numeros].map((n) => `'${n}'`).join(",")});`);
     try {
-      const salida = execSync(comandoDeConsulta(archivoC), {
+      const salida = execSync(comandoDeConsulta(archivoC, { proyecto: base.proyecto }), {
         encoding: "utf8",
         stdio: ["ignore", "pipe", "pipe"],
       });
@@ -254,7 +268,7 @@ select distinct 'digitos', substr(ruta, 2) from caminar where jsonb_typeof(v) = 
 union all
 select 'version', rules_version || ' del ' || to_char(created_at at time zone 'America/Guayaquil', 'YYYY-MM-DD HH24:MI') from ultimo;`);
   try {
-    const salida = execSync(comandoDeConsulta(archivoM), {
+    const salida = execSync(comandoDeConsulta(archivoM, { proyecto: base.proyecto }), {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
     });
@@ -265,7 +279,9 @@ select 'version', rules_version || ' del ' || to_char(created_at at time zone 'A
     const conDigitos = de("digitos");
     const version = de("version")[0] ?? "ningún análisis con mensaje guardado";
     const problemas = [...prohibidas, ...conDigitos.map((r) => `${r} (10+ dígitos)`)];
-    anotar("Modelo", control, rutas.size > 0 && problemas.length === 0, `${version}${problemas.length ? `: ${problemas.slice(0, 6).join(", ")}${problemas.length > 6 ? ` (+${problemas.length - 6})` : ""}` : ""}`);
+    // Una base recién armada no tiene ningún análisis: no hay nada que medir, y se dice.
+    if (!ES_LA_PLANTILLA && rutas.size === 0) anotar("Modelo", control, true, "todavía no hay ningún análisis: no se midió", true);
+    else anotar("Modelo", control, rutas.size > 0 && problemas.length === 0, `${version}${problemas.length ? `: ${problemas.slice(0, 6).join(", ")}${problemas.length > 6 ? ` (+${problemas.length - 6})` : ""}` : ""}`);
   } catch (e) {
     anotar("Modelo", control, false, `no se pudo consultar: ${String(e.message).split("\n")[0]}`);
   } finally {
@@ -416,7 +432,7 @@ try {
     const v = linea.match(/^\s*verify_jwt\s*=\s*(true|false)\s*(#.*)?$/);
     if (v && seccion) esperado[seccion] = v[1] === "true";
   }
-  const salida = execSync("npx --yes supabase@latest functions list -o json", { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  const salida = execSync(`npx --yes supabase@latest functions list --project-ref ${base.proyecto} -o json`, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   const desplegadas = JSON.parse(salida.slice(salida.indexOf("["), salida.lastIndexOf("]") + 1));
   const distintas = desplegadas
     .filter((f) => f.verify_jwt !== (esperado[f.slug] ?? true))
@@ -475,8 +491,10 @@ for (const deposito of ["crudo-proveedor-info-1", "lab-archivos", "modelos-de-in
 // ---------------------------------------------------------------
 // 3. El sitio publicado
 // ---------------------------------------------------------------
-const sitio = await pedir(SITIO);
-if (sitio.status !== 200) {
+const sitio = SITIO ? await pedir(SITIO) : null;
+if (!sitio) {
+  anotar("Sitio", "El sitio publicado", true, `no se midió: "${CLIENTE}" no tiene «sitio» en el directorio`, true);
+} else if (sitio.status !== 200) {
   anotar("Sitio", `El sitio responde (${SITIO})`, false, `HTTP ${sitio.status}`);
 } else {
   const cabeceras = ["content-security-policy", "x-frame-options", "x-content-type-options", "referrer-policy"];
