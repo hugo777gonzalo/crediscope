@@ -83,6 +83,13 @@ El resto de pantallas, pestañas y botones, en oración: «Personas por segmento
 Se conservan, con el aviso «(retirado)», los nombres de procesos que tienen historial
 en Costos (`analizar-feedback`, `proponer-ajustes`, `correr-backtest`).
 
+### Decididos el 2026-12-29, sin aplicar
+
+Las definiciones de estado, Recomendación, Respuesta y Seguimiento están en `docs/definiciones-estados-y-respuestas.md`
+(secciones 1 y 3) y se aplican por etapas (sección 6). **Hasta que entre cada etapa, en pantalla siguen los nombres de este
+archivo**: no mezclarlos de a uno. Un texto nuevo no usa los que se van: Preaprobado, Rechazado, No aprobado, Aprobación
+Directa (→ Aprobar Directo) y Aprobado con Requisitos (→ Aprobar con Requisitos).
+
 ### Decididos el 2026-10-18 y aplicados ese día (#52)
 
 El control corta con «Perfil del Cliente» en un texto de pantalla; en un comentario del
