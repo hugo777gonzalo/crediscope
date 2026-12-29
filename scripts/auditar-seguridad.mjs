@@ -65,6 +65,12 @@ const anotar = (area, control, ok, detalle = "", informativo = false) =>
 // ---------------------------------------------------------------
 // 1. Catálogo de la base
 // ---------------------------------------------------------------
+// Tablas que sólo usa el servidor: con RLS y sin políticas a propósito (166 y 167).
+// Fichas, aserciones y consumo no se muestran en ninguna pantalla. Valen sólo mientras
+// ni anon ni authenticated tengan un permiso sobre ellas: si alguien las abre, el
+// control vuelve a fallar. Una tabla nueva sin políticas sigue siendo una falla.
+const SOLO_DEL_SERVIDOR = ["api_fichas", "api_aserciones", "api_consumo"];
+
 const SQL = `
 select 'tabla_sin_rls' as k, c.relname as v from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relkind in ('r','p') and not c.relrowsecurity
@@ -72,6 +78,9 @@ union all
 select 'rls_sin_politicas', c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relkind = 'r' and c.relrowsecurity
   and not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname)
+  and not (c.relname in (${SOLO_DEL_SERVIDOR.map((t) => `'${t}'`).join(", ")})
+    and not exists (select 1 from unnest(array['anon', 'authenticated']) r, unnest(array['select', 'insert', 'update', 'delete', 'truncate']) q
+      where has_table_privilege(r, c.oid, q)))
 union all
 select 'anon_en_tabla', c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relkind in ('r','v','m')
@@ -151,7 +160,7 @@ if (filas.length > 0 || resultados.length === 0) {
   const lista = (xs) => (xs.length ? xs.slice(0, 6).join(", ") + (xs.length > 6 ? ` (+${xs.length - 6})` : "") : "");
   for (const [k, control] of [
     ["tabla_sin_rls", "Toda tabla tiene RLS"],
-    ["rls_sin_politicas", "Toda tabla con RLS tiene políticas"],
+    ["rls_sin_politicas", "Toda tabla con RLS tiene políticas, o es sólo del servidor"],
     ["anon_en_tabla", "El rol anónimo no tiene permisos en tablas ni vistas"],
     ["anon_en_funcion", "El rol anónimo no ejecuta funciones"],
     ["definer_sin_search_path", "Las funciones security definer fijan search_path"],
