@@ -1,139 +1,204 @@
 # Definiciones: estados, respuestas y demás conceptos
 
-Análisis del 2026-12-28, pedido por el negocio. **Es una propuesta: no se cambió ninguna pantalla, tabla,
-función ni la API.** Primero el negocio decide (sección 1) y después se aplica (sección 6). Hasta entonces
-siguen vigentes `docs/modelo-de-la-persona.md` y `terminologia.md` de la habilidad `revision-ux`.
+Análisis del 2026-12-28, pedido por el negocio, con lo que respondió ese día y el 2026-12-29. **Las definiciones
+de las secciones 1 a 3 son las del negocio. Todavía no se aplicaron:** no cambió ninguna pantalla, tabla, función ni
+la API. Hasta que se aplique cada etapa (sección 6), en la aplicación siguen los nombres de
+`docs/modelo-de-la-persona.md` y de `terminologia.md` de la habilidad `revision-ux`.
 
 La regla que fijó el negocio:
 
 > **Un estado dice en qué parte del proceso está algo. Una respuesta dice qué se contestó.**
 > Aprobado y Negado son respuestas. Una evaluación cancelada es un estado.
 
-## 0. Lo que respondió el negocio (2026-12-28)
+## 1. Las definiciones
 
-**Donde difiere de las secciones 1 a 6, manda esta tabla.** Esas secciones quedan como la primera propuesta y se
-rehacen cuando se cierre lo abierto. Todavía no se aplica nada.
+### La persona tiene dos datos
 
-| # | Respuesta | Queda |
+Con uno solo, un cliente activo que pide otro crédito no podría figurar a la vez como cliente y en análisis.
+
+| Dato | Valores | Quién lo cambia |
 |---|---|---|
-| D1 | Estados: Prospección, En Análisis, Analizado, Calificado (lo pone el analista: es la decisión humana), Cliente activo, Cliente cerrado. Aparte, un tipo de persona: Prospecto, Analizado, Calificado, Cliente (Activo o Inactivo) | **Abierto**: qué es Calificado, cuánto dura y cómo se separan los dos datos |
-| D2 | De acuerdo | Se retira «Preaprobado» |
-| D3 | La respuesta es de la solicitud: una persona puede tener una aprobada y otra aprobada con condiciones | **Abierto**: la palabra, «Negada» o «Rechazada» |
-| D4 | Pidió ver el listado completo | **Abierto** |
-| D5 | «Cliente desiste» es un subestado de la solicitud, como «En proceso de desembolso» o «En espera de aceptación de condiciones» | Decidido; falta cerrar la lista de subestados |
-| D6 | De acuerdo | «Aprobar con Requisitos» |
-| D7 | La bandeja es de solicitudes; una persona puede tener varias, incluso a la vez | Cambia la recomendación: la bandeja no pasa a llamarse «Personas» |
-| D8 | Cliente es quien ya recibió un crédito: activo si está vigente, inactivo si lo canceló; se reactiva con uno nuevo | Decidido |
-| D9 | De acuerdo | Una solicitud, varias evaluaciones |
+| **Tipo de persona** | Prospecto · Cliente activo · Cliente inactivo | El crédito: activo si tiene uno vigente, inactivo si los canceló, y vuelve a activo con uno nuevo. Hoy no hay de dónde tomarlo (sección 2) |
+| **Estado de calificación** | Sin analizar · En análisis · Analizado · Calificado | El sistema, hasta Analizado. Calificado se marca solo cuando el analista registra la Respuesta |
 
-## 1. Lo que hay que decidir
+**Calificado** quiere decir que un analista humano ya revisó a la persona. No dice si es apta: eso lo dice la
+Respuesta de cada solicitud, y por eso se muestran juntas: «Calificado · Negada».
 
-Lo principal: hoy «Preaprobado», «Aprobado» y «No aprobado» son estados de la persona, y por la regla nueva
-son respuestas. Conviene cambiarlo ahora: el 2026-12-28 hay 5 solicitudes reales y una sola con decisión
-anotada (otras 9 son pruebas de la API), y la API todavía no está abierta a ninguna institución.
+### La solicitud tiene cuatro datos
 
-| # | Pregunta | Recomendación | Por qué |
-|---|---|---|---|
-| **D1** | ¿Qué estados tiene la persona? | Cinco: **Prospecto · En proceso · Proceso cerrado · Cliente activo · Cliente cerrado**. | Dicen en qué parte del recorrido está. Lo que se le contestó se muestra al lado, en su solicitud. «Proceso cerrado» es nuevo: pidió, el proceso terminó y no tiene un crédito (se le negó o desistió). Reemplaza a «No aprobado», que era una respuesta. |
-| **D2** | ¿Qué pasa con «Preaprobado»? | Se retira. | Es la recomendación favorable dicha con otra palabra. Además hoy lo recibe quien sale con «Cambio de Condiciones», es decir, alguien a quien el crédito que pidió no le entra. Cambia lo decidido el 2026-10-17 (la preaprobación la da el modelo). |
-| **D3** | ¿«Negado» o «Rechazado»? | **Negado**, en todos lados. | Es la palabra que usó el negocio en este pedido y la que ya usan la recomendación (Negar) y el archivo de las instituciones (Negada). Queda una regla fácil: **Aprobar y Negar se recomiendan; Aprobado y Negado se deciden.** Cambia lo decidido el 2026-10-12. |
-| **D4** | ¿«Aprobado con condiciones» es una respuesta propia? | Sí: la institución contesta **Aprobado, Aprobado con condiciones o Negado**. | No es lo mismo que un Aprobado: el monto o el plazo pueden ser otros. Hoy la API la acepta y la base la guarda como Aprobado, y el analista no la puede marcar en la pantalla. |
-| **D5** | ¿«Desistió» es una respuesta? | No: es un estado de la solicitud, **Desistida**. | La institución no contestó nada; la persona se retiró. Hoy, si alguien aprobado desiste, «Desistió» reemplaza al «Aprobado» y la aprobación queda sólo en el historial. |
-| **D6** | ¿Cambia el nombre de la recomendación «Aprobado con Requisitos»? | Sí: **Aprobar con Requisitos**. | Es una recomendación y suena a crédito ya aprobado. También se confunde con la respuesta «Aprobado con condiciones» (D4). El negocio eligió el nombre actual en noviembre. |
-| **D7** | ¿Cómo se llama la lista que hoy es «Solicitudes › Bandeja»? | **Personas**. La bandeja de solicitudes se hace aparte. | Muestra 18.775 personas reales, no solicitudes. Pasa igual en Descargas: «Información de Solicitudes» cuenta 542 y son análisis; se llamaría **Información de los Análisis**. |
-| **D8** | Un Cliente activo que pide otro crédito, ¿qué es? | Sigue siendo **Cliente activo**, y se ve que tiene una solicitud en curso. | Con la regla de hoy (manda la última solicitud) dejaría de contarse como cliente mientras se lo evalúa. |
-| **D9** | Volver a evaluar, ¿es otra solicitud? | No: **una solicitud puede tener varias evaluaciones** y vale la última. | Hoy la API crea una solicitud nueva cada vez que se reemplaza una evaluación, y se contaría dos veces el mismo pedido. Todavía no hay ningún caso. |
+La Respuesta es de la solicitud, no de la persona: la misma persona puede tener aprobados USD 3.000 y aprobados con
+condiciones USD 25.000. Los cuatro se guardan por separado, así un desistimiento no borra una aprobación.
 
-Con un «sí a todas las recomendaciones» se puede empezar. D1, D3, D4 y D5 son las que definen el resto.
+| Dato | Qué contesta | Quién lo pone |
+|---|---|---|
+| **Estado** | En qué parte del proceso está | El sistema |
+| **Recomendación** | Qué aconseja CrediScope | Las reglas de la institución, y la IA dentro de su margen |
+| **Respuesta** | Qué contestó la institución | Una persona de la institución, con quién, cuándo y por qué |
+| **Seguimiento** | Qué decide quien pidió el crédito | Una persona que usa CrediScope, con quién y cuándo |
 
-## 2. El recorrido
+**Estado**
+
+| Estado | Qué quiere decir | Detalle |
+|---|---|---|
+| En análisis | La evaluación corre o no pudo terminar | Consultando fuentes · Analizando · Incompleta (una fuente obligatoria no contestó) |
+| Por decidir | Hay Recomendación y falta la Respuesta | Pendiente del analista · Falta un documento · Reabierta |
+| Respondida | La institución contestó. En pantalla se lee la Respuesta, no la palabra «Respondida» | Informada a la persona · Venció |
+| Anulada | No sigue y no hubo Respuesta | Duplicada · Evaluación cancelada |
+
+**Recomendación**
+
+| Valor | Qué quiere decir |
+|---|---|
+| Aprobar Directo | Cumple todo con holgura |
+| Aprobar | Cumple |
+| Aprobar con Requisitos | Cumple si trae o confirma algo |
+| Cambio de Condiciones | Como se pidió no entra, pero sí con otras condiciones |
+| Revisar | Falta criterio humano |
+| Negar | No cumple |
+
+**Cambio de Condiciones** engloba todo lo que se puede cambiar: monto, plazo, tasa del crédito, tasa del seguro de
+desgravamen (si aplica), tasa del seguro vehicular (si aplica) u otra. CrediScope propone monto y plazo, según la
+capacidad de pago; lo demás lo pone el analista.
+
+**Respuesta**
+
+| Valor | Qué quiere decir |
+|---|---|
+| Aprobada | Como se pidió |
+| Aprobada con condiciones | Con otro monto, plazo, tasa, garantía o requisito |
+| Negada | No se otorga, con su motivo |
+
+Queda una regla fácil: **Aprobar y Negar se recomiendan; Aprobada y Negada se responden.**
+
+**Seguimiento.** No lleva la palabra «cliente» ni «persona»: se sobreentiende.
+
+| Valor | Qué quiere decir |
+|---|---|
+| En decisión | Ya tiene la Respuesta y todavía no contesta |
+| Acepta | Acepta el crédito como se le aprobó |
+| Desiste | No sigue, antes o después de la Respuesta |
+| No acepta condiciones | Rechaza las condiciones que se le ofrecieron |
+| Nueva solicitud | Pide otra, con otras condiciones; las dos quedan enlazadas |
+
+### Las reglas
+
+1. **Reabrir** una solicitud lo hace el analista, con motivo obligatorio. Vuelve a Por decidir y la Respuesta
+   anterior queda en el historial.
+2. **Otra solicitud de la misma persona.** CrediScope avisa, en la pantalla y en lo que devuelve la API, que ya hay
+   una: con su fecha, su Recomendación y su Respuesta. No suma las cuotas: si son dos créditos o se elige uno lo
+   decide la institución.
+3. **Cuánto vale una calificación** lo fija cada institución, en sus parámetros.
+4. **La explicación para quien pidió el crédito** no es obligatoria en CrediScope ni se redacta aparte. La institución
+   decide si usa los Puntos positivos, los Puntos negativos y las Observaciones que el análisis ya devuelve; es lo que
+   se le recomienda. La norma de datos crediticios (SPDP-SPD-2026-0052-R, artículo 26) pide una explicación
+   comprensible: que esto alcance lo tiene que confirmar un abogado.
+5. **La bandeja es de solicitudes**: una fila por solicitud, y la misma persona puede aparecer varias veces. Las
+   personas van en una pantalla aparte, «Personas».
+6. **Volver a evaluar no crea otra solicitud**: una solicitud puede tener varias evaluaciones y vale la última.
+7. **Quién aprueba y hasta qué monto** lo decide cada institución. Los usuarios y roles para eso son de una etapa
+   posterior.
+
+### El recorrido
 
 ```mermaid
 flowchart LR
-  P([Persona: Prospecto]) -->|pide un crédito| S[Solicitud]
-  S --> E{{Evaluación}}
-  E -->|termina| R[/Recomendación del sistema/]
-  E -->|no se completó o se canceló| X([Sin respuesta])
-  R --> D[Solicitud: Por decidir]
-  D --> DEC[/Decisión de la institución/]
-  DEC -->|Aprobado o Aprobado con condiciones| DES[Se desembolsa el crédito]
-  DEC -->|Negado| PC([Persona: Proceso cerrado])
-  S -->|la persona se retira| PC
-  DES --> CA([Persona: Cliente activo])
-  CA -->|ya no debe nada| CC([Persona: Cliente cerrado])
+  S[Solicitud: En análisis] --> R[/Recomendación de CrediScope/]
+  S -->|se cancela o está duplicada| X([Anulada])
+  R --> D[Por decidir]
+  D --> RE[/Respuesta de la institución/]
+  RE --> SE[/Seguimiento/]
+  RE -->|la reabre el analista| D
 ```
 
-Desde que pide hasta que se cierra o se desembolsa, la persona está **En proceso**. Si la evaluación no se
-completó o se canceló, vuelve a donde estaba.
+**Ejemplo.** Una persona pide USD 5.000 a 24 meses. CrediScope recomienda Cambio de Condiciones y la institución
+aprueba USD 3.000.
 
-**Ejemplo.** Una persona pide USD 5.000 a 24 meses. La evaluación termina y el sistema recomienda Cambio de
-Condiciones. La institución aprueba USD 3.000.
-
-| | Hoy | Propuesto |
+| | Hoy | Con estas definiciones |
 |---|---|---|
-| Al terminar la evaluación | Estado de la persona: Preaprobado | Persona: En proceso. Solicitud: Por decidir. Recomendación: Cambio de Condiciones |
-| Cuando la institución decide | Estado de la persona: Aprobado | Persona: En proceso. Solicitud: Decidida. Decisión: Aprobado con condiciones, por USD 3.000 |
-| Al desembolsar (cuando existan los créditos) | — | Persona: Cliente activo |
+| Al terminar la evaluación | Persona: Preaprobado | Persona: Analizado. Solicitud: Por decidir. Recomendación: Cambio de Condiciones |
+| Cuando la institución contesta | Persona: Aprobado | Persona: Calificado. Respuesta: Aprobada con condiciones, por USD 3.000. Seguimiento: En decisión |
+| Si no le sirve | La decisión pasa a Desistió y tapa la aprobación | Seguimiento: No acepta condiciones. La Respuesta no cambia |
 
-## 3. Glosario propuesto
+### Lo que se completó al escribirlo y el negocio tiene que mirar
+
+- **«Respondida».** Si Aprobada y Negada son respuestas, no pueden ser además estados: faltaba el nombre de esa parte
+  del proceso.
+- **Con qué plazos arranca la vigencia** hasta que la institución fije los suyos: los de hoy, 7 días para el perfil y
+  hasta el 17 del mes para Equifax. Una calificación vencida lo dice con su fecha y no se borra.
+- **Con varias solicitudes a la vez**, el estado de calificación de la persona sale de la última que siga abierta; si
+  no hay ninguna abierta, de la última respondida.
+
+## 2. Hasta dónde llega CrediScope por ahora
+
+El objetivo es **devolver un análisis crediticio completo y de calidad, con todas las variantes ya definidas**.
+CrediScope llega hasta la Respuesta; el desembolso y la administración del crédito son del sistema core de la
+institución.
+
+Queda definido pero **no se construye todavía**:
+
+- Que el sistema core devuelva si el crédito se desembolsó, está al día, en mora o cancelado, por API o con un Excel
+  a fin de mes. Sin ese dato no se pueden calcular Cliente activo, Cliente inactivo ni «En proceso de desembolso».
+- Los usuarios y roles para aprobar por monto.
+
+El primer uso con una institución es por la pantalla. La API es para la que después quiera integrar el servicio con
+sus propios sistemas.
+
+## 3. Glosario
 
 ### Las entidades: de qué se habla
 
 | Concepto | Definición |
 |---|---|
 | **Persona** | Quien se consulta o se evalúa. Es la entidad principal: todo lo demás cuelga de ella. |
-| **Cliente** | Una persona que tiene o tuvo un crédito. No es otra entidad: son dos estados de la persona. |
-| **Institución** | La que presta y decide. |
-| **Solicitud** | El pedido de un crédito: quién, cuánto, a qué plazo y a qué tasa. |
+| **Cliente** | Una persona que ya recibió un crédito. No es otra entidad: es un tipo de persona. |
+| **Institución** | La que presta y responde. |
+| **Solicitud** | El pedido de un crédito: quién, cuánto, a qué plazo y a qué tasa. Una persona puede tener varias, incluso a la vez. |
 | **Consulta** | Preguntarle a una fuente de datos por una persona. Se puede consultar sin que haya una solicitud. |
 | **Perfil de la Persona** | Lo que se sabe de la persona después de una consulta, ordenado. |
 | **Evaluación** | Todo el trabajo sobre una solicitud, por pasos: perfil, buró, análisis y capacidad de pago. |
-| **Análisis** | El paso de la evaluación que da el Score y la Recomendación. También se puede hacer sin solicitud, con el crédito de referencia. |
-| **Crédito** | Lo que se desembolsó. Todavía no existe en producción: sólo en el Laboratorio. |
+| **Análisis** | El paso de la evaluación que da el Score, la Recomendación, los Puntos positivos, los Puntos negativos y las Observaciones. También se puede hacer sin solicitud, con el crédito de referencia. |
+| **Crédito** | Lo que se desembolsó. En producción no existe: sólo en el Laboratorio. |
 
-### Los estados: en qué parte del proceso está
+### Los demás estados, que no cambian
 
-| De qué | Estados propuestos | Qué quiere decir cada uno |
-|---|---|---|
-| **Persona** | Prospecto | Todavía no pidió un crédito, o lo pidió y la evaluación no se completó o se canceló. |
-| | En proceso | Tiene una solicitud abierta: se está evaluando, está por decidirse o está aprobada sin desembolsar. |
-| | Proceso cerrado | Pidió, el proceso terminó y no tiene un crédito. |
-| | Cliente activo · Cliente cerrado | Tiene un crédito · Tuvo y ya no debe nada. |
-| **Solicitud** | En evaluación | La evaluación corre. |
-| | Por decidir | La evaluación terminó y la institución no contestó. |
-| | Decidida | La institución contestó. La respuesta va al lado. |
-| | Desistida | La persona se retiró. Se puede desde cualquier estado anterior al desembolso. |
-| | No se completó · Evaluación cancelada | No hubo evaluación: falló, o se detuvo antes de consultar. |
-| | Desembolsada | Cuando existan los créditos. |
-| **Evaluación** | Recibida · En proceso · Completada · No se completó · Evaluación cancelada | Los de la API. Las tres últimas son finales. |
-| **Análisis de una persona** | Sin consultar · La consulta falló · Consulta incompleta · Revisión manual · Sin analizar · No se completó · Analizado | Los de hoy en la bandeja. Están bien: son estados. |
-| **Lote** | Listo para arrancar · En proceso · Terminado · Cancelado | Los de hoy. |
+| De qué | Estados |
+|---|---|
+| **Evaluación** (los de la API) | Recibida · En proceso · Completada · No se completó · Evaluación cancelada |
+| **Consulta y análisis de una persona** (los de la bandeja de hoy) | Sin consultar · La consulta falló · Consulta incompleta · Revisión manual · Sin analizar · No se completó · Analizado |
+| **Lote** | Listo para arrancar · En proceso · Terminado · Cancelado |
 
 «Cancelada» no va sola nunca: en crédito, una operación **cancelada** es la que ya se pagó, y así aparece en
 Equifax y en el Laboratorio. Se escribe **«Evaluación cancelada»**, como la nombró el negocio.
-
-### Las respuestas: qué se contestó y quién
-
-| Respuesta | Quién la da | Valores | Cómo se reconoce |
-|---|---|---|---|
-| **Recomendación** | El sistema: las reglas de la institución, y la IA dentro de su margen | Aprobación Directa · Aprobar · Cambio de Condiciones · Aprobar con Requisitos (D6) · Revisar · Negar | Aconseja. |
-| **Decisión** | La institución: la anota el analista o llega por la API | Aprobado · Aprobado con condiciones · Negado | Compromete. Se puede cambiar: vale la última y quedan todas. |
-
-La recomendación se resume en tres valores (Aprobar, Revisar, Negar) en la bandeja, en Monitoreo y en la API.
 
 ### El motivo y el resultado de un cálculo
 
 | Concepto | Definición | Valores |
 |---|---|---|
-| **Motivo** | Por qué se dio una respuesta o por qué algo no terminó. | 23 textos de la recomendación, el control que niega, el texto de quien decide, los 7 códigos de fallo de la API |
-| **Resultado de un cálculo** | Lo que dio una medición. No es un estado ni una respuesta: alimenta la recomendación. | |
+| **Motivo** | Por qué se dio una respuesta o por qué algo no terminó. | 23 textos de la Recomendación, el control que niega, el texto de quien responde, los 7 códigos de fallo de la API |
+| **Resultado de un cálculo** | Lo que dio una medición. No es un estado ni una respuesta: alimenta la Recomendación. | |
 | · Score | De 1 a 999 | |
 | · Riesgo | El nivel según las reglas | Bajo · Con observaciones · Deteriorado · Mal comportamiento |
 | · Capacidad de pago | Si la cuota entra en el ingreso | Alcanza · Alcanza justo · Con la carga extendida · Con otro monto o plazo · No alcanza · Sin medir |
 | · Evidencia del ingreso | Con qué se prueba | Verificado · Sin verificar · Sin evidencia |
 | · Historial de crédito | | Probado · Corto · Sin historial |
 | · Política de crédito | Cómo quedó la solicitud en cada una | Cumple · Para revisar · No cumple · Sin medir |
-| **Requisito** | Lo que hay que traer para cumplir una recomendación | Recibido · Sin recibir |
+| **Requisito** | Lo que hay que traer para cumplir una Recomendación | Recibido · Sin recibir |
+
+### Cómo se decidió
+
+Los códigos D1 a D9 son los que usan las secciones 4 y 5.
+
+| # | Pregunta | Qué quedó |
+|---|---|---|
+| D1 | Los estados de la persona | Dos datos: tipo de persona y estado de calificación |
+| D2 | «Preaprobado» | Se retira |
+| D3 | «Negado» o «Rechazado» | Negada, y es de la solicitud |
+| D4 | «Aprobado con condiciones» | Es una Respuesta propia, y las respuestas van separadas de la Recomendación |
+| D5 | «Desistió» | No es una respuesta: es un valor de Seguimiento, «Desiste» |
+| D6 | «Aprobado con Requisitos» | Aprobar con Requisitos. Por lo mismo, «Aprobación Directa» pasa a Aprobar Directo |
+| D7 | La lista «Solicitudes › Bandeja» | La bandeja es de solicitudes; las personas van aparte |
+| D8 | Qué es un cliente | Quien ya recibió un crédito: activo o inactivo |
+| D9 | Volver a evaluar | Una solicitud, varias evaluaciones |
 
 ## 4. Inventario: qué hay hoy
 
@@ -216,7 +281,7 @@ Medido en `main` (`81e8886`), en las ramas de los PR 307 y 318 a 323, y en la ba
 - La recomendación y la decisión ya están en columnas distintas y no se combinan.
 - Los estados de la evaluación, de la bandeja, de los lotes y de los pasos cumplen la regla.
 - El estado de la persona se calcula y no se guarda: cambiarlo no pide corregir datos.
-- El PR 318 guarda la palabra exacta que mandó la institución: si D4 es sí, no se pierde nada de lo anterior.
+- El PR 318 guarda la palabra exacta que mandó la institución: con D4 no se pierde nada de lo anterior.
 
 ## 6. Mapa de ajustes
 
@@ -224,39 +289,42 @@ El riesgo mide qué se puede romper. «Texto» quiere decir que sólo cambia lo 
 
 | Sección | Qué cambia | Tipo | Riesgo | Etapa |
 |---|---|---|---|---|
-| **Expediente**, selector de solicitudes | Estado y respuesta por separado: «Decidida · Negado». «Sin decidir» → «Por decidir» | Texto y cálculo en pantalla | Bajo | 1 |
+| **Expediente**, selector de solicitudes | Se lee la Respuesta y, si no hay, el estado: «Negada», «Por decidir». «Sin decidir» → «Por decidir» | Texto y cálculo en pantalla | Bajo | 1 |
 | **Nueva solicitud**, recientes | «Evaluada» → «Por decidir»; mismo cálculo que el Expediente | Texto | Bajo | 1 |
 | **Solicitud** y sus pasos | «Recomendación del modelo» → «Recomendación», en 5 textos (dos los escribe el servicio) | Texto | Bajo | 1 |
 | **Requisitos**, tabla de políticas | Columna «Estado» → «Cómo quedó» | Texto | Bajo | 1 |
-| **Bandeja** | Filtro «Estado» → «Estado del análisis»; columna «Resultado» → «Recomendación». Nombre de la pantalla (D7) | Texto | Bajo | 1 |
+| **Bandeja** de hoy | Filtro «Estado» → «Estado del análisis»; columna «Resultado» → «Recomendación» | Texto | Bajo | 1 |
 | **Personas por segmento** y el Excel de lotes | «Estado» → «Respaldo del ingreso». En el Excel, el estado del lote con su nombre y no con el código; la columna `estado_clasificacion` se queda | Texto | Bajo | 1 |
-| **Descargas** | «Información de los Análisis»; el conteo dice análisis; nombre del archivo (D7) | Texto | Bajo: avisar a quien use el nombre del archivo | 1 |
+| **Descargas** | «Información de los Análisis»; el conteo dice análisis; nombre del archivo | Texto | Bajo: avisar a quien use el nombre del archivo | 1 |
 | **Análisis guardado** (viejos) | Aprobación, Revisión, Negación → Aprobar, Revisar, Negar; se retira «dictamen» | Texto | Bajo | 1 |
 | **Laboratorio** | «Lo que decidió la institución» → «Cómo terminó la solicitud»; «rechazados» → «negados»; «Negado por bloqueo» → «Negar, por un control» | Texto. La plantilla que llenan las instituciones no se toca | Bajo | 1 |
-| **Estado de la persona** (`estado-de-la-persona.ts`) | Los cinco estados; manda la solicitud abierta; una evaluación que no se completó o se canceló no cuenta (D1, D2, D8) | Cálculo, sin datos | Medio: lo usan dos pantallas y sus pruebas | 2 |
-| **Solicitud**, tarjeta de la decisión | Tres respuestas, con monto y plazo aprobados en «Aprobado con condiciones»; «La persona desistió» pasa a ser una acción aparte | Pantalla | Medio | 3 |
-| **Tabla `solicitudes`** | `decision` acepta `aprobado`, `aprobado_con_condiciones` y `negado`; `estado` suma `desistida` | **Datos: migración** | Medio: hay una sola decisión real, un Aprobado, y no cambia | 3 |
-| **Funciones** (`decidir_solicitud`, `informar_decision`, `evaluar-solicitud`, la cola) | Los mismos valores; el freno por desistimiento mira el estado | Funciones | Medio: ese freno evita consultas que se cobran | 3 |
-| **API** | `rechazado` → `negado`. `desistido` se sigue informando por el mismo camino y adentro se guarda como estado. Se aclara el texto. `persona_no_encontrada` y `veredictoOrigen` se quedan | **Especificación** | Bajo hoy; alto cuando haya una institución conectada | 3 |
-| **Recomendación** «Aprobar con Requisitos» (D6) | El nombre en pantalla, en las reglas y en el texto que lee el modelo | Texto **y versión del marco** | Medio: va con la próxima versión del marco, no sola | 4 |
-| **Personas y solicitudes** | La bandeja de solicitudes, el estado de la persona en la lista de Personas y el embudo en Monitoreo | Pantallas y base | Medio | 5 |
+| **Recomendación** | «Aprobar Directo» y «Aprobar con Requisitos», en pantalla, en las reglas y en el texto que lee el modelo | Texto **y versión del marco** | Medio: va con una versión nueva del marco, no sola. Si la pantalla cambia antes, el texto de la IA diría el nombre viejo al lado del nuevo | Con el marco |
+| **Estado de la persona** (`estado-de-la-persona.ts`) | Los dos datos de la sección 1; una evaluación que no se completó o se canceló no cuenta. Tipo de persona da Prospecto a todos hasta que haya un dato de créditos: no se muestra mientras tanto | Cálculo, sin datos | Medio: lo usan dos pantallas y sus pruebas | 2 |
+| **Solicitud**, tarjeta de la decisión | Pasa a «Respuesta», con las tres y las condiciones aprobadas (monto, plazo, tasa, seguros); «Reabrir», con motivo; y el Seguimiento, aparte | Pantalla | Medio | 3 |
+| **Tabla `solicitudes`** | Las tres respuestas, el seguimiento con quién y cuándo, la solicitud enlazada y la marca de reabierta; `desistido` deja de ser una decisión | **Datos: migración** | Medio: hay una sola decisión real, un Aprobado, y no cambia | 3 |
+| **Funciones** (`decidir_solicitud`, `informar_decision`, `evaluar-solicitud`, la cola) | Los mismos valores; el freno por desistimiento mira el seguimiento | Funciones | Medio: ese freno evita consultas que se cobran | 3 |
+| **Otra solicitud de la misma persona** | El aviso con fecha, Recomendación y Respuesta, en la Solicitud y en la respuesta de la API. Hoy ninguna de las dos avisa; sólo se ve en la Cronología del Expediente | Pantalla, función y **especificación** | Bajo | 3 |
+| **Parámetros de la institución** | Cuánto vale una calificación. Hoy los 7 días están fijos en `evaluar-solicitud` (`VIGENCIA_DEL_PERFIL_DIAS`), y el día de Equifax en `vigencia-mensual.ts` y en su copia de la base | Pantalla, datos y función | Medio: el corte de Equifax decide cuándo se vuelve a pagar. La institución puede acortar la vigencia, pero una consulta de otro mes no se da por vigente | 3 |
+| **API** | `rechazado` → la palabra nueva. `desistido` se sigue informando por el mismo camino y adentro se guarda como seguimiento. `persona_no_encontrada` y `veredictoOrigen` se quedan | **Especificación** | Bajo hoy; alto cuando haya una institución conectada | 3 |
+| **Personas y solicitudes** | La bandeja de solicitudes, la pantalla «Personas» y el recorrido en Monitoreo | Pantallas y base | Medio | 4 |
 | **Varias evaluaciones por solicitud** (D9) | La API deja de crear una solicitud por cada reemplazo | Datos y funciones | Alto: toca la cola y las claves de repetición | 5 |
-| **Créditos** | La entidad que falta para Desembolsada, Cliente activo y Cliente cerrado | Datos | Alto | 6 |
+| **Créditos** | El dato que devuelva el sistema core | Datos | Alto | Sin fecha |
 | **Documentos** | `modelo-de-la-persona.md`, `terminologia.md`, `funciones-y-base.md`, `CLAUDE.md` y una regla en `revisar-textos.mjs` por cada nombre retirado | Documento | Bajo | Con cada etapa |
 
 ### Orden sugerido
 
-1. **Textos.** No toca datos y se ve enseguida. Sólo espera las decisiones de nombre (D3 y D7).
-2. **Estado de la persona.** Sin migración: el cálculo se rehace y las pantallas lo toman.
-3. **Decisión y Desistida**, juntas en base, funciones, pantalla y API, **después de que entren los PR 318 a 322**
-   (tocan los mismos archivos) y **antes de abrir la API**. Para no cortar nada: primero la base acepta los
-   valores nuevos junto con los viejos, después se despliegan las funciones y al final se retiran los viejos.
-4. **«Aprobar con Requisitos»**, con la próxima versión del marco.
-5. **Las pantallas de Personas y de Solicitudes**, y las evaluaciones de una misma solicitud.
-6. **Los créditos.** Hasta entonces, un aprobado queda En proceso porque nada dice que se desembolsó.
+1. **Nombres.** No toca datos y se ve enseguida.
+2. **Estado de calificación.** Sin migración: el cálculo se rehace y las pantallas lo toman.
+3. **Respuesta, Seguimiento, el aviso de otra solicitud y la vigencia**, juntos en base, funciones, pantalla y API,
+   **después de que entren los PR 318 a 322** (tocan los mismos archivos) y **antes de abrir la API**. Para no cortar
+   nada: primero la base acepta los valores nuevos junto con los viejos, después se despliegan las funciones y al
+   final se retiran los viejos.
+4. **La bandeja de solicitudes y la pantalla Personas.**
+5. **Las evaluaciones de una misma solicitud.**
 
-Los PR 318 a 322 no necesitan esperar estas decisiones. Lo único que conviene ajustar en el 318 es el texto
-«Cancelada», que debería decir «Evaluación cancelada».
+«Aprobar Directo» y «Aprobar con Requisitos» van con una versión nueva del marco: marco-v38 está en el PR 307, sin
+fusionar, y es de otra sesión. Los PR 318 a 322 no necesitan esperar. Lo único que conviene ajustar en el 318 es el
+texto «Cancelada», que debería decir «Evaluación cancelada».
 
 ## 7. Qué se verificó y qué no
 

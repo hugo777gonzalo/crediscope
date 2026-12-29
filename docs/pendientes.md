@@ -615,8 +615,9 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
     tendrían que cambiar juntas. Cliente activo y Cliente cerrado esperan a los créditos.
     Abiertas en `docs/modelo-de-la-persona.md`, sección 5: si el dictamen del modelo y la
     decisión de la institución usan el mismo verbo, y confirmar «Explorador de la fuente de datos».
-    **En revisión desde el 2026-12-28**: el negocio fijó que Aprobado o Negado son respuestas y no estados.
-    La propuesta y las nueve decisiones (D1 a D9), en `docs/definiciones-estados-y-respuestas.md`; no aplicar nada antes.
+    **Definiciones nuevas (negocio, 2026-12-28 y 2026-12-29), sin aplicar**: Aprobado o Negado son respuestas y no
+    estados; la solicitud tiene Estado, Recomendación, Respuesta y Seguimiento. Están en
+    `docs/definiciones-estados-y-respuestas.md`, con el mapa por etapas (sección 6). Falta el sí del negocio para la etapa 1.
 11. **Qué consulta de Equifax entra en la capacidad de pago.** La pantalla y la función usan la
     última de la persona aunque haya vencido; Plus, sólo la vigente; Pro, ninguna. El enlace
     «Ver el detalle de la capacidad de pago» de la solicitud puede dar otra cuota que la

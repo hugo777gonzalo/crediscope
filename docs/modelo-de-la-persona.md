@@ -6,9 +6,9 @@ llama cada cosa. **Lo que está escrito como decidido lo escribió el negocio;
 lo que dice «propuesta» es de quien redactó este documento y está para
 confirmar.**
 
-**En revisión desde el 2026-12-28:** el negocio fijó que Aprobado o Negado son respuestas y no estados. La
-propuesta que cambia los estados de la sección 1 está en `docs/definiciones-estados-y-respuestas.md` y espera
-sus decisiones; mientras tanto vale lo de acá.
+**Los estados de la sección 1 van a cambiar.** El negocio decidió el 2026-12-28 y el 2026-12-29 que Aprobado o
+Negado son respuestas y no estados: las definiciones nuevas están en `docs/definiciones-estados-y-respuestas.md`.
+Hasta que se aplique cada etapa, lo que está en la aplicación es lo de acá.
 
 ## 1. Qué se decidió
 
