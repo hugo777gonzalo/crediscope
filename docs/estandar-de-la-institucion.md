@@ -1473,7 +1473,7 @@ Cambian de salida 18 personas con la Base, 16 con la Conservadora y 20 con la Op
 `historial`) pasa a incluir lo castigado; la forma del mensaje no cambia. Las 310
 estructuras guardadas se rehicieron al desplegar; las consultas migradas de AWS se derivan del crudo al evaluar, ya con la v5.
 
-### 7.14 Un atraso ya regularizado va a Revisar (riesgo-v8, salida-base-v8 y equifax-estructura-v6; sin desplegar)
+### 7.14 Un atraso ya regularizado va a Revisar (riesgo-v8, salida-base-v8 y equifax-estructura-v6; en producción desde el 2026-12-29)
 
 Decidido por el negocio el 2026-12-29: quien se atrasó y ya se puso al día no va directo a Negar; va a Revisar y la institución decide. La excepción es la
 cartera que estuvo en demanda o castigada. Cambia tres reglas que negaban por un atraso pasado (`riesgo.atrasoRegularizado`: «revisar» en las tres

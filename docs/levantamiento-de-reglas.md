@@ -930,7 +930,7 @@ Quien tuvo un atraso serio y hoy está al día va a Revisar y no a Negar, y la i
 - **Impacto**: Bajo: a 13 personas (0,4%) les cambia la salida al moverla un paso. A otras 14 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Decide si un atraso que ya pasó llega a un analista o niega solo.
 - **Quién la ajusta**: La institución, libre.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, falta publicarla.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.atraso_regularizado` · `riesgo/mora-vigente.ts`, `riesgo/historial.ts`, `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
