@@ -377,11 +377,11 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    `docs/propuesta-estructura-equifax.md` quedaron explicados: aperturas posteriores al corte, BIESS
    (va en otra fuente de Proveedor_Info_1) y comercial. Las 63 filas de retail traen el corte de julio de 2025.
    Importa: sostiene «un solo buró por institución».
-7. **Base de una institución nueva desde cero.** Construida y probada en una base simulada (2026-12-28,
-   `docs/alta-de-una-institucion.md`): línea base en la 163, armado, control de seguridad por base y la prueba
-   del 503. **Falta:** la prueba en un proyecto vacío de Supabase (sección 5 de ese documento: qué proyecto, qué cuesta y qué
-   se borra). La decide el negocio y la corre Claude; se verifica con `--comparar` sin diferencias y el control en ok contra
-   ella. Falta también la migración que recorta los permisos de más de `authenticated` (sección 3): no es urgente.
+7. **Base de una institución nueva desde cero.** Probada en un proyecto vacío de Supabase el 2026-12-29
+   (`docs/alta-de-una-institucion.md`, sección 5): esquema igual al de producción, funciones, 503 y control de seguridad 86 de 86.
+   La línea base está en la 168. **Sin probar:** el primer usuario, publicar los modelos de ingreso y el sitio (pasos 8, 10 y 12):
+   se prueban con la primera institución. Falta también la migración que recorta los permisos de más de `authenticated`
+   (sección 3, PR 327): no es urgente.
 8. **Hoja de ruta de la auditoría externa (E6 a E26).** Recuento hecho el 2026-12-25: el estado de cada punto y el orden
    propuesto, en `auditoria/2026-12-25-recuento-e6-a-e26.md` (fuera de git). E12 (PR 294), E14 y la cédula de E16 (migración 161), hechos. E8 (tope de consultas por
    usuario, migración 163), en producción desde el 2026-12-28 (PR 305).

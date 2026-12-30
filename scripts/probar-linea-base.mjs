@@ -21,6 +21,7 @@ import { baseVacia, comoRol, enTransaccion, SIMULADAS } from "./_comun/base-simu
 import { RAIZ, rellenar } from "./_comun/bases.mjs";
 import { CONSULTA_DEL_CATALOGO, diferenciasDeHuellas, huellas, normalizar } from "./_comun/catalogo-del-esquema.mjs";
 import { CON_FILAS, VACIAS, revisarQueNoLleveDatos, sinClasificar } from "./_comun/filas-del-producto.mjs";
+import { SOLO_DEL_SERVIDOR } from "./_comun/tablas-del-servidor.mjs";
 
 const CARPETA = path.join(RAIZ, "supabase", "linea-base");
 const URL_DE_PRUEBA = "https://base-de-prueba.invalid";
@@ -92,7 +93,10 @@ comprobar("anon no ejecuta ninguna función", (await uno(db, "select count(*)::i
 // Lo que dejaría afuera una base armada con las 001 a 144 solas desde el 2026-10-30 (146).
 for (const rol of ["authenticated", "service_role"]) {
   const leidas = await puede(rol, "select");
-  comprobar(`${rol} tiene permiso de lectura en todas`, relaciones.every((r) => leidas.includes(r)), relaciones.filter((r) => !leidas.includes(r)).join(", "));
+  // Las que sólo usa el servidor tienen que estar cerradas: que authenticated las lea también es una falla.
+  const cerradas = rol === "authenticated" ? SOLO_DEL_SERVIDOR : [];
+  const mal = relaciones.filter((r) => leidas.includes(r) === cerradas.includes(r));
+  comprobar(`${rol} tiene permiso de lectura en todas${cerradas.length ? ", menos las que sólo usa el servidor" : ""}`, mal.length === 0, mal.join(", "));
 }
 await db.exec("create table public.nueva_de_prueba (id int)");
 comprobar("Una tabla que se cree después nace abierta a la API y cerrada a anon", (await puede("authenticated", "select")).includes("nueva_de_prueba") && (await puede("service_role", "insert")).includes("nueva_de_prueba") && !(await puede("anon", "select")).includes("nueva_de_prueba"));
