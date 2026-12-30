@@ -492,6 +492,9 @@ paths:
         ejemplo, si la decisión se corrige): vale la última y todas quedan
         registradas. Sólo sobre evaluaciones `completada`.
 
+        `desistido` lo decide quien pidió el crédito, no la institución: se
+        registra aparte y no borra la aprobación que ya se haya informado.
+
         Repetir el pedido con la misma `Idempotency-Key` no la registra dos
         veces; la misma clave con otro cuerpo responde 409
         (`clave-reutilizada`).
@@ -507,11 +510,12 @@ paths:
             schema:
               $ref: '#/components/schemas/Decision'
             example:
-              decision: aprobado
+              decision: aprobado_con_condiciones
               decididaEl: '2026-10-09T11:30:00-05:00'
               decididaPor: u-0077
-              montoAprobado: 6000
-              plazoMesesAprobado: 24
+              condiciones:
+                monto: 6000
+                plazoMeses: 24
               motivo: Se aprobó un monto menor al pedido por la carga de deuda actual.
       responses:
         '204':
@@ -1729,9 +1733,12 @@ components:
       enum: [recibida, en_proceso, completada, persona_no_encontrada, fallida, cancelada]
       description: |
         `completada`, `persona_no_encontrada`, `fallida` y `cancelada` son
-        finales y no cambian nunca.
+        finales y no cambian nunca. `cancelada`: la canceló la institución
+        antes de que se consultaran las fuentes, o quien pidió el crédito
+        desistió mientras corría.
 
-        Es el estado de la evaluación, no el estado de calificación de la
+        Es el estado de la evaluación, no la decisión de la institución
+        (`Decision`) ni el estado de calificación de la
         persona (Sin analizar, En análisis, Analizado, Calificado;
         `docs/definiciones-estados-y-respuestas.md`), que la v1 no expone. Si
         se expone, va con otro nombre (`estadoDeCalificacion`): los dos no se
@@ -1772,6 +1779,26 @@ components:
           $ref: '#/components/schemas/IdEvaluacion'
         resultado:
           $ref: '#/components/schemas/Resultado'
+        vigenteHasta:
+          type: string
+          format: date-time
+          description: |
+            Hasta cuándo vale esta calificación, sólo si está `completada`:
+            los días que fijó la institución desde que se consultó a la
+            persona y, en `plus`, nunca más allá del corte del mes del buró.
+            Vencida, se puede seguir leyendo; para decidir conviene volver a
+            evaluar.
+        otrasSolicitudes:
+          type: array
+          maxItems: 20
+          description: |
+            Las demás solicitudes de la misma persona en la institución, de la
+            más nueva a la más vieja, sólo si está `completada` y hay alguna.
+            Es un aviso: CrediScope no suma sus cuotas ni cambia la
+            recomendación por ellas. Si son dos créditos o se elige uno lo
+            decide la institución.
+          items:
+            $ref: '#/components/schemas/OtraSolicitud'
         disponibilidad:
           $ref: '#/components/schemas/Disponibilidad'
         perfil:
@@ -2326,6 +2353,79 @@ components:
           items:
             $ref: '#/components/schemas/Evaluacion'
 
+    CondicionesAprobadas:
+      type: object
+      description: |
+        Con qué condiciones se aprobó: sólo las que cambian respecto de lo
+        pedido, al menos una. Va sólo con `aprobado_con_condiciones`.
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        monto:
+          type: number
+          exclusiveMinimum: 0
+          maximum: 1000000000
+          multipleOf: 0.01
+          description: El monto aprobado, en dólares.
+        plazoMeses:
+          type: integer
+          minimum: 1
+          maximum: 480
+        tasaNominalAnualPorcentaje:
+          type: number
+          minimum: 0
+          maximum: 15.6
+          description: La tasa nominal anual aprobada, en porcentaje. 15.5 quiere decir 15,5%.
+        tasaDesgravamenPorcentaje:
+          type: number
+          minimum: 0
+          maximum: 100
+          description: La tasa del seguro de desgravamen, en porcentaje, si aplica.
+        tasaSeguroVehicularPorcentaje:
+          type: number
+          minimum: 0
+          maximum: 100
+          description: La tasa del seguro vehicular, en porcentaje, si aplica.
+        otra:
+          type: string
+          minLength: 1
+          maxLength: 300
+          description: Cualquier otra condición, por ejemplo un garante.
+
+    OtraSolicitud:
+      type: object
+      required: [recibidaEl, estado, recomendacion, respuesta]
+      properties:
+        id:
+          $ref: '#/components/schemas/IdEvaluacion'
+          description: Sólo si entró por la API; una solicitud cargada en la pantalla no lo trae.
+        recibidaEl:
+          type: string
+          format: date-time
+        monto:
+          type: number
+        plazoMeses:
+          type: integer
+        estado:
+          type: string
+          enum: [ingresada, en_analisis, por_decidir, respondida]
+          description: En qué parte del proceso está esa solicitud. No es el `estado` de una evaluación.
+        recomendacion:
+          type: [string, 'null']
+          enum: [aprobar, revisar, negar, null]
+          description: La recomendación de CrediScope, o `null` si todavía no la hay.
+        respuesta:
+          type: [string, 'null']
+          enum: [aprobado, aprobado_con_condiciones, negado, null]
+          description: Lo que respondió la institución, o `null` si todavía no respondió.
+        respondidaEl:
+          type: string
+          format: date-time
+        seguimiento:
+          type: string
+          enum: [en_decision, acepta, desiste, no_acepta_condiciones, nueva_solicitud]
+          description: Lo que decidió quien pidió el crédito después de la respuesta.
+
     Decision:
       type: object
       additionalProperties: false
@@ -2333,12 +2433,13 @@ components:
       properties:
         decision:
           type: string
-          enum: [aprobado, rechazado, aprobado_con_condiciones, desistido]
+          enum: [aprobado, aprobado_con_condiciones, negado, desistido]
           description: |
-            La decisión de la institución sobre la solicitud: Aprobado o
-            Rechazado, como en el modelo de la persona del negocio
-            (2026-10-12). No es la recomendación del modelo (`aprobar`,
-            `revisar`, `negar`), y por eso usa otra palabra.
+            La respuesta de la institución a la solicitud: `aprobado` como se
+            pidió, `aprobado_con_condiciones` si cambia algo de lo pedido, o
+            `negado`. `desistido` es la excepción: lo decide quien pidió el
+            crédito. No es la recomendación del modelo (`aprobar`, `revisar`,
+            `negar`), y por eso usa otra palabra.
         decididaEl:
           type: string
           format: date-time
@@ -2347,17 +2448,27 @@ components:
           minLength: 1
           maxLength: 64
           description: El id, en la IFI, de la persona que decidió.
-        montoAprobado:
-          type: number
-          exclusiveMinimum: 0
-          multipleOf: 0.01
-        plazoMesesAprobado:
-          type: integer
-          minimum: 1
-          maximum: 480
+        condiciones:
+          $ref: '#/components/schemas/CondicionesAprobadas'
         motivo:
           type: string
           maxLength: 1000
+      # `additionalProperties: true` en cada rama: sin eso, el validador lee que la rama prohíbe los campos que no nombra.
+      if:
+        additionalProperties: true
+        properties:
+          decision:
+            const: aprobado_con_condiciones
+        required: [decision]
+      then:
+        additionalProperties: true
+        required: [condiciones]
+        properties:
+          condiciones: true
+      else:
+        additionalProperties: true
+        properties:
+          condiciones: false
 
     Aviso:
       type: object

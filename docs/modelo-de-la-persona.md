@@ -102,9 +102,9 @@ mayúsculas). Dos cosas que el negocio también resolvió ese día:
 6. **La API para las instituciones** (`api/openapi.yaml`) usa estos nombres para
    sus recursos y estados: persona, solicitud, score, crédito. **Alineado el
    2026-10-12 en lo que la v1 ya tiene:**
-   - la decisión de la institución es `aprobado` / `rechazado` (antes decía
-     `negado`, la palabra del modelo), más `aprobado_con_condiciones` y
-     `desistido`;
+   - la decisión de la institución es `aprobado`, `aprobado_con_condiciones` o
+     `negado` (hasta la 169, `rechazado`), y `desistido`, que se guarda como
+     Seguimiento;
    - el score y la recomendación (`aprobar`, `revisar`, `negar`) van aparte;
    - el `estado` del contrato es el de la evaluación, y lo dice. El de la
      persona y el crédito no están en la v1: esperan que se construyan los
