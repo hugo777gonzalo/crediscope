@@ -42,7 +42,7 @@ import type { Actor } from "./autorizacion.ts";
 import { type CodigoDeProblema, nuevoIdDePedido, respuestaDeProblema } from "./problema.ts";
 import { huellaDelPedido, validarPedidoDeLaApi } from "./pedido-de-evaluacion-api.ts";
 import { armarEvaluacion, esperaDeLaEvaluacion, VERSION_DE_LA_API } from "./evaluacion-de-la-api.ts";
-import { conElPlazoAplicado, esEstadoFinal, estadoDeLaApi, type FilaDeLaCola, idDeLaEvaluacion, plazoDeLaEvaluacion, sePuedeCancelar, uuidDeLaEvaluacion } from "./cola-de-evaluaciones.ts";
+import { conElPlazoAplicado, esEstadoFinal, estadoDeLaApi, type FilaDeLaCola, idDeLaEvaluacion, plazoDeLaEvaluacion, uuidDeLaEvaluacion } from "./cola-de-evaluaciones.ts";
 import { buroDeLaBase } from "./buro-de-la-institucion.ts";
 import { MODALIDADES_VERSION, pasosIniciales, type RegistroDePaso } from "./modalidades.ts";
 import { esIdentificacionSimulada } from "./identificacion.ts";
@@ -279,29 +279,31 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo: 
       if (clave instanceof Response) return clave;
       const cancelada = (s: Fila, extra: Record<string, string> = {}) =>
         json({ id: idDeLaEvaluacion(s.id), estado: "cancelada", referencia: s.referencia, recibidaEl: new Date(s.creada_el).toISOString() }, 202, extra);
-      // Dos vueltas: entre leer y cancelar, el trabajador pudo reclamarla sin haber
-      // empezado todavía, y ahí se puede. Si ya tomó el paso, la segunda lectura lo ve.
-      for (let vuelta = 0; vuelta < 2; vuelta++) {
-        const s = await buscarPorId(idPublico);
-        if (!s) return problema("no-encontrada");
-        if (s.estado === "cancelada") return cancelada(s, { "Idempotent-Replayed": "true" });
-        const vista = conElPlazoAplicado(s as unknown as FilaDeLaCola);
-        if (esEstadoFinal(estadoDeLaApi(vista))) return problema("estado-no-permite", "La evaluación ya terminó.");
-        if (!sePuedeCancelar(vista)) return problema("estado-no-permite", "La evaluación ya empezó a consultar las fuentes: la consulta quedó hecha y registrada.");
-        const ahora = new Date().toISOString();
-        const { data, error } = await db
-          .from("solicitudes")
-          .update({ estado: "cancelada", terminada_el: ahora, reclamada_hasta: null, proximo_intento_el: null, actualizada_el: ahora })
-          .eq("id", s.id)
-          .eq("estado", "en_evaluacion")
-          .eq("actualizada_el", s.actualizada_el)
-          .select("*");
-        if (error) throw new Error("no se pudo cancelar");
-        if (!data?.[0]) continue;
-        await db.from("audit_log").insert({ actor: actor.id, action: "solicitud.cancelar", client_id: s.client_id ?? null, meta: { solicitud_id: s.id, origen: "api" } });
-        return cancelada(data[0]);
+      const s = await buscarPorId(idPublico);
+      if (!s) return problema("no-encontrada");
+      if (s.estado === "cancelada") return cancelada(s, { "Idempotent-Replayed": "true" });
+      const terminada = () => problema("estado-no-permite", "La evaluación ya terminó.");
+      if (esEstadoFinal(estadoDeLaApi(conElPlazoAplicado(s as unknown as FilaDeLaCola)))) return terminada();
+      // Se puede mientras no terminó, aunque un paso esté corriendo (negocio, 2026-12-29).
+      // Cambia `actualizada_el`, que es lo que el trabajador compara antes de tomar un paso
+      // y al anotarlo: los que faltan no se corren, y el que estaba en curso no la revive.
+      const ahora = new Date().toISOString();
+      const { data, error } = await db
+        .from("solicitudes")
+        .update({ estado: "cancelada", terminada_el: ahora, reclamada_hasta: null, proximo_intento_el: null, actualizada_el: ahora })
+        .eq("id", s.id)
+        .eq("estado", "en_evaluacion")
+        .select("*");
+      if (error) throw new Error("no se pudo cancelar");
+      if (!data?.[0]) {
+        // Entre leer y cancelar terminó, o la canceló otro pedido.
+        const actual = await buscarPorId(idPublico);
+        return actual?.estado === "cancelada" ? cancelada(actual, { "Idempotent-Replayed": "true" }) : terminada();
       }
-      return problema("estado-no-permite", "La evaluación empezó mientras se cancelaba. Volvé a leerla.");
+      // Los pasos que ya se habían hecho o estaban corriendo: esa consulta quedó hecha.
+      const empezados = ((data[0].pasos ?? []) as Array<{ paso: string; estado: string }>).filter((x) => x.estado !== "pendiente").map((x) => x.paso);
+      await db.from("audit_log").insert({ actor: actor.id, action: "solicitud.cancelar", client_id: s.client_id ?? null, meta: { solicitud_id: s.id, origen: "api", pasos_empezados: empezados } });
+      return cancelada(data[0]);
     }
 
     async function decidir(req: Request, actor: Actor, idPublico: string): Promise<Response> {

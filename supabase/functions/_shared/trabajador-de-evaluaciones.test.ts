@@ -179,6 +179,15 @@ Deno.test("desde la pantalla el paso del perfil respeta el tope por cuenta; la A
   }
 });
 
+Deno.test("una cancelada con la consulta todavía en vuelo cuenta: la nueva espera en vez de pagar otra vez", async () => {
+  const mem = baseEnMemoria();
+  const hace = (ms: number) => new Date(Date.now() - ms).toISOString();
+  await solicitud(mem, { identificacion: DE_NADIE, estado: "cancelada", pasos: enCurso("perfil", hace(20_000)) });
+  const s = await solicitud(mem, { identificacion: DE_NADIE, pasos: enCurso("perfil", hace(0)) });
+  const { r, salidas } = await sinRed(() => correrPaso("perfil", s, { db: conNada(mem), actorId: "a", desde: "api", puedeCobrarEquifax: true }));
+  assertEquals([r.ok ? "" : r.fallo.esperarMs, salidas], [60_000, 0]);
+});
+
 Deno.test("lo que se consulta desde la pantalla queda sin origen, que es como lo cuenta el tope", () => {
   assertEquals(constanciaDe("pantalla", "s-1").meta, { solicitud_id: "s-1" });
   assertEquals(constanciaDe("pantalla", "s-1").equifax.origen, "consulta");

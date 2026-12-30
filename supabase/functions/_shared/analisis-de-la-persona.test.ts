@@ -37,6 +37,7 @@ function baseFalsa(
       select: () => q,
       eq: () => q,
       neq: () => q,
+      in: () => q,
       contains: () => q,
       order: () => q,
       limit: () => Promise.resolve({ data: tabla === "audit_log" ? [] : consultas, error: null }),
