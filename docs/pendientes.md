@@ -609,7 +609,7 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
     `docs/definiciones-estados-y-respuestas.md`, con el mapa por etapas (sección 6). La 1, los nombres en pantalla,
     y la 2, el estado de calificación y guardar una solicitud sin analizarla, están hechas; el texto del paso
     «Recomendación» espera al próximo despliegue de las funciones. La 3 (Respuesta,
-    Seguimiento, reabrir, el aviso de otra solicitud y la vigencia) está construida y sin aplicar (PR 335, la base, las funciones y la API; la pantalla, en otro PR encima): **primero la migración 169, después las
+    Seguimiento, reabrir, el aviso de otra solicitud y la vigencia) está construida y sin aplicar (PR 335, la base, las funciones y la API; la pantalla, en otro PR encima): **primero la migración 169 (antes que la 170 del PR 327: el corredor no aplica un número menor que el último), después las
     funciones y al final la pantalla**, cada una con el sí del negocio. Publicada la pantalla, falta la migración que retira lo viejo: la acción `decidir`,
     `decidir_solicitud()` y el valor `desistido` de `solicitudes.decision` (antes, comprobar que ninguna fila lo tenga). No entró «Anular por
     duplicada». Las 4 y 5 esperan el sí del negocio, y «Aprobar Directo» y «Aprobar con Requisitos», la próxima versión del marco.
