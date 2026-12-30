@@ -83,7 +83,7 @@ El resto de pantallas, pestañas y botones, en oración: «Personas por segmento
 Se conservan, con el aviso «(retirado)», los nombres de procesos que tienen historial
 en Costos (`analizar-feedback`, `proponer-ajustes`, `correr-backtest`).
 
-### Decididos el 2026-12-29: las etapas 1 y 2, aplicadas
+### Decididos el 2026-12-29: las etapas 1 y 2, aplicadas, y la 3, construida
 
 Las definiciones de estado, Recomendación, Respuesta y Seguimiento están en `docs/definiciones-estados-y-respuestas.md`
 (secciones 1 y 3) y se aplican por etapas (sección 6). El control corta con los nombres viejos que no tienen otro uso.
@@ -103,6 +103,17 @@ Las definiciones de estado, Recomendación, Respuesta y Seguimiento están en `d
 | Información de Solicitudes | **Información de los Análisis**; el archivo, `CrediScope_Analisis_...` | Descargas |
 | Lo que decidió la institución | **Cómo terminó la solicitud** | Laboratorio: tiene una respuesta y tres estados |
 | Negado por bloqueo · Buenos rechazados | **Negar, por un control** · **Buenos negados** | Laboratorio |
+
+La etapa 3 (se publica después de la migración 169 y de sus funciones):
+
+| Antes | Ahora | Dónde |
+|---|---|---|
+| Decisión de la institución · Anotar la decisión | **Respuesta de la institución · Responder** | Expediente, Solicitud, Cronología |
+| (sólo la API la aceptaba, y se guardaba como Aprobada) | **Aprobada con condiciones**, con cada una | Idem |
+| Cambiar la decisión | **Reabrir**, con motivo | Idem |
+| Desistió, como una decisión más | **Seguimiento: En decisión · Acepta · No acepta condiciones · Desiste · Nueva solicitud** | Idem. Sin la palabra «persona» ni «cliente»: se sobreentiende (negocio) |
+| (no se avisaba) | **Esta persona ya tiene otra solicitud** | Nueva solicitud, Solicitud; en el Expediente, el selector con la recomendación de cada una |
+| (7 días escritos en la pantalla) | **Vigencia de una calificación** | Configuración › Parámetros de la institución |
 
 **Los de las etapas que faltan siguen en pantalla**: no cambiarlos de a uno. Un texto nuevo no usa los que se van:
 Aprobación Directa (→ Aprobar Directo) y Aprobado con Requisitos (→ Aprobar con Requisitos).

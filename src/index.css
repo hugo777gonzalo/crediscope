@@ -3602,17 +3602,18 @@ a {
   background: var(--brand-suave);
 }
 
+/* La respuesta con su seguimiento puede ser larga («Aprobada con condiciones · No acepta condiciones»): baja a otra línea, no se sale. */
 .crediscope-persona-solicitud-arriba {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 10px;
+  gap: 0 10px;
   font-size: 12px;
   color: var(--text-muted);
 }
 
 .crediscope-persona-solicitud-arriba strong {
   font-weight: 600;
-  white-space: nowrap;
 }
 
 .crediscope-persona-solicitud-arriba .crediscope-persona-solicitud-abierta {
@@ -3624,6 +3625,13 @@ a {
   margin-top: 2px;
   font-size: 15px;
   font-weight: 700;
+}
+
+.crediscope-persona-solicitud-recomendacion {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--text-muted);
 }
 
 /* La recomendación. El fondo dice la salida y el título la repite. */
@@ -5045,8 +5053,8 @@ a {
   font-variant-numeric: tabular-nums;
 }
 
-/* La decisión de la institución (134): tres opciones grandes, cada una con
-   qué quiere decir, en vez de tres botones que se disparan de un clic. */
+/* La respuesta de la institución y el seguimiento (134, 169): opciones grandes, cada una con
+   qué quiere decir, en vez de botones que se disparan de un clic. */
 .crediscope-decision {
   margin-top: 18px;
 }
@@ -5124,6 +5132,87 @@ a {
   padding-left: 18px;
   display: grid;
   gap: 6px;
+}
+
+.crediscope-decision-historial span {
+  display: block;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.crediscope-decision-anteriores {
+  margin: 12px 0;
+}
+
+/* Con qué condiciones se aprueba: lo escrito al lado de lo pedido. */
+.crediscope-decision-condiciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  border: 0;
+  padding: 0;
+  margin: 0 0 6px;
+  min-width: 0;
+}
+
+.crediscope-decision-condiciones > p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.crediscope-decision-condiciones label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+
+.crediscope-decision-condiciones small {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.crediscope-decision-condicion-ancha {
+  grid-column: 1 / -1;
+}
+
+.crediscope-decision-aprobado {
+  margin: 0 0 12px;
+  display: grid;
+  gap: 4px;
+}
+
+.crediscope-decision-aprobado div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+  padding: 4px 0;
+}
+
+.crediscope-decision-aprobado dt {
+  color: var(--text-muted);
+}
+
+.crediscope-decision-aprobado dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+/* El aviso de las otras solicitudes de la persona. */
+.crediscope-otras-solicitudes {
+  list-style: none;
+  margin: 4px 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.crediscope-otras-solicitudes span {
+  display: block;
+  color: var(--text-muted);
 }
 
 /* Modelo de riesgo (2026-12-24): el recorrido de los nueve pasos, las fichas de las reglas y la comparación de plantillas. */

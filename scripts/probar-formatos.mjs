@@ -126,6 +126,7 @@ igual("ubicación: detalle de un lote", ubic("/lotes/abc"), "Consultas por lote 
 igual("ubicación: el Laboratorio ya no dice «CrediScope»", ubic("/laboratorio/desempeno"), "Laboratorio › Prueba retrospectiva");
 igual("ubicación: pantalla del Laboratorio fuera del menú", ubic("/laboratorio/cortes/nuevo"), "Laboratorio › Nuevo corte");
 igual("ubicación: Modelo de riesgo", ubic("/admin/modelo-de-riesgo"), "Configuración › Modelo de riesgo");
+igual("ubicación: Parámetros de la institución", ubic("/admin/parametros"), "Configuración › Parámetros de la institución");
 igual("ubicación: Aval de Configuración", ubic("/admin/fuentes/aval"), "Configuración › Fuentes que consultamos › Aval");
 igual("ubicación: Equifax de Configuración", ubic("/admin/fuentes/equifax"), "Configuración › Fuentes que consultamos › Equifax");
 igual("ubicación: la pestaña Equifax cuenta como «Buró»", ubic("/equifax/0000000000"), "Evaluación Crediticia › Buró");
