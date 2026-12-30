@@ -966,16 +966,16 @@ interface StandardClientProfile {
 >   (`recalcular-grupos.mjs --grupos=riesgoJudicialCrediticio,riesgoJudicialCivil,riesgoSeguridadCiudadana --bloqueo`),
 >   con el sí del negocio.
 
-> **estructura-v42 (2026-12-29: lo vencido de bancos que viene sólo en los tramos por antigüedad). Sin desplegar**
+> **estructura-v42 (2026-12-29: lo vencido de bancos que viene sólo en los tramos por antigüedad)**
 > - **Por qué:** con `mora` y `saldomora` en cero, Proveedor_Info_1 manda lo vencido en `saldo0_1` a `mas_36`. No se leían porque en otras filas suman
 >   1,00; esas traen siempre `mora`. En el respaldo del 2026-10-03, 99 deudas (USD 164.538) figuraban con USD 0 vencido.
 > - **Qué cambia:** los montos en atraso de `comportamientoBancario`, propios y como garante o codeudor (`ban.vencido@2`). La letra no se toca.
 > - **Comprobado con Equifax al mismo corte:** 17 de 17 iguales a su vencido.
 > - **Medido en seco, plantilla Base, sobre las 214 personas con letra B1 a E y tramos sin leer (332 deudas, USD 613.305):** cambia el monto propio en
 >   atraso de 194; la salida, el nivel de riesgo y el motivo no cambian en ninguna. En el respaldo, las filas así tienen todas letra B1 o peor.
-> - **Falta, con el sí del negocio:** desplegar y recalcular (`recalcular-grupos.mjs --grupos=comportamientoBancario`, sin costo).
+> - **En producción y recalculada el 2026-12-29:** 3.764 de 3.766 personas. Quedan `c-77c9533b` en la v41 y `c-e35e6d40` en la v39.
 
-> **estructura-v41 (negocio, 2026-12-28: las operaciones de cooperativas que llegan sin su cuota). Sin desplegar**
+> **estructura-v41 (negocio, 2026-12-28: las operaciones de cooperativas que llegan sin su cuota)**
 > - La v40 es la de la licencia, las multas y los seguros sin respuesta (otro PR, del mismo día).
 > - **Por qué:** Proveedor_Info_1 manda «0.0» en la cuota de algunas operaciones al día que en Equifax sí tienen una. La capacidad de pago las
 >   tomaba como si no pagaran nada. El perfil guardaba sólo la suma de las cuotas, y ahí un cero no se ve.
@@ -983,8 +983,8 @@ interface StandardClientProfile {
 >   cuya cuota es menor que 0,2% del saldo. Ningún otro campo cambia y no llega al modelo.
 > - **Medido sobre las 1.521 operaciones de la cartera:** 111 así, en 81 personas. Las cuotas saltan de 0,08% a 0,67% del saldo, sin nada en el
 >   medio: el corte de 0,2% no toca ninguna cuota de verdad.
-> - **Falta, con el sí del negocio:** desplegar y recalcular (`recalcular-grupos.mjs --grupos=comportamientoCooperativas`, sin costo). Un perfil sin
->   recalcular no trae el campo y su capacidad queda como antes.
+> - **Aplicada el 2026-12-28, junto con la v40** (`recalcular-grupos.mjs --grupos=transitoVehicular,comportamientoCooperativas`, en cuatro partes con
+>   `--perfiles`, de a una): 3.765 de 3.766. `c-e35e6d40` queda en la v39: su perfil y el rearmado difieren en la marca del corte del IESS. La base no creció (446 MB).
 
 > **estructura-v40 (2026-12-28: la licencia, las multas y los seguros sin respuesta son «sin dato»)**
 > - **Por qué:** con la fuente caída, `transitoVehicular` decía «sin licencia» y «0 multas». Medido con 30 personas reconsultadas: 20
@@ -993,7 +993,7 @@ interface StandardClientProfile {
 >   estas fuentes es el vacío). Las multas salen de tres fuentes: con una caída, el total es sin dato y se guarda lo que dijeron las otras.
 > - **Medido por el estado de las fuentes, sin escribir, sobre las 3.766:** 1.896 con algún campo sin dato (licencia 1.059, multas 1.853,
 >   siniestros 36, pólizas 33). Con marco-v37 el modelo lo lee como sin respuesta; no entra en el bloqueo ni en la capacidad de pago.
-> - **Sin aplicar:** se despliega primero y se recalcula después (`recalcular-grupos.mjs --grupos=transitoVehicular`), con el sí del negocio.
+> - **Aplicada el 2026-12-28, junto con la v41:** 1.895 con algún campo sin dato (licencia 1.059, multas 1.852).
 
 > **estructura-v39 (2026-12-25: el empleo más largo cuenta sólo lo que es trabajo)**
 > - **Por qué:** `laboral.duracionEmpleoMasLargoMeses` contaba el aporte voluntario, y el propio desde la fecha de ingreso aunque fuera
