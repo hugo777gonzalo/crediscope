@@ -134,6 +134,9 @@ select r.client_id,
        r.score_ok as score,
        r.estado as estado_de_la_consulta,
        r.estado <> 'sin_consulta' as consultada,
+       -- Faltó una fuente obligatoria o no contestó ninguna: van al final en cualquier orden. En el QA del 2026-11-05 la lista abría con una
+       -- consulta incompleta arriba de todo, un Expediente vacío como primera vista.
+       r.estado in ('consulta_incompleta', 'consulta_fallida') as volver_a_consultar,
        r.consulta_posterior_incompleta,
        r.tiene_bloqueante,
        case
@@ -203,7 +206,7 @@ as $function$
      and (p_segmento is null or l.fuente_segmento = p_segmento)
      and case p_consulta
            when 'consultadas' then l.consultada
-           when 'volver' then l.estado_de_la_consulta in ('consulta_incompleta', 'consulta_fallida')
+           when 'volver' then l.volver_a_consultar
            when 'manual' then l.estado_de_la_consulta = 'revision_manual'
            when 'nunca' then not l.consultada
            else true
