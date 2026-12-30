@@ -62,6 +62,7 @@ async function depositarUnaParte(parte) {
   const { datosDeCapacidad } = await importar("capacidad-de-pago.ts");
   const { CORTE_IESS_CONOCIDO } = await importar("fuentes-ingreso.ts");
   const { derivarLaConsulta } = await importar("equifax-persistencia.ts");
+  const { EQUIFAX_ESTRUCTURA_VERSION } = await importar("equifax-estructura.ts");
   const { leerCrudoDeLaConsulta } = await importar("crudo-equifax-migrado.ts");
   const { ultimaConsultaDeEquifax } = await importar("buro-de-la-institucion.ts");
 
@@ -102,8 +103,8 @@ async function depositarUnaParte(parte) {
     if (!raw || !capturadoEl) return void sinCrudo++;
     const hechos = derivarHechos(raw, { cedula, consulta: c.perfilId, fechaDeLaConsulta: capturadoEl, corteIess: CORTE_IESS_CONOCIDO, persona: { nombre: null, fechaDeNacimiento: null } }, { estricto: true });
     const buro = await ultimaConsultaDeEquifax(db, { id: fila.client_id, cedula }, new Date());
-    // Las estructuras anteriores a equifax-estructura-v4 no traen las operaciones: se rehacen en memoria desde el crudo guardado.
-    if (buro?.consultaId && buro.estructura.operacionesParaElRiesgo === undefined) {
+    // Una estructura guardada con otra versión no trae lo que hoy leen las reglas: se rehace en memoria desde su crudo.
+    if (buro?.consultaId && buro.estructura.version !== EQUIFAX_ESTRUCTURA_VERSION) {
       const { data, error } = await db.from("consultas_equifax").select("respuesta_cruda, crudo_ruta").eq("id", buro.consultaId).single();
       if (error) throw new Error(error.message);
       buro.estructura = derivarLaConsulta(await leerCrudoDeLaConsulta(db, data), { identificacion: cedula, created_at: buro.consultadoEl, ambiente: "produccion" }).estructura;

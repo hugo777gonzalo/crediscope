@@ -51,7 +51,7 @@ export function conElBuro(entrada: EntradaDeRiesgo, buro: { estructura: Registro
   const delBuro = (crudas as OperacionParaElRiesgo[]).map(operacionDelBuro);
   const historia = new Map<string, MesDeHistoria>();
   for (const m of (buro.estructura.mesesConMoraPorSistema ?? []) as MesConMora[]) {
-    historia.set(`${m.mes} ${SECTOR[m.sistema]}`, { mes: m.mes, sector: SECTOR[m.sistema], diasDeMoraMaxima: m.maximoDiasDeMora, vencido: m.vencidoUsd });
+    historia.set(`${m.mes} ${SECTOR[m.sistema]}`, { mes: m.mes, sector: SECTOR[m.sistema], diasDeMoraMaxima: m.maximoDiasDeMora, vencido: m.vencidoUsd, castigado: m.castigadoUsd });
   }
 
   const operaciones = entrada.operaciones.filter((o) => o.sistema === "comercial");
@@ -73,6 +73,7 @@ export function conElBuro(entrada: EntradaDeRiesgo, buro: { estructura: Registro
     historia.set(`${corte} ${conMora[0].sector}`, {
       mes: corte, sector: conMora[0].sector, diasDeMoraMaxima: Math.max(...conMora.map((o) => o.diasDeMora ?? 0)),
       vencido: redondear(conMora.reduce((a, o) => a + (o.saldoVencido ?? 0), 0)),
+      castigado: redondear(conMora.reduce((a, o) => a + (o.saldoCastigado ?? 0), 0)),
     });
   }
 
