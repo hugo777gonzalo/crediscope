@@ -31,6 +31,7 @@ import { esIdentificacionSimulada } from "./identificacion.ts";
 import { type FalloDeUnPaso, falloDeUnPaso, type Paso, pasoEnCurso, type RegistroDePaso, resumenDelAnalisis } from "./modalidades.ts";
 import type { ResultadoDelPaso } from "./cola-de-evaluaciones.ts";
 import { reestimarElIngresoTotalConEquifax } from "./ingreso-total-guardado.ts";
+import { DIAS_DE_VALIDEZ_POR_DEFECTO } from "./respuesta-de-la-solicitud.ts";
 import { revisarElTope } from "./tope-por-usuario.ts";
 import { correrPasoSimulado } from "./sandbox-pasos.ts";
 
@@ -87,12 +88,12 @@ export async function falloDeConsultaIncompleta(db: Fila, clientId: string, esta
   return { detalle: porQueNoSePuedeAnalizar(estado, revisionManual), codigo: "fuentes_no_disponibles", esperarMs: 0, temas: temasSinRespuesta(estado), ...(revisionManual ? { noReintentar: true } : {}) };
 }
 
-// Cuántos días vale un perfil antes de volver a preguntarle a las fuentes: un
-// parámetro del negocio que vive en la base (61), el mismo del lote.
+// Cuántos días vale lo consultado, y con eso la calificación (`vigenteHasta()`), antes de volver a preguntarle a las fuentes: un parámetro
+// de la institución que vive en la base (61), el mismo del lote. Se guarda en la evaluación, así cambiarlo no cambia lo ya entregado.
 async function diasDeValidezDelPerfil(db: Fila): Promise<number> {
   const { data } = await db.from("config_operativa").select("valor").eq("clave", "dias_validez_perfil").maybeSingle();
-  const n = Number(data?.valor ?? 7);
-  return Number.isFinite(n) && n > 0 ? n : 7;
+  const n = Number(data?.valor ?? DIAS_DE_VALIDEZ_POR_DEFECTO);
+  return Number.isFinite(n) && n > 0 ? n : DIAS_DE_VALIDEZ_POR_DEFECTO;
 }
 
 export async function correrPaso(paso: Paso, s: Fila, ctx: ContextoDeLosPasos): Promise<ResultadoDelPaso> {
@@ -164,6 +165,7 @@ async function pasoPerfil(s: Fila, ctx: ContextoDeLosPasos): Promise<ResultadoDe
     const { data } = await db.from("clients").select("id").eq("cedula", s.identificacion).maybeSingle();
     clientId = data?.id ?? null;
   }
+  const dias = await diasDeValidezDelPerfil(db);
   if (clientId) {
     // El ÚLTIMO perfil, sirva o no (la lección del lote: uno bueno de hace cinco
     // días y uno vacío de ayer no se dan por vigente con el viejo). Y que sirva.
@@ -174,7 +176,6 @@ async function pasoPerfil(s: Fila, ctx: ContextoDeLosPasos): Promise<ResultadoDe
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle();
-    const dias = await diasDeValidezDelPerfil(db);
     // Uno que quedó incompleto no se reutiliza: reintentar leería siempre ese
     // mismo perfil y nunca volvería a preguntarle a la fuente.
     const decision = ultimo ? decisionDeLaConsulta(ultimo.estado_por_fuente, ultimo.control_bloqueo) : "frenar";
@@ -191,7 +192,7 @@ async function pasoPerfil(s: Fila, ctx: ContextoDeLosPasos): Promise<ResultadoDe
         ok: true,
         cambios: { client_id: clientId, client_profile_id: ultimo.id },
         detalle: `Se reutilizó el perfil del ${fecha(ultimo.created_at)}.`,
-        resultado: { perfil: { perfilId: ultimo.id, perfilDel: ultimo.created_at, reutilizado: true, segmento: ultimo.segmento ?? null, ingresoReportadoIess: ultimo.pisoIngresoMensualReportado ?? null, negadaPorControl: decision === "negar_por_control" } },
+        resultado: { perfil: { perfilId: ultimo.id, perfilDel: ultimo.created_at, diasDeValidez: dias, reutilizado: true, segmento: ultimo.segmento ?? null, ingresoReportadoIess: ultimo.pisoIngresoMensualReportado ?? null, negadaPorControl: decision === "negar_por_control" } },
       };
     }
   }
@@ -225,7 +226,7 @@ async function pasoPerfil(s: Fila, ctx: ContextoDeLosPasos): Promise<ResultadoDe
     ok: true,
     cambios: { client_id: g.client_id, client_profile_id: g.id },
     detalle: "Se consultó a la persona en Proveedor_Info_1.",
-    resultado: { perfil: { perfilId: g.id, perfilDel: g.created_at, reutilizado: false, segmento: f.segmento ?? null, ingresoReportadoIess: f.pisoIngresoMensualReportado ?? null, negadaPorControl: decision === "negar_por_control" } },
+    resultado: { perfil: { perfilId: g.id, perfilDel: g.created_at, diasDeValidez: dias, reutilizado: false, segmento: f.segmento ?? null, ingresoReportadoIess: f.pisoIngresoMensualReportado ?? null, negadaPorControl: decision === "negar_por_control" } },
   };
 }
 

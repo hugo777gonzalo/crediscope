@@ -360,8 +360,6 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
 
    **Antes de encender las credenciales:** comprobar que `cf-connecting-ip` llega y que no la puede escribir quien llama, fijar `API_URL`, y
    comprobar que la función resuelve nombres con `Deno.resolveDns` (si no, no sale ningún aviso firmado).
-   **Falta construir:** cerrar una evaluación de la API que la pantalla marca «Desistió» mientras corre: queda `en_evaluacion` y ocupa lugar en el
-   tope en curso. Va con la etapa 3 de `definiciones-estados-y-respuestas.md`, que cambia dónde se guarda «Desistió».
    **Decide el negocio:** los topes (2.000 evaluaciones por día y 600 pedidos por minuto, puestos por Claude; con la meta de 2.000 solicitudes
    por mes se recomienda 300 por día; se cambian en `config_operativa`, sin desplegar), D5 (`sin_veredicto` al vencer el plazo con el modelo caído; hoy termina `fallida`) y cuándo encender las credenciales.
    `recibirPerfil` se valida y no se entrega: espera el permiso de Proveedor_Info_1 (3.3).
@@ -613,7 +611,11 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
     estados; la solicitud tiene Estado, Recomendación, Respuesta y Seguimiento. Están en
     `docs/definiciones-estados-y-respuestas.md`, con el mapa por etapas (sección 6). La 1, los nombres en pantalla,
     y la 2, el estado de calificación y guardar una solicitud sin analizarla, están hechas; el texto del paso
-    «Recomendación» espera al próximo despliegue de las funciones. Las 3 a 5 esperan el sí del negocio, y «Aprobar Directo» y «Aprobar con Requisitos», la próxima versión del marco.
+    «Recomendación» espera al próximo despliegue de las funciones. La 3 (Respuesta,
+    Seguimiento, reabrir, el aviso de otra solicitud y la vigencia) está construida y sin aplicar: **primero la migración 169, después las
+    funciones y al final la pantalla**, cada una con el sí del negocio. Publicada la pantalla, falta la migración que retira lo viejo: la acción `decidir`,
+    `decidir_solicitud()` y el valor `desistido` de `solicitudes.decision` (antes, comprobar que ninguna fila lo tenga). No entró «Anular por
+    duplicada». Las 4 y 5 esperan el sí del negocio, y «Aprobar Directo» y «Aprobar con Requisitos», la próxima versión del marco.
 11. **Qué consulta de Equifax entra en la capacidad de pago.** La pantalla y la función usan la
     última de la persona aunque haya vencido; Plus, sólo la vigente; Pro, ninguna. El enlace
     «Ver el detalle de la capacidad de pago» de la solicitud puede dar otra cuota que la

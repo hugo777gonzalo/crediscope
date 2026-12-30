@@ -337,7 +337,7 @@ for (const tabla of [
   anotar("Afuera", `Anónimo no lee ${tabla}`, filasLeidas === 0, `HTTP ${r.status}, ${filasLeidas} filas`);
 }
 
-for (const fn of ["metricas_gerenciales", "resumen_fuentes_ingreso", "lab_centro_de_datos", "crear_lote", "reconstruir_resumen_por_persona", "refrescar_consultas_por_dia", "equifax_reemplazar_tablas", "activar_modelo_de_ingreso", "informar_decision", "cliente_de_la_api", "emitir_ficha_de_la_api", "ficha_de_la_api", "consumir_topes_de_la_api", "registrar_aviso_de_la_api", "reclamar_avisos_de_la_api"]) {
+for (const fn of ["metricas_gerenciales", "resumen_fuentes_ingreso", "lab_centro_de_datos", "crear_lote", "reconstruir_resumen_por_persona", "refrescar_consultas_por_dia", "equifax_reemplazar_tablas", "activar_modelo_de_ingreso", "informar_decision", "responder_solicitud", "seguir_solicitud", "reabrir_solicitud", "cliente_de_la_api", "emitir_ficha_de_la_api", "ficha_de_la_api", "consumir_topes_de_la_api", "registrar_aviso_de_la_api", "reclamar_avisos_de_la_api"]) {
   const r = await pedir(`${URL_SUPABASE}/rest/v1/rpc/${fn}`, {
     method: "POST",
     headers: { ...h, "content-type": "application/json" },
