@@ -688,7 +688,8 @@ Notas:
   (cubre el 94,5% de los ingresos validados), dar contra qué comparar lo
   declarado, y habilitar el **reemplazo de cuota** (3.3, celda inferido con
   historial probado).
-- **El predictor no entra en la capacidad sin buró** (medido: es débil, con un
+- **Reemplazado el 2026-12-30** (`docs/capacidad-sobre-el-ingreso-estimado.md`): el ingreso de la capacidad lo pone el predictor. Antes decía:
+  **el predictor no entra en la capacidad sin buró** (medido con el anterior: es débil, con un
   mínimo cerca de USD 1.000, y no mejora con lo guardado). Con buró su fracción
   se decide cuando se mida el nivel 2.
 - Con un Ingreso declarado y un ingreso verificado a la vez, manda el
@@ -799,6 +800,8 @@ porcentaje del neto disponible. Reemplaza al 40% parejo y a la extendida de 50%
 de arriba, que quedan como la recomendación previa. **Abierto:** validar que
 esos porcentajes se calculan sobre ese neto y no sobre el ingreso bruto, y qué
 porcentaje corresponde a cada nivel de riesgo (sin medir contra la cartera).
+**Confirmado el 2026-12-30:** sobre ese neto, con el ingreso del predictor y USD 250 de gasto del hogar
+por defecto (`docs/capacidad-sobre-el-ingreso-estimado.md`).
 
 **Sin solicitud de crédito** (una consulta de la persona, sin monto ni plazo)
 no hay cuota. El veredicto se calcula con el **crédito de referencia** de la

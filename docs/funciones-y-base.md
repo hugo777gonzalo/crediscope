@@ -279,7 +279,7 @@ cambia la regla misma.
   `estimar-ingreso` desplegada en esa base (`despliegues`) no lee por tipo. Con buró lee la última consulta
   de Equifax de la persona, como el análisis, y su crudo (`crudoDeLaConsultaDelBuro()`).
 - `ingreso-total.ts`, `variables-del-ingreso-total.ts` e `ingreso-total-guardado.ts` (160) — el ingreso total estimado de
-  toda persona, con su rango y su confianza. **No entra en la capacidad de pago**: por eso no usa `estimaciones_de_ingreso`.
+  toda persona, con su rango y su confianza. **Hoy no entra en la capacidad de pago** (va a ser su ingreso: `docs/capacidad-sobre-el-ingreso-estimado.md`): por eso no usa `estimaciones_de_ingreso`.
   Lo guardan la consulta, el lote y el análisis, y nunca lanza: una falla no le cuesta la consulta a nadie. Las variables
   salen del crudo y repiten la cuenta del entrenamiento; los meses sin aporte se cuentan contra el corte del IESS. El
   modelo es de tipo «total» y se exporta con `scripts/predictor-ingresos/exportar_total.py`.

@@ -496,6 +496,10 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
 
 ## 2. Espera una decisión del negocio
 
+0000. **La capacidad de pago sale del ingreso estimado (negocio, 2026-12-30). Sin construir.** El predictor pone el ingreso; se le
+   restan las cuotas, USD 250 de gasto del hogar y otros gastos, y la capacidad es del 40% al 60% de ese neto según el riesgo.
+   Definición, ejemplos y seis decisiones abiertas: `docs/capacidad-sobre-el-ingreso-estimado.md`. Lo diseña y lo mide una sesión propia.
+
 000. **El módulo de reglas (2026-12-24).** El levantamiento está hecho: `docs/levantamiento-de-reglas.md`, desde
    `_shared/reglas/`. El negocio aceptó: la institución propone y activa dentro de topes, queda el usuario que
    hace el cambio y, en texto, quién lo autorizó; simulación obligatoria con ventana de tiempo; rige desde el
