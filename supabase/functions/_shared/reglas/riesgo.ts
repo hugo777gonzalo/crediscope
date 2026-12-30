@@ -419,7 +419,7 @@ export const FICHAS_DE_RIESGO = delPaso("riesgo", [
     rechaza: { riesgo: { problemaDePagoDeHoy: { sinAtenuante: "aprobar" } } },
   },
   {
-    ...R, id: "rie.atraso_de_monto_chico", seccion: "Problema de pago de hoy", nombre: "Un atraso de hoy por un monto chico", ajusta: "libre", estado: "sin_desplegar",
+    ...R, id: "rie.atraso_de_monto_chico", seccion: "Problema de pago de hoy", nombre: "Un atraso de hoy por un monto chico", ajusta: "libre", estado: "en_produccion",
     queDice: "Un atraso de hoy por un monto chico no niega por sí solo: va como mucho a Revisar. Es chico hasta 150 dólares en bancos, IESS y BIESS, 200 en cooperativas y 300 en casas comerciales y otras empresas. Una deuda castigada o en demanda no cuenta como chica.",
     queMide: "Lo vencido más lo que no devenga intereses de las deudas propias que causan el atraso, sumado por sector.",
     paraQue: "Que la institución mire un atraso de pocos dólares en lugar de negar por él.",

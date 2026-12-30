@@ -1505,7 +1505,7 @@ Con la Base cambian 47 personas, todas de Negar a Revisar: 35 sin Equifax y 12 c
 **Hasta 30 días con USD 0 vencidos cuenta como estar al día** (negocio, 2026-12-29; `riesgo.moraVigente.masDeDias`), sólo para esta regla: el atraso corto sigue
 dejando el riesgo en Con observaciones. Son 5 de las 47 personas de la Base (`c-55e8fce1` es una), 7 de la Conservadora y 3 de la Optimista.
 
-### 7.15 Un atraso de hoy por un monto chico va como mucho a Revisar (riesgo-v9 y salida-base-v9; sin desplegar)
+### 7.15 Un atraso de hoy por un monto chico va como mucho a Revisar (riesgo-v9 y salida-base-v9; en producción desde el 2026-12-29)
 
 Decidido por el negocio el 2026-12-29, por `c-cbc82344`: 55 días de atraso en un banco, con USD 57 vencidos y USD 24 que no devengan intereses. Los
 umbrales de la mora (2.6, decisión 1) ya le daban Revisar. Lo mandaba a Negar la regla del problema de pago de hoy (7.10), que no miraba el monto.
