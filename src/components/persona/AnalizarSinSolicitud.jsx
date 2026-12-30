@@ -1,12 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { RefreshCw, Sparkles } from "lucide-react";
 import InfoTooltip from "../InfoTooltip.jsx";
-import { analyzeClient, revisionManualDeLaPersona, structureClient } from "../../lib/api.js";
+import { analyzeClient, getDiasDeValidez, revisionManualDeLaPersona, structureClient } from "../../lib/api.js";
 import { haceCuanto } from "../../lib/fechas.js";
 import { decisionDeLaConsulta, porQueNoSePuedeAnalizar } from "../../../supabase/functions/_shared/calidad-de-la-consulta.ts";
 
-// Hasta 7 días el perfil guardado se reutiliza; después hay que reconsultar la fuente antes de analizar.
-const VENTANA_REUTILIZACION_DIAS = 7;
 const diasDesde = (iso) => (Date.now() - new Date(iso).getTime()) / (1000 * 60 * 60 * 24);
 const decisionDe = (perfil) => decisionDeLaConsulta(perfil.estado_por_fuente, perfil.control_bloqueo);
 
@@ -16,8 +14,14 @@ const decisionDe = (perfil) => decisionDeLaConsulta(perfil.estado_por_fuente, pe
  */
 export default function AnalizarSinSolicitud({ cedula, perfil = null, hayAnalisis = false, alTerminar, alFallar }) {
   const [corriendo, setCorriendo] = useState(false);
+  // Hasta los días que fijó la institución el perfil guardado se reutiliza; después hay que reconsultar la fuente. Mientras no se sepa cuántos
+  // son, sólo se ofrece reconsultar.
+  const [diasDeValidez, setDiasDeValidez] = useState(0);
+  useEffect(() => {
+    getDiasDeValidez().then(setDiasDeValidez).catch(() => {});
+  }, []);
   const decision = perfil ? decisionDe(perfil) : null;
-  const sePuedeReutilizar = Boolean(perfil) && diasDesde(perfil.created_at) <= VENTANA_REUTILIZACION_DIAS && decision !== "frenar";
+  const sePuedeReutilizar = Boolean(perfil) && diasDesde(perfil.created_at) <= diasDeValidez && decision !== "frenar";
 
   async function correr(reconsultar) {
     setCorriendo(true);

@@ -63,6 +63,8 @@ export interface MesDeHistoria {
   sector: Sector;
   diasDeMoraMaxima: number;
   vencido: number;
+  /** Lo castigado de ese mes, que Equifax informa aparte de lo vencido. Ausente: la estructura no lo trae (anterior a la v5). */
+  castigado?: number;
 }
 
 export interface EntradaDeRiesgo {

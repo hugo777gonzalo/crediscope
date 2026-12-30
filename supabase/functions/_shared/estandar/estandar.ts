@@ -175,7 +175,17 @@ export interface HistorialDelEstandar {
   /** Un atraso de más de este número de días empieza una fila más arriba de la tabla (pesa como uno más reciente). */
   atrasoLargoDesdeDias: number;
   /** Con esta cantidad de meses o más con atrasos de más de `masDeDias` días dentro de la ventana, el riesgo no baja de Con observaciones aunque hoy esté al día (negocio, 2026-12-24). */
-  atrasosRepetidos: { mesesConAtraso: number; enLosUltimosMeses: number };
+  atrasosRepetidos: {
+    mesesConAtraso: number;
+    enLosUltimosMeses: number;
+    /** Con esta cantidad de meses o más en la misma ventana, y un atraso de más de estos días, es mal comportamiento (negocio, 2026-12-29). Sólo cuentan los meses serios. */
+    malComportamiento: {
+      mesesConAtraso: number;
+      masDeDias: number;
+      /** Fuera de los bancos y las cooperativas, un mes cuenta sólo con esto o más de deuda castigada: así llega la de un banco vendida a una empresa de cobranza. */
+      castigoComercialDesdeUsd: number;
+    };
+  };
 }
 
 export interface RiesgoDelEstandar {
@@ -246,6 +256,8 @@ export interface MalComportamientoDelEstandar {
   paraSubirHaceFaltaUnoDeLosPrimeros: number;
   /** Decisión 9: con mora de hoy (tramo Negar) la IA sube como mucho hasta acá, nunca a Aprobar. */
   conMoraDeHoyLaIAPuedeSubirHasta: "revisar" | "aprobar";
+  /** Con un castigo de este monto o más, de hoy o de los 24 meses del reporte de Equifax, la IA sube como mucho a Revisar (negocio, 2026-12-29). */
+  castigoDejaLaIAEnRevisarDesdeUsd: number;
   /** Decidido: no hay número mínimo de atenuantes. No es un parámetro que una plantilla cambie. */
   minimoDeAtenuantes: 0;
   salidasQueLaIAPuedeRecomendar: Salida[];

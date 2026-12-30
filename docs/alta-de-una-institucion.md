@@ -5,15 +5,15 @@ Cómo se arma la base de una institución nueva (una por institución,
 contratos y la inducción están en `docs/cumplimiento/alta-de-un-cliente-nuevo.md`,
 fuera de git.
 
-**Estado (2026-12-29):** el armado y las migraciones que siguen ya se probaron en un
-proyecto vacío de Supabase. **Falta probar ahí las funciones** (sección 5): hasta entonces
-no se usa con una institución.
+**Estado (2026-12-29):** los pasos 1 a 7 y 9 se probaron de punta a punta en un proyecto
+vacío de Supabase (sección 5). **Sin probar:** el primer usuario (10), los modelos de ingreso (8) y
+el sitio (12).
 
 ## 1. Cómo se arma el esquema
 
 Las migraciones 001 a 115 se aplicaron a mano en la plantilla y algunas llevan
 datos de esa base, así que no se repiten en una vacía. Se aplica una **línea base**
-(`supabase/linea-base/linea-base.sql`), hoy en la 163, y el corredor sigue desde ahí.
+(`supabase/linea-base/linea-base.sql`), hoy en la 168, y el corredor sigue desde ahí.
 
 | Opción | A favor | En contra |
 |---|---|---|
@@ -60,7 +60,7 @@ escriben afuera del repositorio: cada uno se hace con el sí del negocio.
    después `--aplicar`. Luego, `armar-base-nueva.mjs --cliente=<clave> --comparar` tiene que
    decir «el mismo esquema que la plantilla».
 6. **Cargar las secrets** de las funciones con `supabase secrets set --env-file <temporal>
-   --project-ref <proyecto>`. El temporal lleva sólo las de las funciones (las `SUPABASE_*` las
+   --remote=<proyecto> --yes`. El temporal lleva sólo las de las funciones (las `SUPABASE_*` las
    pone la plataforma) y se borra.
 7. **Desplegar las funciones** desde una copia limpia de `origin/main`:
    `migrar-clientes.mjs --funciones --cliente=<clave>`.
@@ -84,9 +84,13 @@ escriben afuera del repositorio: cada uno se hace con el sí del negocio.
     porque arrastran una tabla protegida. No hay camino desde afuera: PostgREST no expone `TRUNCATE`;
   - en 33 tablas puede insertar, cambiar o borrar sin que haya una política para eso. Hoy la RLS lo
     deja en 0 filas: si alguien suma una política por error, no queda una segunda barrera.
-- **Recomendación:** una migración que deje a `authenticated` sólo lo que sus políticas permiten y le quite
-  `TRUNCATE`, `TRIGGER`, `REFERENCES` y `MAINTAIN`, también por omisión. No es urgente; conviene antes
-  de la primera institución, y llega sola a las bases nuevas por el corredor.
+- **La corrige la migración 170** (escrita el 2026-12-28, sin aplicar): `authenticated` queda con lo que sus
+  políticas usan, calculado desde las políticas de cada base, y sin `TRUNCATE`, `TRIGGER`, `REFERENCES` ni
+  `MAINTAIN`, tampoco por omisión. La lectura, `service_role` y `anon` no cambian. Llega sola a las bases
+  nuevas por el corredor.
+- **Lo vigilan** `auditar-seguridad.mjs`, en la base viva, y `probar-linea-base.mjs`, en cada PR, con la misma
+  consulta (`scripts/_comun/permisos-de-authenticated.mjs`). El segundo prueba además, como analista y como
+  admin, las escrituras de la pantalla (`scripts/_comun/escrituras-de-la-pantalla.mjs`).
 
 ## 4. El 503 de una base atrasada
 
@@ -98,15 +102,19 @@ escriben afuera del repositorio: cada uno se hace con el sí del negocio.
 
 ## 5. La prueba en un proyecto vacío
 
-El negocio la autorizó el 2026-12-28. Hecho hasta el 2026-12-29:
+El negocio la autorizó el 2026-12-28 y se hizo el 2026-12-29:
 
 - La línea base entró en un solo pedido de 424 KB, en 10 segundos, con el rol `postgres` de Supabase, y
   los 786 objetos quedaron iguales a la plantilla (`--comparar`, las dos en la 163).
 - El corredor le aplicó después las 164 a 168.
-- Un proyecto nuevo trae abierto el registro público de cuentas: hay que cerrarlo (paso 1).
-- Faltan las funciones, el 503 y el control de seguridad completo. La prueba se frenó ahí porque
-  `--funciones` pide un commit de `main` sin cambios y la entrada de una prueba no se fusiona: de eso salió
-  el directorio local.
+- Un proyecto nuevo trae abierto el registro público de cuentas (paso 1). Se cierra con `supabase config push
+  --remote=<proyecto>` desde una carpeta aparte cuyo `config.toml` declare sólo `[auth] enable_signup = false`:
+  no cambia lo que el archivo no declara.
+- El corredor desplegó las 13 funciones con su sello. Se había frenado porque `--funciones` pide un commit de
+  `main` sin cambios y la entrada de una prueba no se fusiona: de eso salió el directorio local.
+- Base atrasada: las tres funciones dieron 503 y, al día, volvieron a atender.
+- Control de seguridad: 86 de 86. `--comparar`, con las dos en la 168: el mismo esquema.
+- No se cargaron las claves del modelo ni de las fuentes: no se consultó a nadie ni se analizó un caso.
 
 Cómo se planteó:
 

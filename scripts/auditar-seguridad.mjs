@@ -36,6 +36,8 @@ import { pathToFileURL } from "node:url";
 
 import { buscarBase, leerSecretos } from "./_comun/bases.mjs";
 import { comandoDeConsulta } from "./_comun/consulta-sql.mjs";
+import { CONSULTA_DE_PERMISOS } from "./_comun/permisos-de-authenticated.mjs";
+import { SOLO_DEL_SERVIDOR } from "./_comun/tablas-del-servidor.mjs";
 
 const opcion = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
 const CLIENTE = opcion("cliente") ?? "plantilla";
@@ -65,12 +67,6 @@ const anotar = (area, control, ok, detalle = "", informativo = false) =>
 // ---------------------------------------------------------------
 // 1. Catálogo de la base
 // ---------------------------------------------------------------
-// Tablas que sólo usa el servidor: con RLS y sin políticas a propósito (166 y 167).
-// Fichas, aserciones y consumo no se muestran en ninguna pantalla. Valen sólo mientras
-// ni anon ni authenticated tengan un permiso sobre ellas: si alguien las abre, el
-// control vuelve a fallar. Una tabla nueva sin políticas sigue siendo una falla.
-const SOLO_DEL_SERVIDOR = ["api_fichas", "api_aserciones", "api_consumo"];
-
 const SQL = `
 select 'tabla_sin_rls' as k, c.relname as v from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relkind in ('r','p') and not c.relrowsecurity
@@ -89,6 +85,8 @@ select 'anon_en_tabla', c.relname from pg_class c join pg_namespace n on n.oid =
 union all
 select 'anon_en_funcion', p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
+union all
+${CONSULTA_DE_PERMISOS}
 union all
 select 'definer_sin_search_path', p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.prosecdef and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')
@@ -163,6 +161,8 @@ if (filas.length > 0 || resultados.length === 0) {
     ["rls_sin_politicas", "Toda tabla con RLS tiene políticas, o es sólo del servidor"],
     ["anon_en_tabla", "El rol anónimo no tiene permisos en tablas ni vistas"],
     ["anon_en_funcion", "El rol anónimo no ejecuta funciones"],
+    ["authenticated_sobra", "El rol de la pantalla no tiene más permisos que los de sus políticas (170)"],
+    ["authenticated_falta", "Toda política tiene el permiso que la pantalla necesita (170)"],
     ["definer_sin_search_path", "Las funciones security definer fijan search_path"],
     ["vista_sin_invoker", "Las vistas son security_invoker"],
     ["bucket_publico", "Ningún depósito de Storage es público"],
@@ -342,7 +342,7 @@ for (const tabla of [
   anotar("Afuera", `Anónimo no lee ${tabla}`, filasLeidas === 0, `HTTP ${r.status}, ${filasLeidas} filas`);
 }
 
-for (const fn of ["metricas_gerenciales", "resumen_fuentes_ingreso", "lab_centro_de_datos", "crear_lote", "reconstruir_resumen_por_persona", "refrescar_consultas_por_dia", "equifax_reemplazar_tablas", "activar_modelo_de_ingreso", "informar_decision", "cliente_de_la_api", "emitir_ficha_de_la_api", "ficha_de_la_api", "consumir_topes_de_la_api", "registrar_aviso_de_la_api", "reclamar_avisos_de_la_api"]) {
+for (const fn of ["metricas_gerenciales", "resumen_fuentes_ingreso", "lab_centro_de_datos", "crear_lote", "reconstruir_resumen_por_persona", "refrescar_consultas_por_dia", "equifax_reemplazar_tablas", "activar_modelo_de_ingreso", "informar_decision", "responder_solicitud", "seguir_solicitud", "reabrir_solicitud", "cliente_de_la_api", "emitir_ficha_de_la_api", "ficha_de_la_api", "consumir_topes_de_la_api", "registrar_aviso_de_la_api", "reclamar_avisos_de_la_api"]) {
   const r = await pedir(`${URL_SUPABASE}/rest/v1/rpc/${fn}`, {
     method: "POST",
     headers: { ...h, "content-type": "application/json" },

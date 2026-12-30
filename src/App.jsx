@@ -71,6 +71,7 @@ const ConfigCampos = lazy(() => import("./pages/ConfigCampos.jsx"));
 const ConfigCamposAval = lazy(() => import("./pages/ConfigCamposAval.jsx"));
 const ModeloDeRiesgo = lazy(() => import("./pages/ModeloDeRiesgo.jsx"));
 const ConfigSegmentos = lazy(() => import("./pages/ConfigSegmentos.jsx"));
+const ConfigParametros = lazy(() => import("./pages/ConfigParametros.jsx"));
 const Lotes = lazy(() => import("./pages/Lotes.jsx"));
 const LoteNuevo = lazy(() => import("./pages/LoteNuevo.jsx"));
 const LoteDetalle = lazy(() => import("./pages/LoteDetalle.jsx"));
@@ -293,6 +294,7 @@ export default function App() {
           <Route path="/laboratorio/caso" element={<RequireAdmin><LaboratorioCaso /></RequireAdmin>} />
           <Route path="/laboratorio/instituciones" element={<RequireAdmin><LaboratorioInstituciones /></RequireAdmin>} />
           <Route path="/admin/modelo-de-riesgo" element={<RequireAdmin><ModeloDeRiesgo /></RequireAdmin>} />
+          <Route path="/admin/parametros" element={<RequireAdmin><ConfigParametros /></RequireAdmin>} />
           <Route path="/admin/fuentes" element={<Navigate to="/admin/fuentes/proveedor-info-1" replace />} />
           <Route path="/admin/fuentes/proveedor-info-1" element={<RequireAdmin><ConfigFuentes /></RequireAdmin>} />
           <Route path="/admin/fuentes/aval" element={<RequireAdmin><ConfigFuentesAval /></RequireAdmin>} />

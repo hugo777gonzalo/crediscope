@@ -273,7 +273,9 @@ function dentroUltimos12Meses(fecha: unknown): boolean {
 // personas con licencia, a 20 les contestó «WARN» y de 15 con multas, a 12 les contestó HTTP 500.
 // estructura-v41 (negocio, 2026-12-28): `comportamientoCooperativas.operacionesSinCuota`, cada operación al día que llegó con la cuota en cero, con
 // su saldo. Sin Equifax, la capacidad de pago le estima la cuota. Ningún otro campo cambia y no llega al modelo; un perfil anterior no lo trae.
-export const PROCESS_VERSION = "estructura-v41"; // ver docs/estructura-estandarizada.md
+// estructura-v42 (2026-12-29): el vencido de bancos se lee también de los tramos por antigüedad cuando `mora` y `saldomora` vienen en cero
+// (ban.vencido@2). Cambian los montos en atraso de `comportamientoBancario`, propios y como garante o codeudor. La letra no se toca.
+export const PROCESS_VERSION = "estructura-v42"; // ver docs/estructura-estandarizada.md
 
 // corteIess: el corte vigente del registro del IESS. Llega de afuera
 // porque se deduce de los datos ya consultados (ver loadCorteIess) en

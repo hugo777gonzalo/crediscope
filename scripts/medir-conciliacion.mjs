@@ -132,7 +132,7 @@ function armarEnFecha(instante, fn) {
 }
 const canonico = (v) => JSON.stringify(v, (_, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([p], [q]) => (p < q ? -1 : 1))) : x));
 const n = (v) => (v === null || v === undefined || v === "" || Number.isNaN(Number(v)) ? 0 : Number(v));
-const deudaBanco = (r) => n(r.saldoVigente) + (n(r.saldomora) > 0 ? n(r.saldomora) : n(r.mora)) + n(r.noDevengaInteres) + n(r.judicial) + n(r.castigo);
+const { deudaDe: deudaBanco } = await importar("supabase/functions/_shared/hechos/lectura-del-crudo.ts");
 const lista = (raw, fuente, campo) => (Array.isArray(raw?.[fuente]?.data?.[campo]) ? raw[fuente].data[campo] : []);
 const norm = (v) => String(v ?? "").trim().toUpperCase().replace(/\s+/g, " ");
 const sumar = (m, k, x = 1) => { m[k] = (m[k] ?? 0) + x; };

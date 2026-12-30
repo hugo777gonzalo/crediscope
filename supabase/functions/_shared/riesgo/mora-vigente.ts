@@ -76,9 +76,14 @@ function tramoPorUmbrales(monto: number, u: { aceptarHastaUsd: number; revisarHa
 
 const tramoDelNivel = (n: NivelDeRiesgo): Tramo => (n === "mal_comportamiento" ? "negar" : n === "deteriorado" ? "revisar" : n === "con_observaciones" ? "aceptar" : "no_cuenta");
 
-/** El monto que se compara de una operación: lo vencido (decisión 1) o, como alternativa del estándar, todo el saldo en atraso. */
+/**
+ * El monto que se compara de una operación: lo vencido (decisión 1) o, como alternativa del estándar, todo el saldo en atraso. En el sector comercial
+ * del buró se suma lo castigado, que Equifax informa aparte: en bancos y cooperativas un castigo ya es una señal propia, y acá no había ninguna.
+ */
 function montoDeLaOperacion(o: OperacionDeRiesgo, e: EstandarDeLaInstitucion): number | null {
-  if (e.riesgo.moraVigente.montoQueSeCompara === "vencido_de_las_operaciones_con_mas_de_dias") return o.saldoVencido;
+  if (e.riesgo.moraVigente.montoQueSeCompara === "vencido_de_las_operaciones_con_mas_de_dias") {
+    return o.delBuro && o.sector === "comercial" && o.saldoVencido !== null ? o.saldoVencido + (o.saldoCastigado ?? 0) : o.saldoVencido;
+  }
   const partes = [o.saldoVencido, o.saldoNoDevenga, o.saldoEnDemanda, o.saldoCastigado];
   return partes.every((p) => p === null) ? null : partes.reduce<number>((a, p) => a + (p ?? 0), 0);
 }
@@ -156,6 +161,8 @@ export function moraVigente(entrada: EntradaDeRiesgo, estandar: EstandarDeLaInst
         continue;
       }
       const monto = montoDeLaOperacion(o, e);
+      // Por debajo del mínimo de una casa comercial no es un atraso (2.2): una cuenta de teléfono castigada por USD 17 mandaba a Negar (c-c2771292; negocio, 2026-12-29).
+      if (o.delBuro && sector === "comercial" && monto !== null && monto > 0 && monto < e.riesgo.senales.retailAlCorte.valorVencidoMinimoUsd) continue;
       m.operaciones.push(o.clave);
       if (monto === null) {
         // Una operación en atraso sin monto no se puede comparar con los dólares: Revisar como mínimo, nunca Aceptar (propuesta).

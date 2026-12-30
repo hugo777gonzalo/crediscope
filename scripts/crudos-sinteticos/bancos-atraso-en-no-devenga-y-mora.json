@@ -33,7 +33,7 @@
     }
   },
   "esperado": {},
-  "reglas": { "ban.propias@1": "no-aplica", "ban.vencido@1": "aplica", "ret.corte@1": "no-aplica" },
+  "reglas": { "ban.propias@1": "no-aplica", "ban.vencido@2": "aplica", "ret.corte@1": "no-aplica" },
   "hechos": {
     "ban.operaciones.cantidad": { "valor": 2, "registros": ["buroCreditoSuper.datosSuper#0", "buroCreditoDiners.datosSuper#0"] },
     "ban.saldo.vencido": { "valor": 300, "registros": ["buroCreditoSuper.datosSuper#0"] },

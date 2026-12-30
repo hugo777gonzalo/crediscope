@@ -11,7 +11,9 @@
 // solicitud. El otro dato de la persona, su tipo (Prospecto, Cliente activo,
 // Cliente inactivo), sale de los créditos, que todavía no existen: no se calcula.
 
-import { estadoDeLaApi, type FilaDeLaCola } from "./cola-de-evaluaciones.ts";
+import { MOTIVO_MAXIMO, MOTIVO_MINIMO, NOMBRE_DE_LA_RESPUESTA, type Respuesta, respuestaVigente, sinEmpezar, yaNoSigue } from "./respuesta-de-la-solicitud.ts";
+
+export { MOTIVO_MAXIMO, MOTIVO_MINIMO, type Respuesta, sinEmpezar };
 
 export type EstadoDeCalificacion = "sin_analizar" | "en_analisis" | "analizado" | "calificado";
 
@@ -22,24 +24,10 @@ export const NOMBRE_DEL_ESTADO_DE_CALIFICACION: Record<EstadoDeCalificacion, str
   calificado: "Calificado",
 };
 
-export type Decision = "aprobado" | "rechazado" | "desistido";
-/** Lo que contesta la institución. Desistir no es una respuesta: lo hace quien pidió el crédito. */
-export type Respuesta = Exclude<Decision, "desistido">;
+/** Lo que guarda `solicitudes.decision`. `desistido` es de antes de la 169 y se retira cuando ninguna pantalla lo mande (docs/pendientes.md). */
+export type Decision = Respuesta | "desistido";
 
-// En femenino: la respuesta es de la solicitud, no de la persona (docs/definiciones-estados-y-respuestas.md). Las claves guardadas no cambian.
-export const NOMBRE_DE_LA_DECISION: Record<Decision, string> = {
-  aprobado: "Aprobada",
-  rechazado: "Negada",
-  desistido: "Desistió",
-};
-
-/**
- * ¿Entró y todavía no empezó a analizarse? Es la «recibida» de la API, con su misma regla: ningún paso corrió ni se intentó. Le pasa a la que
- * espera en la cola y a la que se guardó sin analizar; decir «En análisis» de ésas era decir que alguien las estaba mirando (negocio, 2026-12-29).
- */
-export function sinEmpezar(s: Partial<FilaDeLaCola> | null | undefined): boolean {
-  return Boolean(s?.pasos?.length) && estadoDeLaApi(s as FilaDeLaCola) === "recibida";
-}
+export const NOMBRE_DE_LA_DECISION: Record<Decision, string> = { ...NOMBRE_DE_LA_RESPUESTA, desistido: "Desistió" };
 
 // Lo que hace falta de una solicitud para saber en qué está la persona.
 export interface HechosDeUnaSolicitud {
@@ -89,35 +77,27 @@ export function estadoDeCalificacion(solicitudes: HechosDeUnaSolicitud[], { tien
   return { estado: tieneAnalisis || solicitudes.some((s) => s.analizada) ? "analizado" : "sin_analizar", respuesta: null };
 }
 
-const esRespuesta = (d: unknown): d is Respuesta => d === "aprobado" || d === "rechazado";
-
-// Desde una fila de `solicitudes` tal como la lee la pantalla o la función. La
-// respuesta es la última que dio la institución aunque después la persona
-// desistiera: desistir se guarda todavía como una decisión más (134) y taparía
-// que alguien ya la había revisado.
+// Desde una fila de `solicitudes` tal como la lee la pantalla o la función. Desistir no borra la Respuesta que ya había; reabrir sí la deja
+// sin efecto, y la solicitud vuelve a estar abierta.
 export function hechosDeLaFila(fila: Record<string, any>): HechosDeUnaSolicitud {
-  const decisiones: Record<string, any>[] = fila.decisiones?.length ? fila.decisiones : [{ decision: fila.decision, decididaEl: fila.decidida_el }];
-  const respuesta = decisiones.filter((d) => esRespuesta(d?.decision)).pop() ?? null;
+  const respuesta = respuestaVigente(fila);
   return {
     id: fila.id,
     creada_el: fila.creada_el,
     estado: fila.estado,
     ingresada: sinEmpezar(fila),
     analizada: Boolean(fila.analysis_result_id),
-    desistio: fila.decision === "desistido",
-    respuesta: respuesta?.decision ?? null,
-    respondida_el: respuesta?.decididaEl ?? null,
+    desistio: yaNoSigue(fila),
+    respuesta: respuesta?.respuesta ?? null,
+    respondida_el: respuesta?.el ?? null,
   };
 }
 
-// Qué decisiones se pueden marcar sobre una solicitud. La regla es la misma que
-// aplica decidir_solicitud() en la base (134).
+// La acción `decidir` de antes de la 169, que la pantalla publicada sigue usando hasta que se publique la nueva: la regla es la de
+// decidir_solicitud() en la base (134). Se retira con ella.
 export function decisionesPosibles(estadoDeLaSolicitud: string): Decision[] {
   return estadoDeLaSolicitud === "evaluada" ? ["aprobado", "rechazado", "desistido"] : ["desistido"];
 }
-
-export const MOTIVO_MINIMO = 5;
-export const MOTIVO_MAXIMO = 1000;
 
 export function validarDecision(decision: unknown, motivo: unknown, estadoDeLaSolicitud: string): string[] {
   const errores: string[] = [];

@@ -20,6 +20,7 @@
 //   { "accion": "crear", "cedula": "...", "modalidad": "pro",
 //     "solicitudDeCredito": { "monto": 5000, "plazoMeses": 36, "tasaNominalAnualPorcentaje": 15,
 //                             "ingresoDeclarado": 1800 },
+//     "vieneDe": "<uuid>",
 //     "autorizacion": {...}, "referencia": "...", "operador": {...},
 //     "prioridad": "interactiva", "reemplazaA": "<uuid>" }
 // Los nombres son los de PedidoDeEvaluacion en api/openapi.yaml. Autorización,
@@ -29,13 +30,21 @@
 // documento, nunca el documento (datos-de-la-solicitud.ts).
 //   { "accion": "avanzar", "id": "<uuid>" }
 //   { "accion": "reintentar", "id": "<uuid>" }
+//   { "accion": "responder", "id": "<uuid>", "respuesta": "aprobado_con_condiciones", "condiciones": { "monto": 3000 }, "motivo": "..." }
+//   { "accion": "seguir", "id": "<uuid>", "seguimiento": "acepta", "motivo": "..." }
+//   { "accion": "reabrir", "id": "<uuid>", "motivo": "..." }
 //   { "accion": "decidir", "id": "<uuid>", "decision": "aprobado", "motivo": "..." }
 //   { "accion": "marcar_requisito", "id": "<uuid>", "codigo": "sustento_de_ingreso", "recibido": true }
 // Todas devuelven la solicitud entera.
 //
-// `decidir` anota lo que decidió la institución (134; negocio, 2026-10-18: lo
-// marca el analista, con motivo). Aprobar o rechazar, con la evaluación
-// terminada; desistir, en cualquier momento, y entonces la evaluación no sigue.
+// `responder`, `seguir` y `reabrir` (169; docs/definiciones-estados-y-respuestas.md):
+// lo que contestó la institución, con motivo y sus condiciones; lo que decidió
+// quien pidió el crédito, sin tapar esa Respuesta (si desiste, la evaluación no
+// sigue); y volver a Por decidir, con motivo. `vieneDe` crea la solicitud que
+// continúa otra ya respondida y deja a la anterior marcada.
+//
+// `decidir` es la acción de antes de la 169 (aprobar, rechazar o desistir en un
+// solo dato): la usa la pantalla publicada hasta que se publique la nueva.
 //
 // `marcar_requisito` anota que un requisito se recibió, o que no (162; negocio,
 // 2026-12-26). Uno sin recibir no frena la decisión: la pantalla lo avisa.
@@ -46,6 +55,7 @@ import { exigirEsquema } from "../_shared/version-esquema.ts";
 import { exigirRol, identificarActor } from "../_shared/autorizacion.ts";
 import { clasificarIdentificacion } from "../_shared/identificacion.ts";
 import { validarDecision } from "../_shared/estado-de-la-persona.ts";
+import { respuestaVigente, validarReapertura, validarRespuesta, validarSeguimiento, yaNoSigue } from "../_shared/respuesta-de-la-solicitud.ts";
 import { validarMarcaDeRequisito } from "../_shared/requisitos-de-la-solicitud.ts";
 import { buroDeLaBase } from "../_shared/buro-de-la-institucion.ts";
 import { correrPasoConPlazo } from "../_shared/pasos-de-evaluacion.ts";
@@ -73,6 +83,7 @@ const serviceClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 const PLAZO_DE_UN_PASO_MS = 130_000;
 
 type Fila = Record<string, any>;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 declare const EdgeRuntime: { waitUntil(promesa: Promise<unknown>): void } | undefined;
 const sostener = (trabajo: Promise<unknown>) => {
@@ -123,6 +134,16 @@ Deno.serve(async (req) => {
         return responder({ error: "La solicitud no es válida.", errores: ["reemplazaA tiene que ser una solicitud de la misma persona."] }, 400);
       }
     }
+    // La que continúa otra ya respondida, con otras condiciones. La base lo vuelve a mirar y marca a la anterior al crear ésta (169).
+    const vieneDe = cuerpo.vieneDe ?? null;
+    if (vieneDe !== null) {
+      const { data: anterior } = typeof vieneDe === "string" && UUID.test(vieneDe)
+        ? await serviceClient.from("solicitudes").select("identificacion, decision, decisiones").eq("id", vieneDe).maybeSingle()
+        : { data: null };
+      if (!anterior || anterior.identificacion !== cedula || !respuestaVigente(anterior)) {
+        return responder({ error: "La solicitud no es válida.", errores: ["La solicitud anterior tiene que ser de la misma persona y tener una respuesta."] }, 400);
+      }
+    }
     const { data: cliente } = await serviceClient.from("clients").select("id").eq("cedula", cedula).maybeSingle();
     const { data: creada, error } = await serviceClient
       .from("solicitudes")
@@ -148,6 +169,7 @@ Deno.serve(async (req) => {
         operador_agencia: datos.operador?.agencia ?? null,
         prioridad: datos.prioridad,
         reemplaza_a: datos.reemplazaA,
+        viene_de: vieneDe,
         pasos: pasosIniciales(modalidad),
         resultado: { version: MODALIDADES_VERSION },
       })
@@ -165,18 +187,37 @@ Deno.serve(async (req) => {
       client_id: cliente?.id ?? null,
       // Sin la referencia, el operador ni la autorización: son texto libre donde cabe
       // una cédula, y la auditoría no se borra con la supresión. Están en la solicitud.
-      meta: { solicitud_id: creada.id, modalidad },
+      meta: { solicitud_id: creada.id, modalidad, ...(vieneDe ? { viene_de: vieneDe } : {}) },
     });
     return responder(creada);
   }
 
-  if (!["avanzar", "reintentar", "decidir", "marcar_requisito"].includes(cuerpo.accion as string)) {
-    return responder({ error: "La acción es «crear», «avanzar», «reintentar», «decidir» o «marcar_requisito»." }, 400);
+  if (!["avanzar", "reintentar", "responder", "seguir", "reabrir", "decidir", "marcar_requisito"].includes(cuerpo.accion as string)) {
+    return responder({ error: "La acción es «crear», «avanzar», «reintentar», «responder», «seguir», «reabrir» o «marcar_requisito»." }, 400);
   }
   if (typeof cuerpo.id !== "string") return responder({ error: "Falta el id de la solicitud." }, 400);
 
   const { data: s } = await serviceClient.from("solicitudes").select("*").eq("id", cuerpo.id).maybeSingle();
   if (!s) return responder({ error: "No existe esa solicitud." }, 404);
+
+  if (cuerpo.accion === "responder") {
+    const validada = validarRespuesta({ respuesta: cuerpo.respuesta, condiciones: cuerpo.condiciones, motivo: cuerpo.motivo }, s);
+    if (!validada.ok) return responder({ error: "No se pudo anotar la respuesta.", errores: validada.errores }, 400);
+    const { respuesta, condiciones, motivo } = validada;
+    return await anotar("responder_solicitud", { p_id: s.id, p_respuesta: respuesta, p_condiciones: condiciones, p_motivo: motivo, p_actor: actor!.id }, "solicitud.responder", { respuesta });
+  }
+
+  if (cuerpo.accion === "seguir") {
+    const errores = validarSeguimiento(cuerpo.seguimiento, cuerpo.motivo, s);
+    if (errores.length) return responder({ error: "No se pudo anotar el seguimiento.", errores }, 400);
+    return await anotar("seguir_solicitud", { p_id: s.id, p_seguimiento: cuerpo.seguimiento, p_motivo: cuerpo.motivo ?? null, p_actor: actor!.id }, "solicitud.seguimiento", { seguimiento: cuerpo.seguimiento, anterior: s.seguimiento ?? null });
+  }
+
+  if (cuerpo.accion === "reabrir") {
+    const errores = validarReapertura(cuerpo.motivo, s);
+    if (errores.length) return responder({ error: "No se pudo reabrir la solicitud.", errores }, 400);
+    return await anotar("reabrir_solicitud", { p_id: s.id, p_motivo: cuerpo.motivo, p_actor: actor!.id }, "solicitud.reabrir", { respuesta: s.decision ?? null, seguimiento: s.seguimiento ?? null });
+  }
 
   if (cuerpo.accion === "decidir") {
     const errores = validarDecision(cuerpo.decision, cuerpo.motivo, s.estado);
@@ -219,13 +260,13 @@ Deno.serve(async (req) => {
   }
 
   // Una evaluación de la API la hace avanzar el trabajador, con sus reintentos y su
-  // plazo (139). La pantalla sólo la lee y anota la decisión (arriba): si tomara
+  // plazo (139). La pantalla sólo la lee y anota lo de arriba: si tomara
   // pasos, un analista que no es admin fallaría el del buró, y reabrir una
   // `fallida` cambiaría un estado que para la API es final.
-  if (s.origen === "api") return responder({ error: "Esta evaluación la hace avanzar el trabajador de la API: acá sólo se lee y se anota la decisión." }, 409);
+  if (s.origen === "api") return responder({ error: "Esta evaluación la hace avanzar el trabajador de la API: acá sólo se lee, se responde y se anota el seguimiento." }, 409);
 
   // Quien desistió no sigue: los pasos que faltan pueden consultar fuentes o cobrarse.
-  if (s.decision === "desistido") return responder(s);
+  if (yaNoSigue(s)) return responder(s);
 
   if (cuerpo.accion === "reintentar") {
     if (s.estado !== "fallida") return responder(s);
@@ -299,6 +340,16 @@ Deno.serve(async (req) => {
     console.error("evaluar-solicitud:", paso, (err as Error)?.name);
     // Un error nuestro a mitad del paso del buró puede llegar después de pagar.
     return await anotarElFallo(tomada, { detalle: "Algo falló en este paso.", codigo: "error_interno", esperarMs: paso === "buro" ? PASO_CAIDO_MS : 0 });
+  }
+
+  // La base vuelve a mirar si se puede: entre la lectura y acá otra persona pudo responderla o pudo fallar la evaluación.
+  async function anotar(funcion: string, parametros: Fila, accion: string, meta: Fila) {
+    const { data, error } = await serviceClient.rpc(funcion, parametros);
+    const fila = Array.isArray(data) ? data[0] : null;
+    if (error || !fila) return responder({ error: "La solicitud cambió mientras la mirabas. Volvé a abrirla y probá de nuevo." }, 409);
+    // Ni el motivo ni las condiciones van a la auditoría: son texto libre, puede traer datos de la persona y la auditoría no se borra con la supresión.
+    await serviceClient.from("audit_log").insert({ actor: actor!.id, action: accion, client_id: fila.client_id ?? null, meta: { solicitud_id: fila.id, ...meta } });
+    return responder(fila);
   }
 
   async function anotarElFallo(tomada: Fila, fallo: FalloDeUnPaso) {

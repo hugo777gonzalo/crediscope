@@ -31,7 +31,11 @@ const ETIQUETA_ACCION = {
   "capacidad.evaluar": "Evaluó la capacidad de pago",
   "solicitud.crear": "Creó una solicitud de crédito",
   "solicitud.evaluada": "Evaluó una solicitud de crédito",
-  "solicitud.decidir": "Anotó la decisión de una solicitud",
+  // Hasta la 169 una sola acción anotaba la respuesta y el desistimiento.
+  "solicitud.decidir": "Anotó la respuesta de una solicitud",
+  "solicitud.responder": "Anotó la respuesta de una solicitud",
+  "solicitud.seguimiento": "Anotó el seguimiento de una solicitud",
+  "solicitud.reabrir": "Reabrió una solicitud",
   "solicitud.requisito": "Marcó un requisito de una solicitud",
   "perfil.borrado": "Borró un perfil",
 };
@@ -89,7 +93,7 @@ function Comparacion({ columnas }) {
     ["Score", (c) => entero(c.score)],
     ["Riesgo", (c) => c.riesgo ?? "—"],
     ["Ingreso reportado al IESS", (c) => textoIngresoReportado(c.ingreso, c.corte)],
-    ["Decisión", (c) => c.decision ?? "Sin solicitud"],
+    ["Solicitud", (c) => c.solicitud ?? "Sin solicitud"],
   ];
   return (
     <section className="crediscope-card">

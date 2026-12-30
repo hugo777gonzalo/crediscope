@@ -137,11 +137,19 @@ cambia la regla misma.
   `Fallo.codigo` (`falloDeUnPaso()`). Las condiciones que llegan de afuera pasan
   por `condicionesDelPedidoExterno()`: el tope de la tasa es del producto, nunca
   del cuerpo.
-  La decisión de la institución (Aprobado / Rechazado / Desistió) la marca el
-  analista en la solicitud, con motivo (acción `decidir`, `decidir_solicitud()`,
-  134): vale la última y todas quedan en `decisiones`.
+  La **Respuesta** (Aprobada, Aprobada con condiciones o Negada, con motivo) y el **Seguimiento** (qué decide quien pidió el
+  crédito) son dos datos (169): acciones `responder`, `seguir` y `reabrir`, con `responder_solicitud()`, `seguir_solicitud()` y
+  `reabrir_solicitud()`. Cada una se agrega a `decisiones` o a `seguimientos`; una respuesta no se pisa, se reabre; desistir no la
+  borra y, si la evaluación es de la API y sigue corriendo, la cierra (`cancelada`). Las condiciones aprobadas van en
+  `decision_condiciones`, sólo las que cambian. `viene_de` enlaza la solicitud que continúa otra ya respondida, y un disparador marca
+  a la anterior con `nueva_solicitud`. La acción `decidir` (134) ya no la usa la pantalla: falta la migración que la retira.
   Los requisitos que pidió el análisis se marcan como recibidos con la acción `marcar_requisito` (`marcar_requisito()`, 162;
   `requisitos-de-la-solicitud.ts`): cada marca se agrega a `requisitos_recibidos`, vale la última y ninguna frena la decisión.
+- `respuesta-de-la-solicitud.ts` — en qué está una solicitud (`estadoDeLaSolicitud()`, calculado), su Respuesta vigente
+  (`respuestaVigente()`: reabrir la deja sin efecto), qué se puede anotar en cada momento (la base lo vuelve a mirar, 169: si cambia
+  una, cambia la otra), el aviso de otras solicitudes de la persona (`otrasSolicitudes()`: sin las anuladas ni las vueltas a evaluar
+  del mismo pedido) y hasta cuándo vale la calificación (`vigenteHasta()`: los días de `dias_validez_perfil`, que cada evaluación
+  guarda en `resultado.perfil.diasDeValidez`, y nunca más allá del corte de Equifax). Lo usan la pantalla, `evaluar-solicitud` y la API.
 - `estado-de-la-persona.ts` → `estadoDeCalificacion()` — el estado de calificación de la persona (Sin analizar, En
   análisis, Analizado, Calificado) calculado desde sus solicitudes y sus análisis, nunca guardado a mano. Manda la última
   solicitud abierta y, si no hay, la última respondida; Calificado devuelve además la respuesta. No cuentan una Ingresada
@@ -343,7 +351,9 @@ cambia la regla misma.
 - **Una tabla nueva de `public` ya no trae permisos de la plataforma** (desde el
   2026-10-30). La 146 deja `select, insert, update, delete` a `authenticated` y
   `service_role` por defecto (nunca `anon`); la RLS sigue siendo el control. Una tabla más
-  estricta revoca lo que sobra justo después de crearse (141).
+  estricta revoca lo que sobra justo después de crearse (141). Desde la 170, `authenticated`
+  sólo tiene los permisos que sus políticas usan: una tabla que la pantalla sólo lee le revoca
+  `insert, update, delete`, y si se olvida, `probar-linea-base.mjs` corta en el PR.
 - **Una agenda nueva lee la clave de Vault**
   (`vault.decrypted_secrets`, como en la 114), nunca el marcador `<<VIGIA_CLAVE>>` en la
   tarea: la clave quedaría en `cron.job` y, en cada corrida, en `cron.job_run_details`.
@@ -550,7 +560,7 @@ cambia la regla misma.
   cierre de febrero de 2026; el del hipotecario sí coincide): `CORRIMIENTO_DEL_CORTE_DE_QUIROGRAFARIOS_EN_MESES`, con el detector `corte-de-la-fuente-de-prestamos-distinto`.
 - Buró de Proveedor_Info_1: `riesgo` T/G/C separa lo propio de lo garantizado;
   el atraso puede estar en `noDevengaInteres`; los tramos
-  `saldo0_1..mas_36` no son montos; "AL" es al día; no trae días de mora
+  `saldo0_1..mas_36` son dólares vencidos si `mora` y `saldomora` vienen en cero, y proporciones que suman 1 si no; "AL" es al día; no trae días de mora
   ni cuota (la cuota sólo en cooperativas).
 - Aval mezcla filas de totales (`"-"`, `"TOTAL"`,
   `sistemaCrediticio: "TOTAL"`): buscarlas antes de sumar un segmento.

@@ -22,6 +22,8 @@ import { completitudDeLaConsulta, recomendacionDeLaEntrega } from "./calidad-de-
 import { disponibilidadPorTema, TEMAS_QUE_CUBRE_EL_BURO } from "./perfil-del-modelo.ts";
 import { estadoDeLaApi, etapaDeLaApi, type FilaDeLaCola, idDeLaEvaluacion, segundosParaVolver } from "./cola-de-evaluaciones.ts";
 import { type CodigoDeFallo, MODALIDADES_VERSION } from "./modalidades.ts";
+import { type OtraSolicitud, vigenteHasta } from "./respuesta-de-la-solicitud.ts";
+import { palabraDeLaRespuesta } from "./decision-de-la-api.ts";
 
 // deno-lint-ignore no-explicit-any
 type Fila = Record<string, any>;
@@ -45,8 +47,26 @@ export interface DatosDeLaEvaluacion {
   perfil: Fila | null;
   /** Si la evaluación usó el buró de la institución: sus temas cuentan como consultados. */
   conBuro: boolean;
+  /** Las demás solicitudes de la persona en esta institución, de la más nueva a la más vieja (`otrasSolicitudes()`). */
+  otras?: OtraSolicitud[];
   ahora?: Date;
 }
+
+// El tope de la especificación (`maxItems`).
+const MAXIMO_DE_OTRAS = 20;
+
+// El id va sólo si con él se puede leer: una solicitud cargada en la pantalla no es una evaluación de la API.
+const otraParaLaInstitucion = (o: OtraSolicitud): Fila => ({
+  ...(o.origen === "api" ? { id: idDeLaEvaluacion(o.id) } : {}),
+  recibidaEl: new Date(o.creadaEl).toISOString(),
+  ...(o.monto === null ? {} : { monto: o.monto }),
+  ...(o.plazoMeses === null ? {} : { plazoMeses: o.plazoMeses }),
+  estado: o.estado,
+  recomendacion: enLista(o.recomendacion, RECOMENDACIONES),
+  respuesta: palabraDeLaRespuesta(o.respuesta?.respuesta),
+  ...(o.respuesta?.el ? { respondidaEl: new Date(o.respuesta.el).toISOString() } : {}),
+  ...(o.seguimiento ? { seguimiento: o.seguimiento } : {}),
+});
 
 export function disponibilidadDeLaEvaluacion(perfil: Fila | null, conBuro: boolean) {
   const d = disponibilidadPorTema(perfil?.standard_profile ?? null, conBuro ? TEMAS_QUE_CUBRE_EL_BURO : []) as { temasNoConsultados: string[] } | null;
@@ -103,6 +123,9 @@ export function armarEvaluacion(d: DatosDeLaEvaluacion): Fila {
 
   if (estado === "completada") {
     salida.resultado = resultadoDelAnalisis(d, disponibilidad?.completitud ?? null);
+    const hasta = vigenteHasta(s.resultado, perfil?.created_at);
+    if (hasta) salida.vigenteHasta = hasta;
+    if (d.otras?.length) salida.otrasSolicitudes = d.otras.slice(0, MAXIMO_DE_OTRAS).map(otraParaLaInstitucion);
     if (disponibilidad) salida.disponibilidad = disponibilidad;
   }
   if (estado === "fallida") {

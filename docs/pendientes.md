@@ -34,7 +34,7 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   - **Falta:** Capacidad de pago en la pantalla con una sesión real. La prueba de la API va en su punto, más abajo.
   - **Cuatro personas que pasan a Negar, confirmadas por el negocio (2026-12-29).** `c-55e8fce1`, `c-d69e44a2` y `c-4bfd6514`, al perder el atenuante del ingreso; `c-cbc82344`, porque la cuota
     estimada de su cooperativa ya no deja que le alcance. En las cuatro el problema de pago es una letra B1 o B2 de un banco sin días informados. En
-    tres no hay nada vencido; en `c-cbc82344` hay USD 57 en un tramo por antigüedad que hoy no se lee (lo arregla el PR 336).
+    tres no hay nada vencido; en `c-cbc82344` hay USD 57 en un tramo por antigüedad, que se lee desde la v42.
   - **La mora como codeudor pesa como propia, y se queda así** (negocio, 2026-12-29): pesa más que la de un garante o, como mínimo, igual. Es lo que hace
     `mora-vigente.ts`, que sólo baja un tramo a `rol === "garante"`; la ficha `rie.garante` decía «garante o codeudor» y se corrigió. La B1 de `c-d69e44a2` y
     `c-4bfd6514` es de una deuda así. **Falta** analizar las implicaciones legales, y con eso revisar que el resumen para la IA presenta esa deuda como
@@ -42,10 +42,13 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
 - **En producción desde el 2026-12-29 (PR 323, migración 164):** el administrador levanta un bloqueo de lista negra que se mantiene de una
   consulta anterior, con motivo y constancia en `audit_log`; rige desde el próximo análisis. **Falta** probarlo en producción
   con una sesión de administrador.
-- **Por corregir: muchos meses de atraso como Mal comportamiento.** Retirada antes de desplegarla (2026-12-28): 15 de las 22 personas que pasaban a Negar
-  tienen una o dos deudas chicas o viejas que se informan todos los meses. Falta sumar lo castigado al resumen mensual de Equifax, distinguir la deuda de banco
-  vendida a una empresa de cobranza, medir y revisar el techo de la IA con castigos grandes (`estandar-de-la-institucion.md`, 7.12, punto 2). En el mismo
-  arreglo, mirar el castigo de menos de USD 20 que hoy cuenta como problema de pago (`c-c2771292`).
+- **En producción desde el 2026-12-29: `estructura-v42`** (PR 336), lo vencido de bancos que viene en los tramos. No cambia ninguna salida. Cartera
+  recalculada: 3.764 de 3.766 (quedan `c-77c9533b` en la v41 y `c-e35e6d40` en la v39). **Por decidir:** qué hacer con la letra B1 a C2 con USD 0 en una deuda comercial
+  (`observaciones-del-negocio.md`, O-4).
+- **Construidas y sin desplegar (2026-12-29): `riesgo-v7` y `equifax-estructura-v5`** (`estandar-de-la-institucion.md`, 7.13): lo castigado se suma al monto,
+  muchos meses de un atraso serio son Mal comportamiento, una deuda comercial de menos de USD 50 no cuenta y un castigo grande deja a la IA en
+  Revisar. Con la Base, 18 personas cambian de salida. **Falta, con el sí del negocio:** desplegar y rehacer las estructuras de Equifax guardadas
+  (`cargar-tablas-equifax.mjs --solo-con-estructura`, sin costo; sin esa opción entran las de AWS y la base se llena). Al desplegar, pasar a `en_produccion` las fichas `rie.atrasos_prolongados` e `ia.con_un_castigo`.
 - **El predictor de ingresos, segundo examen hecho (2026-12-24):** `propuesta-predictor-de-ingresos-para-todos.md`, secciones 11 y 12. El negocio
   decidió (2026-12-25) que toda persona lleva un ingreso estimado y aprobó los tres niveles de confianza. **En producción desde el 2026-12-25** (PR 289,
   sección 13): migración 160, los dos modelos `total-v2` vigentes y las funciones. Reconsultadas las 673 con la consulta incompleta (terminado el 2026-12-26): **3.765 de 3.766
@@ -193,7 +196,7 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   anteriores al 18/10 y los ~86.000 JSON por bajar: no entran en 500 MB. Unas 15.000 personas que
   creó la primera corrida quedaron en `clients` sin datos (`audit_log` impide borrarlas) y entran
   en los totales de personas reales: medirlo antes de dar un total.
-- **Base:** última migración aplicada, la **163** (el corredor, 2026-12-28: tope de consultas por usuario, #305), con `ESQUEMA_MINIMO` en 162 y las 13 funciones en el sello `b2a8e3f67b60`. Antes, la **162** (2026-12-26: requisitos recibidos, #302). Antes, la **156** (el corredor, 2026-11-30: la columna `tipo` de `modelos_de_ingreso`, #233), con `ESQUEMA_MINIMO` en 154. Antes, la **155** (el corredor, 2026-11-27). Lo que sigue es de antes: la **150** (marco-v36, el corredor, 2026-11-17; antes la 149, 2026-11-06; la 149 es la limpieza diaria del registro de
+- **Base:** última migración aplicada, la **169** (el corredor, 2026-12-29: Respuesta y Seguimiento, #335), con `ESQUEMA_MINIMO` en 169 y las 13 funciones en el sello **`5b3d7a657fe1`**. Antes, la **168** (el corredor, 2026-12-29: la API, #318 a #321), con las 13 funciones en el sello `8039bad3e0dd`; `auditar-seguridad.mjs`, 97 de 97. Antes, la **164** (levantar el bloqueo de lista negra, #323). Antes, la **163** (el corredor, 2026-12-28: tope de consultas por usuario, #305), con `ESQUEMA_MINIMO` en 162 y las 13 funciones en el sello `b2a8e3f67b60`. Antes, la **162** (2026-12-26: requisitos recibidos, #302). Antes, la **156** (el corredor, 2026-11-30: la columna `tipo` de `modelos_de_ingreso`, #233), con `ESQUEMA_MINIMO` en 154. Antes, la **155** (el corredor, 2026-11-27). Lo que sigue es de antes: la **150** (marco-v36, el corredor, 2026-11-17; antes la 149, 2026-11-06; la 149 es la limpieza diaria del registro de
   pg_cron; no hay 137: la del PR 82 pasó a 139), y `ESQUEMA_MINIMO` está en 148 (el crudo en
   Storage). La 146 son los
   permisos por defecto de las tablas nuevas de `public` (PR 127). `auditar-seguridad.mjs` dio 79 de 79
@@ -362,26 +365,17 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    Lo hace Claude en una sesión (`docs/laboratorio-guia.md`, paso 1; sin pantallas nuevas hasta
    el paso 4). Se verifica con los conteos por origen y por análisis; antes hay que decidir el
    t0 de los 200 del lote del 07/10, que se analizaron sobre la consulta del 03/10.
-2. **API para la institución, Fase 1: lo que falta después del núcleo** (contrastado con el código el 2026-12-28).
-   En producción y apagada para terceros (sólo la sesión de un administrador): la cola (139), el trabajador, `POST` y
-   `GET /evaluaciones` y el sandbox, encendido (`API_SANDBOX=activo`) y probado de punta a punta el 2026-10-31.
-   Hechos, sin desplegar: los avisos firmados (con la 168; falta que un aviso no entregado le llegue al equipo, y comprobar en
-   producción que la función resuelve nombres con `Deno.resolveDns`: si no, no sale ninguno), los topes por minuto y por día y el 503 `capacidad-agotada` (con la 167), `/oauth/token` y las credenciales de la institución (con la 166; apagado hasta poner `API_CLIENTES=activo`;
-   **antes de encenderlo** hay que comprobar en producción que `cf-connecting-ip` llega y que no la puede escribir quien llama, y
-   fijar `API_URL`), `/evaluaciones/{id}/cancelacion` y `/decision` (con la 165, que se aplica antes de desplegar), los módulos sueltos `/simulaciones`, `/capacidades-de-pago` y `/estimaciones-de-ingreso`,
-   y el trabajador con dos cosas a la vez (cede ante otra evaluación de la misma persona, comprueba su toma al anotar,
-   despierta al que sigue apenas puede). La auditoría ya no copia la referencia, el operador ni la autorización; las filas
-   de antes los conservan (`audit_log` no se modifica).
-   También sin desplegar: `evaluar-solicitud` corre los mismos pasos que la API. Al desplegarlo hay que probar una solicitud desde la
-   pantalla, porque el paso corre ahora dentro de esa función y no en la de cada módulo. Una evaluación de la API que la pantalla marca
-   «desistido» mientras corre queda `en_evaluacion` y sigue ocupando lugar en el tope en curso: falta cerrarla.
-   Pide una decisión o una medición: cuánto valen el tope de evaluaciones por día (2.000) y el de pedidos por minuto (600), puestos por
-   Claude en la 167 y editables en `config_operativa` (el de 60 evaluaciones por minuto es D4), si `aprobado_con_condiciones` es un estado propio (hoy se guarda como Aprobado, con la
-   palabra de la institución en `decisiones[].informada`), D5 (`sin_veredicto` al vencer el plazo con el modelo caído; hoy termina `fallida`),
-   `recibirPerfil` (se valida y no se entrega: espera el permiso de Proveedor_Info_1, 3.3) y (c) la CPU y la memoria de
-   `POR_INVOCACION = 4`, que se mide en producción con el sandbox.
-   Lo hace Claude (D6 a D15, 2.9). Se verifica con el lint estricto de Redocly y `deno test`; de punta a punta, sólo con el
-   sandbox (una prueba en producción no consulta a personas).
+2. **API para la institución, Fase 1: construida, desplegada y apagada para terceros** (2026-12-29, PR 312, 315 y 318 a 322; migraciones 165 a 168;
+   sello `8039bad3e0dd`, 13 de 13). Atiende sólo la sesión de un administrador. Las credenciales no se atienden hasta poner `API_CLIENTES=activo`.
+   **Falta probar en producción**, con la sesión de un administrador y la identificación `0000000001`:
+   - una solicitud desde la pantalla: `evaluar-solicitud` corre ahora los mismos pasos que la API, dentro de esa función;
+   - una evaluación por la API, su cancelación y su decisión, y la CPU y la memoria de `POR_INVOCACION = 4`.
+
+   **Antes de encender las credenciales:** comprobar que `cf-connecting-ip` llega y que no la puede escribir quien llama, fijar `API_URL`, y
+   comprobar que la función resuelve nombres con `Deno.resolveDns` (si no, no sale ningún aviso firmado).
+   **Decide el negocio:** los topes (2.000 evaluaciones por día y 600 pedidos por minuto, puestos por Claude; con la meta de 2.000 solicitudes
+   por mes se recomienda 300 por día; se cambian en `config_operativa`, sin desplegar), D5 (`sin_veredicto` al vencer el plazo con el modelo caído; hoy termina `fallida`) y cuándo encender las credenciales.
+   `recibirPerfil` se valida y no se entrega: espera el permiso de Proveedor_Info_1 (3.3).
 3. **La API: lo que la especificación dice y el código no hace.** Las validaciones de `/capacidades-de-pago` están hechas
    (`modulos-de-la-api.test.ts` compara la puerta con cada esquema). Queda el adicional del dependiente con RUC activo:
    `estimar-ingreso` se lo contesta a la pantalla y `EstimacionDeIngreso` no lo tiene, así que la API no lo entrega.
@@ -397,11 +391,13 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    `docs/propuesta-estructura-equifax.md` quedaron explicados: aperturas posteriores al corte, BIESS
    (va en otra fuente de Proveedor_Info_1) y comercial. Las 63 filas de retail traen el corte de julio de 2025.
    Importa: sostiene «un solo buró por institución».
-7. **Base de una institución nueva desde cero.** Construida y probada en una base simulada (2026-12-28,
-   `docs/alta-de-una-institucion.md`): línea base en la 163, armado, control de seguridad por base y la prueba
-   del 503. **Falta:** la prueba en un proyecto vacío de Supabase (sección 5 de ese documento: qué proyecto, qué cuesta y qué
-   se borra). La decide el negocio y la corre Claude; se verifica con `--comparar` sin diferencias y el control en ok contra
-   ella. Falta también la migración que recorta los permisos de más de `authenticated` (sección 3): no es urgente.
+7. **Base de una institución nueva desde cero.** Probada en un proyecto vacío de Supabase el 2026-12-29
+   (`docs/alta-de-una-institucion.md`, sección 5): esquema igual al de producción, funciones, 503 y control de seguridad 86 de 86.
+   La línea base está en la 168. **Sin probar:** el primer usuario, publicar los modelos de ingreso y el sitio (pasos 8, 10 y 12):
+   se prueban con la primera institución. **Falta aplicar la migración 170**
+   (escrita el 2026-12-28, medida otra vez con la 169 ya aplicada), que le deja a `authenticated` sólo los permisos que sus
+   políticas usan (sección 3): no es urgente y ninguna función depende de ella. El número se confirma al aplicarla. Hasta entonces
+   `auditar-seguridad.mjs` marca FALLA en «El rol de la pantalla no tiene más permisos que los de sus políticas».
 8. **Hoja de ruta de la auditoría externa (E6 a E26).** Recuento hecho el 2026-12-25: el estado de cada punto y el orden
    propuesto, en `auditoria/2026-12-25-recuento-e6-a-e26.md` (fuera de git). E12 (PR 294), E14 y la cédula de E16 (migración 161), hechos. E8 (tope de consultas por
    usuario, migración 163), en producción desde el 2026-12-28 (PR 305).
@@ -631,7 +627,11 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
     estados; la solicitud tiene Estado, Recomendación, Respuesta y Seguimiento. Están en
     `docs/definiciones-estados-y-respuestas.md`, con el mapa por etapas (sección 6). La 1, los nombres en pantalla,
     y la 2, el estado de calificación y guardar una solicitud sin analizarla, están hechas; el texto del paso
-    «Recomendación» espera al próximo despliegue de las funciones. Las 3 a 5 esperan el sí del negocio, y «Aprobar Directo» y «Aprobar con Requisitos», la próxima versión del marco.
+    «Recomendación» salió con el despliegue del 2026-12-29. La 3 (Respuesta,
+    Seguimiento, reabrir, el aviso de otra solicitud y la vigencia) está publicada (2026-12-29, PR 335 y 337, migración 169). Falta la migración
+    que retira lo viejo, cuando ninguna pantalla abierta lo use: la acción `decidir`,
+    `decidir_solicitud()` y el valor `desistido` de `solicitudes.decision` (antes, comprobar que ninguna fila lo tenga). No entró «Anular por
+    duplicada». Las 4 y 5 esperan el sí del negocio, y «Aprobar Directo» y «Aprobar con Requisitos», la próxima versión del marco.
 11. **Qué consulta de Equifax entra en la capacidad de pago.** La pantalla y la función usan la
     última de la persona aunque haya vencido; Plus, sólo la vigente; Pro, ninguna. El enlace
     «Ver el detalle de la capacidad de pago» de la solicitud puede dar otra cuota que la

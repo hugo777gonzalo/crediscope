@@ -18,7 +18,7 @@
 
 import type { EstandarDeLaInstitucion, NivelDeRiesgo } from "../estandar/estandar.ts";
 import { exigirEstandarValido } from "../estandar/validar-estandar.ts";
-import { type EntradaDeRiesgo, esDeHoy, type Sector } from "./entrada.ts";
+import { type EntradaDeRiesgo, esDeHoy, type MesDeHistoria, type Sector } from "./entrada.ts";
 import type { MoraVigenteDeLaPersona, Tramo } from "./mora-vigente.ts";
 
 export type EfectoDelHistorial = "revisar" | "tramo_de_r2" | "aceptar" | "antecedente" | "no_se_menciona";
@@ -69,12 +69,15 @@ export function mesesEntre(desde: string, hasta: string): number {
   return m;
 }
 
+/** Lo que se debía ese mes: lo vencido más lo castigado, que Equifax informa aparte (negocio, 2026-12-28). 0: el monto no vino. */
+const montoDelMes = (m: MesDeHistoria) => Math.round((m.vencido + (m.castigado ?? 0)) * 100) / 100;
+
 /**
  * Un mes con más de 30 días cuenta si lo vencido supera lo tolerado, o si viene en USD 0. El cero no es un monto chico (negocio, 2026-12-25): de las
  * 691 filas así, en 465 toda la deuda figura «por vencer» y en 226 está castigada o en juicio. Es un monto que no se conoce.
  */
-const cuentaElMes = (m: { diasDeMoraMaxima: number; vencido: number; sector: Sector }, mv: EstandarDeLaInstitucion["riesgo"]["moraVigente"]) =>
-  m.diasDeMoraMaxima > mv.masDeDias && (m.vencido === 0 || m.vencido > mv.sectores[m.sector].aceptarHastaUsd);
+const cuentaElMes = (m: MesDeHistoria, mv: EstandarDeLaInstitucion["riesgo"]["moraVigente"]) =>
+  m.diasDeMoraMaxima > mv.masDeDias && (montoDelMes(m) === 0 || montoDelMes(m) > mv.sectores[m.sector].aceptarHastaUsd);
 
 const AL_DIA = (calificacion: string | null) => calificacion === null || calificacion === "A1" || calificacion === "AL";
 
@@ -102,7 +105,7 @@ export function eventosHistoricos(entrada: EntradaDeRiesgo, estandar: EstandarDe
     const fecha = `${m.mes}-01T00:00:00Z`;
     eventos.push({
       tipo: "mora_con_buro", sector: m.sector, fecha, mesesDesde: mesesEntre(fecha, entrada.fechaDeLaConsulta), diasMaximos: m.diasDeMoraMaxima,
-      vencidoUsd: m.vencido === 0 ? null : m.vencido, esLargo: m.diasDeMoraMaxima > e.riesgo.historial.atrasoLargoDesdeDias, operaciones: [],
+      vencidoUsd: montoDelMes(m) === 0 ? null : montoDelMes(m), esLargo: m.diasDeMoraMaxima > e.riesgo.historial.atrasoLargoDesdeDias, operaciones: [],
     });
   }
   return eventos;
@@ -182,6 +185,8 @@ export interface AtrasosRepetidos {
   diasMaximos: number;
   /** aaaa-mm */
   ultimoMes: string;
+  /** Tantos meses y tantos días que ya es mal comportamiento (`atrasosRepetidos.malComportamiento`). */
+  prolongados: boolean;
 }
 
 /**
@@ -189,8 +194,9 @@ export interface AtrasosRepetidos {
  *
  * Un mes informado con USD 0 vencidos cuenta (`cuentaElMes()`): son 484 de los 1.886 meses, y c-5837b8d9 salía como si nunca se hubiera atrasado.
  *
- * La cantidad de meses no alcanza para Mal comportamiento (negocio, 2026-12-28): una sola deuda vieja con una telefónica o una recaudadora se informa
- * todos los meses y parecía muchos atrasos. Con seis meses y más de 180 días, 15 de 22 personas pasaban a Negar por eso (estandar-de-la-institucion.md, 7.12).
+ * `prolongados` cuenta sólo los meses serios: los de un banco o una cooperativa y, en el sector comercial, los de una deuda castigada grande, que es como
+ * llega la de un banco vendida a una empresa de cobranza (c-24116956). Contando todos (2026-12-26), 15 de 22 personas pasaban a Negar por una cuenta de
+ * teléfono o de un almacén informada todos los meses, y c-6ea69b2d por USD 1: se retiró antes de desplegarla (estandar-de-la-institucion.md, 7.12 y 7.13).
  */
 export function atrasosRepetidos(entrada: EntradaDeRiesgo, estandar: EstandarDeLaInstitucion): AtrasosRepetidos | null {
   const e = exigirEstandarValido(estandar);
@@ -203,7 +209,16 @@ export function atrasosRepetidos(entrada: EntradaDeRiesgo, estandar: EstandarDeL
   // Dos sectores atrasados el mismo mes son un solo mes malo.
   const meses = [...new Set(cuentan.map((m) => m.mes))].sort();
   if (meses.length < r.mesesConAtraso) return null;
-  return { meses: meses.length, diasMaximos: Math.max(...cuentan.map((m) => m.diasDeMoraMaxima)), ultimoMes: meses[meses.length - 1] };
+  const diasMaximos = Math.max(...cuentan.map((m) => m.diasDeMoraMaxima));
+  const mal = r.malComportamiento;
+  const serios = cuentan.filter((m) => m.sector !== "comercial" || (m.castigado ?? 0) >= mal.castigoComercialDesdeUsd);
+  const prolongados = new Set(serios.map((m) => m.mes)).size >= mal.mesesConAtraso && serios.some((m) => m.diasDeMoraMaxima > mal.masDeDias);
+  return { meses: meses.length, diasMaximos, ultimoMes: meses[meses.length - 1], prolongados };
+}
+
+/** El castigo más grande, de hoy o de un mes del reporte. No se suman: el banco y la empresa de cobranza informan la misma deuda. */
+export function mayorCastigoUsd(entrada: EntradaDeRiesgo): number {
+  return Math.max(0, ...(entrada.historialMensual ?? []).map((m) => m.castigado ?? 0), ...entrada.operaciones.filter((o) => o.rol !== "garante").map((o) => o.saldoCastigado ?? 0));
 }
 
 // ---------------------------------------------------------------- la demanda de cobro (R1 y decisión 12)

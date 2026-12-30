@@ -117,10 +117,12 @@ export function citar(aportaron: RefDeRegistro[], miradas: RefDeRegistro[], resp
 
 // Las filas que aportan a una suma de un campo: las que traen un número
 // distinto de cero. Con eso, sumar el campo de lo citado da el valor.
-export function aportesDe(consulta: string, filas: Fila[], campoDe: (f: Fila) => string): RefDeRegistro[] {
+// `campoDe` da null si esa fila no aporta por ese campo.
+export function aportesDe(consulta: string, filas: Fila[], campoDe: (f: Fila) => string | null): RefDeRegistro[] {
   const salida: RefDeRegistro[] = [];
   for (const f of filas) {
     const campo = campoDe(f);
+    if (campo === null) continue;
     const v = num(f.r[campo]);
     if (v !== null && v !== 0) salida.push(refDeFila(consulta, f, campo));
   }
@@ -131,11 +133,18 @@ export function aportesDe(consulta: string, filas: Fila[], campoDe: (f: Fila) =>
 // lista datosSuper). Vivían en comportamiento-bancario.ts; desde E9 las lee también el
 // historial con la institución, para decir qué operación de bancos puede ser la suya.
 // Una sola implementación: dos lecturas de la misma deuda es como aparecen las
-// diferencias silenciosas. El vencido es `saldomora` si trae algo, si no `mora`.
-export const vencido = (r: AnyRecord): number => {
-  const saldomora = num(r.saldomora) ?? 0;
-  return saldomora > 0 ? saldomora : num(r.mora) ?? 0;
-};
+// diferencias silenciosas.
+//
+// El vencido es `saldomora` si trae algo; si no, `mora`; y si los dos vienen en cero, la suma de los tramos por antigüedad
+// (estructura-v42). Hasta la v41 los tramos no se leían, porque en algunas filas suman 1,00: son proporciones, y esas filas traen
+// siempre `mora`. Sin `mora` son dólares: 99 filas de 2.567 personas (USD 164.538) figuraban con USD 0 vencido, y en las 17 que se
+// pudieron cruzar con Equifax al mismo corte la suma es igual a su vencido.
+export const TRAMOS_DEL_VENCIDO = ["saldo0_1", "saldo1_2", "saldo2_3", "saldo3_6", "saldo6_9", "saldo9_12", "saldo24_3", "mas_36"] as const;
+const positivo = (v: unknown): number => Math.max(0, num(v) ?? 0);
+/** Los campos de los que sale el vencido de esta fila: uno, o los ocho tramos. */
+export const camposDelVencido = (r: AnyRecord): readonly string[] =>
+  positivo(r.saldomora) > 0 ? ["saldomora"] : positivo(r.mora) > 0 ? ["mora"] : TRAMOS_DEL_VENCIDO;
+export const vencido = (r: AnyRecord): number => redondear(camposDelVencido(r).reduce((s, campo) => s + positivo(r[campo]), 0));
 export const enAtraso = (r: AnyRecord): number => vencido(r) + (num(r.noDevengaInteres) ?? 0) + (num(r.judicial) ?? 0) + (num(r.castigo) ?? 0);
 export const deudaDe = (r: AnyRecord): number => (num(r.saldoVigente) ?? 0) + enAtraso(r);
 export const esGarantia = (r: AnyRecord): boolean => r.riesgo === "G" || r.riesgo === "C";

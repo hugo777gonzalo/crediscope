@@ -47,7 +47,9 @@
 // 166: las credenciales de la API (`api_clientes`, `api_fichas`) y `solicitudes.api_cliente`. Sin la columna no se guarda ninguna evaluación de la API. El número se toma al aplicarla.
 // 167: `consumir_topes_de_la_api()`. Sin poder contar el tope, la API no acepta evaluaciones. El número se toma al aplicarla.
 // 168: los avisos firmados (`api_avisos`, `reclamar_avisos_de_la_api()`). Sin ella el trabajador no puede reclamarlos. El número se toma al aplicarla.
-export const ESQUEMA_MINIMO = 168;
+// 169: la Respuesta y el Seguimiento (`responder_solicitud()`, `seguir_solicitud()`, `reabrir_solicitud()`). Sin ella no se puede responder ni
+//      crear una solicitud. El número se toma al aplicarla.
+export const ESQUEMA_MINIMO = 169;
 
 let verificada: number | null = null;
 

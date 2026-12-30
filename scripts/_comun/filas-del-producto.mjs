@@ -56,6 +56,9 @@ export const VACIAS = {
   consultas_por_dia_y_fuente: OPERACION, ejecuciones_operativas: OPERACION, despliegues: OPERACION,
   lab_cargas: LABORATORIO, lab_cortes: LABORATORIO, lab_resultados: LABORATORIO, lab_propuestas: LABORATORIO, lab_proyectos: LABORATORIO, lab_instituciones: LABORATORIO, lab_variables_candidatas: LABORATORIO,
   modelos_de_ingreso: "va con su archivo de Storage: scripts/publicar-modelo-de-ingreso.mjs --cliente=<clave>",
+  api_avisos: PERSONAS,
+  api_consumo: OPERACION, api_fichas: OPERACION, api_aserciones: OPERACION,
+  api_clientes: "las credenciales de la API son de cada institución: se dan de alta con ella",
   estandares_de_institucion: "el estándar lo define cada institución; sin fila rige la Base",
   esquema_version: "la escribe la línea base con su propio número",
 };

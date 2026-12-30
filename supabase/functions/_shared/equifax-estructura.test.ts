@@ -149,6 +149,7 @@ Deno.test("los meses con más de 30 días guardan lo vencido por sistema, fuera 
   const e = estructuraDe();
   assertEquals(e.mesesConMoraPorSistema!.map((m) => [m.mes, m.sistema, m.maximoDiasDeMora]), [["2026-08", "bancos", 45]], "julio (20 días) no llega a 30 y el codeudor no cuenta");
   assert(e.mesesConMoraPorSistema![0].vencidoUsd > 0);
+  assertEquals(typeof e.mesesConMoraPorSistema![0].castigadoUsd, "number", "lo castigado va aparte de lo vencido (v5)");
   assertEquals("mesesConMoraPorSistema" in e.conductaDePago!, false);
   assertEquals(JSON.stringify(buroEquifaxDelPerfilDelModelo(e)).includes("mesesConMoraPorSistema"), false, "el mensaje de marco-v36 no cambia");
 });

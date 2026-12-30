@@ -45,6 +45,8 @@ leer la sección antes de tocar esa área.** Equifax: `docs/equifax.md`.
 - `modalidades.ts` y `evaluar-solicitud`: la solicitud en Básico, Pro o Plus,
   UN paso por llamada; el paso se toma con la fila que devolvió la actualización.
 - `estado-de-la-persona.ts` → `estadoDeCalificacion()`: calculado, nunca guardado.
+- `respuesta-de-la-solicitud.ts`: Estado, Respuesta y Seguimiento de una solicitud, y la vigencia. Qué se puede anotar está
+  también en la base (169): si cambia una, cambia la otra (`scripts/probar-respuesta-y-seguimiento.mjs`).
 - **API para instituciones** (`api-v1`, `procesar-evaluaciones`,
   `pasos-de-evaluacion.ts`, `cola-de-evaluaciones.ts`, sandbox): una evaluación
   es una fila de `solicitudes` con `origen = 'api'` y la avanza sólo el
@@ -83,7 +85,8 @@ leer la sección antes de tocar esa área.** Equifax: `docs/equifax.md`.
 
 **Base y procesos**
 - Una tabla nueva de `public` no trae permisos de la plataforma: la 146 da
-  lo de siempre a `authenticated` y `service_role`, nunca a `anon`.
+  lo de siempre a `authenticated` y `service_role`, nunca a `anon`. Lo que
+  ninguna política usa se le revoca a `authenticated` al crearla (170).
 - Una agenda nueva lee la clave de Vault, nunca `<<VIGIA_CLAVE>>` en la tarea.
 - Una cola con un paso que se cobra cuenta el intento al tomarlo.
 - Reencolar ítems de un lote `terminado` no lo reabre. pg_net está en `net`;
@@ -134,8 +137,8 @@ leer la sección antes de tocar esa área.** Equifax: `docs/equifax.md`.
 
 **Buró, Aval y Función Judicial**
 - La cuota de Equifax (anualidad del saldo) es la verdad de la cuota.
-- Buró de Proveedor_Info_1: `riesgo` T/G/C; los tramos `saldo0_1..mas_36` no
-  son montos; no trae días de mora ni cuota.
+- Buró de Proveedor_Info_1: `riesgo` T/G/C; los tramos `saldo0_1..mas_36` son
+  dólares vencidos sólo si `mora` viene en cero (`vencido()`); no trae días de mora ni cuota.
 - Aval mezcla filas de totales; su ambiente de prueba contesta por otra
   persona; las consultas de NOVACREDIT son nuestro tráfico.
 - Denuncias (`denuncias.ts`), delitos (`delitos-seguridad.ts`) y demandas
