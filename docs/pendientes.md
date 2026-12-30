@@ -32,10 +32,10 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
 - **Construida y sin desplegar (2026-12-29): `estructura-v42`**, lo vencido de bancos que viene en los tramos. No cambia ninguna salida. **Falta, con el sí
   del negocio:** desplegar y recalcular `comportamientoBancario`. **Por decidir:** qué hacer con la letra B1 a C2 con USD 0 en una deuda comercial
   (`observaciones-del-negocio.md`, O-4).
-- **Construidas y sin desplegar (2026-12-29): `riesgo-v7` y `equifax-estructura-v5`** (`estandar-de-la-institucion.md`, 7.13): lo castigado se suma al monto,
-  muchos meses de un atraso serio son Mal comportamiento, una deuda comercial de menos de USD 50 no cuenta y un castigo grande deja a la IA en
-  Revisar. Con la Base, 18 personas cambian de salida. **Falta, con el sí del negocio:** desplegar y rehacer las estructuras de Equifax guardadas
-  (`cargar-tablas-equifax.mjs --solo-con-estructura`, sin costo; sin esa opción entran las de AWS y la base se llena). Al desplegar, pasar a `en_produccion` las fichas `rie.atrasos_prolongados` e `ia.con_un_castigo`.
+- **En producción desde el 2026-12-29: `riesgo-v7` y `equifax-estructura-v5`**, **sello vigente `49532346010c`** (PR 338), 13 de 13, sin migración
+  (`estandar-de-la-institucion.md`, 7.13): lo castigado se suma al monto, muchos meses de un atraso serio son Mal comportamiento, una deuda comercial de menos
+  de USD 50 no cuenta y un castigo grande deja a la IA en Revisar. Con la Base, 18 personas cambian de salida. Las 310 estructuras guardadas
+  están rehechas. Los análisis guardados siguen con las reglas con que se hicieron. **Sin probar con el modelo.**
 - **El predictor de ingresos, segundo examen hecho (2026-12-24):** `propuesta-predictor-de-ingresos-para-todos.md`, secciones 11 y 12. El negocio
   decidió (2026-12-25) que toda persona lleva un ingreso estimado y aprobó los tres niveles de confianza. **En producción desde el 2026-12-25** (PR 289,
   sección 13): migración 160, los dos modelos `total-v2` vigentes y las funciones. Reconsultadas las 673 con la consulta incompleta (terminado el 2026-12-26): **3.765 de 3.766
@@ -385,8 +385,10 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
 7. **Base de una institución nueva desde cero.** Probada en un proyecto vacío de Supabase el 2026-12-29
    (`docs/alta-de-una-institucion.md`, sección 5): esquema igual al de producción, funciones, 503 y control de seguridad 86 de 86.
    La línea base está en la 168. **Sin probar:** el primer usuario, publicar los modelos de ingreso y el sitio (pasos 8, 10 y 12):
-   se prueban con la primera institución. Falta también la migración que recorta los permisos de más de `authenticated`
-   (sección 3, PR 327): no es urgente.
+   se prueban con la primera institución. **Falta aplicar la migración 170**
+   (escrita el 2026-12-28, medida otra vez con la 169 ya aplicada), que le deja a `authenticated` sólo los permisos que sus
+   políticas usan (sección 3): no es urgente y ninguna función depende de ella. El número se confirma al aplicarla. Hasta entonces
+   `auditar-seguridad.mjs` marca FALLA en «El rol de la pantalla no tiene más permisos que los de sus políticas».
 8. **Hoja de ruta de la auditoría externa (E6 a E26).** Recuento hecho el 2026-12-25: el estado de cada punto y el orden
    propuesto, en `auditoria/2026-12-25-recuento-e6-a-e26.md` (fuera de git). E12 (PR 294), E14 y la cédula de E16 (migración 161), hechos. E8 (tope de consultas por
    usuario, migración 163), en producción desde el 2026-12-28 (PR 305).

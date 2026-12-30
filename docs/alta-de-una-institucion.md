@@ -43,7 +43,9 @@ escriben afuera del repositorio: cada uno se hace con el sí del negocio.
    - generadas al azar para esta base, nunca las de otra: `VIGIA_CLAVE`, `GUIONES_CLAVE`;
    - del proyecto: `VITE_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`;
    - de las funciones: `PROVEEDOR_INFO_1_*`, `ANTHROPIC_API_KEY`, `ANTHROPIC_WORKSPACE_ID`,
-     `ORIGENES_PERMITIDOS` y, si contrata el buró, `AVAL_*` o `EQUIFAX_TOPE_DIARIO`.
+     `ORIGENES_PERMITIDOS` y, si contrata el buró, `AVAL_*` o `EQUIFAX_TOPE_DIARIO`;
+   - de los avisos del vigía: `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID`. Sin las dos, una caída queda registrada
+     en `alertas` (`sin_canal`) pero no le llega a nadie: así quedó en la prueba del 2026-12-29.
 4. **Armar el esquema.** Primero sin `--aplicar`: dice si la base está vacía y qué falta.
 
    ```powershell
@@ -84,9 +86,13 @@ escriben afuera del repositorio: cada uno se hace con el sí del negocio.
     porque arrastran una tabla protegida. No hay camino desde afuera: PostgREST no expone `TRUNCATE`;
   - en 33 tablas puede insertar, cambiar o borrar sin que haya una política para eso. Hoy la RLS lo
     deja en 0 filas: si alguien suma una política por error, no queda una segunda barrera.
-- **Recomendación:** una migración que deje a `authenticated` sólo lo que sus políticas permiten y le quite
-  `TRUNCATE`, `TRIGGER`, `REFERENCES` y `MAINTAIN`, también por omisión. No es urgente; conviene antes
-  de la primera institución, y llega sola a las bases nuevas por el corredor.
+- **La corrige la migración 170** (escrita el 2026-12-28, sin aplicar): `authenticated` queda con lo que sus
+  políticas usan, calculado desde las políticas de cada base, y sin `TRUNCATE`, `TRIGGER`, `REFERENCES` ni
+  `MAINTAIN`, tampoco por omisión. La lectura, `service_role` y `anon` no cambian. Llega sola a las bases
+  nuevas por el corredor.
+- **Lo vigilan** `auditar-seguridad.mjs`, en la base viva, y `probar-linea-base.mjs`, en cada PR, con la misma
+  consulta (`scripts/_comun/permisos-de-authenticated.mjs`). El segundo prueba además, como analista y como
+  admin, las escrituras de la pantalla (`scripts/_comun/escrituras-de-la-pantalla.mjs`).
 
 ## 4. El 503 de una base atrasada
 

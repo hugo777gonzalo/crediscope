@@ -114,3 +114,5 @@ regla, `docs/revision-ux.md`.
   configuración ni el build ven una variable sin definir, y una que quedó suelta
   tras un renombre tumbó el reporte de Equifax en producción con los cuatro
   controles en verde.
+- **Una escritura nueva a la base con la sesión del usuario** se suma a
+  `scripts/_comun/escrituras-de-la-pantalla.mjs`, que la prueba como analista y como admin (170).
