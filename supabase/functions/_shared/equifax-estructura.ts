@@ -51,7 +51,7 @@ import {
 } from "./equifax-tablas.ts";
 import { corteDelReporte, mesDeLaFecha, mesesHastaElCorte } from "./equifax-ventana.ts";
 
-export const EQUIFAX_ESTRUCTURA_VERSION = "equifax-estructura-v4";
+export const EQUIFAX_ESTRUCTURA_VERSION = "equifax-estructura-v5";
 
 export interface ContextoDeLaEstructura {
   consultadoEl: string; // ISO: consultas_equifax.created_at
@@ -65,6 +65,11 @@ export interface MesConMora {
   sistema: Sistema;
   maximoDiasDeMora: number;
   vencidoUsd: number; // de las operaciones con más de 30 días
+  /**
+   * Lo castigado de esas operaciones (desde la v5). Equifax lo informa aparte: un castigo de USD 25.000 llega con USD 0 vencidos, y hasta la v4 ese
+   * mes parecía un atraso sin monto. Ausente en una estructura anterior: no se sabe.
+   */
+  castigadoUsd?: number;
 }
 
 /** Una operación vigente como la lee el riesgo (desde la v4): sin el nombre de la institución. */
@@ -258,9 +263,10 @@ export function calcularEstructura(r: ResultadoDeTablas, ctx: ContextoDeLaEstruc
       if ((h.dias_morosidad ?? 0) <= 30) continue;
       const mes = mesDe(h.fecha_corte ?? "");
       const sistema = h.sistema as Sistema;
-      const m = porMesYSistema.get(`${mes} ${sistema}`) ?? { mes, sistema, maximoDiasDeMora: 0, vencidoUsd: 0 };
+      const m = porMesYSistema.get(`${mes} ${sistema}`) ?? { mes, sistema, maximoDiasDeMora: 0, vencidoUsd: 0, castigadoUsd: 0 };
       m.maximoDiasDeMora = Math.max(m.maximoDiasDeMora, h.dias_morosidad ?? 0);
       m.vencidoUsd = redondear(m.vencidoUsd + (h.vencido_usd ?? 0));
+      m.castigadoUsd = redondear((m.castigadoUsd ?? 0) + (h.cartera_castigada_usd ?? 0));
       porMesYSistema.set(`${mes} ${sistema}`, m);
     }
     mesesConMoraPorSistema = [...porMesYSistema.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, m]) => m);

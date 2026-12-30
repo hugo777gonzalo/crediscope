@@ -214,13 +214,14 @@ export function puedeSubirLaIA(atenuantes: Array<FactorEvaluado<Atenuante>>, est
  * Hasta dónde puede subir la IA desde un mal comportamiento (decisión 9): con mora de hoy (tramo Negar), hasta Revisar; si lo que hay es un mal
  * comportamiento histórico y la persona hoy está al día, hasta lo más alto que el estándar le deja recomendar. null: no puede subir.
  */
-export function techoDeLaIA(estandar: EstandarDeLaInstitucion, moraDeHoy: boolean): Salida | null {
+export function techoDeLaIA(estandar: EstandarDeLaInstitucion, moraDeHoy: boolean, castigoUsd = 0): Salida | null {
   const e = exigirEstandarValido(estandar);
   if (e.margenDeLaIA.escalonesHaciaArriba === 0) return null;
   const salidas = e.malComportamiento.salidasQueLaIAPuedeRecomendar;
   const alto: Salida | null = salidas.includes("aprobar") ? "aprobar" : salidas.includes("revisar") ? "revisar" : null;
   if (alto === null) return null;
   if (moraDeHoy) return e.malComportamiento.conMoraDeHoyLaIAPuedeSubirHasta === "aprobar" && alto === "aprobar" ? "aprobar" : "revisar";
-  return alto;
+  // Un castigo grande no se borra con estar al día: se revisa, no se aprueba (negocio, 2026-12-29).
+  return castigoUsd >= e.malComportamiento.castigoDejaLaIAEnRevisarDesdeUsd ? "revisar" : alto;
 }
 

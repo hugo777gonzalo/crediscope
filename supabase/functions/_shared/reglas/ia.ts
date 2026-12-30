@@ -61,6 +61,18 @@ export const FICHAS_DE_IA = delPaso("ia", [
     prueba: { masFlexible: mal({ conMoraDeHoyLaIAPuedeSubirHasta: "aprobar" }) }, rechaza: mal({ conMoraDeHoyLaIAPuedeSubirHasta: "condicionado" }).cambios,
   },
   {
+    ...A, id: "ia.con_un_castigo", seccion: MAL, nombre: "Con una deuda castigada grande", estado: "sin_desplegar",
+    queDice: "Con Mal comportamiento y una deuda castigada de 500 dólares o más, la IA llega como máximo a Revisar, aunque la persona hoy esté al día.",
+    queMide: "El castigo más grande, de hoy o de los últimos 24 meses del reporte de Equifax. No se suman: el banco y la empresa de cobranza informan la misma deuda.",
+    paraQue: "No aprobar a quien dejó a un banco sin cobrar una deuda grande sin que alguien la mire.",
+    siSeEndurece: "Con 100 dólares, también un castigo chico impide aprobar.", siSeAfloja: "Con 5.000, sólo los castigos muy grandes.",
+    ejemplo: "Está al día, pero en 2024 le castigaron 27.655 dólares: la regla da Negar y la IA puede subirla a Revisar, no a Aprobar.",
+    aTenerEnCuenta: ["Sin un reporte de Equifax, sólo se ven los castigos de hoy.", ...SOLO_MARGEN], fuentes: ["equifax", "buroCreditoSuper", "buroCreditoCoop"], topes: "De 100 a 100.000 dólares.", unidad: "usd",
+    riesgo: { nivel: "medio", porque: "Con un monto alto, la IA aprueba a quien no pagó una deuda grande." },
+    claves: ["malComportamiento.castigoDejaLaIAEnRevisarDesdeUsd"], codigo: ["riesgo/atenuantes.ts#castigoDejaLaIAEnRevisarDesdeUsd"],
+    prueba: { masEstricto: mal({ castigoDejaLaIAEnRevisarDesdeUsd: 100 }), masFlexible: mal({ castigoDejaLaIAEnRevisarDesdeUsd: 5000 }) }, rechaza: mal({ castigoDejaLaIAEnRevisarDesdeUsd: 0 }).cambios,
+  },
+  {
     ...A, id: "ia.atenuantes", seccion: MAL, nombre: "Los atenuantes y su orden",
     queDice: "Ocho hechos a favor, del que más pesa al que menos. Para subir hace falta uno de los tres primeros: una deuda al día en un banco o el BIESS, una en una cooperativa, o doce meses al día desde el último atraso.",
     queMide: "Si cada hecho se cumple, no se cumple o no se pudo medir.", paraQue: "Que un hecho menor, como pagar un almacén, no alcance para revertir un Negar.",

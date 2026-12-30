@@ -306,7 +306,7 @@ Deno.test("atrasos repetidos: dos meses de más de 30 días en 24 no dejan el ri
   const v = ver([mes("2025-04"), mes("2025-06")]);
   assertEquals(v.nivel, "con_observaciones");
   assertEquals(v.motivos.map((m) => m.codigo), ["atrasos_repetidos"]);
-  assertEquals(v.atrasosRepetidos, { meses: 2, diasMaximos: 52, ultimoMes: "2025-06" });
+  assertEquals(v.atrasosRepetidos, { meses: 2, diasMaximos: 52, ultimoMes: "2025-06", prolongados: false });
   // Un solo mes con el monto tolerado, dos sectores en el mismo mes, montos tolerados, 30 días justos, o uno fuera de la ventana: no alcanza.
   for (const h of [
     [mes("2025-06")],
@@ -322,12 +322,72 @@ Deno.test("atrasos repetidos: dos meses de más de 30 días en 24 no dejan el ri
   assertEquals(ver([mes("2025-04"), mes("2025-06")], estandarCon({ riesgo: { historial: { atrasosRepetidos: { mesesConAtraso: 3 } } } })).nivel, "bajo");
 });
 
-Deno.test("atrasos repetidos: una deuda vieja informada todos los meses no llega a mal comportamiento (negocio, 2026-12-28)", () => {
-  // Una cuenta de teléfono: la misma deuda de USD 240, con más de 900 días, informada seis meses seguidos.
-  const historialMensual = Array.from({ length: 6 }, (_, i) => ({ mes: `2025-0${7 - i}`, sector: "comercial" as const, diasDeMoraMaxima: 900 + i, vencido: 240 }));
-  const v = calcularVeredictoDeRiesgo(entrada([bancoAlDia()], { conBuro: true, historialMensual }), DEFECTO);
-  assertEquals(v.atrasosRepetidos?.meses, 6);
-  assert(v.nivel !== "mal_comportamiento", v.nivel);
+Deno.test("atrasos repetidos: seis meses o más y más de 180 días es mal comportamiento, aunque hoy esté al día y deba poco (negocio, 2026-12-26)", () => {
+  type Mes = NonNullable<EntradaDeRiesgo["historialMensual"]>[number];
+  // Meses seguidos que terminan en 2025-08 (15 meses antes de la consulta), con USD 100: el historial solo los deja en Deteriorado o menos.
+  const seguidos = (cuantos: number, dias: number, extra: Partial<Mes> = {}): Mes[] =>
+    Array.from({ length: cuantos }, (_, i) => ({ mes: `2025-0${8 - i}`, sector: "sbs" as const, diasDeMoraMaxima: i === 0 ? dias : 60, vencido: 100, ...extra }));
+  const ver = (h: Mes[], e = DEFECTO) => calcularVeredictoDeRiesgo(entrada([bancoAlDia()], { conBuro: true, historialMensual: h }), e);
+  const v = ver(seguidos(6, 181));
+  assertEquals([v.nivel, v.malComportamientoHistorico, v.malComportamientoVigente], ["mal_comportamiento", true, false]);
+  assertEquals(v.motivos.at(-1), { codigo: "atrasos_repetidos", nivel: "mal_comportamiento", vigente: false, detalle: null, derivaDe: [] });
+  assertEquals(v.atrasosRepetidos, { meses: 6, diasMaximos: 181, ultimoMes: "2025-08", prolongados: true });
+  // La IA puede subir con un atenuante de peso, como en cualquier mal comportamiento de antes.
+  assertEquals(v.ia?.permiso.puede, true);
+  // Hacen falta las dos cosas, y los montos tolerados siguen sin contar.
+  for (const h of [seguidos(5, 400), seguidos(8, 180), seguidos(8, 400, { vencido: 20 })]) assert(ver(h).nivel !== "mal_comportamiento", JSON.stringify(h.length));
+  // Donde el historial ya dice mal comportamiento no se repite el motivo.
+  const reciente = ver([...seguidos(6, 300), { mes: "2026-10", sector: "sbs", diasDeMoraMaxima: 60, vencido: 900 }]);
+  assertEquals(reciente.motivos.map((m) => m.codigo), ["historial"]);
+  assertEquals(reciente.nivel, "mal_comportamiento");
+  // La institución lo ajusta dentro de los topes, y nunca con menos meses que los atrasos repetidos.
+  const con = (malComportamiento: Record<string, number>, mesesConAtraso = 2) => ({ riesgo: { historial: { atrasosRepetidos: { mesesConAtraso, malComportamiento } } } });
+  assert(ver(seguidos(6, 181), estandarCon(con({ mesesConAtraso: 7 }))).nivel !== "mal_comportamiento");
+  for (const malo of [con({ mesesConAtraso: 2 }), con({ mesesConAtraso: 6 }, 8), con({ masDeDias: 60 })]) assertEquals(configurarEstandar({ plantilla: "base", cambios: malo }).ok, false, JSON.stringify(malo));
+});
+
+type MesDelBuro = NonNullable<EntradaDeRiesgo["historialMensual"]>[number];
+// Meses seguidos que terminan en 2025-08, 15 meses antes de la consulta.
+const mesesSeguidos = (cuantos: number, extra: Partial<MesDelBuro>): MesDelBuro[] =>
+  Array.from({ length: cuantos }, (_, n) => ({ mes: `2025-0${8 - n}`, sector: "comercial" as const, diasDeMoraMaxima: 900 + n, vencido: 0, ...extra }));
+const conMeses = (historialMensual: MesDelBuro[], extra: Partial<EntradaDeRiesgo> = {}, operaciones: EntradaDeRiesgo["operaciones"] = []) =>
+  calcularVeredictoDeRiesgo(entrada([bancoAlDia(), ...operaciones], { conBuro: true, historialMensual, ...extra }), DEFECTO);
+
+Deno.test("atrasos prolongados: una cuenta de teléfono informada todos los meses no es mal comportamiento; una deuda castigada grande, sí (negocio, 2026-12-29)", () => {
+  for (const h of [mesesSeguidos(7, { vencido: 240 }), mesesSeguidos(7, { vencido: 3460 }), mesesSeguidos(7, { castigado: 499 }), mesesSeguidos(5, { castigado: 2500 })]) {
+    assertEquals(conMeses(h).atrasosRepetidos?.prolongados ?? false, false, JSON.stringify(h[0]));
+  }
+  // La de un banco vendida a una empresa de cobranza (c-24116956).
+  const vendida = conMeses(mesesSeguidos(6, { castigado: 2514 }));
+  assertEquals([vendida.nivel, vendida.atrasosRepetidos?.prolongados], ["mal_comportamiento", true]);
+  // Los más de 180 días tienen que ser de un mes serio, no de la cuenta de teléfono.
+  const mezcla = [...mesesSeguidos(6, { sector: "sbs", diasDeMoraMaxima: 60, vencido: 200 }), ...mesesSeguidos(1, { vencido: 240 })];
+  assertEquals(conMeses(mezcla).atrasosRepetidos?.prolongados, false);
+});
+
+Deno.test("lo castigado se suma a lo vencido del mes: un castigo no es un monto desconocido, y uno chico no cuenta (negocio, 2026-12-28)", () => {
+  assertEquals(conMeses(mesesSeguidos(1, { castigado: 25_580 })).historial.mandaElEvento?.vencidoUsd, 25_580);
+  // c-6ea69b2d: ocho meses castigados por USD 1 parecían ocho meses sin monto.
+  assertEquals([conMeses(mesesSeguidos(8, { castigado: 1 })).nivel, conMeses(mesesSeguidos(8, { castigado: 1 })).atrasosRepetidos], ["bajo", null]);
+  // Sin el dato (una estructura anterior a la v5) sigue siendo un monto desconocido.
+  assertEquals(conMeses(mesesSeguidos(1, {})).historial.mandaElEvento?.vencidoUsd, null);
+});
+
+Deno.test("una deuda comercial de Equifax de menos de USD 50 no es mora de hoy, y a una castigada se le cuenta lo castigado (negocio, 2026-12-29)", () => {
+  const deuda = (saldoVencido: number, saldoCastigado: number) => op({ delBuro: true, sistema: "comercial", sector: "comercial", diasDeMora: 360, saldoVencido, saldoCastigado, fechaDelDato: "2026-10-31T00:00:00Z" });
+  const mora = (o: EntradaDeRiesgo["operaciones"][number]) => { const s = conMeses([], {}, [o]).mora.sectores.comercial; return [s.tramo, s.montoUsd]; };
+  assertEquals(mora(deuda(0, 17)), ["no_cuenta", null]);
+  assertEquals(mora(deuda(44, 0)), ["no_cuenta", null]);
+  assertEquals(mora(deuda(50, 0)), ["revisar", 50]);
+  assertEquals(mora(deuda(0, 2500)), ["negar", 2500]);
+  // Sin ningún monto no se sabe cuánto es: sigue en Revisar.
+  assertEquals(mora(deuda(0, 0)), ["revisar", 0]);
+});
+
+Deno.test("con un castigo de USD 500 o más la IA sube como máximo a Revisar, aunque hoy esté al día (negocio, 2026-12-29)", () => {
+  const banco = (castigado: number) => conMeses(mesesSeguidos(7, { sector: "sbs", vencido: 600, castigado }));
+  assertEquals([banco(0).ia?.techo, banco(499).ia?.techo, banco(500).ia?.techo, banco(27_655).ia?.techo], ["aprobar", "aprobar", "revisar", "revisar"]);
+  assertEquals(techoDeLaIA(CONSERVADORA, false, 9000), null);
 });
 
 Deno.test("un mes con más de 30 días y USD 0 vencidos es un monto desconocido: cuenta, y no tapa a otro que pesa más", () => {
