@@ -49,6 +49,7 @@ import { esIdentificacionSimulada } from "./identificacion.ts";
 import { datosDeLaEvaluacionSimulada } from "./sandbox-pasos.ts";
 import { MODULOS_DE_LA_API } from "./modulos-de-la-api.ts";
 import { validarDecisionInformada } from "./decision-de-la-api.ts";
+import { type OtraSolicitud, otrasSolicitudes } from "./respuesta-de-la-solicitud.ts";
 import { alcanceDeLaOperacion, clienteDeLaFicha, type ClienteDeLaApi, pedirFicha, PREFIJO_DE_LA_FICHA } from "./acceso-de-la-api.ts";
 import { consumirTopes, esperaEstimada, noLlegaAlPlazo } from "./topes-de-la-api.ts";
 import { rutaDeLaApi } from "./ruta-de-la-api.ts";
@@ -93,6 +94,19 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo: 
     return Number.isFinite(n) && n > 0 ? n : porDefecto;
   }
 
+  // Las demás solicitudes de la persona, de la API o de la pantalla: la base es de una sola institución. Si no se pudieron leer se corta:
+  // entregar el resultado sin el aviso se leería como que no hay ninguna.
+  async function otrasDeLaPersona(s: Fila): Promise<OtraSolicitud[]> {
+    const { data, error } = await db
+      .from("solicitudes")
+      .select("id, origen, creada_el, modalidad, monto, plazo_meses, estado, pasos, intentos, fallo_codigo, decision, decisiones, seguimiento, reemplaza_a, recomendacion:resultado->analisis->>recomendacion")
+      .eq("identificacion", s.identificacion)
+      .order("creada_el", { ascending: false })
+      .limit(100);
+    if (error) throw new Error("no se pudieron leer las otras solicitudes");
+    return otrasSolicitudes(data, s.id);
+  }
+
   // La evaluación completa a partir de su fila: el análisis y el perfil se leen
   // sólo si la evaluación terminó (en curso no hay resultado que armar).
   async function cargarEvaluacion(guardada: Fila): Promise<Fila> {
@@ -101,7 +115,8 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo: 
     const s = conElPlazoAplicado(guardada as unknown as FilaDeLaCola) as unknown as Fila;
     const fila = s as unknown as FilaDeLaCola;
     // Una simulada no dejó nada en las tablas de las personas: sale de sus simuladores.
-    if (esIdentificacionSimulada(s.identificacion)) return armarEvaluacion(datosDeLaEvaluacionSimulada(s));
+    const otras = estadoDeLaApi(fila) === "completada" ? await otrasDeLaPersona(s) : [];
+    if (esIdentificacionSimulada(s.identificacion)) return armarEvaluacion({ ...datosDeLaEvaluacionSimulada(s), otras });
     let analisis: Fila | null = null;
     let perfil: Fila | null = null;
     if (esEstadoFinal(estadoDeLaApi(fila))) {
@@ -127,7 +142,7 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo: 
         }
       }
     }
-    return armarEvaluacion({ solicitud: s, analisis, perfil, conBuro: Boolean(s.consulta_equifax_id) });
+    return armarEvaluacion({ solicitud: s, analisis, perfil, conBuro: Boolean(s.consulta_equifax_id), otras });
   }
 
   return async (req: Request): Promise<Response> => {
@@ -316,9 +331,9 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo: 
         // Ni el motivo ni quién decidió: son texto de la institución, y la auditoría no se borra con la supresión.
         await db.from("audit_log").insert({
           actor: actor.id,
-          action: "solicitud.decidir",
+          action: d.decision === "desistido" ? "solicitud.seguimiento" : "solicitud.responder",
           client_id: s.client_id ?? null,
-          meta: { solicitud_id: s.id, origen: "api", decision: d.decision, anterior: s.decision ?? null },
+          meta: { solicitud_id: s.id, origen: "api", ...(d.decision === "desistido" ? { seguimiento: "desiste", anterior: s.seguimiento ?? null } : { respuesta: d.decision, anterior: s.decision ?? null }) },
         });
       }
       return new Response(null, { status: 204, headers: { ...base, ...(suerte === "repetida" ? { "Idempotent-Replayed": "true" } : {}) } });
@@ -395,14 +410,16 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo: 
       let heredado: Fila = {};
       let resultado: Fila = { version: MODALIDADES_VERSION };
       if (datos.reemplazaA) {
-        const { data: anterior } = await db.from("solicitudes").select("identificacion, client_id, client_profile_id").eq("id", datos.reemplazaA).eq("origen", "api").maybeSingle();
+        const { data: anterior } = await db.from("solicitudes").select("identificacion, client_id, client_profile_id, resultado").eq("id", datos.reemplazaA).eq("origen", "api").maybeSingle();
         if (!anterior || anterior.identificacion !== identificacion) {
           return problema("cuerpo-invalido", "reemplazaA no es una evaluación de la misma persona.", [{ campo: "/reemplazaA", motivo: "Tiene que ser una evaluación de la misma persona." }]);
         }
         if (anterior.client_profile_id) {
           heredado = { client_id: anterior.client_id, client_profile_id: anterior.client_profile_id };
           pasos = pasos.map((p) => (p.paso === "perfil" ? { paso: "perfil", estado: "hecho", el: new Date().toISOString(), detalle: "Se reutilizó el perfil de la evaluación que ésta reemplaza." } : p));
-          resultado = { ...resultado, perfil: { perfilId: anterior.client_profile_id, reutilizado: true } };
+          // La fecha y los días de validez son los del perfil que se reutiliza: volver a analizar no lo hace más nuevo.
+          const { perfilDel, diasDeValidez } = anterior.resultado?.perfil ?? {};
+          resultado = { ...resultado, perfil: { perfilId: anterior.client_profile_id, ...(perfilDel ? { perfilDel } : {}), ...(diasDeValidez ? { diasDeValidez } : {}), reutilizado: true } };
         }
       }
 

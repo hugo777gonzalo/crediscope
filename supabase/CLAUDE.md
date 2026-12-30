@@ -45,6 +45,8 @@ leer la sección antes de tocar esa área.** Equifax: `docs/equifax.md`.
 - `modalidades.ts` y `evaluar-solicitud`: la solicitud en Básico, Pro o Plus,
   UN paso por llamada; el paso se toma con la fila que devolvió la actualización.
 - `estado-de-la-persona.ts` → `estadoDeCalificacion()`: calculado, nunca guardado.
+- `respuesta-de-la-solicitud.ts`: Estado, Respuesta y Seguimiento de una solicitud, y la vigencia. Qué se puede anotar está
+  también en la base (169): si cambia una, cambia la otra (`scripts/probar-respuesta-y-seguimiento.mjs`).
 - **API para instituciones** (`api-v1`, `procesar-evaluaciones`,
   `pasos-de-evaluacion.ts`, `cola-de-evaluaciones.ts`, sandbox): una evaluación
   es una fila de `solicitudes` con `origen = 'api'` y la avanza sólo el

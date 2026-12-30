@@ -2,7 +2,7 @@
 
 Análisis del 2026-12-28, pedido por el negocio, con lo que respondió ese día y el 2026-12-29. **Las definiciones
 de las secciones 1 a 3 son las del negocio. Se aplican por etapas** (sección 6): **están hechas la 1, los nombres en
-pantalla, y la 2, el estado de calificación de la persona** (2026-12-29). Lo de las demás sigue en la aplicación con los
+pantalla, y la 2, el estado de calificación de la persona** (2026-12-29). **La 3 está construida y sin aplicar.** Lo de las demás sigue en la aplicación con los
 nombres de `terminologia.md` de la habilidad `revision-ux`. Las secciones 4 y 5 describen cómo estaba antes de la etapa 1.
 
 La regla que fijó el negocio:
@@ -307,7 +307,7 @@ El riesgo mide qué se puede romper. «Texto» quiere decir que sólo cambia lo 
 | **Tabla `solicitudes`** | El estado «Respondida», las tres respuestas, el seguimiento con quién y cuándo, la solicitud enlazada y la marca de reabierta; `desistido` deja de ser una decisión | **Datos: migración** | Medio: hay una sola decisión real, un Aprobado, y no cambia | 3 |
 | **Funciones** (`decidir_solicitud`, `informar_decision`, `evaluar-solicitud`, la cola) | Los mismos valores; el freno por desistimiento mira el seguimiento | Funciones | Medio: ese freno evita consultas que se cobran | 3 |
 | **Otra solicitud de la misma persona** | El aviso con fecha, Recomendación y Respuesta, en la Solicitud y en la respuesta de la API. Hoy ninguna de las dos avisa; sólo se ve en la Cronología del Expediente | Pantalla, función y **especificación** | Bajo | 3 |
-| **Parámetros de la institución** | Cuánto vale una calificación. Hoy los 7 días están fijos en `evaluar-solicitud` (`VIGENCIA_DEL_PERFIL_DIAS`), y el día de Equifax en `vigencia-mensual.ts` y en su copia de la base | Pantalla, datos y función | Medio: el corte de Equifax decide cuándo se vuelve a pagar. La institución puede acortar la vigencia, pero una consulta de otro mes no se da por vigente | 3 |
+| **Parámetros de la institución** | Cuánto vale una calificación. Los 7 días ya eran un parámetro de la base (`dias_validez_perfil`), sin pantalla para cambiarlo; el día de Equifax en `vigencia-mensual.ts` y en su copia de la base | Pantalla, datos y función | Medio: el corte de Equifax decide cuándo se vuelve a pagar. La institución puede acortar la vigencia, pero una consulta de otro mes no se da por vigente | 3 |
 | **API** | `rechazado` → la palabra nueva. `desistido` se sigue informando por el mismo camino y adentro se guarda como seguimiento. `persona_no_encontrada` y `veredictoOrigen` se quedan | **Especificación** | Bajo hoy; alto cuando haya una institución conectada | 3 |
 | **Personas y solicitudes** | La bandeja de solicitudes, la pantalla «Personas» y el recorrido en Monitoreo | Pantallas y base | Medio | 4 |
 | **Varias evaluaciones por solicitud** (D9) | La API deja de crear una solicitud por cada reemplazo | Datos y funciones | Alto: toca la cola y las claves de repetición | 5 |
@@ -323,8 +323,19 @@ El riesgo mide qué se puede romper. «Texto» quiere decir que sólo cambia lo 
    Monitoreo lo toman en la 4.
 3. **Respuesta, Seguimiento, el aviso de otra solicitud y la vigencia**, juntos en base, funciones, pantalla y API,
    **antes de abrir la API**. Para no cortar
-   nada: primero la base acepta los valores nuevos junto con los viejos, después se despliegan las funciones y al
-   final se retiran los viejos.
+   nada: primero la base acepta los valores nuevos junto con los viejos (169), después se despliegan las funciones,
+   después se publica la pantalla y al final se retiran los viejos. **Construida el 2026-12-29, sin aplicar.** Lo que se resolvió al construirla:
+   - En la base `rechazado` sigue siendo la clave de Negada; por la API sale y entra `negado`.
+   - Una respuesta no se pisa: para cambiarla se reabre. Reabrir también deshace un desistimiento anotado por error. Una evaluación
+     cancelada no se reabre.
+   - Una Respuesta nueva empieza un Seguimiento nuevo; el anterior queda en el historial.
+   - El motivo es obligatorio para responder y para reabrir, y opcional en el Seguimiento.
+   - De una Negada no se anota nada más que «Nueva solicitud», y ésa la pone el sistema al crearla desde la anterior.
+   - Si la persona desiste mientras corre una evaluación de la API, la evaluación se cierra y deja de ocupar lugar en la cola.
+   - El aviso de otra solicitud no cuenta las anuladas ni las que se volvieron a evaluar del mismo pedido.
+   - La vigencia usa el parámetro que ya existía (`dias_validez_perfil`, 7 días), y cada evaluación guarda los días con que se hizo.
+     El corte de Equifax no se edita.
+   - «Anular por duplicada» no entró.
 4. **La bandeja de solicitudes y la pantalla Personas.**
 5. **Las evaluaciones de una misma solicitud.**
 

@@ -360,11 +360,9 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    despierta al que sigue apenas puede). La auditoría ya no copia la referencia, el operador ni la autorización; las filas
    de antes los conservan (`audit_log` no se modifica).
    También sin desplegar: `evaluar-solicitud` corre los mismos pasos que la API. Al desplegarlo hay que probar una solicitud desde la
-   pantalla, porque el paso corre ahora dentro de esa función y no en la de cada módulo. Una evaluación de la API que la pantalla marca
-   «desistido» mientras corre queda `en_evaluacion` y sigue ocupando lugar en el tope en curso: falta cerrarla.
+   pantalla, porque el paso corre ahora dentro de esa función y no en la de cada módulo.
    Pide una decisión o una medición: cuánto valen el tope de evaluaciones por día (2.000) y el de pedidos por minuto (600), puestos por
-   Claude en la 167 y editables en `config_operativa` (el de 60 evaluaciones por minuto es D4), si `aprobado_con_condiciones` es un estado propio (hoy se guarda como Aprobado, con la
-   palabra de la institución en `decisiones[].informada`), D5 (`sin_veredicto` al vencer el plazo con el modelo caído; hoy termina `fallida`),
+   Claude en la 167 y editables en `config_operativa` (el de 60 evaluaciones por minuto es D4), D5 (`sin_veredicto` al vencer el plazo con el modelo caído; hoy termina `fallida`),
    `recibirPerfil` (se valida y no se entrega: espera el permiso de Proveedor_Info_1, 3.3) y (c) la CPU y la memoria de
    `POR_INVOCACION = 4`, que se mide en producción con el sandbox.
    Lo hace Claude (D6 a D15, 2.9). Se verifica con el lint estricto de Redocly y `deno test`; de punta a punta, sólo con el
@@ -617,7 +615,11 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
     estados; la solicitud tiene Estado, Recomendación, Respuesta y Seguimiento. Están en
     `docs/definiciones-estados-y-respuestas.md`, con el mapa por etapas (sección 6). La 1, los nombres en pantalla,
     y la 2, el estado de calificación y guardar una solicitud sin analizarla, están hechas; el texto del paso
-    «Recomendación» espera al próximo despliegue de las funciones. Las 3 a 5 esperan el sí del negocio, y «Aprobar Directo» y «Aprobar con Requisitos», la próxima versión del marco.
+    «Recomendación» espera al próximo despliegue de las funciones. La 3 (Respuesta,
+    Seguimiento, reabrir, el aviso de otra solicitud y la vigencia) está construida y sin aplicar: **primero la migración 169, después las
+    funciones y al final la pantalla**, cada una con el sí del negocio. Publicada la pantalla, falta la migración que retira lo viejo: la acción `decidir`,
+    `decidir_solicitud()` y el valor `desistido` de `solicitudes.decision` (antes, comprobar que ninguna fila lo tenga). No entró «Anular por
+    duplicada». Las 4 y 5 esperan el sí del negocio, y «Aprobar Directo» y «Aprobar con Requisitos», la próxima versión del marco.
 11. **Qué consulta de Equifax entra en la capacidad de pago.** La pantalla y la función usan la
     última de la persona aunque haya vencido; Plus, sólo la vigente; Pro, ninguna. El enlace
     «Ver el detalle de la capacidad de pago» de la solicitud puede dar otra cuota que la
