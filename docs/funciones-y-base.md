@@ -142,7 +142,7 @@ cambia la regla misma.
   `reabrir_solicitud()`. Cada una se agrega a `decisiones` o a `seguimientos`; una respuesta no se pisa, se reabre; desistir no la
   borra y, si la evaluación es de la API y sigue corriendo, la cierra (`cancelada`). Las condiciones aprobadas van en
   `decision_condiciones`, sólo las que cambian. `viene_de` enlaza la solicitud que continúa otra ya respondida, y un disparador marca
-  a la anterior con `nueva_solicitud`. La acción `decidir` (134) se retira cuando la pantalla nueva esté publicada.
+  a la anterior con `nueva_solicitud`. La acción `decidir` (134) ya no la usa la pantalla: falta la migración que la retira.
   Los requisitos que pidió el análisis se marcan como recibidos con la acción `marcar_requisito` (`marcar_requisito()`, 162;
   `requisitos-de-la-solicitud.ts`): cada marca se agrega a `requisitos_recibidos`, vale la última y ninguna frena la decisión.
 - `respuesta-de-la-solicitud.ts` — en qué está una solicitud (`estadoDeLaSolicitud()`, calculado), su Respuesta vigente

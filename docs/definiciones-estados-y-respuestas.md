@@ -2,7 +2,7 @@
 
 Análisis del 2026-12-28, pedido por el negocio, con lo que respondió ese día y el 2026-12-29. **Las definiciones
 de las secciones 1 a 3 son las del negocio. Se aplican por etapas** (sección 6): **están hechas la 1, los nombres en
-pantalla, y la 2, el estado de calificación de la persona** (2026-12-29). **La 3 está construida y sin aplicar.** Lo de las demás sigue en la aplicación con los
+pantalla, la 2, el estado de calificación de la persona, y la 3, Respuesta y Seguimiento** (2026-12-29). Lo de las demás sigue en la aplicación con los
 nombres de `terminologia.md` de la habilidad `revision-ux`. Las secciones 4 y 5 describen cómo estaba antes de la etapa 1.
 
 La regla que fijó el negocio:
@@ -324,7 +324,7 @@ El riesgo mide qué se puede romper. «Texto» quiere decir que sólo cambia lo 
 3. **Respuesta, Seguimiento, el aviso de otra solicitud y la vigencia**, juntos en base, funciones, pantalla y API,
    **antes de abrir la API**. Para no cortar
    nada: primero la base acepta los valores nuevos junto con los viejos (169), después se despliegan las funciones,
-   después se publica la pantalla y al final se retiran los viejos. **Construida el 2026-12-29, sin aplicar.** Lo que se resolvió al construirla:
+   después se publica la pantalla y al final se retiran los viejos. **Publicada el 2026-12-29; falta retirar los viejos.** Lo que se resolvió al construirla:
    - En la base `rechazado` sigue siendo la clave de Negada; por la API sale y entra `negado`.
    - Una respuesta no se pisa: para cambiarla se reabre. Reabrir también deshace un desistimiento anotado por error. Una evaluación
      cancelada no se reabre.

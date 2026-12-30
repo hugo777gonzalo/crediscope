@@ -1,16 +1,23 @@
 import { completitudDeLaConsulta, FUENTES, obligatoriasSinRespuesta, porQueElAnalisisSeMarca, recomendacionDeLaEntrega } from "../../supabase/functions/_shared/calidad-de-la-consulta.ts";
-import { NOMBRE_DE_LA_DECISION, sinEmpezar } from "../../supabase/functions/_shared/estado-de-la-persona.ts";
+import {
+  esRespuesta,
+  estadoDeLaSolicitud,
+  NOMBRE_DE_LA_RESPUESTA,
+  NOMBRE_DEL_SEGUIMIENTO,
+  otrasSolicitudes,
+  textoDeLaSolicitud,
+} from "../../supabase/functions/_shared/respuesta-de-la-solicitud.ts";
 import { NOMBRE_DEL_NIVEL_DE_RIESGO, NOMBRE_DE_LA_SALIDA, partesDeLaCelda, textoDelRequisito } from "../../supabase/functions/_shared/textos-de-la-salida.ts";
 import { MODALIDADES } from "../../supabase/functions/_shared/modalidades.ts";
 import { simularCredito } from "../../supabase/functions/_shared/simulador-credito.ts";
 import { ETIQUETA_ORIGEN, origenDeFuente } from "./ingresosCampos.js";
 import { diaEcuador, formatearFecha, formatearFechaHora } from "./fechas.js";
-import { moneda, plural, porcentaje } from "./formatos.js";
+import { decimal, moneda, plural, porcentaje } from "./formatos.js";
 
 // Lo que la pantalla de la persona calcula sin React (scripts/probar-persona.mjs lo prueba).
 //
 // El centro es la solicitud de crédito y una persona puede tener varias (negocio, 2026-12-25): la recomendación, la capacidad, los
-// requisitos y la decisión son de UNA solicitud; los ingresos, las deudas y el perfil son de la persona. Un análisis hecho sin solicitud
+// requisitos y la respuesta son de UNA solicitud; los ingresos, las deudas y el perfil son de la persona. Un análisis hecho sin solicitud
 // se mide con el crédito de referencia y se elige aparte, con esta clave en la dirección.
 export const REFERENCIA = "referencia";
 
@@ -94,13 +101,54 @@ export function casoDeLaPersona({ solicitud = null, analisis = null, estadoDeLaC
   };
 }
 
-/** Lo que se lee de una solicitud en una lista: lo que respondió la institución y, sin eso, en qué parte del proceso está. */
-export function estadoDeLaSolicitud(s) {
-  if (s.decision) return NOMBRE_DE_LA_DECISION[s.decision] ?? s.decision;
-  if (s.estado === "en_evaluacion") return sinEmpezar(s) ? "Ingresada" : "En análisis";
-  if (s.estado === "fallida") return "No se completó";
-  if (s.estado === "cancelada") return "Evaluación cancelada";
-  return "Por decidir";
+export const CLASE_DE_LA_RESPUESTA = { aprobado: "crediscope-tag-ok", aprobado_con_condiciones: "crediscope-tag-ok", rechazado: "crediscope-tag-bad" };
+
+/** ¿Falta algo de la institución? Una respondida o una anulada ya no espera a nadie. */
+export const estaAbierta = (s) => !["respondida", "anulada"].includes(estadoDeLaSolicitud(s));
+
+/** Una tasa en puntos (15,6) con los decimales que tiene: redondear 14,25 a «14,3%» mostraría otra condición que la aprobada. */
+const tasa = (puntos) => `${decimal(puntos, Math.abs(Number(puntos) * 10 - Math.round(Number(puntos) * 10)) < 1e-6 ? 1 : 2)}%`;
+
+// Las condiciones con que se aprueba, en el orden en que se leen y se escriben, con los nombres del formulario del crédito.
+export const CONDICIONES = [
+  { clave: "monto", nombre: "Monto", prefijo: "$", texto: (v) => moneda(v, Number.isInteger(Number(v)) ? 0 : 2) },
+  { clave: "plazoMeses", nombre: "Plazo", sufijo: "meses", texto: (v) => plural(Number(v), "mes", "meses") },
+  { clave: "tasaNominalAnualPorcentaje", nombre: "Tasa de interés", sufijo: "% anual", texto: tasa },
+  { clave: "tasaDesgravamenPorcentaje", nombre: "Seguro de desgravamen", sufijo: "%", texto: tasa },
+  { clave: "tasaSeguroVehicularPorcentaje", nombre: "Seguro vehicular", sufijo: "%", texto: tasa },
+  { clave: "otra", nombre: "Otra condición", texto: (v) => v },
+];
+
+/** Lo pedido, con las mismas claves: de ahí sale lo que ya viene escrito y con qué se compara. */
+export const condicionesPedidas = (s) => ({
+  monto: s.monto,
+  plazoMeses: s.plazo_meses,
+  tasaNominalAnualPorcentaje: s.tasa_nominal_anual,
+  tasaDesgravamenPorcentaje: s.desgravamen?.tasaPorcentaje,
+});
+
+/** Las condiciones aprobadas, listas para mostrar: { clave, nombre, texto }. */
+export const condicionesEnTexto = (condiciones) =>
+  CONDICIONES.filter((c) => (condiciones?.[c.clave] ?? null) !== null).map((c) => ({ clave: c.clave, nombre: c.nombre, texto: c.texto(condiciones[c.clave]) }));
+
+/**
+ * Las otras solicitudes de la persona, para avisar: cuándo, por cuánto, qué se recomendó y qué se contestó (negocio, 2026-12-29). `propia`:
+ * la que se está mirando, si hay. Las respondidas van primero: el aviso muestra unas pocas y ésas son las que importan. Las cuotas no se
+ * suman: si son dos créditos o se elige uno lo decide la institución.
+ */
+export function otrasDeLaPersona(filas, propia = null) {
+  const porId = new Map((filas ?? []).map((f) => [f.id, f]));
+  const otras = otrasSolicitudes(filas, propia);
+  return [...otras.filter((o) => o.respuesta), ...otras.filter((o) => !o.respuesta)].map((o) => ({
+    id: o.id,
+    creadaEl: o.creadaEl,
+    credito: o.monto ? textoDelCredito(o.monto, o.plazoMeses) : null,
+    modalidad: MODALIDADES[o.modalidad]?.nombre ?? o.modalidad,
+    recomendacion: o.recomendacion,
+    salida: o.salida,
+    estado: textoDeLaSolicitud(porId.get(o.id)),
+    respondidaEl: o.respuesta?.el ?? null,
+  }));
 }
 
 /**
@@ -199,7 +247,7 @@ export function politicasDeLaSolicitud({ solicitud = null, analisis = null }) {
 }
 
 /**
- * La cronología: consultas, análisis, solicitudes y decisiones, de lo último a lo primero. Hasta el 2026-12-25 cerraba siempre con «Nadie
+ * La cronología: consultas, análisis, solicitudes, respuestas y seguimientos, de lo último a lo primero. Hasta el 2026-12-25 cerraba siempre con «Nadie
  * registró qué se resolvió», aunque la decisión estuviera anotada en la solicitud: el Expediente no leía las solicitudes.
  */
 export function cronologia({ client, consultas, analisisPrevios, auditoria, solicitudes }) {
@@ -230,15 +278,26 @@ export function cronologia({ client, consultas, analisisPrevios, auditoria, soli
   const deSolicitudes = (solicitudes ?? []).flatMap((s) => {
     const credito = s.monto ? textoDelCredito(s.monto, s.plazo_meses) : null;
     const decisiones = s.decisiones?.length ? s.decisiones : s.decision ? [{ decision: s.decision, decididaEl: s.decidida_el, motivo: s.decision_motivo }] : [];
+    // Hasta la 169, desistir se guardaba como una decisión más: se lee como lo que es, un seguimiento.
+    const queSeAnoto = (d) => (d.decision === "reabierta" ? "Se reabrió la solicitud" : esRespuesta(d.decision) ? `Respuesta: ${NOMBRE_DE_LA_RESPUESTA[d.decision]}` : `Seguimiento: ${NOMBRE_DEL_SEGUIMIENTO.desiste}`);
     return [
       { clave: `solicitud-${s.id}`, tipo: "solicitud", cuando: s.creada_el, que: "Solicitud de crédito", detalle: credito, solicitudId: s.id },
       ...decisiones.map((d, i) => ({
         clave: `decision-${s.id}-${i}`,
         tipo: "solicitud",
         cuando: d.decididaEl,
-        que: `Decisión: ${NOMBRE_DE_LA_DECISION[d.decision] ?? d.decision}`,
-        detalle: [credito, d.motivo].filter(Boolean).join(" · "),
+        que: queSeAnoto(d),
+        detalle: [credito, ...condicionesEnTexto(d.condiciones).map((c) => `${c.nombre}: ${c.texto}`), d.motivo].filter(Boolean).join(" · "),
         solicitudId: s.id,
+      })),
+      ...(s.seguimientos ?? []).map((x, i) => ({
+        clave: `seguimiento-${s.id}-${i}`,
+        tipo: "solicitud",
+        cuando: x.anotadoEl,
+        que: `Seguimiento: ${NOMBRE_DEL_SEGUIMIENTO[x.seguimiento] ?? x.seguimiento}`,
+        detalle: [credito, x.motivo].filter(Boolean).join(" · "),
+        // «Nueva solicitud» lleva a la que la continúa, que es lo que se quiere ver.
+        solicitudId: x.solicitudId ?? s.id,
       })),
     ];
   });
@@ -290,7 +349,7 @@ export function comparacionDeAnalisis({ analisisPrevios, solicitudes, consultas 
       riesgo: NOMBRE_DEL_NIVEL_DE_RIESGO[a.veredicto_riesgo] ?? mayuscula(a.indicador_riesgo) ?? null,
       ingreso: c?.fuente_piso_ingreso ?? null,
       corte: c?.fuente_corte ?? null,
-      decision: s ? estadoDeLaSolicitud(s) : null,
+      solicitud: s ? textoDeLaSolicitud(s) : null,
     };
   });
   return columnas.length > 1 ? columnas : [];

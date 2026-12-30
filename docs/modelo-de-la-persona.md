@@ -135,7 +135,8 @@ inactivo».
 
 ### Decidido el 2026-10-18
 
-Los puntos 1, 2, 5 y 6 los reemplazaron las definiciones del 2026-12-29: quedan como historia.
+Los puntos 1, 2, 5 y 6 los reemplazaron las definiciones del 2026-12-29: quedan como historia. Del 3 queda quién la marca: desde
+la 169 es la Respuesta (Aprobada, Aprobada con condiciones o Negada) y desistir va aparte, en el Seguimiento.
 
 Cuatro de los puntos que estaban abiertos los cerró el negocio. **Aplicados el
 mismo día** (134): el estado de la persona se calcula y se ve en la solicitud,
