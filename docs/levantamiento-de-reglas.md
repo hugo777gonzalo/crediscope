@@ -907,7 +907,7 @@ Con 6 meses o más de atrasos serios en los últimos 24, y uno de más de 180 d�
 - **Impacto**: Bajo: a 4 personas (0,1%) les cambia la salida al moverla un paso. A otras 1 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Lleva a Negar a personas que hoy pueden estar al día.
 - **Quién la ajusta**: La institución, con topes. De 3 a 24 meses con atraso, dentro de la ventana de los atrasos repetidos; de 90 a 365 días; y de 100 a 5.000 dólares castigados.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, falta publicarla.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.atrasos_prolongados` · `riesgo/historial.ts`
 
 | Valor | Base | Conservadora | Optimista |
@@ -2379,7 +2379,7 @@ Con Mal comportamiento y una deuda castigada de 500 dólares o más, la IA llega
 - **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 2 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Con un monto alto, la IA aprueba a quien no pagó una deuda grande.
 - **Quién la ajusta**: CrediScope. De 100 a 100.000 dólares.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, falta publicarla.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `ia.con_un_castigo` · `riesgo/atenuantes.ts`
 
 | Valor | Base | Conservadora | Optimista |

@@ -45,10 +45,10 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
 - **En producción desde el 2026-12-29: `estructura-v42`** (PR 336), lo vencido de bancos que viene en los tramos. No cambia ninguna salida. Cartera
   recalculada: 3.764 de 3.766 (quedan `c-77c9533b` en la v41 y `c-e35e6d40` en la v39). **Por decidir:** qué hacer con la letra B1 a C2 con USD 0 en una deuda comercial
   (`observaciones-del-negocio.md`, O-4).
-- **Construidas y sin desplegar (2026-12-29): `riesgo-v7` y `equifax-estructura-v5`** (`estandar-de-la-institucion.md`, 7.13): lo castigado se suma al monto,
-  muchos meses de un atraso serio son Mal comportamiento, una deuda comercial de menos de USD 50 no cuenta y un castigo grande deja a la IA en
-  Revisar. Con la Base, 18 personas cambian de salida. **Falta, con el sí del negocio:** desplegar y rehacer las estructuras de Equifax guardadas
-  (`cargar-tablas-equifax.mjs --solo-con-estructura`, sin costo; sin esa opción entran las de AWS y la base se llena). Al desplegar, pasar a `en_produccion` las fichas `rie.atrasos_prolongados` e `ia.con_un_castigo`.
+- **En producción desde el 2026-12-29: `riesgo-v7` y `equifax-estructura-v5`**, **sello vigente `49532346010c`** (PR 338), 13 de 13, sin migración
+  (`estandar-de-la-institucion.md`, 7.13): lo castigado se suma al monto, muchos meses de un atraso serio son Mal comportamiento, una deuda comercial de menos
+  de USD 50 no cuenta y un castigo grande deja a la IA en Revisar. Con la Base, 18 personas cambian de salida. Las 310 estructuras guardadas
+  están rehechas. Los análisis guardados siguen con las reglas con que se hicieron. **Sin probar con el modelo.**
 - **El predictor de ingresos, segundo examen hecho (2026-12-24):** `propuesta-predictor-de-ingresos-para-todos.md`, secciones 11 y 12. El negocio
   decidió (2026-12-25) que toda persona lleva un ingreso estimado y aprobó los tres niveles de confianza. **En producción desde el 2026-12-25** (PR 289,
   sección 13): migración 160, los dos modelos `total-v2` vigentes y las funciones. Reconsultadas las 673 con la consulta incompleta (terminado el 2026-12-26): **3.765 de 3.766

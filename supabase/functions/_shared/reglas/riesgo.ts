@@ -258,7 +258,7 @@ export const FICHAS_DE_RIESGO = delPaso("riesgo", [
     prueba: { masEstricto: historial({ atrasosRepetidos: { mesesConAtraso: 1 } }), masFlexible: historial({ atrasosRepetidos: { mesesConAtraso: 4 } }) }, rechaza: historial({ atrasosRepetidos: { enLosUltimosMeses: 36 } }).cambios,
   },
   {
-    ...R, id: "rie.atrasos_prolongados", seccion: "Atrasos pasados", nombre: "Muchos meses de atraso", ajusta: "con_topes", estado: "sin_desplegar",
+    ...R, id: "rie.atrasos_prolongados", seccion: "Atrasos pasados", nombre: "Muchos meses de atraso", ajusta: "con_topes", estado: "en_produccion",
     queDice: "Con 6 meses o más de atrasos serios en los últimos 24, y uno de más de 180 días, el riesgo es Mal comportamiento, aunque hoy esté al día. Es serio el de un banco o una cooperativa, o una deuda castigada de 500 dólares o más con cualquier otra empresa.",
     queMide: "Los meses distintos con más de 30 días de atraso, los días y lo castigado, por sector, en el reporte de Equifax.",
     paraQue: "Que el nivel mire toda la historia y no sólo el atraso más reciente.",

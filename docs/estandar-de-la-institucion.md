@@ -1438,7 +1438,7 @@ Cambian de salida 23 personas con la Base, 8 con la Conservadora y 17 con la Opt
 Conservadora): con su sueldo le alcanzaba justo, y al no alcanzarle pasa a sostenerla un crédito que ya le otorgaron. Es como elige la escalera el peldaño,
 no estas reglas.
 
-### 7.13 Las deudas castigadas y los muchos meses de atraso (riesgo-v7 y equifax-estructura-v5; sin desplegar)
+### 7.13 Las deudas castigadas y los muchos meses de atraso (riesgo-v7 y equifax-estructura-v5; en producción desde el 2026-12-29)
 
 Rehace el punto 2 de 7.12. Aprobado por el negocio el 2026-12-29. Medido con el crédito de referencia y antes de la IA sobre las 3.580 personas que se
 pueden analizar, 424 con reporte de Equifax, comparando el código de producción con el nuevo persona por persona.
@@ -1469,8 +1469,8 @@ misma deuda. No se probó con el modelo.
 | Negar | 614 | 615 | 954 | 954 | 556 | 556 |
 
 Cambian de salida 18 personas con la Base, 16 con la Conservadora y 20 con la Optimista. El monto del atraso pasado que lee la IA (`vencidoUsd` del motivo
-`historial`) pasa a incluir lo castigado; la forma del mensaje no cambia. **Hasta rehacer las estructuras guardadas** (`scripts/cargar-tablas-equifax.mjs --solo-con-estructura`),
-los puntos 1 y 2 no le llegan a quien ya tiene su reporte, y el 4 ve sólo los castigos de hoy.
+`historial`) pasa a incluir lo castigado; la forma del mensaje no cambia. Las 310
+estructuras guardadas se rehicieron al desplegar; las consultas migradas de AWS se derivan del crudo al evaluar, ya con la v5.
 
 ## 8. Decisiones que quedan para el negocio
 
