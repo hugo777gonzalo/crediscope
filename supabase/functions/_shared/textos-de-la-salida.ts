@@ -66,6 +66,7 @@ export const TEXTO_DEL_MOTIVO: Record<MotivoDeLaSalida, string> = {
   limite_de_la_celda: "Su ingreso y su historial no permiten una salida mejor.",
   riesgo_con_observaciones_y_capacidad_justa: "Su riesgo tiene observaciones y le alcanza justo.",
   riesgo_deteriorado: "Su riesgo de pago está deteriorado.",
+  atraso_regularizado: "Tuvo un atraso serio que hoy figura regularizado.",
   mal_comportamiento: "Tiene mal comportamiento de pago.",
   problema_de_pago_de_hoy_sin_atenuante: "Tiene un problema de pago hoy y nada lo compensa.",
   pension_alimenticia_en_mora: "Tiene una pensión alimenticia en mora.",

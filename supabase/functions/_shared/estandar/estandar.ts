@@ -189,6 +189,11 @@ export interface HistorialDelEstandar {
 }
 
 export interface RiesgoDelEstandar {
+  /**
+   * Un atraso ya regularizado, con la persona hoy al día (negocio, 2026-12-29): «revisar», no niega y no pasa de Revisar si antes negaba; «negar», pesa
+   * como si fuera de hoy. Lo que estuvo castigado o en demanda no entra acá y sigue negando.
+   */
+  atrasoRegularizado: "revisar" | "negar";
   bandasDelScore: Record<NivelDeRiesgo, [number, number]>;
   scoreMaximoSinHistorial: number;
   senales: {

@@ -233,8 +233,9 @@ tipo de crédito, que Proveedor_Info_1 no informa (manda «C» en todas):
   ninguna pasó de 30 días desde agosto de 2025. No se sabe por qué el banco les
   pone esa letra; falta la respuesta del proveedor.
 
-Son muestras chicas. **Vigente:** la letra se sigue tomando como atraso de hoy
-aunque diga USD 0. Sin Equifax no hay cómo distinguir los dos tipos.
+Son muestras chicas. **Decidido (2026-12-29):** con USD 0 vencidos la letra es un
+atraso ya regularizado y va a Revisar, no a Negar, sin distinguir el tipo de
+crédito (`estandar-de-la-institucion.md`, 7.14; sin desplegar).
 
 ---
 

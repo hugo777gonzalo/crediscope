@@ -63,12 +63,29 @@ export interface MoraVigenteDeLaPersona {
   garanteDeUnaOperacionEnAtraso: boolean;
   /** La mora que cuenta es sólo la de deudas ajenas que garantiza: sin ellas no llegaría al mismo tramo. */
   soloComoGarante: boolean;
+  /** Bancos sin días: la letra dice que hubo un atraso y hoy no hay nada vencido (`letraRegularizada()`). null: ninguna, o el estándar la cuenta como de hoy. */
+  regularizada: {
+    /** El tramo sale sólo de esas letras: sin ellas sería menor. */
+    mandaEnElTramo: boolean;
+    /** Contada como mora de hoy habría llegado a Negar (D o E): no pasa de Revisar. */
+    evitaNegar: boolean;
+    operaciones: string[];
+  } | null;
+  /** No se ve ningún atraso de hoy (sin contar uno comercial por debajo del mínimo ni uno corto con USD 0 vencidos) y contestaron todas las fuentes de crédito, sin mirar las letras ya regularizadas. */
+  sinAtrasoDeHoy: boolean;
   /** Hoy al día en todo: A1 en bancos; 0 días en cooperativas, IESS y BIESS; sin castigo ni cobro judicial. */
   hoyAlDia: boolean | null;
 }
 
 const enAtraso = (o: OperacionDeRiesgo) => (o.diasDeMora ?? 0) > 0 || (o.calificacion !== null && !["A1", "AL"].includes(o.calificacion));
 const esBanco = (o: OperacionDeRiesgo) => o.sistema === "bancos" || o.sistema === "tarjeta_diners";
+
+/**
+ * Un banco sin días cuya letra dice atraso y que hoy no debe nada vencido. No es un error ni un dato viejo: contrastado con Equifax el 2026-12-29, el
+ * saldo del mismo mes coincide y no hay nada vencido; la letra viene de un atraso anterior. Con el monto sin informar no se puede decir.
+ */
+export const letraRegularizada = (o: OperacionDeRiesgo): boolean =>
+  esBanco(o) && o.diasDeMora === null && enAtraso(o) && o.saldoVencido === 0 && !o.saldoNoDevenga && !o.saldoEnDemanda && !o.saldoCastigado;
 
 function tramoPorUmbrales(monto: number, u: { aceptarHastaUsd: number; revisarHastaUsd: number }): Tramo {
   return monto <= u.aceptarHastaUsd ? "aceptar" : monto <= u.revisarHastaUsd ? "revisar" : "negar";
@@ -90,6 +107,26 @@ function montoDeLaOperacion(o: OperacionDeRiesgo, e: EstandarDeLaInstitucion): n
 
 export function moraVigente(entrada: EntradaDeRiesgo, estandar: EstandarDeLaInstitucion): MoraVigenteDeLaPersona {
   const e = exigirEstandarValido(estandar);
+  const regularizadas = e.riesgo.atrasoRegularizado === "revisar" ? entrada.operaciones.filter(letraRegularizada) : [];
+  const comoDeHoy = medirLaMora(entrada, e, false);
+  if (regularizadas.length === 0) return comoDeHoy;
+  // Tres cuentas: como si fueran de hoy, con su tope en Revisar, y sin ellas. La diferencia dice qué causan.
+  const m = medirLaMora(entrada, e, true);
+  const sinEllas = medirLaMora({ ...entrada, operaciones: entrada.operaciones.filter((o) => !regularizadas.includes(o)) }, e, false);
+  return {
+    ...m,
+    regularizada: {
+      mandaEnElTramo: RANGO[m.tramo] > RANGO[sinEllas.tramo],
+      evitaNegar: comoDeHoy.tramo === "negar" && m.tramo !== "negar",
+      operaciones: regularizadas.map((o) => o.clave),
+    },
+    sinAtrasoDeHoy: sinEllas.sinAtrasoDeHoy,
+    // La letra no deja afirmar que está al día, y lo vencido no deja afirmar que no lo está.
+    hoyAlDia: sinEllas.hoyAlDia === true ? null : sinEllas.hoyAlDia,
+  };
+}
+
+function medirLaMora(entrada: EntradaDeRiesgo, e: EstandarDeLaInstitucion, conTope: boolean): MoraVigenteDeLaPersona {
   const mv = e.riesgo.moraVigente;
   const letras = e.riesgo.senales.calificacionEnBancos;
   const nivelDeLaLetra = (l: string | null): NivelDeRiesgo | null =>
@@ -137,7 +174,10 @@ export function moraVigente(entrada: EntradaDeRiesgo, estandar: EstandarDeLaInst
         }
         tramoDeLaOperacion = tramoDelNivel(nivel);
         if (m.peorLetra === null || ESCALA.indexOf(o.calificacion as string) > ESCALA.indexOf(m.peorLetra)) m.peorLetra = o.calificacion;
-        if (esGarante) tramoDeGarante = peorTramo(tramoDeGarante, mv.comoGaranteBajaUnTramo ? bajaUnTramo(tramoDeLaOperacion) : tramoDeLaOperacion);
+        if (esGarante && mv.comoGaranteBajaUnTramo) tramoDeLaOperacion = bajaUnTramo(tramoDeLaOperacion);
+        // El tope va después de bajar por garante: la regla saca de Negar, no mejora a quien ya estaba en Revisar.
+        if (conTope && tramoDeLaOperacion === "negar" && letraRegularizada(o)) tramoDeLaOperacion = "revisar";
+        if (esGarante) tramoDeGarante = peorTramo(tramoDeGarante, tramoDeLaOperacion);
         else tramoPorLetraODias = peorTramo(tramoPorLetraODias, tramoDeLaOperacion);
         m.operaciones.push(o.clave);
         continue;
@@ -229,8 +269,14 @@ export function moraVigente(entrada: EntradaDeRiesgo, estandar: EstandarDeLaInst
   // operación sin días de mora es mora histórica y no la desmiente (antes sí: la persona no podía quedar «hoy al día» ni «superada»).
   // No se afirma con una fuente que no contestó, salvo que ya se vea un atraso.
   const hoyAlDia = hayAtraso ? false : faltaUna ? null : true;
+  // Para decir que un atraso se regularizó no estorba una deuda comercial por debajo del mínimo, que no es un atraso (2.2): c-116aaabc debía USD 43.
+  const minimo = e.riesgo.senales.retailAlCorte.valorVencidoMinimoUsd;
+  const esPoco = (o: OperacionDeRiesgo) => o.sector === "comercial" && o.saldoVencido !== null && o.saldoVencido + (o.saldoCastigado ?? 0) < minimo;
+  // Tampoco un atraso corto sin nada vencido (negocio, 2026-12-29): c-55e8fce1 tenía 13 días y USD 0. Con el monto sin informar no se puede decir.
+  const esCortoSinVencido = (o: OperacionDeRiesgo) => o.diasDeMora !== null && o.diasDeMora <= mv.masDeDias && o.saldoVencido === 0 && !o.saldoNoDevenga && !o.saldoEnDemanda && !o.saldoCastigado;
+  const sinAtrasoDeHoy = !faltaUna && !entrada.operaciones.some((o) => esDeHoy(o) && enAtraso(o) && !esPoco(o) && !esCortoSinVencido(o));
 
-  return { tramo, sectores, mandaElSector: manda, sectoresConMora, castigoOCobroJudicial, garanteDeUnaOperacionEnAtraso, soloComoGarante, hoyAlDia };
+  return { tramo, sectores, mandaElSector: manda, sectoresConMora, castigoOCobroJudicial, garanteDeUnaOperacionEnAtraso, soloComoGarante, regularizada: null, sinAtrasoDeHoy, hoyAlDia };
 }
 
 // ---------------------------------------------------------------- R3: de los tramos a la salida

@@ -65,6 +65,8 @@ export interface MesDeHistoria {
   vencido: number;
   /** Lo castigado de ese mes, que Equifax informa aparte de lo vencido. Ausente: la estructura no lo trae (anterior a la v5). */
   castigado?: number;
+  /** Lo que estaba en demanda judicial ese mes. Ausente: la estructura no lo trae (anterior a la v6), y no se sabe. */
+  enDemanda?: number;
 }
 
 export interface EntradaDeRiesgo {
