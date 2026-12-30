@@ -1,0 +1,166 @@
+{
+  "descripcion": "Grupo 4 (estructura-v43): dos meses de este año y dos de 2023: el ingreso promedio usa sólo los de este año",
+  "cedula": "0000000000",
+  "capturadoEl": "2026-10-01T12:00:00-05:00",
+  "raw": {
+    "general": {
+      "status": "ok",
+      "data": {
+        "personaNatural": {
+          "nombre": "PRUEBA FICTICIO MARTA"
+        }
+      }
+    },
+    "basesInternas": {
+      "status": "ok",
+      "data": {
+        "tiess": [
+          {
+            "ci": "0000000000",
+            "rucEmp": "1790000000001",
+            "tipEmp": "2-EMPRESA PRIVADA",
+            "nomEmp": "EMPRESA FICTICIA S.A.",
+            "nomAfi": "PRUEBA FICTICIO MARTA",
+            "salario": "1000",
+            "fecIng": "01/03/2020",
+            "fecSal": "",
+            "ocupacion": "ANALISTA",
+            "anio": 2026,
+            "mes": 8
+          },
+          {
+            "ci": "0000000000",
+            "rucEmp": "1790000000001",
+            "tipEmp": "2-EMPRESA PRIVADA",
+            "nomEmp": "EMPRESA FICTICIA S.A.",
+            "nomAfi": "PRUEBA FICTICIO MARTA",
+            "salario": "600",
+            "fecIng": "01/03/2020",
+            "fecSal": "",
+            "ocupacion": "ANALISTA",
+            "anio": 2026,
+            "mes": 7
+          }
+        ]
+      }
+    },
+    "trabajoHistoricosMecanizado": {
+      "status": "ok",
+      "data": {
+        "mecanizadoEmpleados": [
+          {
+            "baseDate": "2026-08",
+            "fechaIngreso": 1583020800000,
+            "rucEmpresa": "1790000000001",
+            "nombreEmpresa": "EMPRESA FICTICIA S.A.",
+            "personaPatrono": {
+              "identificacion": "1790000000001",
+              "nombre": "EMPRESA FICTICIA S.A."
+            },
+            "personaIngreso": {
+              "valor": 1000
+            },
+            "cargo": {
+              "nombre": "ANALISTA"
+            }
+          },
+          {
+            "baseDate": "2026-07",
+            "fechaIngreso": 1583020800000,
+            "rucEmpresa": "1790000000001",
+            "nombreEmpresa": "EMPRESA FICTICIA S.A.",
+            "personaPatrono": {
+              "identificacion": "1790000000001",
+              "nombre": "EMPRESA FICTICIA S.A."
+            },
+            "personaIngreso": {
+              "valor": 600
+            },
+            "cargo": {
+              "nombre": "ANALISTA"
+            }
+          },
+          {
+            "baseDate": "2023-05",
+            "fechaIngreso": 1583020800000,
+            "rucEmpresa": "1790000000001",
+            "nombreEmpresa": "EMPRESA FICTICIA S.A.",
+            "personaPatrono": {
+              "identificacion": "1790000000001",
+              "nombre": "EMPRESA FICTICIA S.A."
+            },
+            "personaIngreso": {
+              "valor": 100
+            },
+            "cargo": {
+              "nombre": "ANALISTA"
+            }
+          },
+          {
+            "baseDate": "2023-04",
+            "fechaIngreso": 1583020800000,
+            "rucEmpresa": "1790000000001",
+            "nombreEmpresa": "EMPRESA FICTICIA S.A.",
+            "personaPatrono": {
+              "identificacion": "1790000000001",
+              "nombre": "EMPRESA FICTICIA S.A."
+            },
+            "personaIngreso": {
+              "valor": 100
+            },
+            "cargo": {
+              "nombre": "ANALISTA"
+            }
+          }
+        ]
+      }
+    },
+    "trabajoHistoricos": {
+      "status": "ok",
+      "data": {
+        "trabajosHistoricos": []
+      }
+    },
+    "empleados": {
+      "status": "ok",
+      "data": {
+        "empleados": []
+      }
+    },
+    "administraciones": {
+      "status": "ok",
+      "data": {
+        "administraciones": []
+      }
+    },
+    "cumplimientoPatronal": {
+      "status": "ok",
+      "data": {
+        "afiliaciones": []
+      }
+    },
+    "contribuyente": {
+      "status": "ok",
+      "data": {
+        "datosContribuyente": []
+      }
+    },
+    "establecimientoActEconomica": {
+      "status": "ok",
+      "data": {
+        "datosEstablecimientoActEco": []
+      }
+    }
+  },
+  "esperado": {
+    "dato-laboral-de-fuente-sin-respuesta-escrito-como-total": "no-dispara"
+  },
+  "reglas": {
+    "emp.promedio@2": "aplica"
+  },
+  "hechos": {
+    "lab.ingreso.promedio_6_meses": {
+      "valor": 800
+    }
+  }
+}

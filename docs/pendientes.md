@@ -31,7 +31,8 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   cooperativa se estima, y la licencia y las multas sin respuesta son «sin dato». Con la Base, 23 personas cambian de salida; los análisis guardados no
   cambian. Cartera recalculada: 3.765 de 3.766; `c-e35e6d40` queda en la v39 (difiere en la marca del corte del IESS). Base en 446 de 500 MB; auditoría de
   seguridad, 85 de 85. En 20 personas, `capacidad-de-pago` y `estimar-ingreso` contestan lo mismo que antes con los mismos datos.
-  - **Falta:** Capacidad de pago en la pantalla con una sesión real. La prueba de la API va en su punto, más abajo.
+  - Capacidad de pago, vista en la pantalla con una sesión real el 2026-12-30 (`c-27662fec`): estima la cuota en cero de la cooperativa y lo dice. La
+    prueba de la API va en su punto, más abajo.
   - **Cuatro personas que pasan a Negar, confirmadas por el negocio (2026-12-29).** `c-55e8fce1`, `c-d69e44a2` y `c-4bfd6514`, al perder el atenuante del ingreso; `c-cbc82344`, porque la cuota
     estimada de su cooperativa ya no deja que le alcance. En las cuatro el problema de pago es una letra B1 o B2 de un banco sin días informados. En
     tres no hay nada vencido; en `c-cbc82344` hay USD 57 en un tramo por antigüedad, que se lee desde la v42. **Cambió con riesgo-v8 (PR 346, en
@@ -44,6 +45,9 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
 - **En producción desde el 2026-12-29 (PR 323, migración 164):** el administrador levanta un bloqueo de lista negra que se mantiene de una
   consulta anterior, con motivo y constancia en `audit_log`; rige desde el próximo análisis. **Falta** probarlo en producción
   con una sesión de administrador.
+- **Construida y sin desplegar: `estructura-v43`**, el ingreso promedio de 6 meses sólo con aportes del último año (`estructura-estandarizada.md`). Cambia
+  ese dato en 683 personas (613 quedan sin promedio) y ninguna salida de las reglas. El negocio aprobó el texto «Trabajó hasta» el 2026-12-30.
+  **Falta** desplegar y recalcular (`--grupos=laboral`). No se probó con el modelo.
 - **En producción desde el 2026-12-29: `estructura-v42`** (PR 336), lo vencido de bancos que viene en los tramos. No cambia ninguna salida. Cartera
   recalculada: 3.764 de 3.766 (quedan `c-77c9533b` en la v41 y `c-e35e6d40` en la v39).
 - **En producción desde el 2026-12-29: un atraso ya regularizado va a Revisar** (`riesgo-v8`, `salida-base-v8`, `equifax-estructura-v6`;

@@ -966,6 +966,17 @@ interface StandardClientProfile {
 >   (`recalcular-grupos.mjs --grupos=riesgoJudicialCrediticio,riesgoJudicialCivil,riesgoSeguridadCiudadana --bloqueo`),
 >   con el sí del negocio.
 
+> **estructura-v43 (negocio, 2026-12-26: el ingreso promedio de 6 meses, sólo con aportes del último año)**
+> - **Por qué:** tomaba los 6 últimos meses con aportes que hubiera, sin mirar de cuándo eran. En `c-086ac777` eran de 2023, y el modelo lo leyó como una
+>   contradicción entre fuentes.
+> - **Qué cambia:** `laboral.ingresoPromedioUltimos6Meses` usa sólo los 12 meses que terminan en el corte del IESS (`emp.promedio@2`), la misma ventana de
+>   `mesesConAporteUltimos12`. Sin ninguno va en null, y la pantalla dice «Trabajó hasta» con el mes de `continuidadLaboral.hasta`, que el modelo ya leía.
+> - **Medido en seco sobre las 3.766 personas reales, el perfil entero contra la v42:** cambia sólo ese campo, en 683: 613 quedan sin promedio (ninguna
+>   tiene un ingreso reportado hoy) y 70 con otro número. De las 613, 572 traen hasta cuándo trabajaron; 41 no, porque el IESS no les registra trabajo.
+> - **Ninguna regla lo lee:** la entrada del riesgo, los datos de la capacidad, las variables del predictor y las columnas del perfil dan lo mismo en las
+>   3.766. Lo leen el modelo y dos pantallas. No cambia lo que se le manda (el campo es el mismo): no pide versión del marco.
+> - **Sin desplegar.** Después del despliegue, `recalcular-grupos.mjs --grupos=laboral` (primero en seco), con el sí del negocio.
+
 > **estructura-v42 (2026-12-29: lo vencido de bancos que viene sólo en los tramos por antigüedad)**
 > - **Por qué:** con `mora` y `saldomora` en cero, Proveedor_Info_1 manda lo vencido en `saldo0_1` a `mas_36`. No se leían porque en otras filas suman
 >   1,00; esas traen siempre `mora`. En el respaldo del 2026-10-03, 99 deudas (USD 164.538) figuraban con USD 0 vencido.
@@ -1230,7 +1241,7 @@ interface StandardClientProfile {
 | Campo calculado | Fuente(s) Proveedor_Info_1 | Cómo se calcula/corrige |
 |---|---|---|
 | `laboral.empleoActual` | `basesInternas.tiess` (prioridad) o `trabajoHistoricos` | El registro más reciente sin `fechaSalida`, o el de fecha más reciente si todos tienen salida |
-| `laboral.ingresoPromedioUltimos6Meses` | `basesInternas.tiess` | Promedio de `salario` (parseado a número) de los últimos 6 registros mensuales |
+| `laboral.ingresoPromedioUltimos6Meses` | `trabajoHistoricosMecanizado` | Se suma por mes y se promedian los 6 últimos meses que caen en los 12 que terminan en el corte del IESS (estructura-v43); sin ninguno, null |
 | `comportamientoPagoFormal.proveedor_info_1*` | `basesInternas.personasIncumplimientos` | Lectura directa (ya viene calculado por Proveedor_Info_1), solo se parsean strings numéricos a number |
 | `peorCalificacionRiesgo` | `centralRiesgoSuper` + `centralRiesgoDiners` | La calificación de peor letra entre todas las operaciones de ambas fuentes |
 | `tieneOperacionJudicializada/Castigada` | mismos + `personasIncumplimientos` | `true` si algún registro tiene `judicial`/`castigo` ≠ "0"/vacío |

@@ -843,7 +843,7 @@ contestaron dejan el hecho sin valor, con el `parcial` que el perfil escribe hoy
 | `empleadorConApellidoDelCliente` | `lab.empleador_con_apellido_del_cliente` | las del empleo actual, `general` | `relacionConEmpleador()` sobre cada empleo actual; `true` si alguno comparte | `calculado`; sin empleo, `no_aplica` |
 | `clienteEsSuPropioEmpleador` | `lab.cliente_es_su_propio_empleador` | ídem | ídem, sobre el RUC del patrono y, sin RUC, el nombre | `calculado`; es lo que hace `declarado` al aporte |
 | `numeroEmpleadoresUltimos24Meses` | `lab.empleadores.ultimos_24_meses` | `tiess` | nombres de empleador distintos con `mesesDesdeUltimaEvidenciaActiva` ≤ 24 (reloj) | una fila por nombre distinto; recuento por conteo |
-| `ingresoPromedioUltimos6Meses` | `lab.ingreso.promedio_6_meses` | mecanizado | se suma por mes y se promedian los 6 últimos meses | las filas de esos 6 meses (`personaIngreso`) |
+| `ingresoPromedioUltimos6Meses` | `lab.ingreso.promedio_6_meses` | mecanizado | se suma por mes y se promedian los 6 últimos meses que caen en los 12 que terminan en el corte del IESS (`emp.promedio@2`, estructura-v43) | las filas de esos 6 meses (`personaIngreso`) |
 | `esEmpleadorOAdministrador` | `lab.es_empleador_o_administrador` | `empleados`, `administraciones` | hay nómina (sin la propia persona) o un cargo de administrador | la primera fila que lo hace cierto; la propia persona en la nómina va en `descartados` (`es_la_propia_persona`) |
 | `numeroEmpleadosRegistrados` | `lab.empleados.cantidad` | `empleados`, `general` | cédulas distintas de la nómina sin la propia persona | una fila por cédula; `declarado` |
 | `tipoEmpleador` | `lab.tipo_empleador` | `empleados` | el `tipEmp` de la **primera** fila de la nómina, aunque sea la propia persona | esa fila; `declarado` |
@@ -922,7 +922,8 @@ mapea con `actividad-con-ruc.ts` cuando se haga ese grupo: hoy no está en ningu
 
 `emp.actual@1` (mecanizado o aportes), `emp.union@1` (una entidad por empleador y fecha de ingreso), `emp.historial@1`
 (empleadores distintos entre las tres fuentes), `emp.salario_mas_alto@1`, `emp.vigente@1` (el historial sólo si el RUC
-es el de un empleo actual), `emp.antiguedad@1` (sin cruzar fuentes) y `ruc.referencia@1`.
+es el de un empleo actual), `emp.antiguedad@1` (sin cruzar fuentes), `emp.promedio@2` (el ingreso promedio descarta los
+meses de hace más de un año) y `ruc.referencia@1`.
 
 ##### Etapa A, primer PR: hecha (2026-11-20)
 
