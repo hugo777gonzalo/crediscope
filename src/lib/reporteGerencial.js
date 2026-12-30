@@ -1,4 +1,5 @@
 import { GRUPOS_CONFIG, formatValor } from "./perfilClienteCampos.js";
+import { decimal } from "./formatos.js";
 
 // Lo que queda de la agregación en el navegador.
 //
@@ -38,6 +39,13 @@ export function ultimoPorCliente(rows) {
 // booleanos, promedio para los números, distribución para el resto.
 export function camposDeEje(grupo) {
   return GRUPOS_CONFIG[grupo]?.campos ?? [];
+}
+
+// El promedio de un campo, como se lee. El de una cantidad casi nunca es entero:
+// formatValor() está hecho para el dato de una persona y lo escribía «2.15».
+export function textoDelPromedio(promedio, tipo) {
+  if (tipo === "numero") return decimal(promedio, 2);
+  return formatValor(tipo === "meses" ? Math.round(promedio) : promedio, tipo);
 }
 
 // Uno de los valores más frecuentes de una distribución, como se lee. La base
