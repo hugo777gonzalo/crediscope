@@ -41,7 +41,7 @@ const TIPO_RESULTADO = {
   importancia: "Importancia (bosque)", segmentos_kmedias: "Segmentos (K-medias)", pca: "Componentes principales", simulacion_politica: "Simulación de política",
   // Desde la 111, lo que calcula el navegador también se guarda.
   discriminacion: "Discriminación", segmentos: "Segmentos", cosechas: "Cosechas", descriptivas: "Descriptivas", faltantes: "Datos faltantes",
-  correlaciones: "Correlaciones", significancia: "Explorador de significancia", los_que_cayeron: "Los que cayeron", decisiones_institucion: "Lo que decidió la institución",
+  correlaciones: "Correlaciones", significancia: "Explorador de significancia", los_que_cayeron: "Los que cayeron", decisiones_institucion: "Cómo terminó la solicitud",
   umbrales: "Umbrales", tramos: "Laboratorio de tramos", taller: "Taller de variables", inferencia: "Inferencia", distribucion: "Distribución",
   estabilidad_variables: "Estabilidad de las variables", comparacion: "Comparar cortes",
 };

@@ -121,7 +121,8 @@ export default function DecisionDeLaSolicitud({ solicitud, alDecidir, plegada = 
               <ul className="crediscope-decision-historial">
                 {anteriores.map((d) => (
                   <li key={d.decididaEl}>
-                    <strong>{NOMBRE_DE_LA_DECISION[d.decision] ?? d.decision}</strong> · {formatearFechaHora(d.decididaEl)}: {d.motivo}
+                    <strong>{NOMBRE_DE_LA_DECISION[d.decision] ?? d.decision}</strong> · {formatearFechaHora(d.decididaEl)}
+                    {d.motivo ? `: ${d.motivo}` : ""}
                   </li>
                 ))}
               </ul>
@@ -135,8 +136,8 @@ export default function DecisionDeLaSolicitud({ solicitud, alDecidir, plegada = 
         <>
           <p className="crediscope-muted" style={{ margin: "0 0 12px" }}>
             {solicitud.estado === "evaluada"
-              ? "La recomendación del modelo y la capacidad de pago informan; la decisión la toma la institución."
-              : "Aprobar o rechazar se puede cuando termine la evaluación. Si la persona ya no sigue, marcá que desistió."}
+              ? "La recomendación y la capacidad de pago informan; la decisión la toma la institución."
+              : "Aprobar o negar se puede cuando termine la evaluación. Si la persona ya no sigue, marcá que desistió."}
           </p>
           {plegada && !editando ? (
             <button type="button" className="crediscope-btn" onClick={() => setEditando(true)}>

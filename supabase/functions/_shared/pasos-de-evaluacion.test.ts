@@ -78,7 +78,7 @@ function basePorTabla(filas: Record<string, unknown>) {
   return { from, leidas };
 }
 
-const contexto = (db: unknown) => ({ db, actorId: "institucion", puedeCobrarEquifax: true });
+const contexto = (db: unknown) => ({ db, actorId: "institucion", puedeCobrarEquifax: true, desde: "api" as const });
 const conReporte = { deudaActualTitular: { bancos: { cuotaMensualUsd: 100 }, cooperativas: null, comercial: null } };
 const sinReporte = { deudaActualTitular: { bancos: null, cooperativas: null, comercial: null } };
 const consultaDeEquifax = (estructura: unknown) => ({ id: "consulta", created_at: new Date().toISOString(), estructura });

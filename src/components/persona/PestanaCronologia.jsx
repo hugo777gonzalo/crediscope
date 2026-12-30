@@ -18,7 +18,7 @@ const ETIQUETA_ACCION = {
   "lote.consulta": "Consulta dentro de una corrida por lote",
   "lote.reutiliza": "Perfil reutilizado por una corrida por lote",
   "expediente.vista": "Abrió el expediente",
-  "exportacion.solicitudes": "Exportó solicitudes a un archivo",
+  "exportacion.solicitudes": "Exportó análisis a un archivo",
   "exportacion.lote": "Exportó un lote a un archivo",
   "exportacion.conciliacion": "Exportó una conciliación a un archivo",
   "exportacion.informe_laboratorio": "Exportó un informe del Laboratorio",

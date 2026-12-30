@@ -1,4 +1,4 @@
--- Línea base del esquema de CrediScope: migraciones 001 a 163.
+-- Línea base del esquema de CrediScope: migraciones 001 a 168.
 -- La escribe scripts/generar-linea-base.mjs leyendo el catálogo de la plantilla:
 -- no se edita a mano. Se aplica SÓLO a una base vacía y SÓLO con
 -- scripts/armar-base-nueva.mjs (docs/alta-de-una-institucion.md), en una
@@ -99,6 +99,48 @@ create table public."analysis_results" (
   "score_fuera_de_banda" integer,
   "banda_del_score" jsonb,
   "condiciones_medidas" jsonb
+);
+create table public."api_aserciones" (
+  "client_id" text not null,
+  "huella" text not null,
+  "vence_el" timestamp with time zone not null
+);
+create table public."api_avisos" (
+  "id" uuid not null,
+  "solicitud_id" uuid not null,
+  "client_id" text not null,
+  "estado" text not null,
+  "ocurrido_el" timestamp with time zone not null,
+  "intentos" integer not null,
+  "proximo_intento_el" timestamp with time zone not null,
+  "reclamado_hasta" timestamp with time zone,
+  "ultimo_resultado" text,
+  "entregado_el" timestamp with time zone
+);
+create table public."api_clientes" (
+  "client_id" text not null,
+  "nombre" text not null,
+  "sandbox" boolean not null,
+  "activo" boolean not null,
+  "claves_publicas" jsonb not null,
+  "alcances" text[] not null,
+  "ips_permitidas" cidr[] not null,
+  "cuenta_id" uuid not null,
+  "creado_el" timestamp with time zone not null,
+  "aviso_url" text
+);
+create table public."api_consumo" (
+  "quien" text not null,
+  "tope" text not null,
+  "ventana" timestamp with time zone not null,
+  "usados" integer not null
+);
+create table public."api_fichas" (
+  "huella" text not null,
+  "client_id" text not null,
+  "alcances" text[] not null,
+  "emitida_el" timestamp with time zone not null,
+  "vence_el" timestamp with time zone not null
 );
 create table public."audit_log" (
   "id" uuid not null,
@@ -1085,7 +1127,8 @@ create table public."solicitudes" (
   "terminada_el" timestamp with time zone,
   "destino" text,
   "garantia" text,
-  "requisitos_recibidos" jsonb not null
+  "requisitos_recibidos" jsonb not null,
+  "api_cliente" text
 );
 create table public."standard_profile_field_config" (
   "grupo" text not null,
@@ -1197,6 +1240,19 @@ begin
   from (select v, count(*) as n from sueltos where v is not null and v <> '' group by v order by count(*) desc limit 6) t;
 
   return resultado;
+end;
+$function$
+;
+CREATE OR REPLACE FUNCTION public.anotar_aviso_de_la_api()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+begin
+  insert into api_avisos (solicitud_id, client_id)
+    select new.id, c.client_id from api_clientes c where c.client_id = new.api_cliente and c.aviso_url is not null
+  on conflict (solicitud_id) do nothing;
+  return null;
 end;
 $function$
 ;
@@ -1350,6 +1406,30 @@ AS $function$
   end
 $function$
 ;
+CREATE OR REPLACE FUNCTION public.cliente_de_la_api(p_client_id text, p_ip text)
+ RETURNS TABLE(client_id text, sandbox boolean, claves_publicas jsonb, alcances text[], cuenta_id uuid, ip_permitida boolean)
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO 'public'
+AS $function$
+#variable_conflict use_column
+declare
+  v_ip inet;
+begin
+  -- Se convierte acá y no adentro de la consulta: con un «case», el planificador evalúa la conversión antes y corta con error.
+  begin
+    v_ip := p_ip::inet;
+  exception when invalid_text_representation then
+    v_ip := null;
+  end;
+  return query
+    select c.client_id, c.sandbox, c.claves_publicas, c.alcances, c.cuenta_id,
+           coalesce((select bool_or(v_ip <<= r) from unnest(c.ips_permitidas) r), false)
+      from api_clientes c
+     where c.client_id = p_client_id and c.activo;
+end;
+$function$
+;
 CREATE OR REPLACE FUNCTION public.consultas_equifax_crudo_inmutable()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -1367,6 +1447,40 @@ begin
     raise exception 'consultas_equifax.crudo_ruta no se cambia una vez puesta.';
   end if;
   return new;
+end;
+$function$
+;
+CREATE OR REPLACE FUNCTION public.consumir_topes_de_la_api(p_quien text, p_topes jsonb)
+ RETURNS TABLE(nombre text, entra boolean, quedan integer, renueva_en integer)
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+#variable_conflict use_column
+declare
+  v_ahora numeric := extract(epoch from now());
+  v_leidos jsonb;
+  v_entran boolean;
+begin
+  -- Dos pedidos a la vez de la misma credencial no pueden leer el mismo conteo.
+  perform pg_advisory_xact_lock(hashtext('api_consumo:' || p_quien));
+  delete from api_consumo where quien = p_quien and ventana < now() - interval '2 days';
+
+  select jsonb_agg(jsonb_build_object('nombre', t.nombre, 'tope', t.tope, 'segundos', t.segundos, 'ventana', v.ventana, 'usados', coalesce(c.usados, 0))),
+         bool_and(coalesce(c.usados, 0) < t.tope)
+    into v_leidos, v_entran
+    from jsonb_to_recordset(p_topes) as t(nombre text, tope integer, segundos integer)
+    cross join lateral (select to_timestamp(floor((v_ahora - 18000) / t.segundos) * t.segundos + 18000) as ventana) v
+    left join api_consumo c on c.quien = p_quien and c.tope = t.nombre and c.ventana = v.ventana;
+
+  if v_entran then
+    insert into api_consumo as c (quien, tope, ventana, usados)
+      select p_quien, t.nombre, t.ventana, 1 from jsonb_to_recordset(v_leidos) as t(nombre text, ventana timestamptz)
+      on conflict (quien, tope, ventana) do update set usados = c.usados + 1;
+  end if;
+  return query
+    select t.nombre, t.usados < t.tope, greatest(t.tope - t.usados - case when v_entran then 1 else 0 end, 0),
+           greatest(1, ceil(extract(epoch from t.ventana) + t.segundos - v_ahora)::integer)
+      from jsonb_to_recordset(v_leidos) as t(nombre text, tope integer, segundos integer, ventana timestamptz, usados integer);
 end;
 $function$
 ;
@@ -1497,6 +1611,23 @@ begin
     raise exception 'No se pudo elegir el buró: sólo la administración puede cambiarlo';
   end if;
   return p_clave;
+end;
+$function$
+;
+CREATE OR REPLACE FUNCTION public.emitir_ficha_de_la_api(p_client_id text, p_asercion text, p_asercion_vence timestamp with time zone, p_ficha text, p_alcances text[], p_ficha_vence timestamp with time zone)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+begin
+  delete from api_aserciones where vence_el < now() - interval '1 day';
+  delete from api_fichas where vence_el < now() - interval '1 day';
+  insert into api_aserciones (client_id, huella, vence_el) values (p_client_id, p_asercion, p_asercion_vence) on conflict do nothing;
+  if not found then
+    return false;
+  end if;
+  insert into api_fichas (huella, client_id, alcances, vence_el) values (p_ficha, p_client_id, p_alcances, p_ficha_vence);
+  return true;
 end;
 $function$
 ;
@@ -1639,6 +1770,18 @@ AS $function$
   select (t at time zone 'America/Guayaquil')::date;
 $function$
 ;
+CREATE OR REPLACE FUNCTION public.ficha_de_la_api(p_ficha text, p_ip text)
+ RETURNS TABLE(client_id text, sandbox boolean, alcances text[], cuenta_id uuid, ip_permitida boolean)
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'public'
+AS $function$
+  select c.client_id, c.sandbox, array(select unnest(f.alcances) intersect select unnest(c.alcances)), c.cuenta_id, c.ip_permitida
+    from api_fichas f
+    cross join lateral cliente_de_la_api(f.client_id, p_ip) c
+   where f.huella = p_ficha and f.vence_el > now();
+$function$
+;
 CREATE OR REPLACE FUNCTION public.fuentes_de_peso_con_error(p_estado jsonb)
  RETURNS text[]
  LANGUAGE sql
@@ -1760,6 +1903,43 @@ begin
     'analista'
   );
   return new;
+end;
+$function$
+;
+CREATE OR REPLACE FUNCTION public.informar_decision(p_id uuid, p_decision text, p_decidida_el timestamp with time zone, p_motivo text, p_informada jsonb, p_clave text, p_huella text, p_actor uuid)
+ RETURNS text
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_solicitud solicitudes;
+  v_huella text;
+begin
+  if p_decision not in ('aprobado', 'rechazado', 'desistido') then
+    raise exception 'La decisión es aprobado, rechazado o desistido.';
+  end if;
+  select * into v_solicitud from solicitudes where id = p_id and origen = 'api' for update;
+  if not found then
+    return 'no_encontrada';
+  end if;
+  select d ->> 'huella' into v_huella from jsonb_array_elements(v_solicitud.decisiones) d where d ->> 'clave' = p_clave limit 1;
+  if found then
+    return case when v_huella = p_huella then 'repetida' else 'clave_reutilizada' end;
+  end if;
+  if v_solicitud.estado <> 'evaluada' then
+    return 'estado_no_permite';
+  end if;
+  update solicitudes
+     set decision = p_decision,
+         decision_motivo = p_motivo,
+         decidida_por = p_actor,
+         decidida_el = p_decidida_el,
+         -- `informada` es lo que mandó la institución: su palabra exacta, quién decidió, el monto y el plazo.
+         decisiones = decisiones || jsonb_build_array(jsonb_build_object(
+           'decision', p_decision, 'motivo', p_motivo, 'decididaPor', p_actor, 'decididaEl', p_decidida_el,
+           'origen', 'api', 'informadaEl', now(), 'informada', p_informada, 'clave', p_clave, 'huella', p_huella))
+   where id = p_id;
+  return 'registrada';
 end;
 $function$
 ;
@@ -2932,6 +3112,54 @@ AS $function$
             from analysis_results group by 1, 2) x;
 $function$
 ;
+CREATE OR REPLACE FUNCTION public.levantar_bloqueo_de_lista_negra(p_client_id uuid, p_motivo text)
+ RETURNS timestamp with time zone
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_motivo text := trim(coalesce(p_motivo, ''));
+  v_visto_el text;
+  v_consultado_el timestamptz;
+  v_levantado_el timestamptz;
+begin
+  if not exists (select 1 from profiles where id = auth.uid() and rol = 'admin') then
+    raise exception 'Sólo un administrador puede levantar el bloqueo.' using errcode = '42501';
+  end if;
+  if length(v_motivo) < 10 or length(v_motivo) > 500 then
+    raise exception 'Escribí el motivo: cómo se verificó que la persona salió de la lista (de 10 a 500 caracteres).';
+  end if;
+
+  -- Dos administradores a la vez dejarían dos constancias del mismo levantamiento.
+  perform 1 from clients where id = p_client_id for update;
+
+  select h.hallazgo ->> 'vistoEl', p.created_at
+    into v_visto_el, v_consultado_el
+    from (select created_at, control_bloqueo from client_profiles
+           where client_id = p_client_id order by created_at desc limit 1) p
+    cross join lateral jsonb_array_elements(coalesce(p.control_bloqueo -> 'hallazgos', '[]'::jsonb)) h(hallazgo)
+   where h.hallazgo ->> 'code' = 'lista_negra' and (h.hallazgo ->> 'bloqueante')::boolean
+   limit 1;
+
+  if v_consultado_el is null then
+    raise exception 'La última consulta de esta persona no tiene un bloqueo por lista negra.';
+  end if;
+  if v_visto_el is null then
+    raise exception 'La lista negra trae hoy a esta persona: el bloqueo no se puede levantar mientras figure.';
+  end if;
+  if exists (select 1 from audit_log where client_id = p_client_id
+              and action = 'bloqueo.lista_negra_levantado' and created_at >= v_consultado_el) then
+    raise exception 'Este bloqueo ya se levantó. Rige desde el próximo análisis.';
+  end if;
+
+  insert into audit_log (actor, action, client_id, meta)
+  values (auth.uid(), 'bloqueo.lista_negra_levantado', p_client_id, jsonb_build_object('motivo', v_motivo, 'vistoEl', v_visto_el))
+  returning created_at into v_levantado_el;
+  return v_levantado_el;
+end;
+$function$
+;
 CREATE OR REPLACE FUNCTION public.liberar_items_abandonados(minutos integer DEFAULT 10)
  RETURNS integer
  LANGUAGE sql
@@ -3119,6 +3347,35 @@ select jsonb_build_object(
   )
 )
 from base b;
+$function$
+;
+CREATE OR REPLACE FUNCTION public.reclamar_avisos_de_la_api(p_max integer DEFAULT 8)
+ RETURNS TABLE(id uuid, solicitud_id uuid, url text, secreto text, ocurrido_el timestamp with time zone, intentos integer)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+#variable_conflict use_column
+begin
+  perform pg_advisory_xact_lock(hashtext('reclamar_avisos_de_la_api'));
+  return query
+  with listos as (
+    select a.id, a.proximo_intento_el,
+           row_number() over (partition by a.client_id order by a.proximo_intento_el)
+             + (select count(*) from api_avisos o where o.client_id = a.client_id and o.estado = 'pendiente' and o.reclamado_hasta > now()) as lugar
+      from api_avisos a
+     where a.estado = 'pendiente' and a.proximo_intento_el <= now() and (a.reclamado_hasta is null or a.reclamado_hasta <= now())
+  ), tomados as (
+    update api_avisos a
+       set intentos = a.intentos + 1, reclamado_hasta = now() + interval '60 seconds'
+      from api_clientes c, vault.decrypted_secrets s
+     where a.id in (select l.id from listos l where l.lugar <= 4 order by l.proximo_intento_el limit p_max)
+       and c.client_id = a.client_id and c.activo and c.aviso_url is not null
+       and s.name = 'aviso_api_' || c.client_id
+    returning a.id, a.solicitud_id, c.aviso_url, s.decrypted_secret, a.ocurrido_el, a.intentos
+  )
+  select * from tomados;
+end;
 $function$
 ;
 CREATE OR REPLACE FUNCTION public.reclamar_evaluaciones(p_max integer DEFAULT 4, p_tope_en_vuelo integer DEFAULT 8, p_segundos integer DEFAULT 180)
@@ -3500,6 +3757,34 @@ begin
 end;
 $function$
 ;
+CREATE OR REPLACE FUNCTION public.registrar_aviso_de_la_api(p_client_id text, p_url text, p_secreto text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_nombre text := 'aviso_api_' || p_client_id;
+  v_id uuid;
+begin
+  if p_url is not null and p_secreto !~ '^whsec_[A-Za-z0-9+/]{43}=$' then
+    raise exception 'El secreto son 32 bytes en base64 con el prefijo whsec_.';
+  end if;
+  update api_clientes set aviso_url = p_url where client_id = p_client_id;
+  if not found then
+    raise exception 'Esa credencial no existe.';
+  end if;
+  select id into v_id from vault.secrets where name = v_nombre;
+  if p_url is null then
+    delete from vault.secrets where id = v_id;
+  elsif v_id is null then
+    perform vault.create_secret(p_secreto, v_nombre, 'Firma de los avisos de la API (168)');
+  else
+    perform vault.update_secret(v_id, p_secreto);
+  end if;
+end;
+$function$
+;
 CREATE OR REPLACE FUNCTION public.registrar_evento(p_accion text, p_client_id uuid DEFAULT NULL::uuid, p_meta jsonb DEFAULT '{}'::jsonb)
  RETURNS void
  LANGUAGE plpgsql
@@ -3810,6 +4095,15 @@ alter table public."analysis_results" alter column "created_at" set default now(
 alter table public."analysis_results" alter column "client_profile_vinculo" set default 'exacto'::text;
 alter table public."analysis_results" alter column "acciones_sugeridas" set default '[]'::jsonb;
 alter table public."analysis_results" alter column "veredicto_origen" set default 'modelo'::text;
+alter table public."api_avisos" alter column "id" set default gen_random_uuid();
+alter table public."api_avisos" alter column "estado" set default 'pendiente'::text;
+alter table public."api_avisos" alter column "ocurrido_el" set default now();
+alter table public."api_avisos" alter column "intentos" set default 0;
+alter table public."api_avisos" alter column "proximo_intento_el" set default now();
+alter table public."api_clientes" alter column "sandbox" set default true;
+alter table public."api_clientes" alter column "activo" set default true;
+alter table public."api_clientes" alter column "creado_el" set default now();
+alter table public."api_fichas" alter column "emitida_el" set default now();
 alter table public."audit_log" alter column "id" set default gen_random_uuid();
 alter table public."audit_log" alter column "meta" set default '{}'::jsonb;
 alter table public."audit_log" alter column "created_at" set default now();
@@ -3984,6 +4278,11 @@ alter table public."standard_profile_segment_config" alter column "updated_at" s
 -- ------------------------------------------------------------
 alter table public."alertas" add constraint "alertas_pkey" PRIMARY KEY (id);
 alter table public."analysis_results" add constraint "analysis_results_pkey" PRIMARY KEY (id);
+alter table public."api_aserciones" add constraint "api_aserciones_pkey" PRIMARY KEY (client_id, huella);
+alter table public."api_avisos" add constraint "api_avisos_pkey" PRIMARY KEY (id);
+alter table public."api_clientes" add constraint "api_clientes_pkey" PRIMARY KEY (client_id);
+alter table public."api_consumo" add constraint "api_consumo_pkey" PRIMARY KEY (quien, tope, ventana);
+alter table public."api_fichas" add constraint "api_fichas_pkey" PRIMARY KEY (huella);
 alter table public."audit_log" add constraint "audit_log_pkey" PRIMARY KEY (id);
 alter table public."aval_field_config" add constraint "aval_field_config_pkey" PRIMARY KEY (grupo, campo);
 alter table public."client_profiles" add constraint "client_profiles_pkey" PRIMARY KEY (id);
@@ -4049,6 +4348,7 @@ alter table public."solicitudes" add constraint "solicitudes_pkey" PRIMARY KEY (
 alter table public."standard_profile_field_config" add constraint "standard_profile_field_config_pkey" PRIMARY KEY (grupo, campo);
 alter table public."standard_profile_segment_config" add constraint "standard_profile_segment_config_pkey" PRIMARY KEY (grupo);
 alter table public."alertas" add constraint "alertas_tipo_referencia_key" UNIQUE (tipo, referencia);
+alter table public."api_avisos" add constraint "api_avisos_solicitud_id_key" UNIQUE (solicitud_id);
 alter table public."clients" add constraint "clients_cedula_key" UNIQUE (cedula);
 alter table public."estandares_de_institucion" add constraint "estandares_de_institucion_version_key" UNIQUE (version);
 alter table public."estandares_de_institucion" add constraint "estandares_de_institucion_vigente_desde_key" UNIQUE (vigente_desde);
@@ -4071,6 +4371,16 @@ alter table public."analysis_results" add constraint "analysis_results_recomenda
 alter table public."analysis_results" add constraint "analysis_results_salida_base_valida" CHECK ((salida_base = ANY (ARRAY['aprobacion_directa'::text, 'aprobar'::text, 'cambio_de_condiciones'::text, 'condicionado'::text, 'revisar'::text, 'negar'::text])));
 alter table public."analysis_results" add constraint "analysis_results_salida_valida" CHECK ((salida = ANY (ARRAY['aprobacion_directa'::text, 'aprobar'::text, 'cambio_de_condiciones'::text, 'condicionado'::text, 'revisar'::text, 'negar'::text])));
 alter table public."analysis_results" add constraint "analysis_results_veredicto_origen_check" CHECK ((veredicto_origen = ANY (ARRAY['modelo'::text, 'control_bloqueo'::text, 'sin_veredicto'::text])));
+alter table public."api_aserciones" add constraint "api_aserciones_huella_check" CHECK ((huella ~ '^[0-9a-f]{64}$'::text));
+alter table public."api_avisos" add constraint "api_avisos_estado_check" CHECK ((estado = ANY (ARRAY['pendiente'::text, 'entregado'::text, 'no_entregado'::text])));
+alter table public."api_clientes" add constraint "api_clientes_alcances_check" CHECK (((cardinality(alcances) > 0) AND (alcances <@ ARRAY['evaluaciones:crear'::text, 'evaluaciones:leer'::text, 'decisiones:escribir'::text, 'simulaciones:crear'::text, 'capacidades:crear'::text, 'estimaciones:crear'::text])));
+alter table public."api_clientes" add constraint "api_clientes_aviso_url_check" CHECK (((aviso_url IS NULL) OR ((length(aviso_url) <= 500) AND (aviso_url ~ '^https://([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z][a-z0-9-]*[a-z0-9](/[^\s#]*)?$'::text))));
+alter table public."api_clientes" add constraint "api_clientes_claves_publicas_check" CHECK (((jsonb_typeof(claves_publicas) = 'array'::text) AND (jsonb_array_length(claves_publicas) >= 1) AND (jsonb_array_length(claves_publicas) <= 3) AND (NOT jsonb_path_exists(claves_publicas, '$[*]."d"'::jsonpath))));
+alter table public."api_clientes" add constraint "api_clientes_client_id_check" CHECK ((client_id ~ '^[a-z0-9][a-z0-9-]{2,63}$'::text));
+alter table public."api_clientes" add constraint "api_clientes_ips_permitidas_check" CHECK (((cardinality(ips_permitidas) > 0) AND (NOT (('0.0.0.0/0'::cidr)::inet = ANY ((ips_permitidas)::inet[]))) AND (NOT (('::/0'::cidr)::inet = ANY ((ips_permitidas)::inet[])))));
+alter table public."api_clientes" add constraint "api_clientes_nombre_check" CHECK ((length(btrim(nombre)) > 0));
+alter table public."api_consumo" add constraint "api_consumo_usados_check" CHECK ((usados > 0));
+alter table public."api_fichas" add constraint "api_fichas_huella_check" CHECK ((huella ~ '^[0-9a-f]{64}$'::text));
 alter table public."client_profiles" add constraint "client_profiles_origen_check" CHECK ((origen = ANY (ARRAY['consulta'::text, 'lote'::text])));
 alter table public."clients" add constraint "clients_cedula_bien_formada" CHECK (public.cedula_bien_formada(cedula));
 alter table public."consultas_aval" add constraint "consultas_aval_ambiente_check" CHECK ((ambiente = ANY (ARRAY['prueba'::text, 'produccion'::text])));
@@ -4186,7 +4496,7 @@ alter table public."solicitudes" add constraint "solicitudes_clave_idempotencia_
 alter table public."solicitudes" add constraint "solicitudes_condiciones_completas" CHECK (((modalidad = 'basico'::text) OR ((monto IS NOT NULL) AND (plazo_meses IS NOT NULL) AND (tasa_nominal_anual IS NOT NULL))));
 alter table public."solicitudes" add constraint "solicitudes_decision_check" CHECK (((decision IS NULL) OR (decision = ANY (ARRAY['aprobado'::text, 'rechazado'::text, 'desistido'::text]))));
 alter table public."solicitudes" add constraint "solicitudes_destino_check" CHECK (((destino IS NULL) OR (length(destino) <= 200)));
-alter table public."solicitudes" add constraint "solicitudes_estado_check" CHECK ((estado = ANY (ARRAY['en_evaluacion'::text, 'evaluada'::text, 'fallida'::text])));
+alter table public."solicitudes" add constraint "solicitudes_estado_check" CHECK ((estado = ANY (ARRAY['en_evaluacion'::text, 'evaluada'::text, 'fallida'::text, 'cancelada'::text])));
 alter table public."solicitudes" add constraint "solicitudes_fallo_codigo_check" CHECK (((fallo_codigo IS NULL) OR (fallo_codigo = ANY (ARRAY['plazo_vencido'::text, 'fuentes_no_disponibles'::text, 'buro_requiere_consulta_previa'::text, 'tope_diario_agotado'::text, 'buro_no_disponible'::text, 'identificacion_no_encontrada'::text, 'error_interno'::text]))));
 alter table public."solicitudes" add constraint "solicitudes_garantia_check" CHECK (((garantia IS NULL) OR (length(garantia) <= 200)));
 alter table public."solicitudes" add constraint "solicitudes_huella_del_pedido_check" CHECK (((huella_del_pedido IS NULL) OR (huella_del_pedido ~ '^sha256:[0-9a-f]{64}$'::text)));
@@ -4917,6 +5227,9 @@ select "activo", "clave", "es_buro", "nombre", "notas" from jsonb_populate_recor
 
 insert into public."config_operativa" ("clave", "descripcion", "valor")
 select "clave", "descripcion", "valor" from jsonb_populate_recordset(null::public."config_operativa", '[
+{"clave":"api_tope_pedidos_por_minuto","descripcion":"Cuántos pedidos de cualquier tipo por minuto puede hacer cada credencial de la API, contando las lecturas. Provisorio.","valor":600},
+{"clave":"api_tope_por_dia","descripcion":"Cuántas evaluaciones por día puede pedir cada credencial de la API. Provisorio: falta que lo decida el negocio.","valor":2000},
+{"clave":"api_tope_por_minuto","descripcion":"Cuántas evaluaciones por minuto puede pedir cada credencial de la API.","valor":60},
 {"clave":"avisos_presupuesto_pct","descripcion":"En qué porcentajes del presupuesto avisar. El tope de consumo es el único incidente que se puede anticipar: avisando antes deja de ser una caída y pasa a ser una tarea.","valor":[70,85,100]},
 {"clave":"dias_validez_perfil","descripcion":"Cuántos días vale un Perfil del Cliente antes de volver a consultar la fuente. Lo usan las consultas por lote para no repetir a quien ya fue consultado. Es el mismo criterio que aplica la pantalla de Análisis con IA.","valor":7},
 {"clave":"presupuesto_llm_mensual_usd","descripcion":"Cuánto se está dispuesto a gastar por mes en el modelo. En cero significa SIN DEFINIR: no se avisa nada. Es el punto 4.6 del temario de puesta en marcha.","valor":0},
@@ -5023,7 +5336,7 @@ select "calificacion_peor_que", "calificaciones_impago", "calificaciones_observa
 
 select setval('public.criterio_version_numero_seq', 1);
 
-insert into public.esquema_version (version, archivo, aplicada_por) values (163, 'línea base: 001 a 163 (supabase/linea-base/linea-base.sql)', 'linea-base');
+insert into public.esquema_version (version, archivo, aplicada_por) values (168, 'línea base: 001 a 168 (supabase/linea-base/linea-base.sql)', 'linea-base');
 
 -- ------------------------------------------------------------
 -- Claves foráneas
@@ -5034,6 +5347,11 @@ alter table public."analysis_results" add constraint "analysis_results_criterio_
 alter table public."analysis_results" add constraint "analysis_results_ingestion_run_id_fkey" FOREIGN KEY (ingestion_run_id) REFERENCES public.ingestion_runs(id) ON DELETE CASCADE;
 alter table public."analysis_results" add constraint "analysis_results_reutiliza_analisis_id_fkey" FOREIGN KEY (reutiliza_analisis_id) REFERENCES public.analysis_results(id) ON DELETE SET NULL;
 alter table public."analysis_results" add constraint "analysis_results_rules_version_fkey" FOREIGN KEY (rules_version) REFERENCES public.scoring_rules_versions(version);
+alter table public."api_aserciones" add constraint "api_aserciones_client_id_fkey" FOREIGN KEY (client_id) REFERENCES public.api_clientes(client_id) ON DELETE CASCADE;
+alter table public."api_avisos" add constraint "api_avisos_client_id_fkey" FOREIGN KEY (client_id) REFERENCES public.api_clientes(client_id) ON DELETE CASCADE;
+alter table public."api_avisos" add constraint "api_avisos_solicitud_id_fkey" FOREIGN KEY (solicitud_id) REFERENCES public.solicitudes(id) ON DELETE CASCADE;
+alter table public."api_clientes" add constraint "api_clientes_cuenta_id_fkey" FOREIGN KEY (cuenta_id) REFERENCES public.profiles(id);
+alter table public."api_fichas" add constraint "api_fichas_client_id_fkey" FOREIGN KEY (client_id) REFERENCES public.api_clientes(client_id) ON DELETE CASCADE;
 alter table public."audit_log" add constraint "audit_log_client_id_fkey" FOREIGN KEY (client_id) REFERENCES public.clients(id) ON DELETE SET NULL;
 alter table public."client_profiles" add constraint "client_profiles_client_id_fkey" FOREIGN KEY (client_id) REFERENCES public.clients(id) ON DELETE CASCADE;
 alter table public."consultas_aval" add constraint "consultas_aval_client_id_fkey" FOREIGN KEY (client_id) REFERENCES public.clients(id) ON DELETE SET NULL;
@@ -5111,6 +5429,7 @@ alter table public."proveedor_info_1_resource_config" add constraint "novadata_r
 alter table public."resumen_por_persona" add constraint "resumen_por_persona_client_id_fkey" FOREIGN KEY (client_id) REFERENCES public.clients(id) ON DELETE CASCADE;
 alter table public."resumen_por_persona" add constraint "resumen_por_persona_consulta_buro_id_fkey" FOREIGN KEY (consulta_buro_id) REFERENCES public.consultas_equifax(id) ON DELETE SET NULL;
 alter table public."solicitudes" add constraint "solicitudes_analysis_result_id_fkey" FOREIGN KEY (analysis_result_id) REFERENCES public.analysis_results(id) ON DELETE SET NULL;
+alter table public."solicitudes" add constraint "solicitudes_api_cliente_fkey" FOREIGN KEY (api_cliente) REFERENCES public.api_clientes(client_id);
 alter table public."solicitudes" add constraint "solicitudes_client_id_fkey" FOREIGN KEY (client_id) REFERENCES public.clients(id) ON DELETE SET NULL;
 alter table public."solicitudes" add constraint "solicitudes_client_profile_id_fkey" FOREIGN KEY (client_profile_id) REFERENCES public.client_profiles(id) ON DELETE SET NULL;
 alter table public."solicitudes" add constraint "solicitudes_consulta_equifax_id_fkey" FOREIGN KEY (consulta_equifax_id) REFERENCES public.consultas_equifax(id) ON DELETE SET NULL;
@@ -5126,7 +5445,11 @@ CREATE INDEX analysis_results_client_id_created_at_idx ON public.analysis_result
 CREATE INDEX analysis_results_client_profile_id_idx ON public.analysis_results USING btree (client_profile_id);
 CREATE INDEX analysis_results_huella_idx ON public.analysis_results USING btree (client_id, huella_pedido) WHERE (huella_pedido IS NOT NULL);
 CREATE INDEX analysis_results_reutiliza_idx ON public.analysis_results USING btree (reutiliza_analisis_id) WHERE (reutiliza_analisis_id IS NOT NULL);
+CREATE INDEX api_aserciones_vence_idx ON public.api_aserciones USING btree (vence_el);
+CREATE INDEX api_avisos_pendientes_idx ON public.api_avisos USING btree (proximo_intento_el) WHERE (estado = 'pendiente'::text);
+CREATE INDEX api_fichas_vence_idx ON public.api_fichas USING btree (vence_el);
 CREATE INDEX audit_log_actor_fecha_idx ON public.audit_log USING btree (actor, created_at DESC);
+CREATE INDEX audit_log_levantamientos_idx ON public.audit_log USING btree (client_id, created_at DESC) WHERE (action = 'bloqueo.lista_negra_levantado'::text);
 CREATE INDEX client_profiles_client_id_created_at_idx ON public.client_profiles USING btree (client_id, created_at DESC);
 CREATE INDEX client_profiles_corte_iess ON public.client_profiles USING btree (created_at, fuente_corte, client_id) WHERE (((standard_profile -> 'fuentesIngreso'::text) ->> 'apareceEnUltimoCorte'::text) = 'true'::text);
 CREATE INDEX client_profiles_creado ON public.client_profiles USING btree (created_at);
@@ -5190,6 +5513,8 @@ CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users FOR EACH ROW EXEC
 CREATE TRIGGER resumen_tras_actualizar_analisis AFTER UPDATE ON public.analysis_results REFERENCING OLD TABLE AS viejas NEW TABLE AS nuevas FOR EACH STATEMENT EXECUTE FUNCTION public.resumen_por_persona_al_cambiar();
 CREATE TRIGGER resumen_tras_borrar_analisis AFTER DELETE ON public.analysis_results REFERENCING OLD TABLE AS viejas FOR EACH STATEMENT EXECUTE FUNCTION public.resumen_por_persona_al_cambiar();
 CREATE TRIGGER resumen_tras_insertar_analisis AFTER INSERT ON public.analysis_results REFERENCING NEW TABLE AS nuevas FOR EACH STATEMENT EXECUTE FUNCTION public.resumen_por_persona_al_cambiar();
+CREATE TRIGGER configuracion_con_historial AFTER INSERT OR DELETE OR UPDATE ON public.api_clientes FOR EACH ROW EXECUTE FUNCTION public.anotar_cambio_de_configuracion('client_id', 'creado_el');
+CREATE TRIGGER configuracion_vaciada_con_historial AFTER TRUNCATE ON public.api_clientes FOR EACH STATEMENT EXECUTE FUNCTION public.anotar_cambio_de_configuracion('client_id', 'creado_el');
 CREATE TRIGGER audit_log_sin_cambios BEFORE DELETE OR UPDATE ON public.audit_log FOR EACH ROW EXECUTE FUNCTION public.audit_log_inalterable();
 CREATE TRIGGER audit_log_sin_vaciar BEFORE TRUNCATE ON public.audit_log FOR EACH STATEMENT EXECUTE FUNCTION public.audit_log_inalterable();
 CREATE TRIGGER configuracion_con_historial AFTER INSERT OR DELETE OR UPDATE ON public.aval_field_config FOR EACH ROW EXECUTE FUNCTION public.anotar_cambio_de_configuracion('grupo,campo', 'updated_at');
@@ -5217,6 +5542,7 @@ CREATE TRIGGER configuracion_vaciada_con_historial AFTER TRUNCATE ON public.prov
 CREATE TRIGGER configuracion_con_historial AFTER INSERT OR DELETE OR UPDATE ON public.proveedores FOR EACH ROW EXECUTE FUNCTION public.anotar_cambio_de_configuracion('clave', 'created_at');
 CREATE TRIGGER configuracion_vaciada_con_historial AFTER TRUNCATE ON public.proveedores FOR EACH STATEMENT EXECUTE FUNCTION public.anotar_cambio_de_configuracion('clave', 'created_at');
 CREATE TRIGGER resumen_tras_cambiar_el_buro AFTER UPDATE ON public.proveedores REFERENCING OLD TABLE AS viejas NEW TABLE AS nuevas FOR EACH STATEMENT EXECUTE FUNCTION public.resumen_por_persona_al_cambiar_el_buro();
+CREATE TRIGGER solicitudes_aviso_de_la_api AFTER UPDATE OF estado ON public.solicitudes FOR EACH ROW WHEN (((new.api_cliente IS NOT NULL) AND (old.estado = 'en_evaluacion'::text) AND (new.estado <> 'en_evaluacion'::text))) EXECUTE FUNCTION public.anotar_aviso_de_la_api();
 CREATE TRIGGER configuracion_con_historial AFTER INSERT OR DELETE OR UPDATE ON public.standard_profile_field_config FOR EACH ROW EXECUTE FUNCTION public.anotar_cambio_de_configuracion('grupo,campo', 'updated_at');
 CREATE TRIGGER configuracion_vaciada_con_historial AFTER TRUNCATE ON public.standard_profile_field_config FOR EACH STATEMENT EXECUTE FUNCTION public.anotar_cambio_de_configuracion('grupo,campo', 'updated_at');
 CREATE TRIGGER configuracion_con_historial AFTER INSERT OR DELETE OR UPDATE ON public.standard_profile_segment_config FOR EACH ROW EXECUTE FUNCTION public.anotar_cambio_de_configuracion('grupo', 'updated_at');
@@ -5227,6 +5553,11 @@ CREATE TRIGGER configuracion_vaciada_con_historial AFTER TRUNCATE ON public.stan
 -- ------------------------------------------------------------
 alter table public."alertas" enable row level security;
 alter table public."analysis_results" enable row level security;
+alter table public."api_aserciones" enable row level security;
+alter table public."api_avisos" enable row level security;
+alter table public."api_clientes" enable row level security;
+alter table public."api_consumo" enable row level security;
+alter table public."api_fichas" enable row level security;
 alter table public."audit_log" enable row level security;
 alter table public."aval_field_config" enable row level security;
 alter table public."client_profiles" enable row level security;
@@ -5301,6 +5632,14 @@ create policy "alertas_read_admin" on public.alertas for select to public
   WHERE ((profiles.id = auth.uid()) AND (profiles.rol = 'admin'::text)))));
 create policy "analysis_results_read" on public.analysis_results for select to public
   using ((auth.role() = 'authenticated'::text));
+create policy "api_avisos_lectura" on public.api_avisos for select to public
+  using ((EXISTS ( SELECT 1
+   FROM public.profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.rol = 'admin'::text)))));
+create policy "api_clientes_lectura" on public.api_clientes for select to public
+  using ((EXISTS ( SELECT 1
+   FROM public.profiles
+  WHERE ((profiles.id = auth.uid()) AND (profiles.rol = 'admin'::text)))));
 create policy "audit_log_read" on public.audit_log for select to public
   using ((auth.role() = 'authenticated'::text));
 create policy "aval_field_config_read" on public.aval_field_config for select to public
@@ -5669,6 +6008,18 @@ grant delete, insert, maintain, references, select, trigger, truncate, update on
 revoke all on table public."analysis_results" from public, anon, authenticated, service_role;
 grant delete, insert, maintain, references, select, trigger, truncate, update on table public."analysis_results" to authenticated;
 grant delete, insert, maintain, references, select, trigger, truncate, update on table public."analysis_results" to service_role;
+revoke all on table public."api_aserciones" from public, anon, authenticated, service_role;
+grant delete, insert, maintain, references, select, trigger, truncate, update on table public."api_aserciones" to service_role;
+revoke all on table public."api_avisos" from public, anon, authenticated, service_role;
+grant select on table public."api_avisos" to authenticated;
+grant delete, insert, maintain, references, select, trigger, truncate, update on table public."api_avisos" to service_role;
+revoke all on table public."api_clientes" from public, anon, authenticated, service_role;
+grant select on table public."api_clientes" to authenticated;
+grant delete, insert, maintain, references, select, trigger, truncate, update on table public."api_clientes" to service_role;
+revoke all on table public."api_consumo" from public, anon, authenticated, service_role;
+grant delete, insert, maintain, references, select, trigger, truncate, update on table public."api_consumo" to service_role;
+revoke all on table public."api_fichas" from public, anon, authenticated, service_role;
+grant delete, insert, maintain, references, select, trigger, truncate, update on table public."api_fichas" to service_role;
 revoke all on table public."audit_log" from public, anon, authenticated, service_role;
 grant delete, insert, maintain, references, select, trigger, truncate, update on table public."audit_log" to authenticated;
 grant delete, insert, maintain, references, select, trigger, truncate, update on table public."audit_log" to service_role;
@@ -5893,6 +6244,8 @@ grant execute on function public."activar_modelo_de_ingreso"(uuid) to service_ro
 revoke all on function public."agregar_por_campo"(text, text) from public, anon, authenticated, service_role;
 grant execute on function public."agregar_por_campo"(text, text) to authenticated;
 grant execute on function public."agregar_por_campo"(text, text) to service_role;
+revoke all on function public."anotar_aviso_de_la_api"() from public, anon, authenticated, service_role;
+grant execute on function public."anotar_aviso_de_la_api"() to service_role;
 revoke all on function public."anotar_cambio_de_configuracion"() from public, anon, authenticated, service_role;
 grant execute on function public."anotar_cambio_de_configuracion"() to service_role;
 revoke all on function public."audit_log_inalterable"() from public, anon, authenticated, service_role;
@@ -5909,9 +6262,13 @@ grant execute on function public."cancelar_lote"(uuid) to service_role;
 revoke all on function public."cedula_bien_formada"(text) from public, anon, authenticated, service_role;
 grant execute on function public."cedula_bien_formada"(text) to authenticated;
 grant execute on function public."cedula_bien_formada"(text) to service_role;
+revoke all on function public."cliente_de_la_api"(text, text) from public, anon, authenticated, service_role;
+grant execute on function public."cliente_de_la_api"(text, text) to service_role;
 revoke all on function public."consultas_equifax_crudo_inmutable"() from public, anon, authenticated, service_role;
 grant execute on function public."consultas_equifax_crudo_inmutable"() to authenticated;
 grant execute on function public."consultas_equifax_crudo_inmutable"() to service_role;
+revoke all on function public."consumir_topes_de_la_api"(text, jsonb) from public, anon, authenticated, service_role;
+grant execute on function public."consumir_topes_de_la_api"(text, jsonb) to service_role;
 revoke all on function public."corte_iess_vigente"() from public, anon, authenticated, service_role;
 grant execute on function public."corte_iess_vigente"() to authenticated;
 grant execute on function public."corte_iess_vigente"() to service_role;
@@ -5925,6 +6282,8 @@ grant execute on function public."decidir_solicitud"(uuid, text, text, uuid) to 
 revoke all on function public."elegir_buro"(text) from public, anon, authenticated, service_role;
 grant execute on function public."elegir_buro"(text) to authenticated;
 grant execute on function public."elegir_buro"(text) to service_role;
+revoke all on function public."emitir_ficha_de_la_api"(text, text, timestamp with time zone, text, text[], timestamp with time zone) from public, anon, authenticated, service_role;
+grant execute on function public."emitir_ficha_de_la_api"(text, text, timestamp with time zone, text, text[], timestamp with time zone) to service_role;
 revoke all on function public."equifax_reemplazar_tablas"(uuid, jsonb, jsonb, text, text) from public, anon, authenticated, service_role;
 grant execute on function public."equifax_reemplazar_tablas"(uuid, jsonb, jsonb, text, text) to service_role;
 revoke all on function public."estandar_vigente"() from public, anon, authenticated, service_role;
@@ -5936,6 +6295,8 @@ grant execute on function public."estandares_de_institucion_inalterable"() to se
 revoke all on function public."fecha_ec"(timestamp with time zone) from public, anon, authenticated, service_role;
 grant execute on function public."fecha_ec"(timestamp with time zone) to authenticated;
 grant execute on function public."fecha_ec"(timestamp with time zone) to service_role;
+revoke all on function public."ficha_de_la_api"(text, text) from public, anon, authenticated, service_role;
+grant execute on function public."ficha_de_la_api"(text, text) to service_role;
 revoke all on function public."fuentes_de_peso_con_error"(jsonb) from public, anon, authenticated, service_role;
 grant execute on function public."fuentes_de_peso_con_error"(jsonb) to authenticated;
 grant execute on function public."fuentes_de_peso_con_error"(jsonb) to service_role;
@@ -5951,6 +6312,8 @@ grant execute on function public."grupo_de_antes"(jsonb) to service_role;
 revoke all on function public."handle_new_user"() from public, anon, authenticated, service_role;
 grant execute on function public."handle_new_user"() to authenticated;
 grant execute on function public."handle_new_user"() to service_role;
+revoke all on function public."informar_decision"(uuid, text, timestamp with time zone, text, jsonb, text, text, uuid) from public, anon, authenticated, service_role;
+grant execute on function public."informar_decision"(uuid, text, timestamp with time zone, text, jsonb, text, text, uuid) to service_role;
 revoke all on function public."lab_calidad_de_la_carga"(uuid) from public, anon, authenticated, service_role;
 grant execute on function public."lab_calidad_de_la_carga"(uuid) to authenticated;
 grant execute on function public."lab_calidad_de_la_carga"(uuid) to service_role;
@@ -6020,6 +6383,9 @@ grant execute on function public."lab_simular_politica"(uuid, jsonb) to service_
 revoke all on function public."lab_volumen_de_analisis"() from public, anon, authenticated, service_role;
 grant execute on function public."lab_volumen_de_analisis"() to authenticated;
 grant execute on function public."lab_volumen_de_analisis"() to service_role;
+revoke all on function public."levantar_bloqueo_de_lista_negra"(uuid, text) from public, anon, authenticated, service_role;
+grant execute on function public."levantar_bloqueo_de_lista_negra"(uuid, text) to authenticated;
+grant execute on function public."levantar_bloqueo_de_lista_negra"(uuid, text) to service_role;
 revoke all on function public."liberar_items_abandonados"(integer) from public, anon, authenticated, service_role;
 grant execute on function public."liberar_items_abandonados"(integer) to authenticated;
 grant execute on function public."liberar_items_abandonados"(integer) to service_role;
@@ -6028,6 +6394,8 @@ grant execute on function public."marcar_requisito"(uuid, text, boolean, uuid) t
 revoke all on function public."metricas_gerenciales"() from public, anon, authenticated, service_role;
 grant execute on function public."metricas_gerenciales"() to authenticated;
 grant execute on function public."metricas_gerenciales"() to service_role;
+revoke all on function public."reclamar_avisos_de_la_api"(integer) from public, anon, authenticated, service_role;
+grant execute on function public."reclamar_avisos_de_la_api"(integer) to service_role;
 revoke all on function public."reclamar_evaluaciones"(integer, integer, integer) from public, anon, authenticated, service_role;
 grant execute on function public."reclamar_evaluaciones"(integer, integer, integer) to service_role;
 revoke all on function public."reconstruir_resumen_por_persona"() from public, anon, authenticated, service_role;
@@ -6036,6 +6404,8 @@ revoke all on function public."refrescar_consultas_por_dia"(date) from public, a
 grant execute on function public."refrescar_consultas_por_dia"(date) to service_role;
 revoke all on function public."refrescar_resumen_por_persona"(uuid[]) from public, anon, authenticated, service_role;
 grant execute on function public."refrescar_resumen_por_persona"(uuid[]) to service_role;
+revoke all on function public."registrar_aviso_de_la_api"(text, text, text) from public, anon, authenticated, service_role;
+grant execute on function public."registrar_aviso_de_la_api"(text, text, text) to service_role;
 revoke all on function public."registrar_evento"(text, uuid, jsonb) from public, anon, authenticated, service_role;
 grant execute on function public."registrar_evento"(text, uuid, jsonb) to authenticated;
 grant execute on function public."registrar_evento"(text, uuid, jsonb) to service_role;
@@ -6078,6 +6448,7 @@ comment on column public.analysis_results.salida is 'La salida final (marco-v37)
 comment on column public.analysis_results.salida_base is 'La salida que calcularon las reglas antes de la IA.';
 comment on column public.analysis_results.score_fuera_de_banda is 'El score que dio el modelo cuando estaba fuera de la banda del riesgo y se recortó.';
 comment on column public.analysis_results.veredicto_origen is 'Quién decidió: modelo (el LLM), control_bloqueo (una regla determinística forzó negar; vale aunque el LLM haya fallado), sin_veredicto (el LLM falló y no hubo control que decidiera: NO hay dictamen).';
+comment on column public.api_clientes.aviso_url is 'A dónde se avisa que una evaluación terminó (168). La registra registrar_aviso_de_la_api().';
 comment on column public.client_profiles.duracion_fuentes_ms is 'Cuánto tardó la clasificación de fuentes de ingreso, aparte de la ingesta (duracion_ms mide el total y lo domina la consulta a la fuente).';
 comment on column public.client_profiles.duracion_ms is 'Milisegundos que tardó la ingesta a la fuente + construcción de la Estructura Estandarizada.';
 comment on column public.client_profiles.duracion_por_fuente_ms is 'Cuánto tardó cada fuente de Proveedor_Info_1, {fuente: ms} (119). null en los perfiles anteriores y en los reutilizados.';
@@ -6137,6 +6508,7 @@ comment on column public.resumen_por_persona.analisis_sobre_consulta_incompleta 
 comment on column public.resumen_por_persona.consulta_buro_id is 'La consulta vigente del buró de la institución de la que salen calificacion_baja y tiene_mora (132). null: salen del último perfil de Proveedor_Info_1.';
 comment on column public.resumen_por_persona.consulta_posterior_incompleta is 'La persona tiene una consulta posterior con más fuentes obligatorias faltantes; el resumen muestra la anterior, más completa (151).';
 comment on column public.servicio_estado.componente is 'llm, fuente_datos o canal_aviso. Los tres de los que depende que el servicio funcione y que alguien se entere cuando no.';
+comment on column public.solicitudes.api_cliente is 'La credencial que pidió la evaluación (166); null si la pidió una sesión de CrediScope.';
 comment on column public.solicitudes.autorizacion_huella is 'SHA-256 del documento o de la constancia de aceptación de la autorización del titular (135). El documento no se guarda.';
 comment on column public.solicitudes.decision is 'Lo que decidió la institución (134): la marca el analista. No es la recomendación del modelo (aprobar / revisar / negar).';
 comment on column public.solicitudes.decisiones is 'Todas las decisiones informadas, la vigente al final (134).';
@@ -6158,6 +6530,11 @@ comment on function public.fecha_ec(t timestamp with time zone) is 'El día cale
 comment on function public.liberar_items_abandonados(minutos integer) is 'Devuelve a pendiente lo que quedó tomado por una corrida que se cortó. La llama el trabajador al arrancar.';
 comment on function public.metricas_gerenciales() is 'Los números del Reporte Gerencial, calculados en la base sobre el último perfil y el último análisis de cada cliente. Reemplaza a calcularMetricas() en el navegador, que traía la cartera entera.';
 comment on table public.alertas is 'Un aviso por hecho, garantizado por la clave única (tipo, referencia). estado sin_canal = había algo que avisar y no había por dónde.';
+comment on table public.api_aserciones is 'Aserciones ya usadas (la huella de su jti), para que ninguna sirva dos veces (166).';
+comment on table public.api_avisos is 'Los avisos de evaluación terminada a la institución, con sus reintentos (168). Sin datos de personas.';
+comment on table public.api_clientes is 'Las credenciales de la API de la institución: clave pública, alcances e IP (166). Las da de alta scripts/clientes-de-la-api.mjs.';
+comment on table public.api_consumo is 'Cuánto usó cada credencial de la API de cada tope, por ventana (167). Se borra a los dos días.';
+comment on table public.api_fichas is 'Fichas de acceso emitidas, por su huella (166). Se borran al día de vencer.';
 comment on table public.aval_field_config is 'Qué campos de la estructura estandarizada de Aval (aval-estructura.ts) se usan de cara al análisis. Catálogo generado desde ESPEC, no escrito a mano -- ver scratchpad de la sesión que lo creó. Sin policy de insert/delete: el catálogo lo define el código, no la app.';
 comment on table public.config_operativa is 'Parámetros de operación editables sin desplegar. Ver docs/puesta-en-marcha-ifi.md.';
 comment on table public.consultas_aval is 'Consultas al buró Aval (fuente independiente de Proveedor_Info_1). respuesta_cruda = sobre original de Aval sin tocar; perfil = normalización aval-perfil.ts. Solo se guardan consultas A200.';
@@ -6227,6 +6604,12 @@ select cron.schedule('procesar-evaluaciones-crediscope', '* * * * *', '
        and (reclamada_hasta is null or reclamada_hasta <= now())
        and (proximo_intento_el is null or proximo_intento_el <= now())
        and decision is distinct from ''desistido''
+  ) or exists (
+    select 1 from api_avisos a join api_clientes c using (client_id)
+     where a.estado = ''pendiente''
+       and a.proximo_intento_el <= now()
+       and (a.reclamado_hasta is null or a.reclamado_hasta <= now())
+       and c.activo and c.aviso_url is not null
   );
   ');
 select cron.schedule('procesar-lote-crediscope', '* * * * *', '

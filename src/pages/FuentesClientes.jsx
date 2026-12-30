@@ -117,7 +117,7 @@ export default function FuentesClientes() {
             </select>
           </div>
           <div className="crediscope-descarga-campo" style={{ minWidth: 200 }}>
-            <label htmlFor="f-estado">Estado</label>
+            <label htmlFor="f-estado">Respaldo del ingreso</label>
             <select id="f-estado" className="crediscope-input" value={estadoFiltro} onChange={(e) => cambiar("estado", e.target.value)}>
               <option value="">Todos</option>
               {Object.entries(ETIQUETA_ESTADO).map(([k, v]) => (

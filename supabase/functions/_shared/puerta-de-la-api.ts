@@ -10,6 +10,8 @@
 //                                 con `Prefer: wait=N` si termina a tiempo)
 //   GET  /evaluaciones/{id}       el estado y, al terminar, el resultado
 //   GET  /evaluaciones?referencia= las evaluaciones de la institución con esa referencia
+//   POST /evaluaciones/{id}/cancelacion  antes de que se consulten las fuentes
+//   POST /evaluaciones/{id}/decision     qué decidió la institución
 //   POST /simulaciones, /capacidades-de-pago y /estimaciones-de-ingreso
 //                                 los módulos sueltos (modulos-de-la-api.ts)
 //   GET  /salud                   el estado del servicio, sin ficha
@@ -19,21 +21,20 @@
 // de la pantalla; la modalidad (`basico`, `pro`, `plus`) decide qué pasos corren,
 // y una modalidad nueva es una entrada más en modalidades.ts.
 //
-// QUIÉN LLAMA. Por ahora, la sesión de un administrador de CrediScope: la API
-// está apagada para terceros, y la modalidad Plus consulta al buró y se cobra. La
-// ficha OAuth con `private_key_jwt` (D2) reemplaza a esta autenticación sin tocar
-// el resto: acá se resuelve un `actor` y nada más depende de cómo se lo identificó.
+// QUIÉN LLAMA. La sesión de un administrador de CrediScope o, con el interruptor
+// API_CLIENTES=activo, la ficha de una credencial de la institución
+// (acceso-de-la-api.ts), que puede sólo lo que dicen sus alcances y desde sus IP. El
+// interruptor nace apagado: la API está cerrada para terceros. Las consultas de una
+// credencial quedan a nombre de la cuenta que responde por ella.
 //
 // EL SANDBOX. Con el interruptor encendido (API_SANDBOX=activo) se aceptan las
 // identificaciones de prueba de la especificación, que corren con los simuladores
 // (sandbox-pasos.ts); apagado, son `identificacion-invalida`. No abre la puerta a
-// nadie más: sigue siendo la sesión de un administrador. Cuando llegue OAuth, una
-// credencial de sandbox tiene que aceptar SÓLO estas identificaciones: si no, con
-// una credencial de prueba se consultaría a una persona de verdad.
+// nadie más. Una credencial de sandbox acepta SÓLO estas identificaciones y ve sólo
+// sus evaluaciones: si no, con una de prueba se consultaría a una persona de verdad.
+// Una de producción, al revés, no acepta ninguna.
 //
-// Lo que todavía no está (no se promete): la decisión humana
-// (`/evaluaciones/{id}/decision`), la cancelación, los avisos y los
-// topes por minuto y por día. Esas rutas contestan 404.
+// Al terminar, el aviso firmado lo manda el trabajador (avisos-de-la-api.ts).
 
 import { cabecerasSinCors } from "./cors.ts";
 import { exigirEsquema } from "./version-esquema.ts";
@@ -41,12 +42,15 @@ import type { Actor } from "./autorizacion.ts";
 import { type CodigoDeProblema, nuevoIdDePedido, respuestaDeProblema } from "./problema.ts";
 import { huellaDelPedido, validarPedidoDeLaApi } from "./pedido-de-evaluacion-api.ts";
 import { armarEvaluacion, esperaDeLaEvaluacion, VERSION_DE_LA_API } from "./evaluacion-de-la-api.ts";
-import { conElPlazoAplicado, esEstadoFinal, estadoDeLaApi, type FilaDeLaCola, idDeLaEvaluacion, plazoDeLaEvaluacion, uuidDeLaEvaluacion } from "./cola-de-evaluaciones.ts";
+import { conElPlazoAplicado, esEstadoFinal, estadoDeLaApi, type FilaDeLaCola, idDeLaEvaluacion, plazoDeLaEvaluacion, sePuedeCancelar, uuidDeLaEvaluacion } from "./cola-de-evaluaciones.ts";
 import { buroDeLaBase } from "./buro-de-la-institucion.ts";
 import { MODALIDADES_VERSION, pasosIniciales, type RegistroDePaso } from "./modalidades.ts";
 import { esIdentificacionSimulada } from "./identificacion.ts";
 import { datosDeLaEvaluacionSimulada } from "./sandbox-pasos.ts";
 import { MODULOS_DE_LA_API } from "./modulos-de-la-api.ts";
+import { validarDecisionInformada } from "./decision-de-la-api.ts";
+import { alcanceDeLaOperacion, clienteDeLaFicha, type ClienteDeLaApi, pedirFicha, PREFIJO_DE_LA_FICHA } from "./acceso-de-la-api.ts";
+import { consumirTopes, esperaEstimada, noLlegaAlPlazo } from "./topes-de-la-api.ts";
 import { rutaDeLaApi } from "./ruta-de-la-api.ts";
 
 // deno-lint-ignore no-explicit-any
@@ -61,9 +65,10 @@ const SONDEO_MS = 2_000;
 // Cuántas evaluaciones de la institución pueden estar en curso a la vez. Es un
 // valor de la institución, no de la plataforma: vive en config_operativa.
 const TOPE_EN_CURSO_POR_DEFECTO = 50;
-// Segundos que se estiman para terminar, según lo que corre cada modalidad
-// (Proveedor_Info_1 ~60 s, Equifax unos segundos, el modelo ~25 s; docs de la propuesta, 2.1 a 2.4).
-const ESPERA_BASE_S: Record<string, number> = { basico: 90, pro: 95, plus: 105 };
+// Los demás topes, si la configuración no trae uno (los de la 167).
+const TOPE_POR_MINUTO = 60;
+const TOPE_POR_DIA = 2_000;
+const TOPE_DE_PEDIDOS_POR_MINUTO = 600;
 
 export interface DependenciasDeLaPuerta {
   // Cliente de servicio de supabase-js.
@@ -74,9 +79,14 @@ export interface DependenciasDeLaPuerta {
   despertar: () => Promise<unknown>;
   /** El interruptor del sandbox. Sin decir nada, apagado. */
   sandboxActivo?: boolean;
+  /**
+   * El acceso con credenciales de la institución (`API_CLIENTES=activo`): la dirección de
+   * `/oauth/token`, que es la audiencia de la aserción. Sin decir nada, apagado.
+   */
+  clientes?: { urlDeLaFicha: string } | null;
 }
 
-export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo = false }: DependenciasDeLaPuerta): (req: Request) => Promise<Response> {
+export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo: sandboxEncendido = false, clientes = null }: DependenciasDeLaPuerta): (req: Request) => Promise<Response> {
   async function configNumero(clave: string, porDefecto: number): Promise<number> {
     const { data } = await db.from("config_operativa").select("valor").eq("clave", clave).maybeSingle();
     const n = Number(data?.valor);
@@ -149,21 +159,61 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo =
 
     // Quién llama, ANTES de mirar qué pide (CLAUDE.md, regla 6): el portón de
     // Supabase deja pasar la clave pública, que va en la página.
-    const actor: Actor | null = await identificar(req.headers.get("Authorization"));
+    let actor: Actor | null = null;
+    let credencial: ClienteDeLaApi | null = null;
+    const autorizacion = req.headers.get("Authorization");
+    try {
+      if (clientes && ruta === "/oauth/token" && req.method === "POST") {
+        const sinEsquema = await exigirEsquema(db, base);
+        return sinEsquema ? problema("servicio-no-disponible", "El servicio no está listo.", undefined, { "Retry-After": "60" }) : await pedirFicha(req, { db, audiencia: clientes.urlDeLaFicha, base });
+      }
+      if (clientes && autorizacion?.slice(7).startsWith(PREFIJO_DE_LA_FICHA)) {
+        const ficha = await clienteDeLaFicha(req, db);
+        if (ficha && !ficha.ipPermitida) return problema("sin-permiso", "El pedido no sale de una IP permitida para esta credencial.");
+        credencial = ficha?.cliente ?? null;
+        actor = credencial ? { id: credencial.cuentaId, rol: "admin" } : null;
+      } else {
+        actor = await identificar(autorizacion);
+      }
+    } catch (err) {
+      console.error("api-v1: acceso", (err as Error)?.name);
+      return problema("error-interno", "Algo falló de nuestro lado. Citá el idPedido al pedir soporte.");
+    }
     if (!actor) return problema("no-autenticado", "Falta la ficha de acceso o no es válida.", undefined, { "WWW-Authenticate": 'Bearer error="invalid_token"' });
-    // Plus puede consultar el buró y eso se cobra; hasta que la API tenga sus
-    // propias fichas con alcance por operación, sólo un administrador la usa.
-    if (actor.rol !== "admin") return problema("sin-permiso", "En esta etapa la API la usa sólo un administrador de CrediScope.");
+    // Plus puede consultar el buró y eso se cobra: sin una credencial con su alcance,
+    // sólo un administrador usa la API.
+    if (actor.rol !== "admin") return problema("sin-permiso", "Sin una credencial de la institución, la API la usa sólo un administrador de CrediScope.");
+    if (credencial) {
+      const alcance = alcanceDeLaOperacion(req.method, ruta);
+      if (alcance && !credencial.alcances.includes(alcance)) {
+        return problema("sin-permiso", `La ficha no tiene el alcance ${alcance}.`, undefined, { "WWW-Authenticate": `Bearer error="insufficient_scope", scope="${alcance}"` });
+      }
+    }
+    // Una credencial de producción no usa las identificaciones de prueba; una de sandbox, sólo ésas.
+    const soloSandbox = credencial?.sandbox === true;
+    const sandboxActivo = sandboxEncendido && (!credencial || soloSandbox);
+    if (soloSandbox && !sandboxEncendido) return problema("servicio-no-disponible", "El sandbox no está disponible.", undefined, { "Retry-After": "3600" });
+    // Una credencial ve sólo las evaluaciones de su lado: las simuladas o las de verdad.
+    const deSuLado = (s: Fila) => !credencial || esIdentificacionSimulada(s.identificacion) === soloSandbox;
+    const SOLO_DE_PRUEBA = "Una credencial de sandbox acepta sólo las identificaciones de prueba de la especificación.";
 
     const sinEsquema = await exigirEsquema(db, base);
     // El mensaje de la guarda habla de migraciones: no sale de acá.
     if (sinEsquema) return problema("servicio-no-disponible", "El servicio no está listo para recibir evaluaciones.", undefined, { "Retry-After": "60" });
 
     try {
+      // Todo pedido de una credencial cuenta, también una lectura: preguntar sin
+      // parar por el estado también gasta la base.
+      if (credencial) {
+        const pedidos = await consumirTopes(db, credencial.clientId, [{ nombre: "pedidos", tope: await configNumero("api_tope_pedidos_por_minuto", TOPE_DE_PEDIDOS_POR_MINUTO), segundos: 60 }]);
+        if (pedidos.rechazo) return problema(pedidos.rechazo.codigo, pedidos.rechazo.detalle, undefined, pedidos.encabezados);
+      }
       if (ruta === "/evaluaciones" && req.method === "POST") return await crear(req, actor);
       if (ruta === "/evaluaciones" && req.method === "GET") return await buscar(new URL(req.url).searchParams.get("referencia"));
       const m = /^\/evaluaciones\/([^/]+)$/.exec(ruta);
       if (m && req.method === "GET") return await leer(m[1]);
+      const accion = /^\/evaluaciones\/([^/]+)\/(cancelacion|decision)$/.exec(ruta);
+      if (accion && req.method === "POST") return accion[2] === "decision" ? await decidir(req, actor, accion[1]) : await cancelar(req, actor, accion[1]);
       // hasOwn: «/constructor» no es un módulo.
       if (req.method === "POST" && Object.hasOwn(MODULOS_DE_LA_API, ruta)) return await atenderModulo(req, actor, ruta);
       return problema("no-encontrada", "Esa operación no existe o todavía no está disponible en esta versión de la API.");
@@ -185,9 +235,9 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo =
       });
     }
 
-    function aceptada(s: Fila, enCurso: number, extra: Record<string, string> = {}): Response {
+    function aceptada(s: Fila, adelante: number, extra: Record<string, string> = {}): Response {
       const id = idDeLaEvaluacion(s.id);
-      const espera = (ESPERA_BASE_S[s.modalidad] ?? 90) + Math.floor(enCurso / 8) * 60;
+      const espera = esperaEstimada(s.modalidad, adelante);
       return json(
         { id, estado: estadoDeLaApi(s as unknown as FilaDeLaCola), referencia: s.referencia, recibidaEl: new Date(s.creada_el).toISOString(), esperaEstimadaSegundos: espera },
         202,
@@ -195,13 +245,83 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo =
       );
     }
 
-    async function leer(idPublico: string): Promise<Response> {
+    // Un id mal formado y uno que no existe responden igual: no se revela nada.
+    async function buscarPorId(idPublico: string): Promise<Fila | null> {
       const uuid = uuidDeLaEvaluacion(idPublico);
-      // Un id mal formado y uno que no existe responden igual: no se revela nada.
-      if (!uuid) return problema("no-encontrada");
-      const { data: s } = await db.from("solicitudes").select("*").eq("id", uuid).eq("origen", "api").maybeSingle();
+      if (!uuid) return null;
+      const { data } = await db.from("solicitudes").select("*").eq("id", uuid).eq("origen", "api").maybeSingle();
+      return data && deSuLado(data) ? data : null;
+    }
+
+    async function leer(idPublico: string): Promise<Response> {
+      const s = await buscarPorId(idPublico);
+      return s ? await respuestaDeLaEvaluacion(s) : problema("no-encontrada");
+    }
+
+    // Repetir la cancelación contesta lo mismo: el estado hace de clave de idempotencia.
+    async function cancelar(req: Request, actor: Actor, idPublico: string): Promise<Response> {
+      const clave = leerLaClave(req);
+      if (clave instanceof Response) return clave;
+      const cancelada = (s: Fila, extra: Record<string, string> = {}) =>
+        json({ id: idDeLaEvaluacion(s.id), estado: "cancelada", referencia: s.referencia, recibidaEl: new Date(s.creada_el).toISOString() }, 202, extra);
+      // Dos vueltas: entre leer y cancelar, el trabajador pudo reclamarla sin haber
+      // empezado todavía, y ahí se puede. Si ya tomó el paso, la segunda lectura lo ve.
+      for (let vuelta = 0; vuelta < 2; vuelta++) {
+        const s = await buscarPorId(idPublico);
+        if (!s) return problema("no-encontrada");
+        if (s.estado === "cancelada") return cancelada(s, { "Idempotent-Replayed": "true" });
+        const vista = conElPlazoAplicado(s as unknown as FilaDeLaCola);
+        if (esEstadoFinal(estadoDeLaApi(vista))) return problema("estado-no-permite", "La evaluación ya terminó.");
+        if (!sePuedeCancelar(vista)) return problema("estado-no-permite", "La evaluación ya empezó a consultar las fuentes: la consulta quedó hecha y registrada.");
+        const ahora = new Date().toISOString();
+        const { data, error } = await db
+          .from("solicitudes")
+          .update({ estado: "cancelada", terminada_el: ahora, reclamada_hasta: null, proximo_intento_el: null, actualizada_el: ahora })
+          .eq("id", s.id)
+          .eq("estado", "en_evaluacion")
+          .eq("actualizada_el", s.actualizada_el)
+          .select("*");
+        if (error) throw new Error("no se pudo cancelar");
+        if (!data?.[0]) continue;
+        await db.from("audit_log").insert({ actor: actor.id, action: "solicitud.cancelar", client_id: s.client_id ?? null, meta: { solicitud_id: s.id, origen: "api" } });
+        return cancelada(data[0]);
+      }
+      return problema("estado-no-permite", "La evaluación empezó mientras se cancelaba. Volvé a leerla.");
+    }
+
+    async function decidir(req: Request, actor: Actor, idPublico: string): Promise<Response> {
+      const pedido = await leerElPedido(req);
+      if (pedido instanceof Response) return pedido;
+      const s = await buscarPorId(idPublico);
       if (!s) return problema("no-encontrada");
-      return await respuestaDeLaEvaluacion(s);
+      const validado = validarDecisionInformada(pedido.cuerpo);
+      if (!validado.ok) return problema(validado.codigo, validado.detalle, validado.errores);
+      const d = validado.pedido;
+      const { data: suerte, error } = await db.rpc("informar_decision", {
+        p_id: s.id,
+        p_decision: d.decision,
+        p_decidida_el: d.decididaEl,
+        p_motivo: d.motivo,
+        p_informada: d.informada,
+        p_clave: pedido.claveDeIdempotencia,
+        p_huella: await huellaDelPedido(pedido.cuerpo),
+        p_actor: actor.id,
+      });
+      if (error) throw new Error("no se pudo registrar la decisión");
+      if (suerte === "no_encontrada") return problema("no-encontrada");
+      if (suerte === "clave_reutilizada") return problema("clave-reutilizada", "Esa clave de idempotencia ya se usó con una decisión distinta.");
+      if (suerte === "estado_no_permite") return problema("estado-no-permite", "La decisión se informa sobre una evaluación completada.");
+      if (suerte !== "registrada" && suerte !== "repetida") throw new Error("respuesta desconocida");
+      if (suerte === "registrada") {
+        // Ni el motivo ni quién decidió: son texto de la institución, y la auditoría no se borra con la supresión.
+        await db.from("audit_log").insert({
+          actor: actor.id,
+          action: "solicitud.decidir",
+          client_id: s.client_id ?? null,
+          meta: { solicitud_id: s.id, origen: "api", decision: d.decision, anterior: s.decision ?? null },
+        });
+      }
+      return new Response(null, { status: 204, headers: { ...base, ...(suerte === "repetida" ? { "Idempotent-Replayed": "true" } : {}) } });
     }
 
     async function buscar(referencia: string | null): Promise<Response> {
@@ -209,16 +329,20 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo =
         return problema("cuerpo-invalido", "Falta la referencia o no tiene el formato de la especificación.", [{ campo: "referencia", motivo: "La referencia tiene de 1 a 64 caracteres: letras, números y . _ / -" }]);
       }
       const { data: filas } = await db.from("solicitudes").select("*").eq("origen", "api").eq("referencia", referencia).order("creada_el", { ascending: false }).limit(20);
-      const evaluaciones = await Promise.all((filas ?? []).map(cargarEvaluacion));
+      const evaluaciones = await Promise.all((filas ?? []).filter(deSuLado).map(cargarEvaluacion));
       return json({ evaluaciones }, 200);
+    }
+
+    function leerLaClave(req: Request): Response | string {
+      const clave = req.headers.get("Idempotency-Key") ?? "";
+      if (clave.length >= 8 && clave.length <= 255) return clave;
+      return problema("falta-clave-de-idempotencia", "Todo POST lleva el encabezado Idempotency-Key (de 8 a 255 caracteres, por ejemplo un UUID).");
     }
 
     // Lo que todo POST con cuerpo cumple antes de mirar qué pide: la clave, el tipo, el tamaño y que sea JSON.
     async function leerElPedido(req: Request): Promise<Response | { claveDeIdempotencia: string; cuerpo: unknown }> {
-      const claveDeIdempotencia = req.headers.get("Idempotency-Key") ?? "";
-      if (claveDeIdempotencia.length < 8 || claveDeIdempotencia.length > 255) {
-        return problema("falta-clave-de-idempotencia", "Todo POST lleva el encabezado Idempotency-Key (de 8 a 255 caracteres, por ejemplo un UUID).");
-      }
+      const claveDeIdempotencia = leerLaClave(req);
+      if (claveDeIdempotencia instanceof Response) return claveDeIdempotencia;
       if (!(req.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) {
         return problema("tipo-no-soportado", "El cuerpo va como application/json.");
       }
@@ -236,7 +360,7 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo =
     async function atenderModulo(req: Request, actor: Actor, ruta: string): Promise<Response> {
       const pedido = await leerElPedido(req);
       if (pedido instanceof Response) return pedido;
-      const r = await MODULOS_DE_LA_API[ruta](pedido.cuerpo, { db, actor, sandbox: sandboxActivo });
+      const r = await MODULOS_DE_LA_API[ruta](pedido.cuerpo, { db, actor, sandbox: sandboxActivo, soloSandbox });
       if (r.ok) return json(r.cuerpo, 200);
       return problema(r.codigo, r.detalle, r.errores, r.codigo === "servicio-no-disponible" ? { "Retry-After": "60" } : {});
     }
@@ -250,6 +374,7 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo =
       if (!validado.ok) return problema(validado.codigo, validado.detalle, validado.errores);
       const { modalidad, condiciones, ingresoDeclarado, datos, identificacion, recibirPerfil: _recibirPerfil } = validado.pedido;
       const simulada = esIdentificacionSimulada(identificacion);
+      if (soloSandbox && !simulada) return problema("identificacion-invalida", SOLO_DE_PRUEBA, [{ campo: "/persona/identificacion", motivo: SOLO_DE_PRUEBA }]);
 
       // Repetir un pedido con la misma clave devuelve la misma evaluación y no
       // vuelve a consultar ni a cobrar; con otro cuerpo es un error de la
@@ -287,6 +412,19 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo =
       if (enCurso >= (await configNumero("api_tope_en_curso", TOPE_EN_CURSO_POR_DEFECTO))) {
         return problema("limite-de-velocidad", "Hay demasiadas evaluaciones en curso. Reintentá en unos minutos.", undefined, { "Retry-After": "30" });
       }
+      // Las interactivas pasan primero: una nueva espera sólo a las otras interactivas.
+      let adelante = enCurso;
+      if (datos.prioridad !== "diferida") {
+        const { count: interactivas } = await db.from("solicitudes").select("id", { count: "exact", head: true }).eq("origen", "api").eq("estado", "en_evaluacion").eq("prioridad", "interactiva");
+        adelante = interactivas ?? enCurso;
+      }
+      const tarde = noLlegaAlPlazo(modalidad, datos.prioridad, adelante);
+      if (tarde) return problema("capacidad-agotada", tarde.detalle, undefined, { "Retry-After": String(tarde.reintentarEn) });
+
+      // Lo último antes de guardar: un pedido mal hecho, repetido o rechazado no gasta el tope.
+      const [porMinuto, porDia] = await Promise.all([configNumero("api_tope_por_minuto", TOPE_POR_MINUTO), configNumero("api_tope_por_dia", TOPE_POR_DIA)]);
+      const topes = await consumirTopes(db, credencial?.clientId ?? `cuenta:${actor.id}`, [{ nombre: "por-minuto", tope: porMinuto, segundos: 60 }, { nombre: "por-dia", tope: porDia, segundos: 86_400 }]);
+      if (topes.rechazo) return problema(topes.rechazo.codigo, topes.rechazo.detalle, undefined, topes.encabezados);
 
       const { data: cliente } = await db.from("clients").select("id").eq("cedula", identificacion).maybeSingle();
       const ahora = new Date();
@@ -299,6 +437,7 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo =
           client_id: heredado.client_id ?? cliente?.id ?? null,
           client_profile_id: heredado.client_profile_id ?? null,
           creada_por: actor.id,
+          api_cliente: credencial?.clientId ?? null,
           modalidad,
           producto: sc?.producto ?? "consumo",
           // Pro y Plus guardan las condiciones ya validadas; Básico, lo que llegó.
@@ -346,7 +485,7 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo =
         // Sin la referencia, el operador ni la autorización: son texto de la institución,
         // que puede poner ahí una cédula, y la auditoría no se borra con la supresión.
         // «¿Quién vio mis datos y con qué permiso?» se contesta con la fila, por su id.
-        meta: { solicitud_id: creada.id, origen: "api", modalidad, ...(simulada ? { sandbox: true } : {}) },
+        meta: { solicitud_id: creada.id, origen: "api", modalidad, ...(credencial ? { api_cliente: credencial.clientId } : {}), ...(simulada ? { sandbox: true } : {}) },
       });
       // Sin esperar su respuesta: la agenda de la base lo despierta en el peor caso, y la
       // institución no tiene por qué esperar hasta 10 segundos por un aviso interno.
@@ -362,11 +501,11 @@ export function crearPuertaDeLaApi({ db, identificar, despertar, sandboxActivo =
           await new Promise((r) => setTimeout(r, Math.min(SONDEO_MS, Math.max(0, limite - Date.now()))));
           const { data: actual } = await db.from("solicitudes").select("*").eq("id", creada.id).maybeSingle();
           if (actual && esEstadoFinal(estadoDeLaApi(actual as unknown as FilaDeLaCola))) {
-            return await respuestaDeLaEvaluacion(actual, { Location: direccionDe(actual.id), "Preference-Applied": `wait=${segundos}` });
+            return await respuestaDeLaEvaluacion(actual, { Location: direccionDe(actual.id), "Preference-Applied": `wait=${segundos}`, ...topes.encabezados });
           }
         }
       }
-      return aceptada(creada, enCurso);
+      return aceptada(creada, adelante, topes.encabezados);
     }
 
     async function buscarPorClave(clave: string): Promise<Fila | null> {

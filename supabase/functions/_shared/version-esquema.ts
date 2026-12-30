@@ -43,7 +43,11 @@
 // 159: la fila de marco-v37 y las columnas de la salida en analysis_results (`columnasDeLaV37()`). Sin ellas todo análisis falla al guardarse.
 // 160: `ingresos_totales_estimados` y el modelo de tipo «total». Sin ellos ninguna consulta guarda su ingreso total estimado. El número se toma al aplicarla.
 // 162: `solicitudes.requisitos_recibidos` y `marcar_requisito()`. Sin ellos el analista no puede marcar un requisito. El número se toma al aplicarla.
-export const ESQUEMA_MINIMO = 162;
+// 165: `informar_decision()` y el estado `cancelada`. Sin ellos la API no puede registrar la decisión de la institución ni cancelar. El número se toma al aplicarla.
+// 166: las credenciales de la API (`api_clientes`, `api_fichas`) y `solicitudes.api_cliente`. Sin la columna no se guarda ninguna evaluación de la API. El número se toma al aplicarla.
+// 167: `consumir_topes_de_la_api()`. Sin poder contar el tope, la API no acepta evaluaciones. El número se toma al aplicarla.
+// 168: los avisos firmados (`api_avisos`, `reclamar_avisos_de_la_api()`). Sin ella el trabajador no puede reclamarlos. El número se toma al aplicarla.
+export const ESQUEMA_MINIMO = 168;
 
 let verificada: number | null = null;
 

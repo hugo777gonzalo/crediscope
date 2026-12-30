@@ -44,7 +44,7 @@ leer la sección antes de tocar esa área.** Equifax: `docs/equifax.md`.
   (`escribir-levantamiento-de-reglas.mjs`); `reglas.test.ts` corta si un parámetro del estándar no la tiene.
 - `modalidades.ts` y `evaluar-solicitud`: la solicitud en Básico, Pro o Plus,
   UN paso por llamada; el paso se toma con la fila que devolvió la actualización.
-- `estado-de-la-persona.ts` → `estadoDeLaPersona()`: calculado, nunca guardado.
+- `estado-de-la-persona.ts` → `estadoDeCalificacion()`: calculado, nunca guardado.
 - **API para instituciones** (`api-v1`, `procesar-evaluaciones`,
   `pasos-de-evaluacion.ts`, `cola-de-evaluaciones.ts`, sandbox): una evaluación
   es una fila de `solicitudes` con `origen = 'api'` y la avanza sólo el

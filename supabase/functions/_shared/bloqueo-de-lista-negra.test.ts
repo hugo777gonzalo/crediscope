@@ -9,16 +9,30 @@ const EN_LA_LISTA: ResultadoControlBloqueo = {
   hallazgos: [{ code: "lista_negra", message: "Aparece en la lista negra interna", bloqueante: true }],
 };
 
-function base(filas: unknown[], error: unknown = null) {
+// La base simulada distingue las dos tablas: los perfiles y la constancia de un levantamiento.
+function base(filas: { created_at: string; control_bloqueo: ResultadoControlBloqueo }[], error: unknown = null, levantadoEl: string | null = null, errorDeAuditoria: unknown = null) {
   const visto = { consultas: 0, filtro: null as unknown, cliente: null as unknown };
-  const q = {
-    select: () => q,
-    eq: (_c: string, v: unknown) => (visto.cliente = v, q),
-    contains: (_c: string, v: unknown) => (visto.filtro = v, q),
-    order: () => q,
-    limit: () => Promise.resolve({ data: error ? null : filas, error }),
+  return {
+    visto,
+    from: (tabla: string) => {
+      visto.consultas++;
+      let desde = "";
+      const q = {
+        select: () => q,
+        eq: (c: string, v: unknown) => (c === "client_id" && (visto.cliente = v), q),
+        contains: (_c: string, v: unknown) => (visto.filtro = v, q),
+        gt: (_c: string, v: string) => (desde = v, q),
+        order: () => q,
+        limit: () =>
+          Promise.resolve(
+            tabla === "audit_log"
+              ? { data: levantadoEl ? [{ created_at: levantadoEl }] : [], error: errorDeAuditoria }
+              : { data: error ? null : filas.filter((x) => x.created_at > desde), error },
+          ),
+      };
+      return q;
+    },
   };
-  return { visto, from: () => (visto.consultas++, q) };
 }
 
 Deno.test("estuvo en la lista y ahora viene vacía: sigue bloqueada, con la fecha de Ecuador en que se la vio", async () => {
@@ -53,4 +67,29 @@ Deno.test("conserva los demás hallazgos", () => {
 
 Deno.test("si la base falla no se da por libre", async () => {
   await assertRejects(async () => await conElBloqueoDeListaNegra(base([], new Error("sin base")), "p", LIBRE, { listaNegra: "ok_vacio" }));
+});
+
+Deno.test("levantado: las consultas anteriores dejan de contar, y si la lista la vuelve a traer se bloquea de nuevo", async () => {
+  const antes = { created_at: "2026-10-28T21:00:00Z", control_bloqueo: EN_LA_LISTA };
+  const despues = { created_at: "2027-01-10T21:00:00Z", control_bloqueo: EN_LA_LISTA };
+  const el = "2026-12-29T15:00:00Z";
+  assertEquals(await conElBloqueoDeListaNegra(base([antes], null, el), "p", LIBRE, { listaNegra: "ok_vacio" }), LIBRE);
+  const otraVez = await conElBloqueoDeListaNegra(base([despues, antes], null, el), "p", LIBRE, { listaNegra: "ok_vacio" });
+  assertEquals([otraVez.bloqueado, otraVez.hallazgos[0].vistoEl], [true, "2027-01-10"]);
+});
+
+Deno.test("levantado: el perfil guardado que se reutiliza pierde sólo el bloqueo mantenido", async () => {
+  const conRevision: ResultadoControlBloqueo = { bloqueado: false, salidaMaxima: "revisar", hallazgos: [{ code: "pep", message: "PEP", bloqueante: false, salidaMaxima: "revisar" }] };
+  const guardado = mantenerElBloqueo(conRevision, EN_LA_LISTA, "2026-10-28T21:00:00Z");
+  const antes = { created_at: "2026-12-28T21:00:00Z", control_bloqueo: guardado };
+  assertEquals(await conElBloqueoDeListaNegra(base([antes]), "p", guardado, { listaNegra: "ok_vacio" }), guardado);
+  assertEquals(await conElBloqueoDeListaNegra(base([antes], null, "2026-12-29T15:00:00Z"), "p", guardado, { listaNegra: "ok_vacio" }), conRevision);
+});
+
+Deno.test("un levantamiento no alcanza a quien la lista trae hoy", async () => {
+  assertEquals(await conElBloqueoDeListaNegra(base([], null, "2026-12-29T15:00:00Z"), "p", EN_LA_LISTA, { listaNegra: "ok" }), EN_LA_LISTA);
+});
+
+Deno.test("si no se puede leer el levantamiento, no se da por libre", async () => {
+  await assertRejects(async () => await conElBloqueoDeListaNegra(base([], null, null, new Error("sin base")), "p", LIBRE, { listaNegra: "ok_vacio" }));
 });

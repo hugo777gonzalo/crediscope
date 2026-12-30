@@ -8,21 +8,13 @@
 // (la pantalla, o la IFI por la API) vuelve a llamar hasta que no quede
 // ninguno.
 //
-// Los pasos usan los módulos que ya existen, cada uno por su propia puerta:
-//   - perfil:    reutiliza el último perfil si tiene menos de 7 días; si no,
-//                llama a `structure-client` (consulta Proveedor_Info_1).
-//   - buro:      reutiliza la consulta de Equifax vigente; si no hay, llama a
-//                `consultar-equifax`, que SE COBRA y es sólo de admin (negocio,
-//                2026-10-17). Quien no es admin recibe el paso fallido con el
-//                motivo, nunca una consulta pagada a su nombre.
-//   - analisis:  llama a `analyze-client` con el perfil del paso anterior.
-//   - capacidad: la cuota (simularCredito) y la capacidad (la escalera del
-//                ingreso, capacidad-vigente.ts), acá mismo: son cálculos.
-// Las funciones se llaman con la sesión de quien pidió, así cada una exige su
-// rol y la auditoría queda a su nombre. Lo que contestan al fallar no se copia
-// en la solicitud (falloDeUnPaso, en modalidades.ts), y un paso que pudo dejar
-// algo en vuelo -- sobre todo una consulta a Equifax, que se cobra -- no se
-// deja reintentar hasta que esa función terminó seguro.
+// Los pasos son los mismos que corre el trabajador de la API
+// (_shared/pasos-de-evaluacion.ts), llamados directamente: hasta 2026-12 ésta tenía
+// su propia copia y llamaba a cada función por HTTP. De la pantalla son dos cosas:
+//   - el tope diario de consultas por cuenta, que el paso revisa antes de consultar;
+//   - Equifax SE COBRA y es sólo de admin (negocio, 2026-10-17): quien no es admin
+//     recibe el paso fallido con el motivo, nunca una consulta pagada a su nombre.
+// Un paso que pudo dejar algo en vuelo no se deja reintentar hasta que terminó seguro.
 //
 // Acciones (body):
 //   { "accion": "crear", "cedula": "...", "modalidad": "pro",
@@ -53,26 +45,20 @@ import { cabecerasCors } from "../_shared/cors.ts";
 import { exigirEsquema } from "../_shared/version-esquema.ts";
 import { exigirRol, identificarActor } from "../_shared/autorizacion.ts";
 import { clasificarIdentificacion } from "../_shared/identificacion.ts";
-import { decisionDeLaConsulta } from "../_shared/calidad-de-la-consulta.ts";
 import { validarDecision } from "../_shared/estado-de-la-persona.ts";
 import { validarMarcaDeRequisito } from "../_shared/requisitos-de-la-solicitud.ts";
-import { buroDeLaBase, consultaVigenteDeEquifax } from "../_shared/buro-de-la-institucion.ts";
-import { elBuroTraeDetalle } from "../_shared/capacidad-de-pago.ts";
-import { EQUIFAX_SIN_REPORTE, falloDeConsultaIncompleta, PASO_QUE_NO_HACE_FALTA, pasoCapacidad, seNiegaPorControl } from "../_shared/pasos-de-evaluacion.ts";
+import { buroDeLaBase } from "../_shared/buro-de-la-institucion.ts";
+import { correrPasoConPlazo } from "../_shared/pasos-de-evaluacion.ts";
 import {
-  type CodigoDeFallo,
-  falloDeUnPaso,
+  type FalloDeUnPaso,
   marcarFallido,
   marcarPaso,
   MODALIDADES,
   MODALIDADES_VERSION,
-  type Paso,
-  pasoEnCurso,
   PASO_CAIDO_MS,
   pasosIniciales,
   type RegistroDePaso,
   reintentarPasos,
-  resumenDelAnalisis,
   siguientePaso,
   todosHechos,
   validarPedidoDeSolicitud,
@@ -83,156 +69,15 @@ const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const serviceClient = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
-// La misma ventana con la que «Análisis con IA» reutiliza un perfil.
-const VIGENCIA_DEL_PERFIL_DIAS = 7;
-// Un paso que llama a otra función le deja margen a la propia para anotar.
-const PLAZO_DE_UNA_FUNCION_MS = 130_000;
-
-const BASE_LEGAL_EQUIFAX =
-  "Contrato con la institución: autorización del titular garantizada por la IFI; consulta de buró Equifax para calificación crediticia, pedida desde una solicitud de crédito (flujo Plus)";
+// La función corta la respuesta a los 150 s: queda margen para anotar el paso.
+const PLAZO_DE_UN_PASO_MS = 130_000;
 
 type Fila = Record<string, any>;
 
-// `esperarMs`: cuánto esperar antes de dejar reintentar el paso (modalidades.ts).
-// `codigo`: el Fallo.codigo de la especificación de la API; el que no se
-// aclara es un error nuestro.
-class PasoFallido extends Error {
-  constructor(
-    mensaje: string,
-    readonly esperarMs = 0,
-    readonly http: number | null = null,
-    readonly codigo: CodigoDeFallo = "error_interno",
-  ) {
-    super(mensaje);
-  }
-}
-
-// La respuesta de la otra función no se copia en la solicitud, que lee todo
-// analista: su `error` puede traer el mensaje de Proveedor_Info_1, de Equifax, del
-// modelo o de la base. Se leen el estado y, de consultar-equifax, el motivo.
-function fallo(paso: Paso, r: { status: number; datos: Fila | null }): PasoFallido {
-  const { detalle, esperarMs, codigo } = falloDeUnPaso(paso, r.status, r.datos?.motivo ?? null);
-  return new PasoFallido(detalle, esperarMs, r.status, codigo);
-}
-
-async function llamarFuncion(nombre: string, cuerpo: unknown, autorizacion: string): Promise<{ status: number; datos: Fila | null }> {
-  try {
-    const r = await fetch(`${SUPABASE_URL}/functions/v1/${nombre}`, {
-      method: "POST",
-      headers: { Authorization: autorizacion, apikey: SUPABASE_ANON_KEY, "content-type": "application/json" },
-      body: JSON.stringify(cuerpo),
-      signal: AbortSignal.timeout(PLAZO_DE_UNA_FUNCION_MS),
-    });
-    const datos = await r.json().catch(() => null);
-    return { status: r.status, datos };
-  } catch {
-    return { status: 0, datos: null };
-  }
-}
-
-const fecha = (iso: string) => new Date(iso).toLocaleDateString("es-EC", { timeZone: "America/Guayaquil" });
-
-async function correrPaso(paso: Paso, s: Fila, autorizacion: string): Promise<{ cambios: Fila; detalle: string; resultado: Fila }> {
-  if (paso === "perfil") {
-    let clientId = s.client_id as string | null;
-    if (!clientId) {
-      const { data } = await serviceClient.from("clients").select("id").eq("cedula", s.identificacion).maybeSingle();
-      clientId = data?.id ?? null;
-    }
-    if (clientId) {
-      const { data: ultimo } = await serviceClient
-        .from("client_profiles")
-        .select("id, created_at, estado_por_fuente, control_bloqueo, standard_profile->fuentesIngreso->segmento, standard_profile->fuentesIngreso->pisoIngresoMensualReportado")
-        .eq("client_id", clientId)
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      // Uno que quedó incompleto no se reutiliza: reintentar leería siempre ese
-      // mismo perfil y nunca volvería a preguntarle a la fuente.
-      const decision = ultimo ? decisionDeLaConsulta(ultimo.estado_por_fuente, ultimo.control_bloqueo) : "frenar";
-      if (ultimo && decision !== "frenar" && Date.now() - Date.parse(ultimo.created_at) < VIGENCIA_DEL_PERFIL_DIAS * 86_400_000) {
-        return {
-          cambios: { client_id: clientId, client_profile_id: ultimo.id },
-          detalle: `Se reutilizó el perfil del ${fecha(ultimo.created_at)}.`,
-          resultado: { perfil: { perfilId: ultimo.id, perfilDel: ultimo.created_at, reutilizado: true, segmento: ultimo.segmento ?? null, ingresoReportadoIess: ultimo.pisoIngresoMensualReportado ?? null, negadaPorControl: decision === "negar_por_control" } },
-        };
-      }
-    }
-    const r = await llamarFuncion("structure-client", { cedula: s.identificacion }, autorizacion);
-    if (r.status !== 200 || !r.datos?.id) throw fallo("perfil", r);
-    // Acá y no en el paso del análisis: en Plus el buró va en el medio y se cobra.
-    const decision = decisionDeLaConsulta(r.datos.estado_por_fuente, r.datos.control_bloqueo);
-    if (decision === "frenar") {
-      const { detalle, esperarMs, codigo } = await falloDeConsultaIncompleta(serviceClient, r.datos.client_id, r.datos.estado_por_fuente);
-      throw new PasoFallido(detalle, esperarMs, null, codigo);
-    }
-    const f = r.datos.standard_profile?.fuentesIngreso ?? {};
-    return {
-      cambios: { client_id: r.datos.client_id, client_profile_id: r.datos.id },
-      detalle: "Se consultó a la persona en Proveedor_Info_1.",
-      resultado: { perfil: { perfilId: r.datos.id, perfilDel: r.datos.created_at, reutilizado: false, segmento: f.segmento ?? null, ingresoReportadoIess: f.pisoIngresoMensualReportado ?? null, negadaPorControl: decision === "negar_por_control" } },
-    };
-  }
-
-  if (paso === "buro") {
-    if (seNiegaPorControl(s)) return PASO_QUE_NO_HACE_FALTA;
-    const vigente = await consultaVigenteDeEquifax(serviceClient, s.client_id);
-    if (vigente) {
-      if (!elBuroTraeDetalle(vigente.estructura)) throw new PasoFallido(EQUIFAX_SIN_REPORTE, 0, null, "buro_no_disponible");
-      return {
-        cambios: { consulta_equifax_id: vigente.consultaId },
-        detalle: `Se reutilizó la consulta de Equifax del ${fecha(vigente.consultadoEl)}, vigente hasta el 17.`,
-        resultado: { buro: { consultaId: vigente.consultaId, consultadoEl: vigente.consultadoEl, reutilizada: true } },
-      };
-    }
-    // Otra solicitud de la misma persona consultando Equifax ahora mismo: la
-    // reutilización de consultar-equifax mira lo guardado, y lo que está en
-    // vuelo todavía no lo está. Dos solicitudes Plus a la vez pagaban dos veces.
-    const { data: otras, error: errorOtras } = await serviceClient
-      .from("solicitudes")
-      .select("id, pasos")
-      .eq("identificacion", s.identificacion)
-      .eq("estado", "en_evaluacion")
-      .neq("id", s.id);
-    if (errorOtras) throw new Error("no se pudieron leer las otras solicitudes");
-    if ((otras ?? []).some((o: Fila) => pasoEnCurso(o.pasos, "buro"))) {
-      throw new PasoFallido("Otra solicitud de esta persona está consultando Equifax en este momento. Se puede reintentar en unos minutos: si esa consulta quedó guardada, se reutiliza.", PASO_CAIDO_MS, null, "buro_no_disponible");
-    }
-    const r = await llamarFuncion("consultar-equifax", { identificacion: s.identificacion, baseLegal: BASE_LEGAL_EQUIFAX }, autorizacion);
-    if (r.status !== 200 || !r.datos?.id) throw fallo("buro", r);
-    // La misma regla que el camino de arriba y que el modelo. consultar-equifax
-    // reutiliza la última consulta del mes aunque no tenga su estructura (las
-    // tablas pueden fallar después de pagar), y sin estructura la capacidad de
-    // Plus caía sin avisar a las cuotas de Proveedor_Info_1.
-    const usable = await consultaVigenteDeEquifax(serviceClient, s.client_id);
-    if (!usable || usable.consultaId !== r.datos.id) {
-      throw new PasoFallido("La consulta de Equifax quedó guardada pero todavía no se puede leer (falta calcular su estructura). Se rehace desde lo guardado, sin volver a pagar; reintentar tampoco la cobra otra vez.", 0, null, "buro_no_disponible");
-    }
-    if (!elBuroTraeDetalle(usable.estructura)) throw new PasoFallido(EQUIFAX_SIN_REPORTE, 0, null, "buro_no_disponible");
-    return {
-      cambios: { consulta_equifax_id: usable.consultaId },
-      detalle: r.datos.reutilizada ? "Se reutilizó la consulta de Equifax vigente." : "Se consultó Equifax (la consulta se cobró).",
-      resultado: { buro: { consultaId: usable.consultaId, consultadoEl: usable.consultadoEl, reutilizada: Boolean(r.datos.reutilizada) } },
-    };
-  }
-
-  if (paso === "analisis") {
-    const r = await llamarFuncion("analyze-client", { cedula: s.identificacion, profileId: s.client_profile_id, solicitudId: s.id }, autorizacion);
-    if (r.status !== 200 || !r.datos?.id) throw fallo("analisis", r);
-    const resumen = resumenDelAnalisis(r.datos);
-    return {
-      cambios: { analysis_result_id: r.datos.id },
-      detalle: resumen.recomendacion ? "El modelo dio su recomendación." : "El modelo no dio una recomendación.",
-      resultado: { analisis: resumen },
-    };
-  }
-
-  // capacidad: el mismo cálculo que corre el trabajador de la API
-  // (pasos-de-evaluacion.ts), una sola implementación.
-  const r = await pasoCapacidad(s, serviceClient);
-  if (!r.ok) throw new PasoFallido(r.fallo.detalle, r.fallo.esperarMs, null, r.fallo.codigo);
-  return { cambios: r.cambios, detalle: r.detalle, resultado: r.resultado };
-}
+declare const EdgeRuntime: { waitUntil(promesa: Promise<unknown>): void } | undefined;
+const sostener = (trabajo: Promise<unknown>) => {
+  if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(trabajo);
+};
 
 Deno.serve(async (req) => {
   const corsHeaders = cabecerasCors(req);
@@ -422,14 +267,15 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { cambios, detalle, resultado } = await correrPaso(paso, tomada, autorizacion);
-    const nuevosPasos = marcarPaso(tomada.pasos, paso, "hecho", detalle);
+    const r = await correrPasoConPlazo(paso, tomada, { db: serviceClient, desde: "pantalla", actorId: actor!.id, puedeCobrarEquifax: actor!.rol === "admin" }, PLAZO_DE_UN_PASO_MS, sostener);
+    if (!r.ok) return await anotarElFallo(tomada, r.fallo);
+    const nuevosPasos = marcarPaso(tomada.pasos, paso, "hecho", r.detalle);
     const { data } = await serviceClient
       .from("solicitudes")
       .update({
-        ...cambios,
+        ...r.cambios,
         pasos: nuevosPasos,
-        resultado: { ...(tomada.resultado ?? {}), ...resultado },
+        resultado: { ...(tomada.resultado ?? {}), ...r.resultado },
         estado: todosHechos(nuevosPasos) ? "evaluada" : "en_evaluacion",
         evaluada_el: todosHechos(nuevosPasos) ? new Date().toISOString() : (tomada.evaluada_el ?? null),
         actualizada_el: new Date().toISOString(),
@@ -437,9 +283,8 @@ Deno.serve(async (req) => {
       .eq("id", s.id)
       .select("*")
       .single();
-    // Lo que hizo el paso quedó guardado por su función: sin la anotación, el
-    // paso sigue en curso, se da por caído a los 3 minutos y se retoma
-    // reutilizando lo guardado.
+    // Lo que hizo el paso ya quedó guardado: sin la anotación, el paso sigue en
+    // curso, se da por caído a los 3 minutos y se retoma reutilizándolo.
     if (!data) return responder({ error: "El paso terminó pero no se pudo anotar en la solicitud. Se retoma solo en unos minutos." }, 500);
     if (todosHechos(nuevosPasos)) {
       await serviceClient.from("audit_log").insert({
@@ -451,17 +296,16 @@ Deno.serve(async (req) => {
     }
     return responder(data);
   } catch (err) {
-    // Sin el mensaje crudo de un tercero: un PasoFallido trae uno nuestro.
-    const propio = err instanceof PasoFallido;
-    const detalle = propio ? err.message : "Algo falló en este paso.";
+    console.error("evaluar-solicitud:", paso, (err as Error)?.name);
     // Un error nuestro a mitad del paso del buró puede llegar después de pagar.
-    const esperarMs = propio ? err.esperarMs : paso === "buro" ? PASO_CAIDO_MS : 0;
-    const codigo: CodigoDeFallo = propio ? err.codigo : "error_interno";
-    if (!propio) console.error("evaluar-solicitud:", paso, (err as Error)?.name);
+    return await anotarElFallo(tomada, { detalle: "Algo falló en este paso.", codigo: "error_interno", esperarMs: paso === "buro" ? PASO_CAIDO_MS : 0 });
+  }
+
+  async function anotarElFallo(tomada: Fila, fallo: FalloDeUnPaso) {
     const { data } = await serviceClient
       .from("solicitudes")
-      .update({ pasos: marcarFallido(tomada.pasos, paso, detalle, codigo, esperarMs), estado: "fallida", actualizada_el: new Date().toISOString() })
-      .eq("id", s.id)
+      .update({ pasos: marcarFallido(tomada.pasos, paso!, fallo.detalle, fallo.codigo, fallo.esperarMs), estado: "fallida", actualizada_el: new Date().toISOString() })
+      .eq("id", tomada.id)
       .select("*")
       .single();
     // Quién corrió el paso que falló: el del buró pudo cobrarse.
@@ -469,7 +313,7 @@ Deno.serve(async (req) => {
       actor: actor!.id,
       action: "solicitud.paso_fallido",
       client_id: tomada.client_id ?? null,
-      meta: { solicitud_id: s.id, paso, codigo, http: propio ? err.http : null },
+      meta: { solicitud_id: tomada.id, paso, codigo: fallo.codigo },
     });
     return data ? responder(data) : responder({ error: "El paso falló y no se pudo anotar en la solicitud. Se retoma solo en unos minutos." }, 500);
   }

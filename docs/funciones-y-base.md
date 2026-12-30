@@ -120,8 +120,8 @@ cambia la regla misma.
 - `riesgo/` (E10, 2026-11-23; **no está conectado**) — el veredicto de riesgo (`docs/estandar-de-la-institucion.md`, 2.6): funciones puras sobre la capa de hechos y el estándar. `entradaDeRiesgoDesdeHechos()` arma la entrada (sin buró la historia mensual y la baja del endeudamiento quedan en null: «no medido»); `moraVigente()` da el tramo por sector (R2: dólares sobre lo vencido a más de 30 días, bancos sin buró por la letra, IESS y BIESS por días en SBS; manda el peor) y `salidaPorLaMora()` lo lleva a nivel y salida (R3); `historialDeLaPersona()` el decaimiento y «superado» (R4); `demandaDeCobro()` los tramos de R1 (la de una persona natural decae con las mismas ventanas que la de una entidad y un nivel menos: `deUnaPersonaNatural` y `deUnaPersonaNaturalMientrasPesaMenos`; tres en 5 años siguen siendo mal comportamiento, la ponga quien la ponga); `evaluarAtenuantes()` y `evaluarAgravantes()` el orden decidido; `puedeSubirLaIA()` y `techoDeLaIA()` el margen; `calcularVeredictoDeRiesgo()` lo junta. Se mide con `node scripts/medir-riesgo.mjs` (sólo lee). Una decisión nueva del negocio sobre el riesgo es un dato del estándar (forma, plantillas y validador) y su prueba.
 - `modalidades.ts` y la función `evaluar-solicitud` (133) — la solicitud de
   crédito (tabla `solicitudes`) y su evaluación en Básico, Pro o Plus. Corre UN
-  paso por llamada (Proveedor_Info_1 y el modelo juntos pasan los 150 s) y llama a las
-  funciones de cada módulo con la sesión de quien pidió; toma el paso con la
+  paso por llamada (Proveedor_Info_1 y el modelo juntos pasan los 150 s), con los mismos pasos que el
+  trabajador de la API (`correrPasoConPlazo()`, `desde: "pantalla"`: aplica el tope por cuenta y deja la constancia sin `origen`); toma el paso con la
   fila que devolvió la actualización (un paso de Equifax se cobra, y la
   consulta que falta sólo la hace un admin). El modelo y la capacidad van por
   separado (negocio, 2026-10-17). En el contrato son `modalidad` y
@@ -142,12 +142,11 @@ cambia la regla misma.
   134): vale la última y todas quedan en `decisiones`.
   Los requisitos que pidió el análisis se marcan como recibidos con la acción `marcar_requisito` (`marcar_requisito()`, 162;
   `requisitos-de-la-solicitud.ts`): cada marca se agrega a `requisitos_recibidos`, vale la última y ninguna frena la decisión.
-- `estado-de-la-persona.ts` → `estadoDeLaPersona()` — el estado de la persona
-  (Prospecto, En proceso, Preaprobado, Aprobado, No aprobado) calculado desde sus
-  solicitudes, nunca guardado a mano. Manda la última solicitud; Preaprobado es
-  sólo con la evaluación terminada y el modelo en Aprobar. El código de «En
-  proceso» es `con_solicitud`: `en_proceso` ya es un estado de la evaluación en
-  el contrato. Cliente activo y Cliente cerrado esperan a que existan los créditos.
+- `estado-de-la-persona.ts` → `estadoDeCalificacion()` — el estado de calificación de la persona (Sin analizar, En
+  análisis, Analizado, Calificado) calculado desde sus solicitudes y sus análisis, nunca guardado a mano. Manda la última
+  solicitud abierta y, si no hay, la última respondida; Calificado devuelve además la respuesta. No cuentan una Ingresada
+  (`sinEmpezar()`, la `recibida` de la API), una que no se completó ni una cancelada. El tipo de persona (Prospecto,
+  Cliente activo, Cliente inactivo) espera a que existan los créditos (`docs/definiciones-estados-y-respuestas.md`).
 - **La API para instituciones (núcleo, 2026-10-21; desplegado y apagado para terceros).** Una evaluación
   de la API es una fila de `solicitudes` con `origen = 'api'` (139): los mismos pasos y
   módulos que usa la pantalla, y la `modalidad` decide cuáles corren (un flujo nuevo es una
@@ -163,8 +162,7 @@ cambia la regla misma.
     (`consulta-de-perfil.ts`, `analisis-de-la-persona.ts`, `equifax-persistencia.ts`), no a
     las funciones por HTTP: así el trabajador es la única pieza con el poder de cobrar a
     Equifax y de gastar modelo, sin una puerta más en esas funciones. `structure-client` y
-    `analyze-client` son envolturas de esos módulos; `evaluar-solicitud` (pantalla) sólo
-    comparte `pasoCapacidad` por ahora.
+    `analyze-client` son envolturas de esos módulos, y `evaluar-solicitud` (pantalla) corre estos mismos pasos.
   - `cola-de-evaluaciones.ts` decide, con funciones puras, qué se anota después de cada paso:
     un fallo pasajero se reintenta con espera (30 s, 2, 5, 10, 20 min; tope de intentos por paso: perfil 5, buró 3, análisis 5, capacidad 3, contados al TOMAR el paso) y
     uno definitivo (`identificacion_no_encontrada`, `tope_diario_agotado`) cierra la
@@ -204,9 +202,19 @@ cambia la regla misma.
     `consultas_equifax` gastaría el tope diario y parecería un cobro, y una en `clients` entra
     a los totales. Un total nuevo sobre `solicitudes` filtra el prefijo `00`.
     Los módulos sueltos contestan por las mismas identificaciones, con Equifax simulado como buró.
-    **Cuando llegue OAuth, una credencial de sandbox acepta SÓLO estas identificaciones**: hoy
-    la puerta es de administradores, y con una credencial de prueba se consultaría a una
-    persona de verdad.
+  - **Los topes** (`topes-de-la-api.ts`, la 167): por minuto y por día, por credencial, contados en la base; un
+    pedido repetido, mal hecho o rechazado no gasta. Si la espera estimada pasa el plazo, 503 `capacidad-agotada`
+    antes de consultar. Los valores viven en `config_operativa` (`api_tope_*`).
+  - **Los avisos** (`avisos-de-la-api.ts`, la 168): los crea un disparador al terminar la evaluación y los manda
+    `procesar-evaluaciones`, firmados con el secreto de Vault. Sin datos de la persona. La dirección la registra sólo
+    CrediScope (`clientes-de-la-api.mjs --aviso=`): nunca se lee de un pedido.
+  - **Con qué se entra** (`acceso-de-la-api.ts`, la 166): la sesión de un administrador o, con
+    `API_CLIENTES=activo`, la ficha de una credencial (`POST /oauth/token`, `private_key_jwt`). El
+    algoritmo lo dice la clave registrada, nunca la aserción. La ficha es un número al azar guardado por su
+    huella: desactivar la credencial o quitarle un alcance vale en el pedido siguiente. **Una credencial de
+    sandbox acepta SÓLO las identificaciones de prueba y ve sólo sus evaluaciones**; una de producción, al
+    revés. Las da de alta `scripts/clientes-de-la-api.mjs`. Una operación nueva se suma a
+    `alcanceDeLaOperacion()` (la prueba la compara con la especificación).
 - `variables-de-ingreso.ts` — el vector de entrada del predictor de ingresos (niveles 1 y 2)
   desde el perfil y, el nivel 2, desde la **respuesta cruda** de Equifax (`vectorDeNivel2`; en producción
   `vectorDeNivel2DeLaConsulta`, que la lee con `leerCrudoDeLaConsulta()`). Una sola implementación: la

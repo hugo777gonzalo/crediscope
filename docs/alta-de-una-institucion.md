@@ -5,15 +5,15 @@ Cómo se arma la base de una institución nueva (una por institución,
 contratos y la inducción están en `docs/cumplimiento/alta-de-un-cliente-nuevo.md`,
 fuera de git.
 
-**Estado (2026-12-28):** probado en una base simulada en memoria. **Falta probarlo
-en un proyecto vacío de Supabase** (sección 5): hasta entonces no se usa con una
-institución.
+**Estado (2026-12-29):** los pasos 1 a 7 y 9 se probaron de punta a punta en un proyecto
+vacío de Supabase (sección 5). **Sin probar:** el primer usuario (10), los modelos de ingreso (8) y
+el sitio (12).
 
 ## 1. Cómo se arma el esquema
 
 Las migraciones 001 a 115 se aplicaron a mano en la plantilla y algunas llevan
 datos de esa base, así que no se repiten en una vacía. Se aplica una **línea base**
-(`supabase/linea-base/linea-base.sql`), hoy en la 163, y el corredor sigue desde ahí.
+(`supabase/linea-base/linea-base.sql`), hoy en la 168, y el corredor sigue desde ahí.
 
 | Opción | A favor | En contra |
 |---|---|---|
@@ -37,7 +37,8 @@ escriben afuera del repositorio: cada uno se hace con el sí del negocio.
 1. **Crear el proyecto** de Supabase: Postgres 17, región acordada en el contrato. En
    Auth: registro público cerrado, URL del sitio y reglas de contraseña.
 2. **Sumarlo a `clientes/directorio.json`** por PR: clave, nombre, `proyecto`, `url` y
-   `"secretos": "clientes/<clave>.env"`. `sitio`, cuando esté publicado.
+   `"secretos": "clientes/<clave>.env"`. `sitio`, cuando esté publicado. Una base de prueba no va
+   ahí sino en `clientes/directorio.local.json`, fuera de git: sólo se la toca nombrándola con `--cliente`.
 3. **Crear `clientes/<clave>.env`** en la carpeta principal (fuera de git):
    - generadas al azar para esta base, nunca las de otra: `VIGIA_CLAVE`, `GUIONES_CLAVE`;
    - del proyecto: `VITE_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`;
@@ -59,7 +60,7 @@ escriben afuera del repositorio: cada uno se hace con el sí del negocio.
    después `--aplicar`. Luego, `armar-base-nueva.mjs --cliente=<clave> --comparar` tiene que
    decir «el mismo esquema que la plantilla».
 6. **Cargar las secrets** de las funciones con `supabase secrets set --env-file <temporal>
-   --project-ref <proyecto>`. El temporal lleva sólo las de las funciones (las `SUPABASE_*` las
+   --remote=<proyecto> --yes`. El temporal lleva sólo las de las funciones (las `SUPABASE_*` las
    pone la plataforma) y se borra.
 7. **Desplegar las funciones** desde una copia limpia de `origin/main`:
    `migrar-clientes.mjs --funciones --cliente=<clave>`.
@@ -99,9 +100,23 @@ escriben afuera del repositorio: cada uno se hace con el sí del negocio.
   el número de `esquema_version`, llama a tres funciones (esperan 503), lo repone y vuelve a llamarlas. No
   corre en la plantilla ni en una base con personas. No llama a ninguna fuente ni al modelo.
 
-## 5. Propuesta: la prueba en un proyecto vacío
+## 5. La prueba en un proyecto vacío
 
-Por decidir. Nada de esto está hecho.
+El negocio la autorizó el 2026-12-28 y se hizo el 2026-12-29:
+
+- La línea base entró en un solo pedido de 424 KB, en 10 segundos, con el rol `postgres` de Supabase, y
+  los 786 objetos quedaron iguales a la plantilla (`--comparar`, las dos en la 163).
+- El corredor le aplicó después las 164 a 168.
+- Un proyecto nuevo trae abierto el registro público de cuentas (paso 1). Se cierra con `supabase config push
+  --remote=<proyecto>` desde una carpeta aparte cuyo `config.toml` declare sólo `[auth] enable_signup = false`:
+  no cambia lo que el archivo no declara.
+- El corredor desplegó las 13 funciones con su sello. Se había frenado porque `--funciones` pide un commit de
+  `main` sin cambios y la entrada de una prueba no se fusiona: de eso salió el directorio local.
+- Base atrasada: las tres funciones dieron 503 y, al día, volvieron a atender.
+- Control de seguridad: 86 de 86. `--comparar`, con las dos en la 168: el mismo esquema.
+- No se cargaron las claves del modelo ni de las fuentes: no se consultó a nadie ni se analizó un caso.
+
+Cómo se planteó:
 
 - **Qué proyecto:** uno nuevo, `crediscope-prueba-alta`, en la misma organización y región que la
   plantilla (`us-west-2`). No una rama de Supabase: las ramas piden plan pago y copian de la
@@ -117,5 +132,5 @@ Por decidir. Nada de esto está hecho.
 - **Qué puede fallar ahí y no en la simulación:** que el rol `postgres` de Supabase no pueda algún paso (no es
   superusuario), que la API no acepte 423 KB en un solo pedido, y las extensiones `pg_cron`, `pg_net` y Vault
   de verdad.
-- **Qué se borra después:** el proyecto entero, `clientes/prueba-alta.env` y su entrada del directorio (que no se
-  fusiona: vive en la rama de la prueba). La plantilla no se toca.
+- **Qué se borra después:** el proyecto entero, `clientes/prueba-alta.env` y su entrada de
+  `clientes/directorio.local.json`. La plantilla no se toca.

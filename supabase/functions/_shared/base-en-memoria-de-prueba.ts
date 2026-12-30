@@ -149,10 +149,67 @@ export function baseEnMemoria(reloj: () => Date = () => new Date()): BaseEnMemor
     return copia(elegidas);
   }
 
+  // Repite informar_decision() (165): si cambia allá, cambia acá.
+  function informarDecision(p: Fila): string {
+    const s = filasDe("solicitudes").find((f) => f.id === p.p_id && f.origen === "api");
+    if (!s) return "no_encontrada";
+    const previa = (s.decisiones ?? []).find((d: Fila) => d.clave === p.p_clave);
+    if (previa) return previa.huella === p.p_huella ? "repetida" : "clave_reutilizada";
+    if (s.estado !== "evaluada") return "estado_no_permite";
+    const comun = { decision: p.p_decision, motivo: p.p_motivo, decididaPor: p.p_actor, decididaEl: p.p_decidida_el };
+    Object.assign(s, { decision: p.p_decision, decision_motivo: p.p_motivo, decidida_por: p.p_actor, decidida_el: p.p_decidida_el });
+    s.decisiones = [...(s.decisiones ?? []), { ...comun, origen: "api", informadaEl: reloj().toISOString(), informada: copia(p.p_informada), clave: p.p_clave, huella: p.p_huella }];
+    escritas.add("solicitudes");
+    return "registrada";
+  }
+
+  // Las tres de la 166, con las IP comparadas como texto: las redes las prueba la base.
+  const redDe = (c: Fila, ip: string) => c.ips_permitidas.includes(ip);
+  function clienteDeLaApi({ p_client_id, p_ip }: Fila): Fila[] {
+    return filasDe("api_clientes").filter((c) => c.client_id === p_client_id && c.activo !== false).map((c) => ({ ...copia(c), ip_permitida: redDe(c, p_ip) }));
+  }
+  function emitirFicha(p: Fila): boolean {
+    const usadas = filasDe("api_aserciones");
+    if (usadas.some((a) => a.client_id === p.p_client_id && a.huella === p.p_asercion)) return false;
+    usadas.push({ client_id: p.p_client_id, huella: p.p_asercion, vence_el: p.p_asercion_vence });
+    filasDe("api_fichas").push({ huella: p.p_ficha, client_id: p.p_client_id, alcances: p.p_alcances, vence_el: p.p_ficha_vence });
+    return true;
+  }
+  function fichaDeLaApi({ p_ficha, p_ip }: Fila): Fila[] {
+    return filasDe("api_fichas")
+      .filter((f) => f.huella === p_ficha && Date.parse(f.vence_el) > reloj().getTime())
+      .flatMap((f) => clienteDeLaApi({ p_client_id: f.client_id, p_ip }).map((c) => ({ ...c, alcances: f.alcances.filter((a: string) => c.alcances.includes(a)) })));
+  }
+
+  // Repite consumir_topes_de_la_api() (167): si cambia allá, cambia acá.
+  function consumirTopes({ p_quien, p_topes }: Fila): Fila[] {
+    const s = reloj().getTime() / 1000;
+    const leidos = p_topes.map((t: Fila) => {
+      const ventana = Math.floor((s - 18_000) / t.segundos) * t.segundos + 18_000;
+      return { ...t, ventana, fila: filasDe("api_consumo").find((f) => f.quien === p_quien && f.tope === t.nombre && f.ventana === ventana) };
+    });
+    const usados = (t: Fila) => t.fila?.usados ?? 0;
+    const antes = leidos.map((t: Fila) => usados(t));
+    const entran = leidos.every((t: Fila) => usados(t) < t.tope);
+    if (entran) for (const t of leidos) t.fila ? t.fila.usados++ : filasDe("api_consumo").push({ quien: p_quien, tope: t.nombre, ventana: t.ventana, usados: 1 });
+    return leidos.map((t: Fila, i: number) => ({ nombre: t.nombre, entra: antes[i] < t.tope, quedan: Math.max(0, t.tope - antes[i] - (entran ? 1 : 0)), renueva_en: Math.max(1, Math.ceil(t.ventana + t.segundos - s)) }));
+  }
+
   return {
     from: consulta,
     rpc(nombre: string, args: Fila = {}) {
       if (nombre === "version_del_esquema") return Promise.resolve({ data: ESQUEMA_MINIMO, error: null });
+      if (nombre === "cliente_de_la_api") return Promise.resolve({ data: clienteDeLaApi(args), error: null });
+      if (nombre === "emitir_ficha_de_la_api") return Promise.resolve({ data: emitirFicha(args), error: null });
+      if (nombre === "ficha_de_la_api") return Promise.resolve({ data: fichaDeLaApi(args), error: null });
+      if (nombre === "consumir_topes_de_la_api") return Promise.resolve({ data: consumirTopes(args), error: null });
+      // El reclamo de la 168 sobre avisos ya sembrados, con la dirección y el secreto en la fila.
+      if (nombre === "reclamar_avisos_de_la_api") {
+        const listos = filasDe("api_avisos").filter((a) => a.estado === "pendiente" && Date.parse(a.proximo_intento_el) <= reloj().getTime()).slice(0, args.p_max);
+        for (const a of listos) a.intentos++;
+        return Promise.resolve({ data: copia(listos), error: null });
+      }
+      if (nombre === "informar_decision") return Promise.resolve({ data: informarDecision(args), error: null });
       if (nombre === "reclamar_evaluaciones") return Promise.resolve({ data: reclamar(args), error: null });
       // Sin un estándar cargado rige la plantilla, como en una base recién armada.
       if (nombre === "estandar_vigente") return Promise.resolve({ data: null, error: null });

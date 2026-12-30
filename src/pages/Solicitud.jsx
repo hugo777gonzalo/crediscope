@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
-import { Bot, Calculator, RotateCcw } from "lucide-react";
-import { evaluarSolicitud, getSolicitud, getSolicitudesDeLaPersona } from "../lib/api.js";
+import { Link, Navigate, useLocation, useParams } from "react-router-dom";
+import { Bot, Calculator, Play, RotateCcw } from "lucide-react";
+import { evaluarSolicitud, getSolicitud, getSolicitudesDeLaPersona, tieneAnalisisCompleto } from "../lib/api.js";
+import { useProfile, esAdmin } from "../lib/useProfile.js";
 import { moneda, plural, porcentaje } from "../lib/formatos.js";
 import { formatearFechaHora } from "../lib/fechas.js";
 import { ETIQUETA_SEGMENTO } from "../lib/fuentesIngresoConsolidado.js";
@@ -13,14 +14,19 @@ import Aviso from "../components/ui/Aviso.jsx";
 import AvisoDeError from "../components/ui/AvisoDeError.jsx";
 import Cargando from "../components/ui/Cargando.jsx";
 import DecisionDeLaSolicitud from "../components/credito/DecisionDeLaSolicitud.jsx";
-import EstadoDeLaPersona from "../components/persona/EstadoDeLaPersona.jsx";
+import ConfirmarPlus from "../components/credito/ConfirmarPlus.jsx";
+import EstadoDeCalificacion from "../components/persona/EstadoDeCalificacion.jsx";
 import { MODALIDADES, NOMBRE_DEL_PASO } from "../../supabase/functions/_shared/modalidades.ts";
-import { estadoDeLaPersona, hechosDeLaFila } from "../../supabase/functions/_shared/estado-de-la-persona.ts";
+import { estadoDeCalificacion, hechosDeLaFila, sinEmpezar } from "../../supabase/functions/_shared/estado-de-la-persona.ts";
 
 // Una solicitud y su evaluación (133). Mientras está «en evaluación», la
 // pantalla le pide al servidor el paso siguiente hasta que no quede ninguno:
 // cada llamada corre uno (evaluar-solicitud). Si se cierra la pestaña, la
 // evaluación sigue donde quedó la próxima vez que alguien la abra.
+//
+// La que se guardó sin analizar (Ingresada) no arranca sola al abrirla: mirarla
+// no puede consultar fuentes ni cobrar Equifax. Empieza con su botón, o de una
+// vez si se llega desde «Evaluar» de Nueva solicitud (`state.analizar`).
 //
 // Terminada sin fallas, la solicitud se lee en la pantalla de la persona, que tiene
 // todo lo demás (negocio, 2026-12-25): acá queda la que está en curso, la que no se
@@ -31,12 +37,15 @@ import { estadoDeLaPersona, hechosDeLaFila } from "../../supabase/functions/_sha
 
 export default function Solicitud() {
   const { id } = useParams();
+  const analizarAlLlegar = useLocation().state?.analizar === true;
+  const { profile } = useProfile();
   const [s, setS] = useState(null);
   const [error, setError] = useState(null);
   const [noExiste, setNoExiste] = useState(false);
   const [avanzando, setAvanzando] = useState(false);
-  // Las otras solicitudes de la persona: su estado lo decide la última (estado-de-la-persona.ts).
-  const [otras, setOtras] = useState(null);
+  // Las otras solicitudes de la persona y si ya tiene un análisis: de ahí sale su estado de calificación (estado-de-la-persona.ts).
+  const [deLaPersona, setDeLaPersona] = useState(null);
+  const [confirmandoPlus, setConfirmandoPlus] = useState(false);
   const vigente = useRef(true);
 
   // Avanza de a un paso mientras quede alguno pendiente y la pantalla siga abierta.
@@ -73,17 +82,17 @@ export default function Solicitud() {
         setS(fila);
         // Una evaluación de la API la hace avanzar el trabajador (137): si la pantalla
         // también tomara pasos, un analista que no es admin fallaría el del buró.
-        if (fila.estado === "en_evaluacion" && fila.origen !== "api") avanzar(fila);
-        // Sin las otras, el estado de la persona no se muestra: mejor nada que uno equivocado.
-        getSolicitudesDeLaPersona(fila.identificacion)
-          .then((filas) => vigente.current && setOtras(filas))
+        if (fila.estado === "en_evaluacion" && fila.origen !== "api" && !fila.decision && (analizarAlLlegar || !sinEmpezar(fila))) avanzar(fila);
+        // Sin eso, el estado de calificación no se muestra: mejor nada que uno equivocado.
+        Promise.all([getSolicitudesDeLaPersona(fila.identificacion), tieneAnalisisCompleto(fila.client_id)])
+          .then(([solicitudes, tieneAnalisis]) => vigente.current && setDeLaPersona({ solicitudes, tieneAnalisis }))
           .catch(() => {});
       })
       .catch(setError);
     return () => {
       vigente.current = false;
     };
-  }, [id, avanzar]);
+  }, [id, avanzar, analizarAlLlegar]);
 
   async function reintentar() {
     setError(null);
@@ -97,10 +106,11 @@ export default function Solicitud() {
   }
 
   // Esta solicitud con lo último que se sabe de ella (avanza y se decide en la pantalla), y las demás como se leyeron.
-  const estadoPersona = useMemo(() => {
-    if (!s || !otras) return null;
-    return estadoDeLaPersona([...otras.filter((o) => o.id !== s.id).map(hechosDeLaFila), hechosDeLaFila(s)]).estado;
-  }, [s, otras]);
+  const calificacion = useMemo(() => {
+    if (!s || !deLaPersona) return null;
+    const { solicitudes, tieneAnalisis } = deLaPersona;
+    return estadoDeCalificacion([...solicitudes.filter((o) => o.id !== s.id), s].map(hechosDeLaFila), { tieneAnalisis });
+  }, [s, deLaPersona]);
 
   if (error && !s) return <AvisoDeError error={error} />;
   if (noExiste) {
@@ -118,6 +128,15 @@ export default function Solicitud() {
   const def = MODALIDADES[s.modalidad];
   const r = s.resultado ?? {};
   const fallido = s.pasos.find((p) => p.estado === "fallido");
+  const ingresada = sinEmpezar(s) && !s.decision && !avanzando;
+  // Sin el perfil de acceso todavía no se sabe si puede cobrar: se confirma igual.
+  const pideConfirmar = s.modalidad === "plus" && (!profile || esAdmin(profile));
+
+  function empezar() {
+    setConfirmandoPlus(false);
+    setError(null);
+    avanzar(s);
+  }
 
   if (s.estado === "evaluada" && !fallido && s.client_id) return <Navigate to={`/solicitudes/${encodeURIComponent(s.identificacion)}?solicitud=${s.id}`} replace />;
 
@@ -139,9 +158,9 @@ export default function Solicitud() {
             Cédula {s.identificacion} · creada el {formatearFechaHora(s.creada_el)}
             {s.ingreso_declarado ? ` · Ingreso declarado ${moneda(Number(s.ingreso_declarado))}` : ""}
           </p>
-          {estadoPersona ? (
+          {calificacion ? (
             <p style={{ margin: "10px 0 0" }}>
-              <EstadoDeLaPersona estado={estadoPersona} />
+              <EstadoDeCalificacion calificacion={calificacion} />
             </p>
           ) : null}
         </div>
@@ -162,8 +181,20 @@ export default function Solicitud() {
         </details>
       ) : (
         <section className="crediscope-card">
-          <h3 style={{ marginTop: 0 }}>Evaluación</h3>
+          <h3 style={{ marginTop: 0 }}>{ingresada ? "Ingresada: el análisis todavía no empezó" : "Evaluación"}</h3>
           <PasosDeLaEvaluacion pasos={s.pasos} />
+          {!ingresada ? null : s.origen === "api" ? (
+            <p className="crediscope-credito-ayuda">Espera su turno en la cola y empieza sola.</p>
+          ) : confirmandoPlus ? (
+            <ConfirmarPlus texto="Sí, empezar el análisis" alConfirmar={empezar} alCancelar={() => setConfirmandoPlus(false)} />
+          ) : (
+            <div className="crediscope-solicitud-acciones">
+              <button type="button" className="crediscope-btn" onClick={() => (pideConfirmar ? setConfirmandoPlus(true) : empezar())}>
+                <Play size={15} aria-hidden="true" style={{ marginRight: 6, verticalAlign: "-2px" }} />
+                Empezar el análisis
+              </button>
+            </div>
+          )}
           {avanzando ? <p className="crediscope-credito-ayuda">Consultar a la persona y al modelo puede tardar uno o dos minutos por paso.</p> : null}
         </section>
       )}
@@ -199,7 +230,7 @@ export default function Solicitud() {
                 </div>
               </div>
             ) : (
-              <p style={{ margin: 0 }}>El modelo no dio una recomendación esta vez.</p>
+              <p style={{ margin: 0 }}>No hay una recomendación esta vez.</p>
             )}
             {/* El crédito pedido ya está arriba: sólo se dice con cuál se midió si fue el de referencia (Básico). */}
             <DetalleDeLaSalida

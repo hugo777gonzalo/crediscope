@@ -352,18 +352,19 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
 2. **API para la institución, Fase 1: lo que falta después del núcleo** (contrastado con el código el 2026-12-28).
    En producción y apagada para terceros (sólo la sesión de un administrador): la cola (139), el trabajador, `POST` y
    `GET /evaluaciones` y el sandbox, encendido (`API_SANDBOX=activo`) y probado de punta a punta el 2026-10-31.
-   Hechos, sin desplegar: los módulos sueltos `/simulaciones`, `/capacidades-de-pago` y `/estimaciones-de-ingreso`,
+   Hechos, sin desplegar: los avisos firmados (con la 168; falta que un aviso no entregado le llegue al equipo, y comprobar en
+   producción que la función resuelve nombres con `Deno.resolveDns`: si no, no sale ninguno), los topes por minuto y por día y el 503 `capacidad-agotada` (con la 167), `/oauth/token` y las credenciales de la institución (con la 166; apagado hasta poner `API_CLIENTES=activo`;
+   **antes de encenderlo** hay que comprobar en producción que `cf-connecting-ip` llega y que no la puede escribir quien llama, y
+   fijar `API_URL`), `/evaluaciones/{id}/cancelacion` y `/decision` (con la 165, que se aplica antes de desplegar), los módulos sueltos `/simulaciones`, `/capacidades-de-pago` y `/estimaciones-de-ingreso`,
    y el trabajador con dos cosas a la vez (cede ante otra evaluación de la misma persona, comprueba su toma al anotar,
    despierta al que sigue apenas puede). La auditoría ya no copia la referencia, el operador ni la autorización; las filas
    de antes los conservan (`audit_log` no se modifica).
-   Falta, en este orden, un PR por parte:
-   - `POST /evaluaciones/{id}/cancelacion` y `/decision` (con migración);
-   - `/oauth/token` con `private_key_jwt`, la tabla de clientes con sus alcances y sus IP (con migración). Una credencial de
-     sandbox acepta sólo las identificaciones de prueba;
-   - topes por minuto y por día con `RateLimit`, y el 503 `capacidad-agotada` (hoy sólo el tope de evaluaciones en curso);
-   - avisos firmados (`evaluacion.terminada`);
-   - `evaluar-solicitud` sobre los pasos compartidos: hoy comparte la capacidad y las reglas de los fallos.
-   Pide una decisión o una medición: D5 (`sin_veredicto` al vencer el plazo con el modelo caído; hoy termina `fallida`),
+   También sin desplegar: `evaluar-solicitud` corre los mismos pasos que la API. Al desplegarlo hay que probar una solicitud desde la
+   pantalla, porque el paso corre ahora dentro de esa función y no en la de cada módulo. Una evaluación de la API que la pantalla marca
+   «desistido» mientras corre queda `en_evaluacion` y sigue ocupando lugar en el tope en curso: falta cerrarla.
+   Pide una decisión o una medición: cuánto valen el tope de evaluaciones por día (2.000) y el de pedidos por minuto (600), puestos por
+   Claude en la 167 y editables en `config_operativa` (el de 60 evaluaciones por minuto es D4), si `aprobado_con_condiciones` es un estado propio (hoy se guarda como Aprobado, con la
+   palabra de la institución en `decisiones[].informada`), D5 (`sin_veredicto` al vencer el plazo con el modelo caído; hoy termina `fallida`),
    `recibirPerfil` (se valida y no se entrega: espera el permiso de Proveedor_Info_1, 3.3) y (c) la CPU y la memoria de
    `POR_INVOCACION = 4`, que se mide en producción con el sandbox.
    Lo hace Claude (D6 a D15, 2.9). Se verifica con el lint estricto de Redocly y `deno test`; de punta a punta, sólo con el
@@ -383,13 +384,13 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    `docs/propuesta-estructura-equifax.md` quedaron explicados: aperturas posteriores al corte, BIESS
    (va en otra fuente de Proveedor_Info_1) y comercial. Las 63 filas de retail traen el corte de julio de 2025.
    Importa: sostiene «un solo buró por institución».
-7. **Base de una institución nueva desde cero.** Construida y probada en una base simulada (2026-12-28,
-   `docs/alta-de-una-institucion.md`): línea base en la 163, armado, control de seguridad por base y la prueba
-   del 503. **Falta:** la prueba en un proyecto vacío de Supabase (sección 5 de ese documento: qué proyecto, qué cuesta y qué
-   se borra). La decide el negocio y la corre Claude; se verifica con `--comparar` sin diferencias y el control en ok contra
-   ella. **Falta aplicar la migración 170** (escrita el 2026-12-28), que le deja a `authenticated` sólo los permisos que
-   sus políticas usan (sección 3): no es urgente y ninguna función depende de ella. El número se confirma al aplicarla. Hasta
-   entonces `auditar-seguridad.mjs` marca FALLA en «El rol de la pantalla no tiene más permisos que los de sus políticas».
+7. **Base de una institución nueva desde cero.** Probada en un proyecto vacío de Supabase el 2026-12-29
+   (`docs/alta-de-una-institucion.md`, sección 5): esquema igual al de producción, funciones, 503 y control de seguridad 86 de 86.
+   La línea base está en la 168. **Sin probar:** el primer usuario, publicar los modelos de ingreso y el sitio (pasos 8, 10 y 12):
+   se prueban con la primera institución. **Falta aplicar la migración 170**
+   (escrita el 2026-12-28, medida otra vez sobre la 168 el 2026-12-29), que le deja a `authenticated` sólo los permisos que sus
+   políticas usan (sección 3): no es urgente y ninguna función depende de ella. El número se confirma al aplicarla. Hasta entonces
+   `auditar-seguridad.mjs` marca FALLA en «El rol de la pantalla no tiene más permisos que los de sus políticas».
 8. **Hoja de ruta de la auditoría externa (E6 a E26).** Recuento hecho el 2026-12-25: el estado de cada punto y el orden
    propuesto, en `auditoria/2026-12-25-recuento-e6-a-e26.md` (fuera de git). E12 (PR 294), E14 y la cédula de E16 (migración 161), hechos. E8 (tope de consultas por
    usuario, migración 163), en producción desde el 2026-12-28 (PR 305).
@@ -609,12 +610,16 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    (`EQUIFAX_TOPE_DIARIO`, hoy 30 en toda la base). Falta decidir **quién paga** cada institución
    y su tope propio, y qué pasa cuando el tope diario se agota a mitad de un día de campaña (hoy
    la evaluación termina `fallida`/`tope_diario_agotado`, sin reintentar hasta mañana).
-10. **Estados de la persona en la bandeja, el Expediente y Monitoreo.** Se hace cuando se
+10. **El estado de calificación en la bandeja y en Monitoreo.** Se hace cuando se
     rehagan esos procesos (negocio, 2026-10-19). Para la bandeja conviene calcularlo en la base
     (`resumen_por_persona`): hoy la regla vive sólo en `estado-de-la-persona.ts` y las dos copias
-    tendrían que cambiar juntas. Cliente activo y Cliente cerrado esperan a los créditos.
-    Abiertas en `docs/modelo-de-la-persona.md`, sección 5: si el dictamen del modelo y la
-    decisión de la institución usan el mismo verbo, y confirmar «Explorador de la fuente de datos».
+    tendrían que cambiar juntas. El tipo de persona (Prospecto, Cliente activo, Cliente inactivo) espera a los créditos.
+    Abierta en `docs/modelo-de-la-persona.md`, sección 5: confirmar «Explorador de la fuente de datos».
+    **Definiciones nuevas (negocio, 2026-12-28 y 2026-12-29)**: Aprobado o Negado son respuestas y no
+    estados; la solicitud tiene Estado, Recomendación, Respuesta y Seguimiento. Están en
+    `docs/definiciones-estados-y-respuestas.md`, con el mapa por etapas (sección 6). La 1, los nombres en pantalla,
+    y la 2, el estado de calificación y guardar una solicitud sin analizarla, están hechas; el texto del paso
+    «Recomendación» espera al próximo despliegue de las funciones. Las 3 a 5 esperan el sí del negocio, y «Aprobar Directo» y «Aprobar con Requisitos», la próxima versión del marco.
 11. **Qué consulta de Equifax entra en la capacidad de pago.** La pantalla y la función usan la
     última de la persona aunque haya vencido; Plus, sólo la vigente; Pro, ninguna. El enlace
     «Ver el detalle de la capacidad de pago» de la solicitud puede dar otra cuota que la

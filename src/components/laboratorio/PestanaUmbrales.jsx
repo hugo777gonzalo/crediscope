@@ -55,7 +55,7 @@ export default function PestanaUmbrales({ corteId, poblacion }) {
         <Kpi etiqueta="Tasa de aprobación" valor={pct(r.tasaAprobacion)} detalle={`${num(r.aprobados)} aprobados`} />
         <Kpi etiqueta="Malos entre los aprobados" valor={pct(r.tasaMalosAprobados)} detalle={`${num(r.malosAprobados)} malos aprobados`} />
         <Kpi etiqueta="Malos detectados" valor={pct(r.sensibilidad)} detalle="de todos los malos quedan afuera" />
-        <Kpi etiqueta="Buenos rechazados" valor={num(r.buenosRechazados)} detalle={`${pct(1 - r.especificidad)} de los buenos`} />
+        <Kpi etiqueta="Buenos negados" valor={num(r.buenosRechazados)} detalle={`${pct(1 - r.especificidad)} de los buenos`} />
       </div>
       <GuardarEsteResultado
         corteId={corteId} tipo="umbrales" poblacion={poblacion} parametros={{ aprobarDesde: a, revisarDesde: b }}

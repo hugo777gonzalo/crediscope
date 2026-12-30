@@ -39,7 +39,7 @@ function baseFalsa(
       neq: () => q,
       contains: () => q,
       order: () => q,
-      limit: () => Promise.resolve({ data: consultas, error: null }),
+      limit: () => Promise.resolve({ data: tabla === "audit_log" ? [] : consultas, error: null }),
       insert: (fila: Record<string, unknown>) => {
         escrito.push({ tabla, accion: "insert", fila });
         insertada = fila;
@@ -119,7 +119,7 @@ Deno.test("una persona cuya falla no se va queda sin score y a revisión manual"
     assert(!db.escrito.some((e) => e.tabla === "analysis_results"));
 
     // En la API no se reintenta: la evaluación se cierra con el motivo.
-    const r = await correrPaso("analisis", { identificacion: CEDULA, client_profile_id: "perfil" }, { db: baseFalsa(estado, undefined, consultas), actorId: "institucion", puedeCobrarEquifax: false });
+    const r = await correrPaso("analisis", { identificacion: CEDULA, client_profile_id: "perfil" }, { db: baseFalsa(estado, undefined, consultas), actorId: "institucion", puedeCobrarEquifax: false, desde: "api" as const });
     assert(!r.ok);
     if (r.ok) return;
     assertEquals([r.fallo.codigo, r.fallo.noReintentar], ["fuentes_no_disponibles", true]);
@@ -155,7 +155,7 @@ Deno.test("un bloqueo con la consulta incompleta niega por control, sin modelo",
 Deno.test("una evaluación de la API frenada queda con un fallo que se reintenta", async () => {
   await sinRed(async () => {
     const db = baseFalsa({ ...completo(), general: "faltante" });
-    const r = await correrPaso("analisis", { identificacion: CEDULA, client_profile_id: "perfil" }, { db, actorId: "institucion", puedeCobrarEquifax: false });
+    const r = await correrPaso("analisis", { identificacion: CEDULA, client_profile_id: "perfil" }, { db, actorId: "institucion", puedeCobrarEquifax: false, desde: "api" as const });
     assert(!r.ok);
     if (r.ok) return;
     assertEquals(r.fallo.codigo, "fuentes_no_disponibles");
@@ -167,7 +167,7 @@ Deno.test("una evaluación de la API frenada queda con un fallo que se reintenta
 Deno.test("una evaluación de la API con un bloqueo y la consulta incompleta termina negada", async () => {
   await sinRed(async () => {
     const db = baseFalsa({ ...completo(), demandas: "error" }, BLOQUEADA);
-    const r = await correrPaso("analisis", { identificacion: CEDULA, client_profile_id: "perfil" }, { db, actorId: "institucion", puedeCobrarEquifax: false });
+    const r = await correrPaso("analisis", { identificacion: CEDULA, client_profile_id: "perfil" }, { db, actorId: "institucion", puedeCobrarEquifax: false, desde: "api" as const });
     assert(r.ok);
     if (!r.ok) return;
     const { recomendacion, veredictoOrigen, completitud } = r.resultado.analisis as Record<string, unknown>;
