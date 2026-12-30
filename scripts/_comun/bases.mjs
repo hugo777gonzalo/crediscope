@@ -11,14 +11,14 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { comandoDeConsulta } from "./consulta-sql.mjs";
+import { basesDelDirectorio } from "./directorio.mjs";
 import { raizPrincipal } from "./entorno.mjs";
 
 export const RAIZ = path.resolve(import.meta.dirname, "..", "..");
 
 export function buscarBase(clave) {
-  const { clientes } = JSON.parse(fs.readFileSync(path.join(RAIZ, "clientes", "directorio.json"), "utf8"));
-  const base = clientes.find((c) => c.clave === clave);
-  if (!base) throw new Error(`No hay ninguna base "${clave}" en clientes/directorio.json (hay: ${clientes.map((c) => c.clave).join(", ")}).`);
+  const [base] = basesDelDirectorio(RAIZ, clave);
+  if (!base) throw new Error(`No hay ninguna base "${clave}" en clientes/directorio.json ni en clientes/directorio.local.json (en git hay: ${basesDelDirectorio(RAIZ).map((c) => c.clave).join(", ")}).`);
   return base;
 }
 

@@ -42,14 +42,15 @@ import os from "node:os";
 import path from "node:path";
 
 import { comandoDeConsulta, exigirConfirmacionParaEscribir } from "./_comun/consulta-sql.mjs";
+import { basesDelDirectorio } from "./_comun/directorio.mjs";
 
 const RAIZ = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Z]:)/, "$1")), "..");
 const opcion = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
 const bandera = (n) => process.argv.includes(`--${n}`);
 
-const directorio = JSON.parse(fs.readFileSync(path.join(RAIZ, "clientes", "directorio.json"), "utf8"));
 const soloCliente = opcion("cliente");
-const clientes = directorio.clientes.filter((c) => !soloCliente || c.clave === soloCliente);
+// Una base de prueba (clientes/directorio.local.json) entra sólo si se la nombra.
+const clientes = basesDelDirectorio(RAIZ, soloCliente);
 if (clientes.length === 0) {
   console.error(`No hay ningún cliente "${soloCliente}" en clientes/directorio.json.`);
   process.exit(1);

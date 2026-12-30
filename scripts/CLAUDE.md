@@ -16,6 +16,8 @@ Laboratorio en `docs/laboratorio-guia.md`, «Cómo está construido».
   leyendo el catálogo de la plantilla, `armar-base-nueva.mjs` la aplica a una base vacía y `probar-linea-base.mjs` la arma en
   memoria en cada PR, **con las migraciones que siguen**: una migración nueva tiene que andar en una base sin datos. Una tabla
   nueva se clasifica en `_comun/filas-del-producto.mjs` al volver a generar la línea base.
+- **Una base de prueba** va en `clientes/directorio.local.json` (fuera de git, mismo formato que el directorio): los guiones la
+  tocan sólo nombrándola con `--cliente=<clave>` (`_comun/directorio.mjs`).
 - `db query` se arma sólo con `scripts/_comun/consulta-sql.mjs` (CLI 3, 2026-11-04): las lecturas van
   con `--read-only`, y lo que escribe corta antes de empezar sin `SUPABASE_YES` exportada en ese shell.
 - Un guion que corre horas escucha el evento `error` de su cliente de `pg` (si no, una conexión muerta

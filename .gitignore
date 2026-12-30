@@ -7,6 +7,8 @@ dist
 !.env.functions.example
 # Secretos de cada base de cliente (los nombra clientes/directorio.json).
 clientes/*.env*
+# Las bases de prueba de cada máquina (scripts/_comun/directorio.mjs).
+clientes/directorio.local.json
 # Permisos de cada máquina: "permitir siempre" guarda el comando entero, con las
 # claves que lleve. Los del proyecto van en .claude/settings.json.
 .claude/settings.local.json
