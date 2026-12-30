@@ -118,12 +118,12 @@ un paso que la pantalla no indica.
 **5. El que rompe.** Con el cerrojo puesto todo el tiempo.
 Objetivo: dejar una pantalla trabada, en blanco o mostrando algo falso.
 Prueba, en Inicio, Nueva solicitud, Simulador, Capacidad de pago y los filtros de
-la Bandeja: cédula con letras, 9 y 11 dígitos, espacios y guiones, provincia 99,
+la Bandeja y Personas: cédula con letras, 9 y 11 dígitos, espacios y guiones, provincia 99,
 dígito verificador malo; 5.000 caracteres pegados; emojis; montos negativos, 0,
 1e9, «1.000,50» y «1,000.50»; plazo 0 y 999. El botón atrás a mitad de un
 formulario. `dobleClic()` en cada botón que envía. Filtros absurdos en la URL
-(`/solicitudes?segmento=xxx`), rutas que no existen (`/solicitud/no-existe`,
-`/solicitudes/9900000000`). Recargar en el medio de una espera.
+(`/personas?segmento=xxx`, `/solicitudes?estado=xxx`), rutas que no existen (`/solicitud/no-existe`,
+`/personas/9900000000`). Recargar en el medio de una espera.
 Anota: `repetidas()` con algo (el botón no se deshabilitó), una pantalla en blanco,
 un `error.message` crudo, un filtro inválido que se muestra como «sin resultados»
 en lugar de avisar, un valor absurdo que se acepta.

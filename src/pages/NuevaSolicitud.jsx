@@ -199,7 +199,7 @@ export default function NuevaSolicitud() {
           </p>
         </Aviso>
       ) : null}
-      <OtrasSolicitudes otras={otras.filter((o) => o.id !== vieneDe)} irATodas={`/solicitudes/${consultable}`} />
+      <OtrasSolicitudes otras={otras.filter((o) => o.id !== vieneDe)} irATodas={`/personas/${consultable}`} />
       {suyas?.error ? <AvisoDeError titulo="No se pudo ver si ya tiene otras solicitudes" error={suyas.error} /> : null}
 
       <h3 className="crediscope-capacidad-subtitulo" style={{ margin: "8px 0 12px" }}>

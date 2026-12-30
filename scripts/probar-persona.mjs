@@ -1,4 +1,4 @@
-// Prueba lo que la pantalla de la persona decide sin React (src/lib/solicitudDeLaPersona.js): qué solicitud se muestra, qué
+// Prueba lo que la pantalla de la persona y las listas deciden sin React (src/lib/solicitudDeLaPersona.js y listas.js): qué solicitud se muestra, qué
 // recomendación va arriba y qué dice la cronología. Sin navegador, sin base y con datos inventados.
 //
 // Hasta el 2026-12-25 la línea de tiempo cerraba siempre con «Nadie registró qué se resolvió», aunque la decisión estuviera anotada: nada
@@ -138,6 +138,56 @@ igual("Equifax: la solicitud usó una consulta anterior", P.equifaxDeLaSolicitud
 igual("Equifax: la misma consulta no avisa", P.equifaxDeLaSolicitud(plus, { id: "e1", created_at: "2026-10-18T16:46:41Z" }), null);
 igual("Equifax: una solicitud que no lo usó no avisa", P.equifaxDeLaSolicitud({ resultado: {} }, { id: "e2", created_at: "2026-12-21T23:37:23Z" }), null);
 igual("comparación: con uno solo no hay nada que comparar", P.comparacionDeAnalisis({ analisisPrevios: previos.slice(0, 1), solicitudes: [], consultas: [] }), []);
+
+// ---- Las listas: la bandeja de solicitudes y Personas (src/lib/listas.js)
+const L = await import(pathToFileURL(path.join(RAIZ, "src/lib/listas.js")).href);
+const bandeja = (q) => L.filtrosDeLaBandeja(new URLSearchParams(q));
+const personas = (q) => L.filtrosDePersonas(new URLSearchParams(q));
+igual("bandeja: abre en Por decidir, con lo que vence antes", [bandeja("").estado, bandeja("").orden, L.hayFiltros(bandeja(""))], ["por_decidir", "vence", false]);
+igual("bandeja: los demás estados, de la más nueva a la más vieja", bandeja("estado=respondida").orden, "reciente");
+igual("bandeja: un valor que no es de la lista no filtra", [bandeja("estado=sin_analisis&recomendada=xx&orden=score_alto&pagina=-3").estado, bandeja("recomendada=xx").recomendada, bandeja("orden=xx").orden, bandeja("pagina=-3").pagina], ["por_decidir", "", "vence", 0]);
+igual("bandeja: la respuesta y las fechas no filtran donde no se ven", [bandeja("respuesta=aprobado&desde=2026-12-01").respuesta, bandeja("desde=2026-12-01").desde], ["", ""]);
+igual("bandeja: en Respondidas sí", [bandeja("estado=respondida&respuesta=aprobado&desde=2026-12-01").respuesta, bandeja("estado=anulada&desde=2026-12-01").desde], ["aprobado", "2026-12-01"]);
+igual("personas: al entrar, sólo las ya consultadas", [personas("").consulta, L.hayFiltros(personas(""))], ["consultadas", false]);
+igual("personas: quien busca, busca en todas", [personas("q=99").consulta, personas("solicitudes=con").consulta, personas("solicitudes=sin").consulta], ["todas", "todas", "consultadas"]);
+igual("personas: lo que se elige manda sobre lo que se busca", personas("q=99&consulta=nunca").consulta, "nunca");
+igual("personas: ver las nunca consultadas es un filtro que se puede limpiar", L.hayFiltros(personas("consulta=nunca")), true);
+
+const AHORA = new Date("2026-12-29T15:00:00Z");
+const fila = (mas = {}) => ({ id: "f", client_id: "c", identificacion: "9900000001", en_que_esta: "por_decidir", estado: "evaluada", decision: null, decisiones: [], evaluada_el: new Date(Date.now() - 3 * 864e5).toISOString(), creada_el: "2026-12-26T15:00:00Z", modalidad: "pro", origen: "pantalla", monto: 25000, plazo_meses: 60, recomendada: "aprobar", ...mas });
+const vence = (hasta) => L.vigenciaDeLaFila(fila({ vigente_hasta: hasta }), AHORA)?.texto ?? null;
+igual("vigencia: en días de Ecuador", ["2026-12-20T15:00:00Z", "2026-12-30T04:00:00Z", "2026-12-30T06:00:00Z", "2027-01-05T15:00:00Z", null].map(vence), ["Venció el 20/12/2026", "Vence hoy", "Vence mañana", "Vale hasta el 05/01/2027", null]);
+igual("vigencia: una respondida ya no vence", L.vigenciaDeLaFila(fila({ en_que_esta: "respondida", vigente_hasta: "2026-12-20T15:00:00Z" }), AHORA), null);
+
+const situacion = (mas) => Object.values(L.enQueEstaLaFila(fila(mas)));
+const contestada = (decision) => ({ en_que_esta: "respondida", decision, decidida_el: "2026-12-27T15:00:00Z", decisiones: [{ decision, decididaEl: "2026-12-27T15:00:00Z" }] });
+igual("en qué está: por decidir, hace cuánto espera", situacion(), [null, "Por decidir", "Espera hace 3 días"]);
+igual("en qué está: la que continúa otra", situacion({ viene_de: "x", viene_de_creada_el: "2026-12-20T15:00:00Z" }), [null, "Por decidir", "Continúa la del 20/12/2026"]);
+igual("en qué está: reabierta, desde que se reabrió", situacion({ decisiones: [{ decision: "rechazado" }, { decision: "reabierta", decididaEl: new Date(Date.now() - 864e5).toISOString() }] }), [null, "Por decidir", "Reabierta hace 1 día"]);
+igual("en qué está: aprobada y sin contestar", situacion({ ...contestada("aprobado"), seguimiento: "en_decision" }), ["aprobado", "Aprobada", "En decisión · 27/12/2026"]);
+igual("en qué está: la fecha es la del último paso", situacion({ ...contestada("aprobado"), seguimiento: "acepta", seguimiento_el: "2026-12-28T15:00:00Z" }), ["aprobado", "Aprobada", "Acepta · 28/12/2026"]);
+igual("en qué está: negada", situacion(contestada("rechazado")), ["rechazado", "Negada", "27/12/2026"]);
+igual("en qué está: anulada", situacion({ en_que_esta: "anulada", seguimiento: "desiste", seguimiento_el: "2026-12-28T15:00:00Z" }), [null, "Anulada", "Desistió · 28/12/2026"]);
+const sinHacer = [{ paso: "perfil", estado: "pendiente" }, { paso: "analisis", estado: "pendiente" }];
+igual("en qué está: ingresada, según de dónde vino", ["pantalla", "api"].map((origen) => situacion({ en_que_esta: "ingresada", estado: "en_evaluacion", intentos: 0, pasos: sinHacer, origen })[2]), ["Guardada sin analizar", "En la cola"]);
+igual("en qué está: el paso en que va o en que falló", [
+  situacion({ en_que_esta: "en_analisis", estado: "en_evaluacion", pasos: [{ paso: "perfil", estado: "hecho" }, { paso: "analisis", estado: "en_curso" }] }),
+  situacion({ en_que_esta: "en_analisis", estado: "fallida", pasos: [{ paso: "perfil", estado: "fallido" }, { paso: "analisis", estado: "pendiente" }] }),
+], [[null, "En análisis", "Recomendación"], [null, "No se completó", "Perfil y fuentes de ingreso"]]);
+
+const requisitos = [{ codigo: "a", momento: "antes_de_aprobar" }, { codigo: "b", momento: "antes_de_aprobar" }, { codigo: "c", momento: "antes_de_desembolsar" }];
+const marca = (codigo) => ({ codigo, recibido: true, marcadoPor: null, marcadoEl: "2026-12-28T15:00:00Z" });
+igual("recomendación: con cuánto entra", L.detalleDeLaRecomendacion(fila({ oferta: { monto: 14500, plazoMeses: 60 } })), "Entra con $14.500 a 60 meses");
+igual("recomendación: los requisitos que faltan para aprobar", [[], [marca("a")], [marca("a"), marca("b")]].map((r) => L.detalleDeLaRecomendacion(fila({ requisitos, requisitos_recibidos: r }))), ["Faltan 2 requisitos", "Falta 1 de 2 requisitos", "Requisitos completos"]);
+igual("recomendación: uno solo", L.detalleDeLaRecomendacion(fila({ requisitos: requisitos.slice(0, 1) })), "Falta 1 requisito");
+igual("recomendación: si el modelo no contestó se dice, y de una que no se evaluó no se dice nada", ["por_decidir", "respondida", "ingresada", "anulada"].map((en_que_esta) => L.detalleDeLaRecomendacion(fila({ recomendada: null, en_que_esta }))), ["Sin recomendación", "Sin recomendación", null, null]);
+igual("recomendación: de una ya respondida no falta nada", L.detalleDeLaRecomendacion(fila({ en_que_esta: "respondida", requisitos })), null);
+
+igual("abrir: una por decidir va al Expediente con esa solicitud", L.rutaDeLaSolicitud(fila()), "/personas/9900000001?solicitud=f");
+igual("abrir: la que espera, corre o es de alguien sin consultar, a su pantalla", [{ en_que_esta: "ingresada" }, { en_que_esta: "en_analisis" }, { client_id: null }].map((x) => L.rutaDeLaSolicitud(fila(x))), ["/solicitud/f", "/solicitud/f", "/solicitud/f"]);
+igual("otras: el enlace lleva a todas las de esa cédula", [0, 1, 2].map((otras) => L.otrasDeLaFila(fila({ otras }))), [null, { texto: "Otra solicitud", a: "/solicitudes?estado=todas&q=9900000001" }, { texto: "Otras 2 solicitudes", a: "/solicitudes?estado=todas&q=9900000001" }]);
+const tres = [fila({ id: "n", en_que_esta: "respondida" }), fila({ id: "m", en_que_esta: "anulada" }), fila({ id: "v" })];
+igual("personas: primero la solicitud que espera algo", [L.solicitudesALaVista(tres).aLaVista.map((x) => x.id), L.solicitudesALaVista(tres).total, Boolean(L.solicitudesALaVista(tres).irATodas), L.solicitudesALaVista(tres.slice(0, 2)).irATodas], [["v", "n"], 3, true, null]);
 
 console.log(fallas ? `\n${fallas} fallas.` : "\nTodo cuadra.");
 process.exit(fallas ? 1 : 0);

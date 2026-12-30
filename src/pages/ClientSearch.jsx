@@ -37,7 +37,7 @@ export default function ClientSearch() {
     // Se navega a la CÉDULA, no a lo que se escribió: si entró un RUC
     // de persona natural, de acá en adelante el sistema trabaja con la
     // persona. El aviso de que eso pasó viaja en la dirección.
-    const destino = `/solicitudes/${encodeURIComponent(ident.cedula)}`;
+    const destino = `/personas/${encodeURIComponent(ident.cedula)}`;
     navigate(ident.tipo === "ruc_persona_natural" ? `${destino}?desdeRuc=${ident.ingresado}` : destino);
   }
 
@@ -84,10 +84,9 @@ export default function ClientSearch() {
         </p>
       ) : null}
 
-      {/* Acá sólo se busca por cédula. Quien no la tiene a mano, o quiere
-          ver a quién se consultó hoy, tiene la bandeja. */}
+      {/* Acá sólo se busca por cédula. Quien no la tiene a mano, o quiere ver a quién se consultó hoy, tiene Personas. */}
       <p className="crediscope-muted" style={{ margin: "16px 0 0", fontSize: 13 }}>
-        ¿Sin la cédula a mano? Buscá por nombre en la <Link to="/solicitudes">bandeja de solicitudes</Link>.
+        ¿Sin la cédula a mano? Buscá por nombre en <Link to="/personas">Personas</Link>.
       </p>
     </div>
   );

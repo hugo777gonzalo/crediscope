@@ -36,12 +36,15 @@ function NuevaSolicitudLimpia() {
   const { key } = useLocation();
   return <NuevaSolicitud key={key} />;
 }
+// Las direcciones que tuvo el Expediente: hay enlaces guardados y compartidos. Conserva la solicitud, la pestaña y el ancla.
 function AlExpediente() {
   const { cedula } = useParams();
-  return <Navigate to={`/solicitudes/${encodeURIComponent(cedula)}`} replace />;
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: `/personas/${encodeURIComponent(cedula)}`, search, hash }} replace />;
 }
 const Solicitud = lazy(() => import("./pages/Solicitud.jsx"));
 const Solicitudes = lazy(() => import("./pages/Solicitudes.jsx"));
+const Personas = lazy(() => import("./pages/Personas.jsx"));
 const Expediente = lazy(() => import("./pages/Expediente.jsx"));
 const HistorialPerfilDetalle = lazy(() => import("./pages/HistorialPerfilDetalle.jsx"));
 const HistorialAnalisisDetalle = lazy(() => import("./pages/HistorialAnalisisDetalle.jsx"));
@@ -233,15 +236,14 @@ export default function App() {
           <Route path="/buro/:cedula" element={<BuroDeLaPersona />} />
           <Route path="/simulador" element={<SimuladorCredito />} />
           <Route path="/capacidad/:cedula" element={<CapacidadDePago />} />
-          {/* La solicitud de crédito (133). /solicitud y no /solicitudes: ésa es la
-              bandeja, y /solicitudes/:cedula el Expediente. */}
+          {/* La solicitud de crédito (133). /solicitud y no /solicitudes: ésa es la bandeja. */}
           <Route path="/solicitud/nueva" element={<NuevaSolicitudLimpia />} />
           <Route path="/solicitud/:id" element={<Solicitud />} />
-          {/* La bandeja y el expediente. El expediente tiene ruta
-              propia a propósito: se comparte por enlace, se abren
-              varios en pestañas y sobrevive a recargar la página. */}
           <Route path="/solicitudes" element={<Solicitudes />} />
-          <Route path="/solicitudes/:cedula" element={<Expediente />} />
+          <Route path="/solicitudes/:cedula" element={<AlExpediente />} />
+          {/* El Expediente tiene ruta propia a propósito: se comparte por enlace, se abren varios en pestañas y sobrevive a una recarga. */}
+          <Route path="/personas" element={<Personas />} />
+          <Route path="/personas/:cedula" element={<Expediente />} />
           <Route path="/historial" element={<Navigate to="/" replace />} />
           <Route path="/historial/perfil/:id" element={<HistorialPerfilDetalle />} />
           <Route path="/historial/analisis/:id" element={<HistorialAnalisisDetalle />} />

@@ -12,7 +12,7 @@ import { ETIQUETA_SEGMENTO } from "../lib/fuentesIngresoConsolidado.js";
 import { formatearFecha, haceCuanto } from "../lib/fechas.js";
 import { entero, moneda, plural } from "../lib/formatos.js";
 import { ETIQUETA_ESTADO_BANDEJA, etiquetaConsultaPosteriorIncompleta } from "../lib/bandeja.js";
-import { rutaDeRegreso } from "../lib/regresoBandeja.js";
+import { listaDeRegreso } from "../lib/regresoALaLista.js";
 import { analisisDeReferencia, casoDeLaPersona, elegida, PESTANAS, pestanaDeLaDireccion, REFERENCIA } from "../lib/solicitudDeLaPersona.js";
 import SegmentosPerfil from "../components/SegmentosPerfil.jsx";
 import { presentacionDeLaRecomendacion } from "../components/RecomendacionCard.jsx";
@@ -143,7 +143,7 @@ export default function Expediente() {
   const ruta = (cambios) => {
     const p = new URLSearchParams(params);
     for (const [k, v] of Object.entries(cambios)) p.set(k, v);
-    return `/solicitudes/${encodeURIComponent(cedula)}?${p}`;
+    return `/personas/${encodeURIComponent(cedula)}?${p}`;
   };
   const irAPestana = (tab) => ruta({ tab });
   const irASolicitud = (id) => ruta({ solicitud: id, tab: PESTANAS.find((p) => p.id === pestana)?.grupo === "solicitud" ? pestana : "resumen" });
@@ -321,14 +321,15 @@ export default function Expediente() {
     cronologia: () => <PestanaCronologia datos={datos} solicitudes={solicitudes} irASolicitud={irASolicitud} miId={session?.user?.id} miNombre={miPerfil?.full_name} />,
   };
   const deLaSolicitud = PESTANAS.find((p) => p.id === pestana)?.grupo === "solicitud";
+  const regreso = listaDeRegreso();
 
   return (
     <div className="crediscope-persona">
       {avisoRuc}
       <header className="crediscope-persona-cabecera">
         <div className="crediscope-persona-identidad">
-          <Link className="crediscope-exp-volver" to={rutaDeRegreso()}>
-            <ArrowLeft size={15} aria-hidden="true" /> Bandeja
+          <Link className="crediscope-exp-volver" to={regreso.a}>
+            <ArrowLeft size={15} aria-hidden="true" /> {regreso.texto}
           </Link>
           <h2>{nombre}</h2>
           <p>

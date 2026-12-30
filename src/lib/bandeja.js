@@ -1,14 +1,12 @@
-// Cómo se ve cada cosa en la bandeja y en el expediente.
+// Cómo se ve cada cosa en las listas y en el Expediente.
 //
-// Vive acá y no adentro de las pantallas porque las dos muestran los
-// mismos estados: si el color de "negar" se define dos veces, un día
-// van a dejar de coincidir y la misma persona se va a ver de un color
-// en la lista y de otro al abrirla.
+// Vive acá y no adentro de las pantallas porque muestran los mismos
+// estados: si el color de "negar" se define dos veces, un día van a
+// dejar de coincidir y la misma persona se va a ver de un color en la
+// lista y de otro al abrirla.
 
 import { formatearFecha } from "./fechas.js";
 import { ETIQUETAS_RECOMENDACION } from "../components/RecomendacionBadge.jsx";
-
-export const MAX_SCORE = 999;
 
 // Los mismos cortes que ScoreGauge. No se importan de allá: es una
 // función de tres líneas y exportarla desde un componente para usarla
@@ -48,38 +46,6 @@ export const ETIQUETA_ESTADO_BANDEJA = {
   // día de por medio): sin score, lo ve una persona.
   revision_manual: "Revisión manual",
 };
-
-export const COLOR_ESTADO_BANDEJA = {
-  analizado: "var(--brand)",
-  sin_analisis: "var(--text-muted)",
-  no_completado: "var(--bad)",
-  consulta_fallida: "var(--warn)",
-  sin_consulta: "var(--text-muted)",
-  consulta_incompleta: "var(--warn)",
-  revision_manual: "var(--bad)",
-};
-
-// El color de la franja al borde de la fila. La recomendación manda
-// cuando existe; si no, el estado.
-export function colorFranja(fila) {
-  if (fila.recomendacion) return colorRecomendacion(fila.recomendacion);
-  if (fila.estado === "no_completado") return "var(--bad)";
-  if (fila.estado === "consulta_fallida" || fila.estado === "consulta_incompleta") return "var(--warn)";
-  if (fila.estado === "revision_manual") return "var(--bad)";
-  return "transparent";
-}
-
-export const ETIQUETA_ORIGEN = {
-  consulta: "Consulta individual",
-  lote: "Corrida por lote",
-};
-
-// Cuánto de la barra se pinta. Se acota al rango real para que un dato
-// corrupto no dibuje una barra que se sale de su riel.
-export function proporcionScore(score) {
-  if (!score) return 0;
-  return Math.max(0, Math.min(1, score / MAX_SCORE));
-}
 
 // Regla nuestra (151): si la consulta más reciente vino con más fuentes
 // obligatorias sin respuesta, el resumen se queda con un perfil anterior. El
