@@ -19,7 +19,7 @@
     "buroCreditoDiners": { "status": "ok", "data": { "estado": { "codigo": "OK", "mensaje": "" }, "datosSuper": [] } }
   },
   "esperado": {},
-  "reglas": { "ban.propias@1": "aplica", "ban.calificacion@1": "aplica", "ban.vencido@1": "no-aplica" },
+  "reglas": { "ban.propias@1": "aplica", "ban.calificacion@1": "aplica", "ban.vencido@2": "no-aplica" },
   "hechos": {
     "ban.operaciones.cantidad": {
       "valor": 3,

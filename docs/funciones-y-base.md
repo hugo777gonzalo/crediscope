@@ -558,7 +558,7 @@ cambia la regla misma.
   cierre de febrero de 2026; el del hipotecario sí coincide): `CORRIMIENTO_DEL_CORTE_DE_QUIROGRAFARIOS_EN_MESES`, con el detector `corte-de-la-fuente-de-prestamos-distinto`.
 - Buró de Proveedor_Info_1: `riesgo` T/G/C separa lo propio de lo garantizado;
   el atraso puede estar en `noDevengaInteres`; los tramos
-  `saldo0_1..mas_36` no son montos; "AL" es al día; no trae días de mora
+  `saldo0_1..mas_36` son dólares vencidos si `mora` y `saldomora` vienen en cero, y proporciones que suman 1 si no; "AL" es al día; no trae días de mora
   ni cuota (la cuota sólo en cooperativas).
 - Aval mezcla filas de totales (`"-"`, `"TOTAL"`,
   `sistemaCrediticio: "TOTAL"`): buscarlas antes de sumar un segmento.

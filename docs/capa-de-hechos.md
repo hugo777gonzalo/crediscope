@@ -486,7 +486,7 @@ y C; «garantías», las de G o C.
 | `tieneOperacionConDemanda` | `ban.operaciones.con_demanda` | las propias con `judicial` > 0 | `ban.con_demanda@1` | nuevo: `ban.saldo.en_demanda`, el monto, que hoy no sale |
 | `tieneOperacionCastigada` | `ban.operaciones.castigadas` | las propias con `castigo` > 0 | `ban.castigadas@1` | nuevo: `ban.saldo.castigado` |
 | `saldoTotalVigente` | `ban.saldo.por_vencer` | `saldoVigente` de cada propia | `ban.suma@1` | el nombre dice lo que es: lo por vencer, no la deuda total |
-| `saldoEnMoraBuroCredito` | `ban.saldo.vencido` | `saldomora` si es mayor que 0; si no, `mora` | `ban.vencido@1` | cada registro dice qué campo se leyó (`campo`) |
+| `saldoEnMoraBuroCredito` | `ban.saldo.vencido` | `saldomora` si es mayor que 0; si no, `mora`; con los dos en cero, la suma de los ocho tramos por antigüedad (estructura-v42) | `ban.vencido@2` | cada registro dice qué campo se leyó (`campo`) |
 | `saldoNoDevengaIntereses` | `ban.saldo.no_devenga` | `noDevengaInteres` de cada propia | `ban.suma@1` | |
 | `deudaEnAtraso` | `ban.saldo.en_atraso` | no cita registros: sale de cuatro hechos | `ban.en_atraso@1`: vencido + no devenga + en demanda + castigado | es el único del grupo que es suma de hechos; `derivaDe` en vez de registros |
 | `operacionesEnAtrasoSinMonto` | `ban.operaciones.en_atraso_sin_monto` | las propias con calificación en atraso y deuda 0 | `ban.sin_monto@1` | de acá sale `lec.deuda_vencida_sin_monto` |

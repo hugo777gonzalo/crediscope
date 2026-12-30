@@ -16,6 +16,7 @@ import { CALIFICACIONES_EN_ATRASO, ESCALA_CALIFICACION } from "../calificacion.t
 import {
   aportesDe,
   type AnyRecord,
+  camposDelVencido,
   citar,
   corteMasAntiguo,
   deudaDe,
@@ -26,6 +27,7 @@ import {
   filasDe,
   num,
   redondear,
+  TRAMOS_DEL_VENCIDO,
   refDeFila,
   refDeRespuesta,
   respuestaDe,
@@ -132,7 +134,7 @@ export const REGLAS_QUE_MEZCLAN: string[] = [
   "ban.union@1", // una fila de Diners que es la misma operación que una de Super se cuenta una vez
   "ban.propias@1", // descarta las filas de garante o codeudor
   "ban.calificacion@1", // elige UNA operación; «AL» no cuenta salvo que sea la única
-  "ban.vencido@1", // elige `saldomora` o `mora` por fila
+  "ban.vencido@2", // elige `saldomora`, `mora` o los tramos por fila
   "biess.union@2", // une las dos fuentes y descarta los terminados de la base interna
   "biess.mora@1", // en una unida, elige la vista con más días
   "ret.corte@1", // elige la fila del corte más antiguo
@@ -193,7 +195,8 @@ function extremo(filas: Fila[], cual: "peor" | "mejor"): { valor: string; fila: 
 
 // vencido, enAtraso, deudaDe y esGarantia viven en lectura-del-crudo.ts desde E9: el
 // historial con la institución lee la misma deuda de bancos para su diferencia.
-const campoVencido = (r: AnyRecord) => ((num(r.saldomora) ?? 0) > 0 ? "saldomora" : "mora");
+// Un lector por campo posible, para citar sólo los que la fila usó: `saldomora`, `mora` o cada tramo.
+const CAMPOS_DEL_VENCIDO = ["saldomora", "mora", ...TRAMOS_DEL_VENCIDO].map((campo) => (f: Fila) => (camposDelVencido(f.r).includes(campo) ? campo : null));
 
 // ---- Super y Diners (ban.union@1, estructura-v26) ----
 //
@@ -506,7 +509,7 @@ export function emitir(crudoSinTipo: unknown, contexto: Contexto, emisor: Emisor
     const conteo = (cod: string, regla: string, filas: Fila[], campo?: string, descartados?: Descarte[]) => {
       emitirBanco(cod, regla, filas.length, filas.length ? filasRef(filas, campo) : respuestasBanco, descartados);
     };
-    const suma = (cod: string, regla: string, filas: Fila[], valor: number, campos: Array<(f: Fila) => string>, descartados?: Descarte[]) => {
+    const suma = (cod: string, regla: string, filas: Fila[], valor: number, campos: Array<(f: Fila) => string | null>, descartados?: Descarte[]) => {
       const aportaron = campos.flatMap((campoDe) => aportesDe(consulta, filas, campoDe));
       emitirBanco(cod, regla, valor, citar(aportaron, filasRef(filas), respuestasBanco), descartados);
     };
@@ -531,9 +534,9 @@ export function emitir(crudoSinTipo: unknown, contexto: Contexto, emisor: Emisor
     suma("ban.saldo.en_demanda", "ban.suma@1", propias, sumaDe(propias, "judicial"), [() => "judicial"], unidasPropias);
     suma("ban.saldo.castigado", "ban.suma@1", propias, sumaDe(propias, "castigo"), [() => "castigo"], unidasPropias);
     suma("ban.saldo.por_vencer", "ban.suma@1", propias, sumaDe(propias, "saldoVigente"), [() => "saldoVigente"], unidasPropias);
-    suma("ban.saldo.vencido", "ban.vencido@1", propias, redondear(propias.reduce((s, f) => s + vencido(f.r), 0)), [(f) => campoVencido(f.r)], unidasPropias);
+    suma("ban.saldo.vencido", "ban.vencido@2", propias, redondear(propias.reduce((s, f) => s + vencido(f.r), 0)), CAMPOS_DEL_VENCIDO, unidasPropias);
     suma("ban.saldo.no_devenga", "ban.suma@1", propias, sumaDe(propias, "noDevengaInteres"), [() => "noDevengaInteres"], unidasPropias);
-    const camposDeAtraso = [(f: Fila) => campoVencido(f.r), () => "noDevengaInteres", () => "judicial", () => "castigo"];
+    const camposDeAtraso = [...CAMPOS_DEL_VENCIDO, () => "noDevengaInteres", () => "judicial", () => "castigo"];
     suma("ban.saldo.en_atraso", "ban.en_atraso@1", propias, redondear(propias.reduce((s, f) => s + enAtraso(f.r), 0)), camposDeAtraso, [...descartadasPorRol, ...unidasPropias]);
     // Lo mismo que saldoTotalVigente + deudaEnAtraso, sólo de las filas de Diners (estructura-v37): la parte de
     // esos dos totales que la capacidad de pago cuenta como tarjeta. Una fila de Diners unida a una de Super ya

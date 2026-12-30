@@ -220,6 +220,22 @@ dividendo no aparece separado, o un atraso reciente ya regularizado.
    la calificación pese por sí sola aunque el monto no venga.
 3. Preguntarle a Proveedor_Info_1 qué significa una B2 con todo por vencer.
 
+**Contrastado con Equifax (2026-12-29).** No es un dato atrasado ni un error
+del proveedor: donde se pudo emparejar la deuda, Equifax da el mismo saldo en
+el mismo mes y tampoco tiene nada vencido. Lo que la letra cuenta depende del
+tipo de crédito, que Proveedor_Info_1 no informa (manda «C» en todas):
+
+- **Consumo:** en las 13 deudas revisadas hubo más de 30 días de atraso en los
+  meses anteriores. En 2 de ellas (`c-7e5eab72` y `c-f8447ae7`) el atraso, de
+  más de 90 días, fue de deudas del mismo banco que desaparecen justo cuando se
+  abre la nueva: todo indica que se refinanciaron. La letra acierta.
+- **Comercial:** en las 14 deudas revisadas (8 de titular y 6 de codeudor)
+  ninguna pasó de 30 días desde agosto de 2025. No se sabe por qué el banco les
+  pone esa letra; falta la respuesta del proveedor.
+
+Son muestras chicas. **Vigente:** la letra se sigue tomando como atraso de hoy
+aunque diga USD 0. Sin Equifax no hay cómo distinguir los dos tipos.
+
 ---
 
 ## O-5. Independiente con crédito previo: la capacidad ya la evaluó otro

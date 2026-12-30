@@ -29,6 +29,9 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
 - **Construidas y sin desplegar (2026-12-28): `riesgo-v6`, `capacidad-v11` y `estructura-v41`** (`estandar-de-la-institucion.md`, 7.12): el ingreso al alza
   pide ganar más que hace un año, y la cuota en cero de una cooperativa se estima. Con la Base, 23 personas cambian de salida. **Falta, con el sí del negocio:** desplegar las funciones y recalcular `comportamientoCooperativas` (sin costo; sin eso, la
   tercera no le llega a quien ya fue consultado). Al desplegar, pasar a `en_produccion` la ficha `ia.ingreso_mayor_que_hace_un_anio`.
+- **Construida y sin desplegar (2026-12-29): `estructura-v42`**, lo vencido de bancos que viene en los tramos. No cambia ninguna salida. **Falta, con el sí
+  del negocio:** desplegar y recalcular `comportamientoBancario`. **Por decidir:** qué hacer con la letra B1 a C2 con USD 0 en una deuda comercial
+  (`observaciones-del-negocio.md`, O-4).
 - **Por corregir: muchos meses de atraso como Mal comportamiento.** Retirada antes de desplegarla (2026-12-28): 15 de las 22 personas que pasaban a Negar
   tienen una o dos deudas chicas o viejas que se informan todos los meses. Falta sumar lo castigado al resumen mensual de Equifax, distinguir la deuda de banco
   vendida a una empresa de cobranza, medir y revisar el techo de la IA con castigos grandes (`estandar-de-la-institucion.md`, 7.12, punto 2). En el mismo
