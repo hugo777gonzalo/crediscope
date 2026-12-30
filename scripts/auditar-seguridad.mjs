@@ -36,6 +36,7 @@ import { pathToFileURL } from "node:url";
 
 import { buscarBase, leerSecretos } from "./_comun/bases.mjs";
 import { comandoDeConsulta } from "./_comun/consulta-sql.mjs";
+import { CONSULTA_DE_PERMISOS } from "./_comun/permisos-de-authenticated.mjs";
 import { SOLO_DEL_SERVIDOR } from "./_comun/tablas-del-servidor.mjs";
 
 const opcion = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
@@ -84,6 +85,8 @@ select 'anon_en_tabla', c.relname from pg_class c join pg_namespace n on n.oid =
 union all
 select 'anon_en_funcion', p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
+union all
+${CONSULTA_DE_PERMISOS}
 union all
 select 'definer_sin_search_path', p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.prosecdef and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')
@@ -158,6 +161,8 @@ if (filas.length > 0 || resultados.length === 0) {
     ["rls_sin_politicas", "Toda tabla con RLS tiene políticas, o es sólo del servidor"],
     ["anon_en_tabla", "El rol anónimo no tiene permisos en tablas ni vistas"],
     ["anon_en_funcion", "El rol anónimo no ejecuta funciones"],
+    ["authenticated_sobra", "El rol de la pantalla no tiene más permisos que los de sus políticas (170)"],
+    ["authenticated_falta", "Toda política tiene el permiso que la pantalla necesita (170)"],
     ["definer_sin_search_path", "Las funciones security definer fijan search_path"],
     ["vista_sin_invoker", "Las vistas son security_invoker"],
     ["bucket_publico", "Ningún depósito de Storage es público"],
