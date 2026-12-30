@@ -32,10 +32,10 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
 - **Construida y sin desplegar (2026-12-29): `estructura-v42`**, lo vencido de bancos que viene en los tramos. No cambia ninguna salida. **Falta, con el sí
   del negocio:** desplegar y recalcular `comportamientoBancario`. **Por decidir:** qué hacer con la letra B1 a C2 con USD 0 en una deuda comercial
   (`observaciones-del-negocio.md`, O-4).
-- **Por corregir: muchos meses de atraso como Mal comportamiento.** Retirada antes de desplegarla (2026-12-28): 15 de las 22 personas que pasaban a Negar
-  tienen una o dos deudas chicas o viejas que se informan todos los meses. Falta sumar lo castigado al resumen mensual de Equifax, distinguir la deuda de banco
-  vendida a una empresa de cobranza, medir y revisar el techo de la IA con castigos grandes (`estandar-de-la-institucion.md`, 7.12, punto 2). En el mismo
-  arreglo, mirar el castigo de menos de USD 20 que hoy cuenta como problema de pago (`c-c2771292`).
+- **Construidas y sin desplegar (2026-12-29): `riesgo-v7` y `equifax-estructura-v5`** (`estandar-de-la-institucion.md`, 7.13): lo castigado se suma al monto,
+  muchos meses de un atraso serio son Mal comportamiento, una deuda comercial de menos de USD 50 no cuenta y un castigo grande deja a la IA en
+  Revisar. Con la Base, 18 personas cambian de salida. **Falta, con el sí del negocio:** desplegar y rehacer las estructuras de Equifax guardadas
+  (`cargar-tablas-equifax.mjs`, sin costo). Al desplegar, pasar a `en_produccion` las fichas `rie.atrasos_prolongados` e `ia.con_un_castigo`.
 - **El predictor de ingresos, segundo examen hecho (2026-12-24):** `propuesta-predictor-de-ingresos-para-todos.md`, secciones 11 y 12. El negocio
   decidió (2026-12-25) que toda persona lleva un ingreso estimado y aprobó los tres niveles de confianza. **En producción desde el 2026-12-25** (PR 289,
   sección 13): migración 160, los dos modelos `total-v2` vigentes y las funciones. Reconsultadas las 673 con la consulta incompleta (terminado el 2026-12-26): **3.765 de 3.766

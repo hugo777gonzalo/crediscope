@@ -626,7 +626,7 @@ persona hoy al día, la IA puede llegar hasta lo más alto que el estándar le d
 vencidos: son 484 de 1.886 y no son montos chicos (`c-5837b8d9`, dos meses de 52 días, salía como si nunca se hubiera atrasado). No cuentan los montos que
 la institución tolera. De 194 personas en Bajo con Equifax, 19 pasan a Con observaciones: con el crédito de referencia ninguna cambia de salida; con
 USD 20.000 a 60 meses, 2. No se midió si pagan peor.
-La cantidad de meses no alcanza para Mal comportamiento: se construyó y se retiró antes de desplegarla (7.12, punto 2).
+Muchos meses de un atraso serio sí son Mal comportamiento: la primera versión se retiró (7.12, punto 2) y la corregida está en 7.13.
 
 **Los meses con USD 0 también cuentan en la tabla de decaimiento (negocio, 2026-12-25; `riesgo-v5`, sin desplegar).** De las 691 filas de Equifax con
 más de 30 días y USD 0 vencidos, en 465 toda la deuda figura «por vencer» (el monto no vino) y en 226 está castigada o en juicio. Se toman como un monto
@@ -1437,6 +1437,40 @@ salida**: 9 de Aprobar y 5 de Cambio de Condiciones a Aprobado con Requisitos, 2
 Cambian de salida 23 personas con la Base, 8 con la Conservadora y 17 con la Optimista. Una sola queda en Aprobar por deber más (`c-e8b3dffe`, sólo con la
 Conservadora): con su sueldo le alcanzaba justo, y al no alcanzarle pasa a sostenerla un crédito que ya le otorgaron. Es como elige la escalera el peldaño,
 no estas reglas.
+
+### 7.13 Las deudas castigadas y los muchos meses de atraso (riesgo-v7 y equifax-estructura-v5; sin desplegar)
+
+Rehace el punto 2 de 7.12. Aprobado por el negocio el 2026-12-29. Medido con el crédito de referencia y antes de la IA sobre las 3.580 personas que se
+pueden analizar, 424 con reporte de Equifax, comparando el código de producción con el nuevo persona por persona.
+
+**1. Lo castigado se suma al monto del mes.** `mesesConMoraPorSistema` lleva `castigadoUsd`, aparte de lo vencido. Antes un castigo grande llegaba como un
+monto desconocido, y uno de USD 1 también (`c-6ea69b2d`). Cambian de salida 5 personas: 2 pasan a Negar y 3 mejoran.
+
+**2. Muchos meses de atraso** (`riesgo.historial.atrasosRepetidos.malComportamiento`). Con 6 meses o más de atrasos **serios** en los últimos 24, y uno de
+más de 180 días, el riesgo es Mal comportamiento. Es serio el mes de un banco o una cooperativa, o el de otra empresa con USD 500 o más castigados
+(`castigoComercialDesdeUsd`): así llega la deuda de un banco vendida a una empresa de cobranza, y no hace falta una lista de empresas. Pasan a Negar 6
+personas más. De las 22 que movía la versión retirada, quedan en Negar las 7 de atraso serio y ninguna de las otras 15 llega por esta regla. Se
+suma `c-130bdf97`, con seis meses de una deuda de USD 2.407 castigada en una cooperativa.
+
+**3. Las deudas comerciales de Equifax de menos de USD 50 no cuentan como mora de hoy**, igual que las que informa Proveedor_Info_1 (2.2), y a las demás se les
+suma lo castigado. Siete personas salían en Negar por deudas de USD 3 a 44 y mejoran; `c-567858ba` llega a Aprobar. Una deuda sin ningún monto
+sigue en Revisar.
+
+**4. Con un castigo de USD 500 o más, la IA sube como máximo a Revisar** (`malComportamiento.castigoDejaLaIAEnRevisarDesdeUsd`), aunque la persona hoy esté al día.
+`c-7a42d903`, con USD 27.655 castigados, podía llegar a Aprobar. Cuenta el castigo más grande, no la suma: el banco y la empresa de cobranza informan la
+misma deuda. No se probó con el modelo.
+
+| Salida | Base, antes | Base | Conservadora, antes | Conservadora | Optimista, antes | Optimista |
+|---|---|---|---|---|---|---|
+| Aprobar | 644 | 645 | 168 | 168 | 839 | 840 |
+| Cambio de Condiciones | 303 | 304 | 129 | 129 | 190 | 191 |
+| Aprobado con Requisitos | 1.826 | 1.829 | 2.085 | 2.090 | 1.825 | 1.827 |
+| Revisar | 193 | 187 | 244 | 239 | 170 | 166 |
+| Negar | 614 | 615 | 954 | 954 | 556 | 556 |
+
+Cambian de salida 18 personas con la Base, 16 con la Conservadora y 20 con la Optimista. El monto del atraso pasado que lee la IA (`vencidoUsd` del motivo
+`historial`) pasa a incluir lo castigado; la forma del mensaje no cambia. **Hasta rehacer las estructuras guardadas** (`scripts/cargar-tablas-equifax.mjs`),
+los puntos 1 y 2 no le llegan a quien ya tiene su reporte, y el 4 ve sólo los castigos de hoy.
 
 ## 8. Decisiones que quedan para el negocio
 

@@ -91,7 +91,7 @@ export const PLANTILLA_BASE: EstandarDeLaInstitucion = {
       superado: { deudaFormalAlDiaDesdeUsd: 500, mesesSinMoraConBuro: 6 },
       demandaDeCobroSuperadoBajaUnTramo: true,
       atrasoLargoDesdeDias: 90,
-      atrasosRepetidos: { mesesConAtraso: 2, enLosUltimosMeses: 24 },
+      atrasosRepetidos: { mesesConAtraso: 2, enLosUltimosMeses: 24, malComportamiento: { mesesConAtraso: 6, masDeDias: 180, castigoComercialDesdeUsd: 500 } },
     },
     // Negocio, 2026-12-24: lo decide la regla y no la IA. Leyéndolo de su instrucción negó a c-0da029c8 por un atraso de 12 días.
     // La pensión y el garante salen de la revisión a ciegas del mismo día: negaba a quien debía poco de pensión y tenía los créditos al día, y por
@@ -136,6 +136,8 @@ export const PLANTILLA_BASE: EstandarDeLaInstitucion = {
     paraSubirHaceFaltaUnoDeLosPrimeros: 3,
     // Decisión 9 (cierra el punto 3 del estándar): aprobar a quien hoy no paga es difícil de sostener ante la institución.
     conMoraDeHoyLaIAPuedeSubirHasta: "revisar",
+    // Negocio, 2026-12-29: c-7a42d903 está al día y tiene un atenuante de peso, con USD 27.655 castigados en 2024. La IA podía llegar hasta Aprobar.
+    castigoDejaLaIAEnRevisarDesdeUsd: 500,
     minimoDeAtenuantes: 0,
     salidasQueLaIAPuedeRecomendar: ["negar", "revisar", "aprobar"],
     bandaDelScoreSiLaIASube: [250, 599],
