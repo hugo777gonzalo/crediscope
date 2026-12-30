@@ -1,5 +1,7 @@
 // El freno del análisis con una consulta incompleta. Lo que importa es que el
 // modelo no se llame: cada llamada se paga y su score afirma lo que nadie leyó.
+import { condicionesParaElAnalisis, ingresoDeclaradoDeLaSolicitud } from "./capacidad-de-la-solicitud.ts";
+import { tasaDelPedido } from "./simulador-credito.ts";
 import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { analizarPersona, ConsultaIncompleta } from "./analisis-de-la-persona.ts";
 import { correrPaso } from "./pasos-de-evaluacion.ts";
@@ -247,6 +249,24 @@ Deno.test("marco-v37: con una solicitud se mide el crédito pedido", async () =>
   const { fila } = await analizarSimulado({ salida: "revisar", credito });
   assertEquals(fila.condiciones_medidas, { monto: 60000, plazoMeses: 36, esDeReferencia: false });
   assert(fila.salida_base !== "aprobar", String(fila.salida_base));
+});
+
+Deno.test("marco-v37: una solicitud en Básico sin condiciones se mide con el crédito de referencia", async () => {
+  // Como la guarda la pantalla: todo en null. Se convertía en un crédito de 0 dólares y el análisis fallaba antes de llamar al modelo.
+  const solicitud = { monto: null, plazo_meses: null, tasa_nominal_anual: null, sistema: null, desgravamen: null, ingreso_declarado: null };
+  const credito = { condiciones: condicionesParaElAnalisis(solicitud), ingresoDeclarado: ingresoDeclaradoDeLaSolicitud(solicitud) };
+  const { fila, pedidos } = await analizarSimulado({ salida: "cambio_de_condiciones", credito });
+  assertEquals([fila.condiciones_medidas, fila.fallo, pedidos.length], [{ monto: 5000, plazoMeses: 36, esDeReferencia: true }, null, 1]);
+});
+
+Deno.test("en Básico las condiciones se usan sólo si forman un crédito, y sin tasa rige la máxima", () => {
+  // El ejemplo de Básico de api/openapi.yaml: monto y plazo, sin tasa.
+  const c = condicionesParaElAnalisis({ monto: "8000", plazo_meses: 36, tasa_nominal_anual: null, sistema: null, desgravamen: null })!;
+  assertEquals([c.monto, c.plazoMeses, tasaDelPedido(c)], [8000, 36, 15.6]);
+  // Un 0% pedido es financiamiento sin interés, no una tasa que falta.
+  assertEquals(tasaDelPedido(condicionesParaElAnalisis({ monto: 8000, plazo_meses: 36, tasa_nominal_anual: 0 })!), 0);
+  assertEquals(condicionesParaElAnalisis({ monto: 8000, plazo_meses: null, tasa_nominal_anual: null }), null);
+  assertEquals(condicionesParaElAnalisis({ monto: 500, plazo_meses: 36, tasa_nominal_anual: null }), null);
 });
 
 Deno.test("marco-v37: sin el crudo guardado no se analiza ni se llama al modelo", async () => {

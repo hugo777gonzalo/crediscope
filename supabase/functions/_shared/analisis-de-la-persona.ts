@@ -74,8 +74,9 @@ export interface OpcionesDeAnalisis {
   // ("client.analyze"). Las claves propias del análisis mandan sobre estas.
   contextoExtra?: Record<string, unknown>;
   // El crédito que pidió la persona, si el análisis es de una solicitud. Sin él las
-  // reglas miden con el crédito de referencia de la institución, y se dice.
-  credito?: { condiciones: PedidoDeSimulacion; ingresoDeclarado: number | null } | null;
+  // reglas miden con el crédito de referencia de la institución, y se dice. Igual con
+  // `condiciones` en null: una solicitud en Básico que no las trae.
+  credito?: { condiciones: PedidoDeSimulacion | null; ingresoDeclarado: number | null } | null;
 }
 
 // El modelo no corrió porque faltan fuentes obligatorias. Quien llama la separa de

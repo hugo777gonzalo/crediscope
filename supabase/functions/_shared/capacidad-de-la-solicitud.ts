@@ -9,7 +9,7 @@ import type { RespuestaDeEstimacion } from "./estimacion-de-ingreso.ts";
 import type { NivelDeRiesgo } from "./estandar/estandar.ts";
 import type { EstandarAplicado } from "./estandar/estandar-vigente.ts";
 import { parametrosSegunElRiesgo } from "./estandar/lectura-de-la-escalera.ts";
-import { type PedidoDeSimulacion, simularCredito } from "./simulador-credito.ts";
+import { erroresDelPedido, type PedidoDeSimulacion, simularCredito } from "./simulador-credito.ts";
 import type { ResultadoDelPaso } from "./cola-de-evaluaciones.ts";
 
 // deno-lint-ignore no-explicit-any
@@ -25,9 +25,19 @@ export interface ContextoDeLaCapacidad {
   nivelDeRiesgo: NivelDeRiesgo | null;
 }
 
-/** El crédito que pidió la persona: con él miden la capacidad y, desde marco-v37, las reglas del análisis. */
+/** El crédito que pidió la persona. Sin tasa va null, que es la Tasa máxima: `Number(null)` es 0, financiamiento sin interés. */
 export function condicionesDeLaSolicitud(s: Fila): PedidoDeSimulacion {
-  return { monto: Number(s.monto), plazoMeses: s.plazo_meses, tasaNominalAnualPorcentaje: Number(s.tasa_nominal_anual), sistema: s.sistema, desgravamen: s.desgravamen };
+  return { monto: Number(s.monto), plazoMeses: s.plazo_meses, tasaNominalAnualPorcentaje: s.tasa_nominal_anual === null || s.tasa_nominal_anual === undefined ? null : Number(s.tasa_nominal_anual), sistema: s.sistema, desgravamen: s.desgravamen };
+}
+
+/**
+ * Con qué crédito miden las reglas del análisis; null es el de referencia de la institución, y el análisis lo dice. Básico no exige
+ * condiciones: la primera solicitud real en Básico con marco-v37 (2026-12-30) se midió con 0 dólares y falló antes de llamar al modelo.
+ * Pro y Plus ya las validaron al crear la solicitud.
+ */
+export function condicionesParaElAnalisis(s: Fila): PedidoDeSimulacion | null {
+  const condiciones = condicionesDeLaSolicitud(s);
+  return erroresDelPedido(condiciones).length ? null : condiciones;
 }
 
 export function ingresoDeclaradoDeLaSolicitud(s: Fila): number | null {
