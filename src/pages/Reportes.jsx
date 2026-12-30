@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getMetricasGerenciales, agregarPorCampo } from "../lib/api.js";
+import { estadosParaMonitoreo } from "../lib/listas.js";
+import { getEstadosDeCalificacion } from "../lib/listasDeLaBase.js";
 import { camposDeEje } from "../lib/reporteGerencial.js";
 import { ORDEN_GRUPOS, ETIQUETAS_GRUPO, formatValor } from "../lib/perfilClienteCampos.js";
 import { entero, moneda, porcentajeDe, segundos, plural } from "../lib/formatos.js";
@@ -112,6 +114,37 @@ function GraficoTendencia({ datos }) {
         );
       })}
     </svg>
+  );
+}
+
+// En qué está cada persona consultada (negocio, 2026-12-30). Se pide aparte de las métricas: si falla o tarda, el resto del tablero se ve igual.
+const COLOR_DE_LA_RESPUESTA = { aprobado: "var(--good)", aprobado_con_condiciones: "var(--good)", rechazado: "var(--bad)" };
+
+function EstadoDeCalificacion() {
+  const [datos, setDatos] = useState(null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    getEstadosDeCalificacion().then((d) => setDatos(estadosParaMonitoreo(d))).catch(setError);
+  }, []);
+
+  return (
+    <div className="crediscope-card">
+      <h3>Estado de calificación</h3>
+      {error ? <AvisoDeError error={error} /> : null}
+      {!datos && !error ? <Cargando /> : null}
+      {datos?.estados.map((e) => (
+        <Barra key={e.estado} etiqueta={e.nombre} n={e.n} pct={e.pct} enlace={e.enlace} />
+      ))}
+      {datos?.respuestas.length ? (
+        <>
+          <h4 style={{ margin: "16px 0 10px" }}>Respuesta a las calificadas</h4>
+          {datos.respuestas.map((r) => (
+            <Barra key={r.respuesta} etiqueta={r.nombre} n={r.n} pct={r.pct} color={COLOR_DE_LA_RESPUESTA[r.respuesta]} />
+          ))}
+        </>
+      ) : null}
+    </div>
   );
 }
 
@@ -232,7 +265,7 @@ export default function Reportes() {
       </div>
 
       <div className="crediscope-kpi-grid">
-        <Kpi etiqueta="Personas en cartera" valor={metricas.totalClientes} detalle={`${entero(metricas.totalAnalizados)} ya tienen Análisis con IA`} />
+        <Kpi etiqueta="Personas en cartera" valor={metricas.totalClientes} detalle="Con al menos una consulta" />
         <Kpi etiqueta="Score promedio" valor={metricas.scorePromedio ?? "—"} detalle="Sobre 999, con el último análisis de cada persona" />
         {/* El mes en curso no terminó: compararlo con el anterior completo
             daba "-57%" el día 9 y se leía como una caída del negocio. */}
@@ -249,6 +282,8 @@ export default function Reportes() {
       </div>
 
       <div className="crediscope-reportes-grid">
+        <EstadoDeCalificacion />
+
         <div className="crediscope-card">
           <h3>Distribución del score</h3>
           <DistribucionPuntaje distribucion={metricas.distribucionScore} total={metricas.totalAnalizados} />

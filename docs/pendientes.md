@@ -633,8 +633,9 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    (`EQUIFAX_TOPE_DIARIO`, hoy 30 en toda la base). Falta decidir **quién paga** cada institución
    y su tope propio, y qué pasa cuando el tope diario se agota a mitad de un día de campaña (hoy
    la evaluación termina `fallida`/`tope_diario_agotado`, sin reintentar hasta mañana).
-10. **El estado de calificación en Monitoreo.** Se hace cuando se rehaga ese proceso (negocio,
-    2026-10-19); la base ya lo calcula (`personas_en_lista`, 171). El tipo de persona (Prospecto, Cliente activo, Cliente inactivo) espera a los créditos.
+10. **Los estados de la persona y de la solicitud.** Monitoreo muestra el estado de calificación desde el 2026-12-30: cuántas personas
+    consultadas hay en cada uno. **Cuántas pasan de uno al siguiente, y en cuánto tiempo, no se puede decir**: el estado se calcula y nadie
+    guarda cuándo cambió. El tipo de persona (Prospecto, Cliente activo, Cliente inactivo) espera a los créditos.
     Abierta en `docs/modelo-de-la-persona.md`, sección 5: confirmar «Explorador de la fuente de datos».
     **Definiciones nuevas (negocio, 2026-12-28 y 2026-12-29)**: Aprobado o Negado son respuestas y no
     estados; la solicitud tiene Estado, Recomendación, Respuesta y Seguimiento. Están en

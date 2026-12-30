@@ -320,7 +320,7 @@ El riesgo mide qué se puede romper. «Texto» quiere decir que sólo cambia lo 
    en las evaluaciones que se hagan después de desplegar las funciones.
 2. **Estado de calificación y guardar sin analizar. Hecha el 2026-12-29.** Sin migración: el cálculo se rehízo
    (`estadoDeCalificacion()`) y lo muestran el Expediente, ahora también sin solicitudes, y la Solicitud. Personas lo
-   toma en la 4; Monitoreo, todavía no.
+   tomó en la 4 y Monitoreo, el 2026-12-30.
 3. **Respuesta, Seguimiento, el aviso de otra solicitud y la vigencia**, juntos en base, funciones, pantalla y API,
    **antes de abrir la API**. Para no cortar
    nada: primero la base acepta los valores nuevos junto con los viejos (169), después se despliegan las funciones,
@@ -343,7 +343,8 @@ El riesgo mide qué se puede romper. «Texto» quiere decir que sólo cambia lo 
      queda en Fuentes de Ingreso (decisiones del negocio).
    - De Personas salieron tres filtros que tenía la bandeja vieja: por recomendación (está en la de solicitudes), por lote y por fecha de
      actividad.
-   - Falta el estado de calificación en Monitoreo: no entró en el diseño.
+   - Monitoreo tiene su tarjeta «Estado de calificación» (2026-12-30): las personas consultadas en cada estado, con la misma cuenta que abre
+     en Personas, y qué se les contestó a las calificadas. No dice cuántas pasan de un estado al siguiente: no se guarda cuándo cambió.
 5. **Las evaluaciones de una misma solicitud.**
 
 «Aprobar Directo» y «Aprobar con Requisitos» van con una versión nueva del marco: marco-v38 está en el PR 307, sin
