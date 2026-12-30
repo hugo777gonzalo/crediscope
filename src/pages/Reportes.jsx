@@ -3,8 +3,8 @@ import { Link } from "react-router-dom";
 import { getMetricasGerenciales, agregarCamposDelGrupo } from "../lib/api.js";
 import { estadosParaMonitoreo } from "../lib/listas.js";
 import { getEstadosDeCalificacion } from "../lib/listasDeLaBase.js";
-import { camposDeEje, textoDelValorFrecuente } from "../lib/reporteGerencial.js";
-import { ORDEN_GRUPOS, ETIQUETAS_GRUPO, formatValor } from "../lib/perfilClienteCampos.js";
+import { camposDeEje, textoDelPromedio, textoDelValorFrecuente } from "../lib/reporteGerencial.js";
+import { ORDEN_GRUPOS, ETIQUETAS_GRUPO } from "../lib/perfilClienteCampos.js";
 import { entero, moneda, porcentajeDe, segundos, plural } from "../lib/formatos.js";
 import AvisoDeError from "../components/ui/AvisoDeError.jsx";
 import Cargando from "../components/ui/Cargando.jsx";
@@ -199,7 +199,7 @@ function ExploradorPorGrupo() {
                   </>
                 )}
                 {resultado.tipo === "promedio" && (
-                  <strong>{formatValor(tipo === "meses" ? Math.round(resultado.promedio) : Math.round(resultado.promedio * 100) / 100, tipo)}</strong>
+                  <strong>{textoDelPromedio(resultado.promedio, tipo)}</strong>
                 )}
                 {resultado.tipo === "distribucion" && (
                   <span className="crediscope-muted">

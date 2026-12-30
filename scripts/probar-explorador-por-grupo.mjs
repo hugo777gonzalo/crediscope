@@ -14,7 +14,7 @@ import path from "node:path";
 import { baseVacia, enTransaccion } from "./_comun/base-simulada.mjs";
 import { RAIZ, rellenar } from "./_comun/bases.mjs";
 import { GRUPOS_CONFIG, ORDEN_GRUPOS } from "../src/lib/perfilClienteCampos.js";
-import { textoDelValorFrecuente } from "../src/lib/reporteGerencial.js";
+import { textoDelPromedio, textoDelValorFrecuente } from "../src/lib/reporteGerencial.js";
 
 process.on("uncaughtException", (e) => {
   console.error(`La prueba se cortó: ${e.message}`);
@@ -107,6 +107,8 @@ for (const g of ORDEN_GRUPOS) {
   comprobar(`${g}: lo mismo que campo por campo (${campos.length})`, distintos, []);
 }
 comprobar("Todo valor frecuente se puede escribir en la pantalla", ilegibles, []);
+comprobar("Un promedio se escribe con coma y con separador de miles", [textoDelPromedio(2.1534, "numero"), textoDelPromedio(1234.5, "numero"), textoDelPromedio(6086.333, "moneda"), textoDelPromedio(13.6, "meses")],
+  ["2,15", "1.234,50", "$6.086,33", "1 año 2 meses"]);
 comprobar("Los casos pasan por las tres formas de agregar", ["distribucion", "porcentaje", "promedio"].filter((t) => !tipos.has(t)), []);
 
 const casos = await delGrupo("cumplimiento", [{ campo: "causalImpedimento", tipo: "texto" }, { campo: "soloSintetica", tipo: "texto" }, { campo: "noExiste.nada", tipo: "numero" }]);

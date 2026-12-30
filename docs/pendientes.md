@@ -55,7 +55,7 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   a Revisar. Las 310 estructuras de Equifax guardadas están rehechas en la v6. Los análisis guardados siguen con las reglas con que se hicieron.
   **Falta** probarlo con el modelo.
 - **En producción desde el 2026-12-29: un atraso de hoy por un monto chico va como mucho a Revisar** (`riesgo-v9` y `salida-base-v9`;
-  `estandar-de-la-institucion.md`, 7.15), **sello vigente `b0204bc68729`** (PR 347), 13 de 13, sobre el esquema 171. Con la Base, 8 personas pasan de Negar
+  `estandar-de-la-institucion.md`, 7.15), sello `b0204bc68729` (PR 347; el vigente es `22e8c08fb1cc`, PR 349, 13 de 13, 2026-12-30), 13 de 13, sobre el esquema 171. Con la Base, 8 personas pasan de Negar
   a Revisar. Con los datos vivos, `c-cbc82344` y `c-55e8fce1` dan Revisar, y `c-d69e44a2` y `c-4bfd6514`, Aprobado con Requisitos. **Falta** probarlo
   con el modelo. El texto lo aprobó el negocio el 2026-12-30: «Hoy tiene un atraso, por un monto menor.»
 - **En producción desde el 2026-12-29: `riesgo-v7` y `equifax-estructura-v5`**, sello `49532346010c` (PR 338), 13 de 13, sin migración
@@ -209,8 +209,7 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   anteriores al 18/10 y los ~86.000 JSON por bajar: no entran en 500 MB. Unas 15.000 personas que
   creó la primera corrida quedaron en `clients` sin datos (`audit_log` impide borrarlas) y entran
   en los totales de personas reales: medirlo antes de dar un total.
-- **Por aplicar al fusionarse: la 172** (el Explorador por grupo de Monitoreo en una consulta). La pantalla nueva la necesita: hasta aplicarla, esa tarjeta dice que no se pudo calcular; el resto de Monitoreo anda. Ninguna función depende de ella. Cuando esté publicada, `agregar_por_campo()` queda sin uso y se puede retirar.
-- **Base:** última migración aplicada, la **171** (el corredor, 2026-12-29: la bandeja por solicitud y Personas, #344; ninguna función depende de ella). Antes, la **170** (el corredor, 2026-12-29: los permisos de `authenticated`, #327; ninguna función depende de ella). Antes, la **169** (el corredor, 2026-12-29: Respuesta y Seguimiento, #335), con `ESQUEMA_MINIMO` en 169 y las 13 funciones en el sello **`5b3d7a657fe1`**. Antes, la **168** (el corredor, 2026-12-29: la API, #318 a #321), con las 13 funciones en el sello `8039bad3e0dd`; `auditar-seguridad.mjs`, 97 de 97. Antes, la **164** (levantar el bloqueo de lista negra, #323). Antes, la **163** (el corredor, 2026-12-28: tope de consultas por usuario, #305), con `ESQUEMA_MINIMO` en 162 y las 13 funciones en el sello `b2a8e3f67b60`. Antes, la **162** (2026-12-26: requisitos recibidos, #302). Antes, la **156** (el corredor, 2026-11-30: la columna `tipo` de `modelos_de_ingreso`, #233), con `ESQUEMA_MINIMO` en 154. Antes, la **155** (el corredor, 2026-11-27). Lo que sigue es de antes: la **150** (marco-v36, el corredor, 2026-11-17; antes la 149, 2026-11-06; la 149 es la limpieza diaria del registro de
+- **Base:** última migración aplicada, la **172** (el corredor, 2026-12-30: el Explorador por grupo de Monitoreo en una consulta, #353; ninguna función depende de ella; `auditar-seguridad.mjs`, 103 de 103). `agregar_por_campo()` quedó sin uso y se puede retirar. Antes, la **171** (el corredor, 2026-12-29: la bandeja por solicitud y Personas, #344; ninguna función depende de ella). Antes, la **170** (el corredor, 2026-12-29: los permisos de `authenticated`, #327; ninguna función depende de ella). Antes, la **169** (el corredor, 2026-12-29: Respuesta y Seguimiento, #335), con `ESQUEMA_MINIMO` en 169 y las 13 funciones en el sello **`5b3d7a657fe1`**. Antes, la **168** (el corredor, 2026-12-29: la API, #318 a #321), con las 13 funciones en el sello `8039bad3e0dd`; `auditar-seguridad.mjs`, 97 de 97. Antes, la **164** (levantar el bloqueo de lista negra, #323). Antes, la **163** (el corredor, 2026-12-28: tope de consultas por usuario, #305), con `ESQUEMA_MINIMO` en 162 y las 13 funciones en el sello `b2a8e3f67b60`. Antes, la **162** (2026-12-26: requisitos recibidos, #302). Antes, la **156** (el corredor, 2026-11-30: la columna `tipo` de `modelos_de_ingreso`, #233), con `ESQUEMA_MINIMO` en 154. Antes, la **155** (el corredor, 2026-11-27). Lo que sigue es de antes: la **150** (marco-v36, el corredor, 2026-11-17; antes la 149, 2026-11-06; la 149 es la limpieza diaria del registro de
   pg_cron; no hay 137: la del PR 82 pasó a 139), y `ESQUEMA_MINIMO` está en 148 (el crudo en
   Storage). La 146 son los
   permisos por defecto de las tablas nuevas de `public` (PR 127). `auditar-seguridad.mjs` dio 79 de 79
@@ -384,11 +383,13 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    **Probada en producción el 2026-12-29** (sello `b559b67ee110`, antes de la etapa 3) con 12 evaluaciones simuladas: los ocho casos dan lo que dice la
    especificación, en unos 3 segundos y con 9 a la vez; andan la idempotencia, la decisión y los tres módulos. No dejó filas en `clients` ni gastó Equifax
    o modelo. api-v1 no tiene CORS: se probó desde un servidor local (puerto 5173) que le pasa los pedidos.
-   **Falta probar:** una solicitud desde la pantalla, que corre ahora los pasos compartidos (ahí no se acepta una identificación simulada: pide una persona
-   que autorice el negocio y gasta modelo); y la CPU y la memoria de `POR_INVOCACION = 4`.
-   **Básico con una persona real falla en producción** (2026-12-30, sello `b0204bc68729`, c-40d771e1, desde la pantalla). Sin monto ni plazo, el
-   análisis medía un crédito de USD 0 y cortaba antes de llamar al modelo; por la API usa el mismo código. El sandbox no lo ve: saltea ese cálculo.
-   Corregido con su prueba, **sin desplegar**; después, repetir la solicitud (unos USD 0,07).
+   **Falta probar:** la CPU y la memoria de `POR_INVOCACION = 4`.
+   **Básico sin monto ni plazo, corregido y probado en producción** (2026-12-30, PR 349, sello `22e8c08fb1cc`, c-40d771e1, desde la pantalla): Revisar,
+   420, con el crédito de referencia, en 56 segundos, una llamada al modelo y sin consultar a Equifax. Antes medía un crédito de USD 0 y cortaba; el
+   sandbox no lo ve, porque saltea ese cálculo. Costó unos USD 0,12 (26.149 tokens de entrada y 6.657 de salida), no los USD 0,07 estimados.
+   **Quedan dos cosas de esa prueba:** tras «Reintentar», la pantalla siguió en «En curso» con el análisis ya guardado, hasta recargarla (causa sin
+   confirmar: `avanzar()` de `Solicitud.jsx` deja de mirar a las 8 vueltas, unos 45 segundos si el paso lo corre otro); y el fallo anterior dejó su
+   fila de `ingestion_runs` en `en_progreso`, sin nada que la cierre.
    **Decidido por el negocio el 2026-12-29 y en producción (PR 340):** la evaluación se puede cancelar mientras no terminó (antes, las 4
    intentadas dieron 409) y, si el modelo no contesta a tiempo, se entrega sin recomendación en vez de fallida (D5).
    La cancelación se probó en producción el 2026-12-30 con la persona simulada que demora: en proceso, quedó cancelada, también al repetir el
