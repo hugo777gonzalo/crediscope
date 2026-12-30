@@ -149,17 +149,23 @@ export function baseEnMemoria(reloj: () => Date = () => new Date()): BaseEnMemor
     return copia(elegidas);
   }
 
-  // Repite informar_decision() (165): si cambia allá, cambia acá.
+  // Repite informar_decision() (169): si cambia allá, cambia acá.
   function informarDecision(p: Fila): string {
     const s = filasDe("solicitudes").find((f) => f.id === p.p_id && f.origen === "api");
     if (!s) return "no_encontrada";
-    const previa = (s.decisiones ?? []).find((d: Fila) => d.clave === p.p_clave);
+    const previa = [...(s.decisiones ?? []), ...(s.seguimientos ?? [])].find((d: Fila) => d.clave === p.p_clave);
     if (previa) return previa.huella === p.p_huella ? "repetida" : "clave_reutilizada";
     if (s.estado !== "evaluada") return "estado_no_permite";
-    const comun = { decision: p.p_decision, motivo: p.p_motivo, decididaPor: p.p_actor, decididaEl: p.p_decidida_el };
-    Object.assign(s, { decision: p.p_decision, decision_motivo: p.p_motivo, decidida_por: p.p_actor, decidida_el: p.p_decidida_el });
-    s.decisiones = [...(s.decisiones ?? []), { ...comun, origen: "api", informadaEl: reloj().toISOString(), informada: copia(p.p_informada), clave: p.p_clave, huella: p.p_huella }];
+    const comun = { motivo: p.p_motivo, origen: "api", informadaEl: reloj().toISOString(), informada: copia(p.p_informada), clave: p.p_clave, huella: p.p_huella };
     escritas.add("solicitudes");
+    if (p.p_decision === "desistido") {
+      Object.assign(s, { seguimiento: "desiste", seguimiento_motivo: p.p_motivo, seguimiento_por: p.p_actor, seguimiento_el: p.p_decidida_el });
+      s.seguimientos = [...(s.seguimientos ?? []), { ...comun, seguimiento: "desiste", anotadoPor: p.p_actor, anotadoEl: p.p_decidida_el }];
+      return "registrada";
+    }
+    const condiciones = copia(p.p_informada.condiciones ?? null);
+    Object.assign(s, { decision: p.p_decision, decision_motivo: p.p_motivo, decision_condiciones: condiciones, decidida_por: p.p_actor, decidida_el: p.p_decidida_el, seguimiento: null, seguimiento_motivo: null, seguimiento_por: null, seguimiento_el: null });
+    s.decisiones = [...(s.decisiones ?? []), { ...comun, decision: p.p_decision, decididaPor: p.p_actor, decididaEl: p.p_decidida_el, ...(condiciones ? { condiciones } : {}) }];
     return "registrada";
   }
 

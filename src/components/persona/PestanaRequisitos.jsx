@@ -4,7 +4,7 @@ import { evaluarSolicitud } from "../../lib/api.js";
 import { formatearFechaHora } from "../../lib/fechas.js";
 import { entero, moneda } from "../../lib/formatos.js";
 import { politicasDeLaSolicitud } from "../../lib/solicitudDeLaPersona.js";
-import DecisionDeLaSolicitud from "../credito/DecisionDeLaSolicitud.jsx";
+import RespuestaYSeguimiento from "../credito/RespuestaYSeguimiento.jsx";
 import Aviso from "../ui/Aviso.jsx";
 import AvisoDeError from "../ui/AvisoDeError.jsx";
 import { requisitosConSuMarca } from "../../../supabase/functions/_shared/requisitos-de-la-solicitud.ts";
@@ -151,7 +151,7 @@ export default function PestanaRequisitos({ caso, solicitud, analisis, miId, alC
         <Requisitos key={solicitud?.id ?? "referencia"} caso={caso} solicitud={solicitud} miId={miId} alCambiar={alCambiar} />
         <Politicas politicas={politicasDeLaSolicitud({ solicitud, analisis })} />
       </div>
-      <aside className="crediscope-persona-lateral">{solicitud ? <DecisionDeLaSolicitud key={solicitud.id} solicitud={solicitud} alDecidir={alCambiar} plegada /> : null}</aside>
+      <aside className="crediscope-persona-lateral">{solicitud ? <RespuestaYSeguimiento solicitud={solicitud} alAnotar={alCambiar} plegada /> : null}</aside>
     </div>
   );
 }

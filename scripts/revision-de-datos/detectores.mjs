@@ -855,7 +855,8 @@ export const DETECTORES_DEL_CRUDO = [
       typeof perfil?.comportamientoBancario?.numeroOperacionesComoGaranteOCodeudor === "number",
     detectar: ({ raw, perfil }) => {
       const n = (v) => Number(v) || 0;
-      const deuda = (r) => n(r.saldoVigente) + (n(r.saldomora) > 0 ? n(r.saldomora) : n(r.mora)) + n(r.noDevengaInteres) + n(r.judicial) + n(r.castigo);
+      const tramos = (r) => ["saldo0_1", "saldo1_2", "saldo2_3", "saldo3_6", "saldo6_9", "saldo9_12", "saldo24_3", "mas_36"].reduce((s, k) => s + n(r[k]), 0);
+      const deuda = (r) => n(r.saldoVigente) + (n(r.saldomora) || n(r.mora) || tramos(r)) + n(r.noDevengaInteres) + n(r.judicial) + n(r.castigo);
       const nombre = (r) => String(r.entnombre ?? "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim();
       const codigo = (r) => String(r.codEntidad ?? "").trim().replace(/^0+/, "");
       const mismaEntidad = (a, b) => (codigo(a) !== "" && codigo(a) === codigo(b)) || (nombre(a) !== "" && nombre(a) === nombre(b));

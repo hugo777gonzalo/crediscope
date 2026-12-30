@@ -1,21 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { CheckCircle2, Layers } from "lucide-react";
-import { evaluarSolicitud, getSolicitudesRecientes, getSolicitudesSinAnalizar } from "../lib/api.js";
+import { evaluarSolicitud, getDiasDeValidez, getSolicitudesDeLaPersona, getSolicitudesRecientes, getSolicitudesSinAnalizar } from "../lib/api.js";
 import { useBuro } from "../lib/useBuro.js";
 import { useProfile, esAdmin } from "../lib/useProfile.js";
 import { aNumero, useCondicionesDelCredito } from "../lib/credito.js";
 import { entero, moneda, plural } from "../lib/formatos.js";
-import { formatearFechaHora } from "../lib/fechas.js";
-import { estadoDeLaSolicitud } from "../lib/solicitudDeLaPersona.js";
+import { formatearFecha, formatearFechaHora } from "../lib/fechas.js";
+import { otrasDeLaPersona } from "../lib/solicitudDeLaPersona.js";
 import CondicionesDelCredito from "../components/credito/CondicionesDelCredito.jsx";
 import ConfirmarPlus from "../components/credito/ConfirmarPlus.jsx";
 import IngresoDeclarado from "../components/credito/IngresoDeclarado.jsx";
+import OtrasSolicitudes from "../components/persona/OtrasSolicitudes.jsx";
 import Aviso from "../components/ui/Aviso.jsx";
 import AvisoDeError from "../components/ui/AvisoDeError.jsx";
 import Cargando from "../components/ui/Cargando.jsx";
 import { MODALIDADES, NOMBRE_DEL_PASO } from "../../supabase/functions/_shared/modalidades.ts";
 import { clasificarIdentificacion } from "../../supabase/functions/_shared/identificacion.ts";
+import { textoDeLaSolicitud } from "../../supabase/functions/_shared/respuesta-de-la-solicitud.ts";
 import { validarPedido } from "../../supabase/functions/_shared/simulador-credito.ts";
 
 // Nueva solicitud de crédito (133; docs/plan-demo-ifi.md, pasos 3 y 4): quién
@@ -36,7 +38,7 @@ function ListaDeSolicitudes({ solicitudes }) {
             {s.monto ? ` · ${moneda(Number(s.monto))} a ${plural(s.plazo_meses, "mes", "meses")}` : ""}
             <span className="crediscope-celda-sub">{formatearFechaHora(s.creada_el)}</span>
           </span>
-          <span>{estadoDeLaSolicitud(s)}</span>
+          <span>{textoDeLaSolicitud(s)}</span>
         </Link>
       ))}
     </div>
@@ -61,6 +63,8 @@ export default function NuevaSolicitud() {
   // Las que alguien guardó sin analizar: sin esta lista, una que ya no está entre las recientes sólo se encontraba sabiendo la cédula.
   const [sinAnalizar, setSinAnalizar] = useState({ filas: [], total: 0 });
   const [errorSinAnalizar, setErrorSinAnalizar] = useState(null);
+  const [deLaPersona, setDeLaPersona] = useState({ cedula: null, solicitudes: [], error: null });
+  const [diasDeValidez, setDiasDeValidez] = useState(null);
   // A qué (modalidad y persona) se le pidió confirmar: si cambia cualquiera de las dos, hay que confirmar de nuevo.
   const [confirmadaPara, setConfirmadaPara] = useState(null);
   const botonesDeModalidad = useRef({});
@@ -78,7 +82,31 @@ export default function NuevaSolicitud() {
 
   useEffect(cargarRecientes, []);
 
+  useEffect(() => {
+    // Sin el dato, el texto no dice cuántos días: mejor eso que un número que la institución pudo haber cambiado.
+    getDiasDeValidez().then(setDiasDeValidez).catch(() => {});
+  }, []);
+
   const ident = useMemo(() => clasificarIdentificacion(cedula), [cedula]);
+  const consultable = ident.consultable ? ident.cedula : null;
+
+  // Las otras solicitudes de quien pide, apenas la cédula está completa: se avisa antes de crear, no después (negocio, 2026-12-29).
+  useEffect(() => {
+    if (!consultable) return undefined;
+    let vigente = true;
+    getSolicitudesDeLaPersona(consultable)
+      .then((solicitudes) => vigente && setDeLaPersona({ cedula: consultable, solicitudes, error: null }))
+      .catch((err) => vigente && setDeLaPersona({ cedula: consultable, solicitudes: [], error: err }));
+    return () => {
+      vigente = false;
+    };
+  }, [consultable]);
+
+  const suyas = deLaPersona.cedula === consultable ? deLaPersona : null;
+  // La que ésta continúa (desde el Seguimiento). Si se cambia la cédula, deja de valer: es otra persona.
+  const vieneDe = consultable && consultable === params.get("cedula") ? params.get("vieneDe") : null;
+  const otras = otrasDeLaPersona(suyas?.solicitudes);
+  const anterior = vieneDe ? otras.find((o) => o.id === vieneDe) : null;
   const cedulaConError = Boolean(cedula.trim()) && !ident.consultable;
   const def = MODALIDADES[modalidad];
   const plusDisponible = buro === "equifax";
@@ -127,6 +155,7 @@ export default function NuevaSolicitud() {
         // Como en la especificación de la API: las condiciones y el Ingreso
         // declarado juntos, dentro de `solicitudDeCredito`.
         ...(def.exigeCondiciones ? { solicitudDeCredito: { ...pedido, ...ingresoDeclarado } } : {}),
+        ...(vieneDe ? { vieneDe } : {}),
       });
       navigate(`/solicitud/${creada.id}`, { state: { analizar } });
     } catch (err) {
@@ -162,6 +191,16 @@ export default function NuevaSolicitud() {
           ) : null}
         </div>
       </div>
+
+      {anterior ? (
+        <Aviso tipo="informacion" titulo={`Continúa la solicitud del ${formatearFecha(anterior.creadaEl)}`}>
+          <p style={{ margin: 0 }}>
+            {[anterior.credito, anterior.estado].filter(Boolean).join(" · ")}. Al crear ésta, la anterior queda con el seguimiento «Nueva solicitud».
+          </p>
+        </Aviso>
+      ) : null}
+      <OtrasSolicitudes otras={otras.filter((o) => o.id !== vieneDe)} irATodas={`/solicitudes/${consultable}`} />
+      {suyas?.error ? <AvisoDeError titulo="No se pudo ver si ya tiene otras solicitudes" error={suyas.error} /> : null}
 
       <h3 className="crediscope-capacidad-subtitulo" style={{ margin: "8px 0 12px" }}>
         <Layers size={17} aria-hidden="true" />
@@ -249,7 +288,7 @@ export default function NuevaSolicitud() {
             {enviando === "guardar" ? "Guardando..." : "Guardar sin analizar"}
           </button>
           <span className="crediscope-muted">
-            {modalidad === "basico" ? "Consulta a la persona si no tiene un perfil de los últimos 7 días y arma la recomendación." : "Consulta a la persona si hace falta, arma la recomendación y calcula la cuota y la capacidad."}
+            {modalidad === "basico" ? `Consulta a la persona si no tiene un perfil ${diasDeValidez ? `de los últimos ${plural(diasDeValidez, "día")}` : "vigente"} y arma la recomendación.` : "Consulta a la persona si hace falta, arma la recomendación y calcula la cuota y la capacidad."}
           </span>
         </div>
       )}

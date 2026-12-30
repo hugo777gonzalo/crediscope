@@ -70,7 +70,8 @@ regla, `docs/revision-ux.md`.
   solicitud. Una solicitud vieja trae el resultado sin `ingreso` y se dibuja como
   se calculó. `src/lib/capacidad.js` lee el estándar vigente y la estimación con
   las mismas funciones que el servicio, aparte de `api.js` para que la escalera
-  no entre en el paquete principal.
+  no entre en el paquete principal. `RespuestaYSeguimiento` son las dos tarjetas de lo que se anota sobre
+  una solicitud; en qué está se escribe sólo con `textoDeLaSolicitud()` (`_shared/respuesta-de-la-solicitud.ts`).
 - `src/pages/Expediente.jsx` y `src/components/persona/` — la pantalla principal del
   analista: una persona, sus solicitudes y siete pestañas. Lo que decide sin React
   (qué solicitud se muestra, la recomendación de arriba, la cronología) está en

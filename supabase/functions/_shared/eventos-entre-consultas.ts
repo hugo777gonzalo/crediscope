@@ -28,6 +28,7 @@
 import { categoriaDeDemanda, CATEGORIA_COBRO } from "./demandas.ts";
 import { rolEnDenuncia } from "./denuncias.ts";
 import { conLosValoresDeAntes } from "./campos-sin-dato.ts";
+import { vencido as vencidoDelBanco } from "./hechos/lectura-del-crudo.ts";
 import { fechasDelRuc } from "./ruc.ts";
 import { estadoPorFuente } from "./calidad-de-la-consulta.ts";
 import type { RespuestaProveedorInfo1 } from "./types.ts";
@@ -202,8 +203,7 @@ function operacionesPropias(raw: AnyRecord): Fila[] {
     for (const r of arr(raw, recurso, "datosSuper")) {
       // Lo garantizado no es de la persona (estructura-v8).
       if (r.riesgo === "G" || r.riesgo === "C") continue;
-      const saldomora = num(r.saldomora);
-      const mora = saldomora > 0 ? saldomora : num(r.mora);
+      const mora = vencidoDelBanco(r);
       filas.push({
         recurso,
         clave: `bancos|${recurso}|${texto(r.codEntidad) || texto(r.entnombre)}`,
