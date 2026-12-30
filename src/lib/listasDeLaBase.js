@@ -1,3 +1,4 @@
+import { NOMBRE_DE_LA_RESPUESTA } from "../../supabase/functions/_shared/respuesta-de-la-solicitud.ts";
 import { supabase } from "./supabaseClient.js";
 import { PARA_NOMBRAR_LA_SOLICITUD } from "./api.js";
 import { finDelDia, inicioDelDia } from "./fechas.js";
@@ -67,6 +68,27 @@ const POR_LA_CONSULTA = {
   nunca: (q) => q.eq("consultada", false),
 };
 const POR_LAS_SOLICITUDES = { con: (q) => q.gt("solicitudes", 0), varias: (q) => q.gt("solicitudes", 1), sin: (q) => q.eq("solicitudes", 0) };
+
+/**
+ * Para Monitoreo: cuántas personas consultadas hay en cada estado, con la misma cuenta que abre en Personas, y la Respuesta de las calificadas.
+ * Lo segundo se pide sólo si hay alguna: son tres recorridos más de la lista de personas.
+ */
+export async function getEstadosDeCalificacion() {
+  const conteos = await contarPorEstado("personas_por_estado", "estado_de_calificacion", { p_consulta: "consultadas" });
+  if (!conteos.calificado) return { conteos, respuestas: {} };
+  const contar = async (respuesta) => {
+    const { count, error } = await supabase
+      .from("personas_en_lista")
+      .select("client_id", { count: "exact", head: true })
+      .eq("es_sintetico", false)
+      .eq("consultada", true)
+      .eq("estado_de_calificacion", "calificado")
+      .eq("respuesta", respuesta);
+    if (error) throw error;
+    return [respuesta, count ?? 0];
+  };
+  return { conteos, respuestas: Object.fromEntries(await Promise.all(Object.keys(NOMBRE_DE_LA_RESPUESTA).map(contar))) };
+}
 
 /** Cada fila trae `lasSolicitudes`, de la más nueva a la más vieja. */
 export async function getPersonas(f) {

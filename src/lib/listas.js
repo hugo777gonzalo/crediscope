@@ -184,6 +184,19 @@ export function filtrosDePersonas(params) {
   };
 }
 
+/**
+ * Los estados de calificación en Monitoreo: cuántas personas consultadas hay en cada uno, qué parte son y la lista de Personas que las muestra.
+ * Un estado sin nadie va igual, con su cero: que ninguna esté calificada es un dato. Con alguna calificada, además qué se le contestó: decir
+ * que alguien la revisó sin decir la Respuesta se lee como que es apta.
+ */
+export function estadosParaMonitoreo({ conteos, respuestas }) {
+  const parte = (n, total) => (total ? (n / total) * 100 : 0);
+  return {
+    estados: pares(NOMBRE_DEL_ESTADO_DE_CALIFICACION).map(([estado, nombre]) => ({ estado, nombre, n: conteos[estado] ?? 0, pct: parte(conteos[estado] ?? 0, conteos[TODAS]), enlace: `/personas?estado=${estado}` })),
+    respuestas: conteos.calificado ? pares(NOMBRE_DE_LA_RESPUESTA).map(([respuesta, nombre]) => ({ respuesta, nombre, n: respuestas[respuesta] ?? 0, pct: parte(respuestas[respuesta] ?? 0, conteos.calificado) })) : [],
+  };
+}
+
 /** Las solicitudes que se ven en la fila de una persona: primero las que esperan algo y después las más nuevas. `filas`: de la más nueva a la más vieja. */
 export function solicitudesALaVista(filas, cuantas = 2) {
   const abierta = (f) => !["respondida", "anulada"].includes(f.en_que_esta);
