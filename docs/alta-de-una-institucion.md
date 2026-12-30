@@ -86,9 +86,13 @@ escriben afuera del repositorio: cada uno se hace con el sí del negocio.
     porque arrastran una tabla protegida. No hay camino desde afuera: PostgREST no expone `TRUNCATE`;
   - en 33 tablas puede insertar, cambiar o borrar sin que haya una política para eso. Hoy la RLS lo
     deja en 0 filas: si alguien suma una política por error, no queda una segunda barrera.
-- **Recomendación:** una migración que deje a `authenticated` sólo lo que sus políticas permiten y le quite
-  `TRUNCATE`, `TRIGGER`, `REFERENCES` y `MAINTAIN`, también por omisión. No es urgente; conviene antes
-  de la primera institución, y llega sola a las bases nuevas por el corredor.
+- **La corrige la migración 170** (escrita el 2026-12-28, sin aplicar): `authenticated` queda con lo que sus
+  políticas usan, calculado desde las políticas de cada base, y sin `TRUNCATE`, `TRIGGER`, `REFERENCES` ni
+  `MAINTAIN`, tampoco por omisión. La lectura, `service_role` y `anon` no cambian. Llega sola a las bases
+  nuevas por el corredor.
+- **Lo vigilan** `auditar-seguridad.mjs`, en la base viva, y `probar-linea-base.mjs`, en cada PR, con la misma
+  consulta (`scripts/_comun/permisos-de-authenticated.mjs`). El segundo prueba además, como analista y como
+  admin, las escrituras de la pantalla (`scripts/_comun/escrituras-de-la-pantalla.mjs`).
 
 ## 4. El 503 de una base atrasada
 
