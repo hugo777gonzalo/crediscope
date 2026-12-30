@@ -49,13 +49,21 @@ export const SECCIONES = [
   {
     id: "solicitudes",
     texto: "Solicitudes",
-    prefijos: ["/solicitudes", "/historial", "/solicitud"],
+    prefijos: ["/solicitudes", "/solicitud"],
     hijos: [
       { texto: "Bandeja", ruta: "/solicitudes", exacta: true },
-      // El Expediente de la última persona. Hasta el 2026-12-26 lo abría «Análisis con IA», desde «Evaluación Crediticia»: dos entradas
-      // del menú para la misma pantalla, y al tocarla se resaltaba la otra sección. /analisis sigue llevando ahí (App.jsx).
-      { texto: "Expediente", ruta: "/solicitudes", conCedula: true },
       { texto: "Nueva solicitud", ruta: "/solicitud/nueva" },
+    ],
+  },
+  {
+    // Aparte de Solicitudes (negocio, 2026-12-29): una persona puede tener varias, y el Expediente es de la persona. Las direcciones viejas del
+    // Expediente (/solicitudes/<cédula>, /analisis/<cédula>) siguen llevando a él (App.jsx).
+    id: "personas",
+    texto: "Personas",
+    prefijos: ["/personas", "/historial"],
+    hijos: [
+      { texto: "Todas las personas", ruta: "/personas", exacta: true },
+      { texto: "Expediente", ruta: "/personas", conCedula: true },
     ],
   },
   {
@@ -144,9 +152,9 @@ export const SECCIONES = [
 // llaman. Va de lo más específico a lo más general: gana la primera.
 const PAGINAS_FUERA_DEL_MENU = [
   [/^\/solicitud\/(?!nueva)./, "solicitudes", "Solicitud"],
-  [/^\/solicitudes\/./, "solicitudes", "Expediente"],
-  [/^\/historial\/perfil\//, "solicitudes", "Perfil de la Persona guardado"],
-  [/^\/historial\/analisis\//, "solicitudes", "Análisis con IA guardado"],
+  [/^\/personas\/./, "personas", "Expediente"],
+  [/^\/historial\/perfil\//, "personas", "Perfil de la Persona guardado"],
+  [/^\/historial\/analisis\//, "personas", "Análisis con IA guardado"],
   [/^\/lotes\/(?!nuevo)./, "lotes", "Detalle del lote"],
   [/^\/laboratorio\/cargas\/nueva/, "laboratorio", "Cargar resultados de crédito"],
   [/^\/laboratorio\/cargas\/./, "laboratorio", "Carga de cartera"],
@@ -161,7 +169,7 @@ const PAGINAS_FUERA_DEL_MENU = [
 const coincide = (ruta, pathname, exacta) => (exacta ? pathname === ruta : pathname === ruta || pathname.startsWith(`${ruta}/`));
 
 export function hijoActivo(hijo, pathname) {
-  // La ruta de la persona sin persona es otra pantalla: /solicitudes es la Bandeja, no el Expediente.
+  // La ruta de la persona sin persona es otra pantalla: /personas es la lista, no el Expediente.
   if (hijo.conCedula && pathname === hijo.ruta) return false;
   return [hijo.ruta, ...(hijo.tambien ?? [])].some((r) => coincide(r, pathname, hijo.exacta));
 }

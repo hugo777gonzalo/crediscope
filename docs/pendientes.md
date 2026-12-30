@@ -618,10 +618,8 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    (`EQUIFAX_TOPE_DIARIO`, hoy 30 en toda la base). Falta decidir **quién paga** cada institución
    y su tope propio, y qué pasa cuando el tope diario se agota a mitad de un día de campaña (hoy
    la evaluación termina `fallida`/`tope_diario_agotado`, sin reintentar hasta mañana).
-10. **El estado de calificación en la bandeja y en Monitoreo.** Se hace cuando se
-    rehagan esos procesos (negocio, 2026-10-19). Para la bandeja conviene calcularlo en la base
-    (`resumen_por_persona`): hoy la regla vive sólo en `estado-de-la-persona.ts` y las dos copias
-    tendrían que cambiar juntas. El tipo de persona (Prospecto, Cliente activo, Cliente inactivo) espera a los créditos.
+10. **El estado de calificación en Monitoreo.** Se hace cuando se rehaga ese proceso (negocio,
+    2026-10-19); la base ya lo calcula (`personas_en_lista`, 171). El tipo de persona (Prospecto, Cliente activo, Cliente inactivo) espera a los créditos.
     Abierta en `docs/modelo-de-la-persona.md`, sección 5: confirmar «Explorador de la fuente de datos».
     **Definiciones nuevas (negocio, 2026-12-28 y 2026-12-29)**: Aprobado o Negado son respuestas y no
     estados; la solicitud tiene Estado, Recomendación, Respuesta y Seguimiento. Están en
@@ -630,8 +628,10 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
     «Recomendación» salió con el despliegue del 2026-12-29. La 3 (Respuesta,
     Seguimiento, reabrir, el aviso de otra solicitud y la vigencia) está publicada (2026-12-29, PR 335 y 337, migración 169). Falta la migración
     que retira lo viejo, cuando ninguna pantalla abierta lo use: la acción `decidir`,
-    `decidir_solicitud()` y el valor `desistido` de `solicitudes.decision` (antes, comprobar que ninguna fila lo tenga). No entró «Anular por
-    duplicada». Las 4 y 5 esperan el sí del negocio, y «Aprobar Directo» y «Aprobar con Requisitos», la próxima versión del marco.
+    `decidir_solicitud()` y el valor `desistido` de `solicitudes.decision` (antes, comprobar que ninguna fila lo tenga); se suma `bandeja_conteos()`,
+    que la pantalla deja de llamar con la 4. No entró «Anular por
+    duplicada». **La 4 (la bandeja por solicitud y Personas) está construida (PR 344 con la migración 171, y el PR de la pantalla, que se
+    fusiona después de aplicarla).** La 5 espera el sí del negocio, y «Aprobar Directo» y «Aprobar con Requisitos», la próxima versión del marco.
 11. **Qué consulta de Equifax entra en la capacidad de pago.** La pantalla y la función usan la
     última de la persona aunque haya vencido; Plus, sólo la vigente; Pro, ninguna. El enlace
     «Ver el detalle de la capacidad de pago» de la solicitud puede dar otra cuota que la
@@ -644,7 +644,7 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
     negocio decida que lea la guardada, que no cuesta. Decide el negocio.
 12. **Diseño y producto de la revisión de UX** (`docs/revision-ux.md`, sección 3): Inicio como
     pantalla de trabajo, un solo camino a una persona (falta Aval), unir «Empleos vigentes» y
-    «Fuentes detectadas», menos accesos por fila en la bandeja, esqueletos en vez de
+    «Fuentes detectadas», esqueletos en vez de
     «Cargando...» y la auditoría con nombres (permisos). La leyenda «Ya paga» de Capacidad de
     pago sin la cifra la valida el negocio. Y el Panorama de Fuentes de ingreso: 8 preguntas en
     `docs/propuesta-panorama-respaldo-y-evidencia.md` y 13 personas sin documento sugerido.

@@ -113,9 +113,10 @@ const ubic = (ruta) => {
 };
 igual("ubicación: inicio", ubic("/"), "Inicio");
 igual("ubicación: bandeja", ubic("/solicitudes"), "Solicitudes › Bandeja");
-igual("ubicación: expediente", ubic("/solicitudes/0000000000"), "Solicitudes › Expediente");
-igual("ubicación: lo que guardó una consulta cuelga del expediente", ubic("/historial/perfil/abc"), "Solicitudes › Perfil de la Persona guardado");
-igual("ubicación: el historial por cédula se retiró (cae en la sección, sin página)", ubic("/historial"), "Solicitudes");
+igual("ubicación: Personas (2026-12-29)", ubic("/personas"), "Personas › Todas las personas");
+igual("ubicación: expediente", ubic("/personas/0000000000"), "Personas › Expediente");
+igual("ubicación: lo que guardó una consulta cuelga del expediente", ubic("/historial/perfil/abc"), "Personas › Perfil de la Persona guardado");
+igual("ubicación: el historial por cédula se retiró (cae en la sección, sin página)", ubic("/historial"), "Personas");
 igual("ubicación: «Reportes» pasó a «Monitoreo»", ubic("/reportes"), "Monitoreo › Panorama");
 igual("ubicación: Descargas es de Monitoreo", ubic("/reportes/descargas"), "Monitoreo › Descargas");
 igual("ubicación: «Lotes corridos» pasó a «Lotes consultados»", ubic("/lotes"), "Consultas por lote › Lotes consultados");
@@ -137,19 +138,19 @@ igual("ubicación: una dirección que no existe", ubic("/no-existe"), "CrediScop
   const comun = seccionesVisibles(false).map((s) => s.texto);
   const admin = seccionesVisibles(true).map((s) => s.texto);
   igual("menú: quien no es admin no ve Costos, Laboratorio ni Configuración", ["Costos", "Laboratorio", "Configuración", "Consultas por lote"].some((t) => comun.includes(t)), false);
-  igual("menú: admin ve las diez secciones", admin.length, 10);
+  igual("menú: admin ve las once secciones", admin.length, 11);
   igual("menú: el Simulador es una sección propia (2026-11-05)", comun.includes("Simulador de crédito"), true);
   const fuentes = seccionesVisibles(false).find((s) => s.id === "fuentes");
-  const solicitudes = SECCIONES.find((s) => s.id === "solicitudes");
-  const resaltadas = (ruta) => solicitudes.hijos.filter((h) => hijoActivo(h, ruta)).map((h) => h.texto);
+  const resaltadas = (ruta) => SECCIONES.flatMap((s) => s.hijos ?? []).filter((h) => hijoActivo(h, ruta)).map((h) => h.texto);
   igual("menú: en la bandeja se resalta sólo la Bandeja", resaltadas("/solicitudes"), ["Bandeja"]);
-  igual("menú: en la persona se resalta sólo el Expediente", resaltadas("/solicitudes/0000000001"), ["Expediente"]);
+  igual("menú: en la lista de personas, sólo ella", resaltadas("/personas"), ["Todas las personas"]);
+  igual("menú: en la persona se resalta sólo el Expediente", resaltadas("/personas/0000000001"), ["Expediente"]);
   igual("menú: una sola entrada lleva al Expediente (2026-12-26)", SECCIONES.flatMap((s) => s.hijos ?? []).filter((h) => h.ruta === "/analisis" || h.texto === "Expediente").length, 1);
   igual("menú: «Parámetros» es sólo de admin", hijosVisibles(fuentes, false).some((h) => h.texto === "Parámetros"), false);
 }
 
 // ---- A dónde se vuelve tras ingresar: sólo rutas internas
-igual("destino: una ruta interna se respeta", D.destinoDeIngreso({ desde: "/solicitudes?estado=sin_analisis" }), "/solicitudes?estado=sin_analisis");
+igual("destino: una ruta interna se respeta", D.destinoDeIngreso({ desde: "/solicitudes?estado=respondida" }), "/solicitudes?estado=respondida");
 igual("destino: sin estado, al inicio", D.destinoDeIngreso(null), "/");
 igual("destino: una dirección de otro sitio no se acepta", D.destinoDeIngreso({ desde: "//ejemplo.com/x" }), "/");
 igual("destino: una URL completa no se acepta", D.destinoDeIngreso({ desde: "https://ejemplo.com" }), "/");
