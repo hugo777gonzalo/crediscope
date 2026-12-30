@@ -52,8 +52,8 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   **Falta** probarlo con el modelo.
 - **En producción desde el 2026-12-29: un atraso de hoy por un monto chico va como mucho a Revisar** (`riesgo-v9` y `salida-base-v9`;
   `estandar-de-la-institucion.md`, 7.15), **sello vigente `b0204bc68729`** (PR 347), 13 de 13, sobre el esquema 171. Con la Base, 8 personas pasan de Negar
-  a Revisar. Con los datos vivos, `c-cbc82344` y `c-55e8fce1` dan Revisar, y `c-d69e44a2` y `c-4bfd6514`, Aprobado con Requisitos. **Falta** que el negocio
-  apruebe el texto «Hoy tiene un atraso, por un monto chico.» y probarlo con el modelo.
+  a Revisar. Con los datos vivos, `c-cbc82344` y `c-55e8fce1` dan Revisar, y `c-d69e44a2` y `c-4bfd6514`, Aprobado con Requisitos. **Falta** probarlo
+  con el modelo. El texto lo aprobó el negocio el 2026-12-30: «Hoy tiene un atraso, por un monto menor.»
 - **En producción desde el 2026-12-29: `riesgo-v7` y `equifax-estructura-v5`**, sello `49532346010c` (PR 338), 13 de 13, sin migración
   (`estandar-de-la-institucion.md`, 7.13): lo castigado se suma al monto, muchos meses de un atraso serio son Mal comportamiento, una deuda comercial de menos
   de USD 50 no cuenta y un castigo grande deja a la IA en Revisar. Con la Base, 18 personas cambian de salida. Las 310 estructuras guardadas
