@@ -45,9 +45,10 @@ export const NOMBRE_DEL_HISTORIAL: Record<HistorialDeLaCelda, string> = {
 };
 
 /**
- * Qué regla dio la salida (`motivo_de_la_salida_base`), después de «Por qué:». El negocio decidió mostrarla a todos y aprobó los 23
- * textos el 2026-12-25; el del atraso por un monto menor, el 2026-12-30 («menor» y no «chico»). Cada uno dice sólo lo que la regla comprobó:
- * la de la deuda que crece también salta por el sobreendeudamiento alto que marca Equifax, y la de la mayor cuota, cuando no consta ninguna.
+ * Qué regla dio la salida (`motivo_de_la_salida_base`), después de «Por qué:». El negocio decidió mostrarla a todos y aprobó los 25
+ * textos: 23 el 2026-12-25, y los dos de los atrasos (el regularizado y el de un monto menor), con sus palabras, el 2026-12-30. Cada uno
+ * dice sólo lo que la regla comprobó: la de la deuda que crece también salta por el sobreendeudamiento alto que marca Equifax, y la de la
+ * mayor cuota, cuando no consta ninguna. El del atraso regularizado no habla del monto: sin Equifax sólo consta la letra del banco.
  */
 export const TEXTO_DEL_MOTIVO: Record<MotivoDeLaSalida, string> = {
   cumple_la_aprobacion_directa: "Cumple todos los criterios de la Aprobación Directa.",
@@ -66,7 +67,7 @@ export const TEXTO_DEL_MOTIVO: Record<MotivoDeLaSalida, string> = {
   limite_de_la_celda: "Su ingreso y su historial no permiten una salida mejor.",
   riesgo_con_observaciones_y_capacidad_justa: "Su riesgo tiene observaciones y le alcanza justo.",
   riesgo_deteriorado: "Su riesgo de pago está deteriorado.",
-  atraso_regularizado: "Tuvo un atraso serio que hoy figura regularizado.",
+  atraso_regularizado: "Con atraso histórico y hoy está regularizado.",
   atraso_de_un_monto_chico: "Hoy tiene un atraso, por un monto menor.",
   mal_comportamiento: "Tiene mal comportamiento de pago.",
   problema_de_pago_de_hoy_sin_atenuante: "Tiene un problema de pago hoy y nada lo compensa.",
