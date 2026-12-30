@@ -283,7 +283,7 @@ Equifax, se apoyaba en 70 personas. Con más casos no se sostiene:
 
 - **Qué hace:** cada consulta, cada persona de un lote y cada análisis calculan y guardan el ingreso total estimado, su rango y su confianza
   (`_shared/ingreso-total.ts`, tabla `ingresos_totales_estimados`, migración 160). Con una consulta de Equifax de la persona usa la versión con Equifax.
-- **No entra en la capacidad de pago:** por eso vive en otra tabla que `estimaciones_de_ingreso`, que sí la alimenta.
+- **Hoy no entra en la capacidad de pago** (cambia: el negocio definió el 2026-12-30 que el ingreso de la capacidad es éste, `docs/capacidad-sobre-el-ingreso-estimado.md`): por eso vive en otra tabla que `estimaciones_de_ingreso`, que sí la alimenta.
 - **La IA** recibe el total y el rango en el bloque `ingreso` de marco-v37, que ya los esperaba. La confianza no se le manda: el marco no la explica y
   sumarla es una versión nueva. **La pantalla** lo muestra en la pestaña Ingresos.
 - **Si algo falla, la consulta sigue:** el hueco se ve en la pantalla. Sin los modelos publicados no se calcula nada: publicarlos es lo que lo enciende.
