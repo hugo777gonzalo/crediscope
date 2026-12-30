@@ -171,6 +171,25 @@ Deno.test("el mecanizado viejo queda descartado cuando los aportes del corte tom
   assertEquals((hecho(doc, "lab.empleos_actuales").descartados ?? []).map((d) => d.motivo), ["mecanizado_de_mas_de_3_meses"]);
 });
 
+Deno.test("el promedio de 6 meses usa sólo los 12 meses que terminan en el corte del IESS (negocio, 2026-12-26)", () => {
+  const promedio = (filas: Array<[string, number]>, otro: Partial<Contexto> = {}) => {
+    const doc = derivarHechos(crudoBase({ trabajoHistoricosMecanizado: ok({ mecanizadoEmpleados: filas.map(([mes, valor]) => mecanizado(mes, valor)) }) }), { ...contexto, ...otro });
+    return { hecho: hecho(doc, "lab.ingreso.promedio_6_meses"), perfil: perfilDesdeHechos(doc, "laboral") };
+  };
+  // Todos de hace años (c-086ac777): sin promedio, y no como una fuente que falló.
+  const viejos = promedio([["2023-06", 900], ["2023-05", 900]]);
+  assertEquals([viejos.hecho.valor, viejos.hecho.motivo, viejos.perfil.ingresoPromedioUltimos6Meses], [null, "no_aplica", null]);
+  assertEquals(((viejos.perfil.camposSinDato ?? {}) as Record<string, unknown>).ingresoPromedioUltimos6Meses, undefined);
+  // Mezclados: sólo los de este año. El borde: con el corte en 2026-10 entra 2025-11 y no 2025-10.
+  const mezcla = promedio([["2026-10", 1000], ["2025-11", 600], ["2025-10", 100], ["2023-06", 100]]);
+  assertEquals([mezcla.hecho.valor, mezcla.hecho.registros.length, mezcla.hecho.fechaDelDato], [800, 2, "2026-10-01"]);
+  // Con 6 o más meses recientes no cambia: los 6 últimos, sumando dos empleos del mismo mes.
+  const seis: Array<[string, number]> = ["2026-10", "2026-09", "2026-08", "2026-07", "2026-06", "2026-05"].map((m) => [m, 500]);
+  assertEquals(promedio([...seis, ["2026-10", 600], ["2026-04", 9000]]).hecho.valor, 600);
+  // La ventana es la del corte y no la de la fecha de la consulta: la misma de «meses con aporte, último año».
+  assertEquals(promedio([["2025-10", 700]], { corteIess: "2026-09" }).hecho.valor, 700);
+});
+
 Deno.test("una fuente caída deja el hecho sin valor, con el parcial que el perfil escribe hoy", () => {
   const crudo = crudoBase({ basesInternas: ok({ tiess: [aporte(10)] }), trabajoHistoricosMecanizado: { status: "error", data: null } });
   const doc = derivarHechos(crudo, contexto);

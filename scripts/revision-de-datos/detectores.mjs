@@ -276,6 +276,21 @@ export const DETECTORES = [
 
   // ── 3. Perfil de ingresos ────────────────────────────────────────────────
   {
+    id: "promedio-de-6-meses-sin-aportes-en-el-anio",
+    capa: "ingresos",
+    tipo: "regresion",
+    titulo: "Ingreso promedio de 6 meses en quien no tiene ningún aporte en los últimos 12",
+    caso: "c-086ac777, 2026-12-26: el promedio era de 2023 y el modelo lo leyó como una contradicción entre fuentes (613 de 3.043)",
+    conocido: "hasta estructura-v42 se promediaban los últimos 6 meses que hubiera: se corrige con el recálculo de estructura-v43 (recalcular-grupos.mjs --grupos=laboral)",
+    poblacion: `select count(*) from ultimo where (sp->'laboral'->>'ingresoPromedioUltimos6Meses')::numeric > 0`,
+    casos: `
+      select client_id, jsonb_build_object('promedio', sp->'laboral'->'ingresoPromedioUltimos6Meses', 'version', structure_version,
+             'trabajoHasta', sp->'fuentesIngreso'->'detalle'->'continuidadLaboral'->'hasta') as detalle
+      from ultimo
+      where (sp->'laboral'->>'ingresoPromedioUltimos6Meses')::numeric > 0
+        and (sp->'fuentesIngreso'->'detalle'->>'mesesConAporteUltimos12')::int = 0`,
+  },
+  {
     id: "salario-mas-alto-bajo-un-empleo-vigente",
     capa: "ingresos",
     // Corregido en estructura-v17 (2026-10-31): 0 de 1.954 el 2026-11-05.

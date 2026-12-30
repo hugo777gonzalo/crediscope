@@ -114,6 +114,9 @@ export default function Estabilidad({ f, laboral }) {
   // otra por mes.
   const antiguedad = laboral?.antiguedadEmpleoActualMeses ?? null;
   const antiguedadDeOtraRegla = Boolean(continuidad) && antiguedad !== null && (!continuidad.vigente || continuidad.meses + 1 < antiguedad);
+  // Sin aportes en el último año no hay promedio, y se dice hasta cuándo trabajó (negocio, 2026-12-26). Hasta estructura-v42 se mostraba el
+  // promedio de los últimos meses que hubiera, aunque fueran de hace años.
+  const trabajoHasta = !promedio6 && d?.mesesConAporteUltimos12 === 0 && continuidad && !continuidad.vigente ? continuidad.hasta : null;
   const promedioIgualAlActual = Boolean(promedio6) && Math.round(promedio6 * 100) === Math.round((f.pisoIngresoMensualReportado ?? 0) * 100);
 
   return (
@@ -158,10 +161,12 @@ export default function Estabilidad({ f, laboral }) {
           titulo={
             promedioIgualAlActual
               ? `Promedio de los meses con aporte: ${formatearValorAval(promedio6, "dinero")}, lo mismo que el ingreso reportado al IESS del encabezado.`
-              : "Promedio de los meses con aporte. Es lo reportado al IESS, igual que el del encabezado."
+              : trabajoHasta
+                ? "En los últimos 12 meses no hay aportes al IESS: no hay un promedio reciente."
+                : "Promedio de los meses con aporte. Es lo reportado al IESS, igual que el del encabezado."
           }
         >
-          {promedioIgualAlActual ? "Igual al actual" : promedio6 ? formatearValorAval(promedio6, "dinero") : "—"}
+          {promedioIgualAlActual ? "Igual al actual" : promedio6 ? formatearValorAval(promedio6, "dinero") : trabajoHasta ? `Trabajó hasta ${mesLegible(trabajoHasta)}` : "—"}
         </Cifra>
         {d ? (
           <Cifra etiqueta="Frente a hace un año" titulo={d.totalHace12Meses ? `Hace 12 meses: ${formatearValorAval(d.totalHace12Meses, "dinero")}` : "Sin aporte hace 12 meses"}>
