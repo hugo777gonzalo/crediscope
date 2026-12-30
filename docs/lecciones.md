@@ -690,6 +690,14 @@ Las de seguridad y de la auditoría externa del 2026-10-09 están acá; el detal
 
 ## Pantalla
 
+- **Una consulta que falló no es un campo sin datos.**
+  - El Explorador por grupo de Monitoreo pedía cada campo por separado, todos a la vez, y cada pedido leía el perfil
+    entero de la cartera. Los últimos pasaban los 8 segundos de `authenticated`, y el `catch` los escribía como «Sin
+    datos»: Causal la tenían 131 personas, y 48 el detalle PEP. Se vio el 2026-12-30, al recorrer la pantalla mirando
+    los estados de cada pedido: en la pantalla no había ningún error.
+  - Desde la 172 el grupo se calcula en una lectura (de 0,2 a 0,6 s; 4,4 s en frío) y una falla se dice como falla.
+  - Lo mismo escondía otro error: elegir «Situación Laboral e Ingresos» tiraba abajo la pantalla, porque un empleo
+    llega de la base como texto JSON. La prueba escribe ahora todos los valores de los 16 grupos.
 - **Una pantalla que espera la sesión no es una pantalla sin sesión.**
   - `App.jsx` ignoraba `loading` de `useSession`: mientras Supabase leía la
     sesión guardada, `session` era null y cualquier enlace directo o recarga

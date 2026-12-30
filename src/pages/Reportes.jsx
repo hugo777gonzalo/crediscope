@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { getMetricasGerenciales, agregarPorCampo } from "../lib/api.js";
+import { getMetricasGerenciales, agregarCamposDelGrupo } from "../lib/api.js";
 import { estadosParaMonitoreo } from "../lib/listas.js";
 import { getEstadosDeCalificacion } from "../lib/listasDeLaBase.js";
-import { camposDeEje } from "../lib/reporteGerencial.js";
+import { camposDeEje, textoDelValorFrecuente } from "../lib/reporteGerencial.js";
 import { ORDEN_GRUPOS, ETIQUETAS_GRUPO, formatValor } from "../lib/perfilClienteCampos.js";
 import { entero, moneda, porcentajeDe, segundos, plural } from "../lib/formatos.js";
 import AvisoDeError from "../components/ui/AvisoDeError.jsx";
@@ -148,40 +148,28 @@ function EstadoDeCalificacion() {
   );
 }
 
-// El agregado de cada campo lo hace la base, uno por uno. Era la razón
-// real por la que el tablero bajaba el perfil completo de las 2.565
-// personas: para mirar un campo había que tener los 124.
-//
-// Se piden en paralelo al cambiar de grupo -- son diez o doce campos y
-// cada uno es una cuenta sobre el último perfil de cada cliente.
+// Los agregados los hace la base, el grupo entero en una consulta (172). Hasta el
+// 2026-12-30 se pedía campo por campo, todos a la vez: los últimos pasaban los 8
+// segundos y la pantalla decía «Sin datos» donde había 131 personas con dato.
+// Una falla se dice como falla: «Sin datos» es sólo lo que contestó la base.
 function ExploradorPorGrupo() {
   const [grupo, setGrupo] = useState(ORDEN_GRUPOS[0]);
-  const [resultados, setResultados] = useState({});
-  const [cargando, setCargando] = useState(true);
+  const [intento, setIntento] = useState(0);
+  const [resultados, setResultados] = useState(null);
+  const [error, setError] = useState(null);
   const campos = camposDeEje(grupo);
 
   useEffect(() => {
     let vigente = true;
-    setCargando(true);
-    setResultados({});
-    Promise.all(
-      campos.map(([campoPath, , tipo]) =>
-        agregarPorCampo(`${grupo}.${campoPath}`, tipo)
-          .then((r) => [`${grupo}.${campoPath}`, r])
-          // Un campo que falla no puede dejar el grupo entero en blanco.
-          .catch(() => [`${grupo}.${campoPath}`, { tipo: "vacio", conDato: 0 }]),
-      ),
-    )
-      .then((pares) => vigente && setResultados(Object.fromEntries(pares)))
-      .finally(() => vigente && setCargando(false));
+    setResultados(null);
+    setError(null);
+    agregarCamposDelGrupo(grupo, camposDeEje(grupo))
+      .then((r) => vigente && setResultados(r))
+      .catch((e) => vigente && setError(e));
     return () => {
       vigente = false;
     };
-    // `campos` se deriva de `grupo`: depender de los dos volvería a
-    // pedir todo en cada render, porque camposDeEje devuelve un arreglo
-    // nuevo cada vez.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [grupo]);
+  }, [grupo, intento]);
 
   return (
     <div className="crediscope-card">
@@ -195,12 +183,12 @@ function ExploradorPorGrupo() {
           ))}
         </select>
       </div>
+      {error ? <AvisoDeError titulo="No se pudo calcular este grupo" error={error} alReintentar={() => setIntento((n) => n + 1)} /> : null}
       <div style={{ display: "grid", gap: 10 }}>
-        {campos.map(([campoPath, etiqueta, tipo]) => {
-          const ruta = `${grupo}.${campoPath}`;
-          const resultado = resultados[ruta] ?? { tipo: cargando ? "cargando" : "vacio", conDato: 0 };
+        {(error ? [] : campos).map(([campoPath, etiqueta, tipo]) => {
+          const resultado = resultados?.[campoPath] ?? { tipo: "cargando" };
           return (
-            <div key={ruta} className="crediscope-eje-row">
+            <div key={campoPath} className="crediscope-eje-row">
               <span className="crediscope-eje-etiqueta">{etiqueta}</span>
               <span className="crediscope-eje-valor">
                 {resultado.tipo === "cargando" && <span className="crediscope-muted">...</span>}
@@ -215,7 +203,7 @@ function ExploradorPorGrupo() {
                 )}
                 {resultado.tipo === "distribucion" && (
                   <span className="crediscope-muted">
-                    {resultado.top.map(([v, n]) => `${formatValor(v, tipo === "lista" ? "texto" : tipo)} (${entero(n)})`).join(" · ")}
+                    {resultado.top.map(([v, n]) => `${textoDelValorFrecuente(v, tipo)} (${entero(n)})`).join(" · ")}
                   </span>
                 )}
               </span>

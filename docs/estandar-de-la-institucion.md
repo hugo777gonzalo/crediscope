@@ -1505,6 +1505,9 @@ Con la Base cambian 47 personas, todas de Negar a Revisar: 35 sin Equifax y 12 c
 **Hasta 30 días con USD 0 vencidos cuenta como estar al día** (negocio, 2026-12-29; `riesgo.moraVigente.masDeDias`), sólo para esta regla: el atraso corto sigue
 dejando el riesgo en Con observaciones. Son 5 de las 47 personas de la Base (`c-55e8fce1` es una), 7 de la Conservadora y 3 de la Optimista.
 
+**El motivo que ve el analista**: «Con atraso histórico y hoy está regularizado.» (negocio, 2026-12-30). No habla del monto: con la Base les aparecería a 14
+personas de la cartera, y en 13, sin Equifax, sólo consta la letra del banco y no cuánto estuvo vencido.
+
 ### 7.15 Un atraso de hoy por un monto chico va como mucho a Revisar (riesgo-v9 y salida-base-v9; en producción desde el 2026-12-29)
 
 Decidido por el negocio el 2026-12-29, por `c-cbc82344`: 55 días de atraso en un banco, con USD 57 vencidos y USD 24 que no devengan intereses. Los
