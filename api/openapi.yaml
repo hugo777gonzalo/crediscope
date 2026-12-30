@@ -548,11 +548,14 @@ paths:
     post:
       tags: [Evaluaciones]
       operationId: cancelarEvaluacion
-      summary: Cancelar una evaluación antes de que se consulten las fuentes
+      summary: Cancelar una evaluación que no terminó
       description: |
         Sirve, por ejemplo, cuando el titular retira su autorización o la
-        solicitud se pidió por error. Si las fuentes ya se consultaron, la
-        consulta quedó hecha y registrada: responde 409.
+        solicitud se pidió por error. Se puede mientras está `recibida` o
+        `en_proceso`: los pasos que faltan no se corren. Lo que ya se
+        consultó, o se estaba consultando en ese momento, queda hecho y
+        registrado (y cobrado, si era el buró). Si la evaluación ya terminó,
+        responde 409.
       security:
         - oauth2: [evaluaciones:crear]
       parameters:
@@ -1734,7 +1737,7 @@ components:
       description: |
         `completada`, `persona_no_encontrada`, `fallida` y `cancelada` son
         finales y no cambian nunca. `cancelada`: la canceló la institución
-        antes de que se consultaran las fuentes, o quien pidió el crédito
+        antes de que terminara, o quien pidió el crédito
         desistió mientras corría.
 
         Es el estado de la evaluación, no la decisión de la institución
@@ -1838,7 +1841,10 @@ components:
           description: |
             `control_bloqueo`: una regla fija negó (score 1 y "negar"), diga lo
             que diga el modelo. `sin_veredicto`: el modelo no estuvo
-            disponible o se negó a responder.
+            disponible, no contestó dentro del plazo o se negó a responder. La
+            evaluación termina `completada`, sin recomendación y con lo demás,
+            para que la decida una persona; el análisis se puede pedir de nuevo
+            con `reemplazaA`.
         indicadorRiesgo:
           type: [string, 'null']
           enum: [muy bajo, bajo, moderado, alto, muy alto, null]
@@ -2276,7 +2282,7 @@ components:
         | `codigo` | Qué pasó | Qué hacer |
         |---|---|---|
         | `fuentes_no_disponibles` | Las fuentes de datos no respondieron, o faltó alguna de las obligatorias (identidad, listas de control, aportes al IESS, deudas, entre otras). `temasNoConsultados` dice cuáles. El modelo no analizó a la persona y no se consultó al buró de la IFI. En una evaluación diferida, CrediScope reintenta hasta el plazo antes de dar este fallo. | Reintentar más tarde. |
-        | `plazo_vencido` | La evaluación no terminó dentro de su plazo. | Pedirla de nuevo. |
+        | `plazo_vencido` | La evaluación no terminó dentro de su plazo. Si sólo faltaba el modelo, no es una falla: termina `completada` con `sin_veredicto`. | Pedirla de nuevo. |
         | `identificacion_no_encontrada` | La fuente no conoce la identificación, o el buró no la acepta. No se consultó nada más. | Revisar la identificación; reintentar no cambia nada. |
         | `buro_requiere_consulta_previa` | Reservado. En `plus`, si la persona no tiene una consulta vigente del buró de la IFI, la API la consulta (y se cobra, hasta el tope diario): hoy la API no produce este código. | — |
         | `tope_diario_agotado` | Se llegó al tope diario de consultas al buró (cada una se cobra). | Reintentar al día siguiente. |
@@ -3487,7 +3493,7 @@ components:
             codigo: clave-reutilizada
             idPedido: ped_8f3a2c1d9e
     EstadoNoPermite:
-      description: El estado de la evaluación no permite la operación (por ejemplo, cancelar cuando ya se consultaron las fuentes).
+      description: El estado de la evaluación no permite la operación (por ejemplo, cancelar una que ya terminó).
       headers:
         X-Request-Id:
           $ref: '#/components/headers/XRequestId'
@@ -3497,7 +3503,7 @@ components:
             $ref: '#/components/schemas/Problema'
           example:
             type: https://api.crediscope.example/problemas/estado-no-permite
-            title: La evaluación ya consultó las fuentes
+            title: El estado de la evaluación no permite esta operación
             status: 409
             codigo: estado-no-permite
             idPedido: ped_8f3a2c1d9e

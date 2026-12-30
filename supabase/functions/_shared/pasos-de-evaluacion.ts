@@ -148,7 +148,9 @@ async function otraLoEstaHaciendo(db: Fila, s: Fila, paso: Paso): Promise<boolea
     .from("solicitudes")
     .select("id, pasos")
     .eq("identificacion", s.identificacion)
-    .eq("estado", "en_evaluacion")
+    // También la cancelada: cancelar no corta la consulta que ya salió, y sin mirarla
+    // una evaluación nueva de la misma persona pagaba Equifax por segunda vez.
+    .in("estado", ["en_evaluacion", "cancelada"])
     .neq("id", s.id);
   if (error) return null;
   const empezo = (x: Fila) => ((x.pasos ?? []) as RegistroDePaso[]).find((p) => p.paso === paso)?.el ?? "";

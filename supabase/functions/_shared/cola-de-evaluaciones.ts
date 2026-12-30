@@ -148,15 +148,6 @@ export function estadoDeLaApi(s: Pick<FilaDeLaCola, "estado" | "pasos" | "fallo_
   return sinEmpezar ? "recibida" : "en_proceso";
 }
 
-// ¿Todavía se puede cancelar? Sólo antes de consultar las fuentes: ningún paso
-// empezó ni se intentó. El perfil heredado de la evaluación que ésta reemplaza no
-// cuenta, porque se reutilizó sin consultar a nadie.
-export function sePuedeCancelar(s: Pick<FilaDeLaCola, "estado" | "pasos" | "intentos" | "resultado">): boolean {
-  const heredado = (s.resultado?.perfil as Fila | undefined)?.reutilizado === true;
-  return s.estado === "en_evaluacion" && s.intentos === 0 &&
-    s.pasos.every((p) => (p.estado === "pendiente" && !p.detalle) || (heredado && p.paso === "perfil" && p.estado === "hecho"));
-}
-
 export const esEstadoFinal = (e: EstadoDeLaApi) => e !== "recibida" && e !== "en_proceso";
 
 // La etapa que está corriendo, sólo mientras está en proceso. Son los pasos de
@@ -208,6 +199,27 @@ export function despuesDeUnPaso(s: FilaDeLaCola, paso: Paso, r: ResultadoDelPaso
   return despuesDeUnFallo(s, paso, r.fallo, ahora);
 }
 
+// Si lo que no contestó es el modelo, lo demás ya está y sirve: la evaluación se
+// entrega sin recomendación, para que la decida una persona, en vez de fallida
+// (negocio, 2026-12-29). El análisis se puede pedir de nuevo con `reemplazaA`, que
+// reutiliza el perfil. No vale para una falla de las fuentes, que tiene su propio
+// código, ni para quien ya niega un control: ése no necesita al modelo.
+const POR_EL_MODELO: ReadonlySet<CodigoDeFallo> = new Set<CodigoDeFallo>(["error_interno", "plazo_vencido"]);
+const SIN_RECOMENDACION = "El modelo no contestó a tiempo: se entrega sin recomendación.";
+
+function sinRecomendacion(s: FilaDeLaCola, paso: Paso, codigo: CodigoDeFallo, ahora: Date): CambiosDeLaCola | null {
+  const perfil = s.resultado?.perfil as Fila | undefined;
+  if (paso !== "analisis" || !POR_EL_MODELO.has(codigo) || !perfil || perfil.negadaPorControl === true) return null;
+  const analisis = { analisisId: null, score: null, recomendacion: null, veredictoOrigen: "sin_veredicto", modeloNoContesto: true };
+  return despuesDeUnPaso(s, paso, { ok: true, cambios: {}, detalle: SIN_RECOMENDACION, resultado: { analisis } }, ahora);
+}
+
+export const elModeloNoContesto = (resultado: Fila | null | undefined): boolean => (resultado?.analisis as Fila | undefined)?.modeloNoContesto === true;
+
+// Cómo se cierra un paso que ya no se va a reintentar.
+const cerrar = (s: FilaDeLaCola, paso: Paso, detalle: string, codigo: CodigoDeFallo, ahora: Date, temas?: string[]): CambiosDeLaCola =>
+  sinRecomendacion(s, paso, codigo, ahora) ?? final(s, paso, detalle, codigo, ahora, temas);
+
 function final(s: FilaDeLaCola, paso: Paso, detalle: string, codigo: CodigoDeFallo, ahora: Date, temas?: string[]): CambiosDeLaCola {
   return {
     ...suelta(ahora),
@@ -226,7 +238,7 @@ function despuesDeUnFallo(s: FilaDeLaCola, paso: Paso, fallo: FalloDeUnPaso, aho
   // el paso. Quien llame sin haberlo sumado (una prueba) es el primero.
   const intentos = Math.max(s.intentos, 1);
   const hastaElPlazo = reintentaHastaElPlazo(s, fallo);
-  if (!hastaElPlazo && intentos >= MAX_INTENTOS[paso]) return final(s, paso, fallo.detalle, fallo.codigo, ahora, fallo.temas);
+  if (!hastaElPlazo && intentos >= MAX_INTENTOS[paso]) return cerrar(s, paso, fallo.detalle, fallo.codigo, ahora, fallo.temas);
 
   // La espera del propio fallo manda cuando es mayor: un paso que pudo dejar algo
   // en vuelo no se vuelve a tomar antes de que esa función termine seguro.
@@ -237,7 +249,7 @@ function despuesDeUnFallo(s: FilaDeLaCola, paso: Paso, fallo: FalloDeUnPaso, aho
   // prefiere rechazar a tiempo a entregar tarde). Con el código de lo que falló:
   // «plazo_vencido» a secas taparía que fueron las fuentes, y la institución
   // decide distinto si puede reintentar más tarde o no.
-  if (s.plazo_hasta && proximo.getTime() > Date.parse(s.plazo_hasta)) return final(s, paso, fallo.detalle, fallo.codigo, ahora, fallo.temas);
+  if (s.plazo_hasta && proximo.getTime() > Date.parse(s.plazo_hasta)) return cerrar(s, paso, fallo.detalle, fallo.codigo, ahora, fallo.temas);
 
   return {
     ...suelta(ahora),
@@ -256,14 +268,25 @@ function despuesDeUnFallo(s: FilaDeLaCola, paso: Paso, fallo: FalloDeUnPaso, aho
 export function despuesDeUnPasoCortadoDemasiadasVeces(s: FilaDeLaCola, paso: Paso, ahora: Date = new Date()): CambiosDeLaCola | null {
   const registro = s.pasos.find((p) => p.paso === paso);
   if (registro?.estado !== "en_curso" || s.intentos < MAX_INTENTOS[paso]) return null;
-  return final(s, paso, "El paso se cortó varias veces sin terminar. Pedí la evaluación de nuevo; si se repite, citá el idPedido a CrediScope.", "error_interno", ahora);
+  return cerrar(s, paso, "El paso se cortó varias veces sin terminar. Pedí la evaluación de nuevo; si se repite, citá el idPedido a CrediScope.", "error_interno", ahora);
 }
+
+// Cuánto después del plazo puede el trabajador entregar todavía sin recomendación y
+// calcular la capacidad que falte, que tarda segundos. Un análisis cortado justo antes
+// del plazo se vuelve a reclamar hasta 4 minutos después (3 del reclamo y 1 de la
+// agenda). Es menor que la gracia de lectura: lo que ya se leyó como fallido no cambia.
+export const MARGEN_PARA_ENTREGAR_MS = 6 * 60_000;
 
 // La evaluación llegó a su plazo sin terminar. Se anota en el paso que quedaba.
 export function despuesDelPlazo(s: FilaDeLaCola, ahora: Date = new Date()): CambiosDeLaCola | null {
   if (!s.plazo_hasta || ahora.getTime() < Date.parse(s.plazo_hasta)) return null;
   const pendiente = s.pasos.find((p) => p.estado !== "hecho");
   if (!pendiente) return null;
+  if (ahora.getTime() < Date.parse(s.plazo_hasta) + MARGEN_PARA_ENTREGAR_MS) {
+    if (pendiente.paso === "capacidad" && elModeloNoContesto(s.resultado)) return null;
+    const entregada = sinRecomendacion(s, pendiente.paso, pendiente.codigo ?? "plazo_vencido", ahora);
+    if (entregada) return entregada;
+  }
   const detalle = pendiente.detalle ?? "La evaluación no terminó dentro de su plazo.";
   // Si el paso ya había fallado antes, esa es la causa; sin un fallo anotado, el plazo.
   return final(s, pendiente.paso, detalle, pendiente.codigo ?? "plazo_vencido", ahora, pendiente.temas);
@@ -271,9 +294,9 @@ export function despuesDelPlazo(s: FilaDeLaCola, ahora: Date = new Date()): Camb
 
 // Cuánto después del plazo se sigue esperando al trabajador antes de ENTREGAR la
 // evaluación como vencida al leerla: un paso que arrancó antes del plazo puede
-// terminar hasta 3 minutos después, y una evaluación que se leyó como fallida no
+// terminar hasta 3 minutos después (y la entrega sin recomendación, algo más), y una evaluación que se leyó como fallida no
 // puede pasar a completada (los estados finales no cambian nunca).
-export const GRACIA_DE_LECTURA_MS = 5 * 60_000;
+export const GRACIA_DE_LECTURA_MS = 8 * 60_000;
 
 // La evaluación tal como se entrega al leerla: si el plazo pasó hace rato y el
 // trabajador no la cerró (no corre, o la clave de la agenda está mal), no se
