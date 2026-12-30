@@ -1190,7 +1190,7 @@ Un atraso de hoy por un monto chico no niega por sí solo: va como mucho a Revis
 - **Impacto**: Bajo: a 8 personas (0,2%) les cambia la salida al moverla un paso.
 - **Riesgo**: Medio. Lleva a un analista a quien hoy tiene un atraso y no llega con su capacidad de pago.
 - **Quién la ajusta**: La institución, libre.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, falta publicarla.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `rie.atraso_de_monto_chico` · `riesgo/mora-vigente.ts`, `estandar/salida-base.ts`
 
 | Valor | Base | Conservadora | Optimista |
