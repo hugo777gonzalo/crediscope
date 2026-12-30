@@ -97,13 +97,13 @@ select s.id,
        s.resultado -> 'analisis' -> 'oferta' as oferta,
        s.resultado -> 'analisis' -> 'requisitos' as requisitos,
        calificacion_vigente_hasta(s.resultado) as vigente_hasta,
-       -- Las demás de la misma persona, con la regla de otrasSolicitudes(): sin las anuladas ni las que se volvieron a evaluar.
+       -- Las demás de la misma persona que están en esta lista, anuladas incluidas: el enlace de la fila abre esa lista, y el número tiene
+       -- que coincidir con lo que se ve. No es otrasSolicitudes(), que avisa de las que siguieron su curso.
        (select count(*)::integer
           from solicitudes o
          where o.identificacion = s.identificacion
            and o.id <> s.id
-           and not exists (select 1 from solicitudes n where n.reemplaza_a = o.id)
-           and estado_de_la_solicitud(o.estado, o.decision, o.seguimiento, o.intentos, o.pasos) <> 'anulada') as otras
+           and not exists (select 1 from solicitudes n where n.reemplaza_a = o.id)) as otras
   from solicitudes s
   -- Por la cédula y no por `client_id`: una Ingresada todavía no lo tiene, aunque a la persona ya se la conozca.
   left join resumen_por_persona r on r.cedula = s.identificacion

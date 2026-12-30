@@ -160,7 +160,7 @@ cambia la regla misma.
   `vigenteHasta()`, y `personas_en_lista.estado_de_calificacion` la de `estadoDeCalificacion()`. La prueba
   `probar-listas-de-solicitudes-y-personas.mjs` compara más de 1.500 casos en cada PR.
   `solicitudes_en_lista` da una fila por solicitud, sin las pruebas de la API (identificaciones 00…) ni las que se volvieron a evaluar
-  (`reemplaza_a`), y `otras` cuenta las demás de la misma persona como `otrasSolicitudes()`. `personas_en_lista` da una fila por persona.
+  (`reemplaza_a`), y `otras` cuenta las demás de esa cédula en la lista, anuladas incluidas (no es `otrasSolicitudes()`, que las deja afuera). `personas_en_lista` da una fila por persona.
   `solicitudes_por_estado()` y `personas_por_estado()` devuelven los números de arriba, con los mismos filtros. Son vistas de lectura con los
   permisos de quien pregunta. Medido con 24.000 solicitudes y 19.000 personas inventadas: las listas y los números, menos de 0,6 s.
   **Agrupar las solicitudes por cédula en una subconsulta tardaba más de un minuto** (el planificador rehacía el grupo por cada persona):

@@ -15,7 +15,7 @@ import path from "node:path";
 import { baseVacia, enTransaccion } from "./_comun/base-simulada.mjs";
 import { RAIZ, rellenar } from "./_comun/bases.mjs";
 import { estadoDeCalificacion, hechosDeLaFila } from "../supabase/functions/_shared/estado-de-la-persona.ts";
-import { estadoDeLaSolicitud, otrasSolicitudes, seguimientoDe, textoDeLaSolicitud, vigenteHasta } from "../supabase/functions/_shared/respuesta-de-la-solicitud.ts";
+import { estadoDeLaSolicitud, seguimientoDe, textoDeLaSolicitud, vigenteHasta } from "../supabase/functions/_shared/respuesta-de-la-solicitud.ts";
 
 process.on("uncaughtException", (e) => {
   console.error(`La prueba se cortó: ${e.message}`);
@@ -169,7 +169,9 @@ console.log("\n== El estado de calificación de una persona");
   comprobar("Aparecen los cuatro", [...new Set(personas.map((p) => p.estado_de_calificacion))].sort(), ["analizado", "calificado", "en_analisis", "sin_analizar"]);
 
   const lista = await comoLlega("select * from solicitudes_en_lista");
-  comparar("Las otras de la misma persona", lista.map((l) => ({ caso: l.identificacion, sql: l.otras, ts: otrasSolicitudes(solicitudes.get(l.identificacion), l.id).length })));
+  // El enlace de la fila abre la lista de esa cédula: el número es el de las filas que se ven, menos ésta.
+  const enLaLista = Map.groupBy(lista, (l) => l.identificacion);
+  comparar("Las otras de la misma persona", lista.map((l) => ({ caso: l.identificacion, sql: l.otras, ts: enLaLista.get(l.identificacion).length - 1 })));
   await db.query("delete from solicitudes");
 }
 
