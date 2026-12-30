@@ -11,12 +11,12 @@ import type { EstandarDeLaInstitucion, NivelDeRiesgo, Salida } from "../estandar
 import { exigirEstandarValido } from "../estandar/validar-estandar.ts";
 import { type EstadoDeUnFactor, evaluarAgravantes, evaluarAtenuantes, type FactorEvaluado, type PermisoParaSubir, puedeSubirLaIA, techoDeLaIA } from "./atenuantes.ts";
 import type { EntradaDeRiesgo } from "./entrada.ts";
-import { type AtrasosRepetidos, atrasosRepetidos, demandaDeCobro, historialDeLaPersona, type HistorialDeLaPersona, mayorCastigoUsd, type ResultadoDeLaDemanda } from "./historial.ts";
+import { type AtrasosRepetidos, atrasosRepetidos, demandaDeCobro, historialDeLaPersona, type HistorialDeLaPersona, historiaRegularizada, mayorCastigoUsd, type ResultadoDeLaDemanda } from "./historial.ts";
 import { moraVigente, type MoraVigenteDeLaPersona, salidaPorLaMora, type SalidaPorLaMora, type Tramo } from "./mora-vigente.ts";
 import { type SenalDeRiesgo, senalesDeRiesgo } from "./senales.ts";
 import type { Agravante, Atenuante, AtenuanteDelDeteriorado } from "../estandar/estandar.ts";
 
-export const RIESGO_VERSION = "riesgo-v7";
+export const RIESGO_VERSION = "riesgo-v8";
 
 const GRAVEDAD: Record<NivelDeRiesgo, number> = { bajo: 0, con_observaciones: 1, deteriorado: 2, mal_comportamiento: 3 };
 const NIVEL_DEL_TRAMO: Record<Tramo, NivelDeRiesgo> = { no_cuenta: "bajo", aceptar: "con_observaciones", revisar: "deteriorado", negar: "mal_comportamiento" };
@@ -24,7 +24,7 @@ const NIVEL_DEL_TRAMO: Record<Tramo, NivelDeRiesgo> = { no_cuenta: "bajo", acept
 export interface MotivoDelNivel {
   /** Qué lo causa: un código estable. */
   codigo:
-    | "mora_vigente" | "atraso_corto" | "historial" | "atrasos_repetidos" | "demanda_de_cobro" | "castigo_o_cobro_judicial" | "lista_de_mal_pagador" | "pension_alimenticia_sobre_la_tolerancia"
+    | "mora_vigente" | "atraso_regularizado" | "atraso_corto" | "historial" | "atrasos_repetidos" | "demanda_de_cobro" | "castigo_o_cobro_judicial" | "lista_de_mal_pagador" | "pension_alimenticia_sobre_la_tolerancia"
     | "impedimento_para_cargos_publicos" | "multas_de_transito";
   nivel: NivelDeRiesgo;
   /** El mal comportamiento es de hoy (vigente) o de antes (histórico). Sólo con nivel mal_comportamiento. */
@@ -54,6 +54,8 @@ export interface VeredictoDeRiesgo {
   senales: SenalDeRiesgo[];
   /** Mal comportamiento de hoy: la base es Negar y la IA sube como mucho hasta el tope (decisión 9). */
   malComportamientoVigente: boolean;
+  /** Un atraso ya regularizado que antes negaba (negocio, 2026-12-29): no pasa de Revisar. Vacío: ninguno. */
+  atrasoRegularizado: Array<"calificacion_del_banco" | "historial" | "atrasos_repetidos">;
   malComportamientoHistorico: boolean;
   /** Sólo con mal comportamiento. */
   atenuantes: Array<FactorEvaluado<Atenuante>> | null;
@@ -89,7 +91,9 @@ export function calcularVeredictoDeRiesgo(entrada: EntradaDeRiesgo, estandar: Es
   // ---- la mora vigente (R2 y R3) ----
   const mora = moraVigente(entrada, e);
   const porLaMora = salidaPorLaMora(mora.tramo, opciones.capacidadAlcanza ?? null, e);
-  if (porLaMora.nivel) agregar({ codigo: "mora_vigente", nivel: porLaMora.nivel, vigente: true, detalle: mora.mandaElSector, derivaDe: mora.mandaElSector ? mora.sectores[mora.mandaElSector].operaciones : [] });
+  const atrasoRegularizado: VeredictoDeRiesgo["atrasoRegularizado"] = mora.regularizada?.evitaNegar ? ["calificacion_del_banco"] : [];
+  if (porLaMora.nivel && mora.regularizada?.mandaEnElTramo) agregar({ codigo: "atraso_regularizado", nivel: porLaMora.nivel, vigente: false, detalle: mora.mandaElSector, derivaDe: mora.regularizada.operaciones });
+  else if (porLaMora.nivel) agregar({ codigo: "mora_vigente", nivel: porLaMora.nivel, vigente: true, detalle: mora.mandaElSector, derivaDe: mora.mandaElSector ? mora.sectores[mora.mandaElSector].operaciones : [] });
   else if (Object.values(mora.sectores).some((x) => x.atrasoCorto)) {
     agregar({ codigo: "atraso_corto", nivel: e.riesgo.moraVigente.atrasoCortoNivel, vigente: true, detalle: null, derivaDe: entrada.operaciones.filter((o) => (o.diasDeMora ?? 0) > 0).map((o) => o.clave) });
   }
@@ -102,11 +106,17 @@ export function calcularVeredictoDeRiesgo(entrada: EntradaDeRiesgo, estandar: Es
 
   // ---- el historial (R4) y la demanda de cobro (R1) ----
   const historial = historialDeLaPersona(entrada, e, mora);
-  if (historial.tramo !== "no_cuenta") agregar({ codigo: "historial", nivel: NIVEL_DEL_TRAMO[historial.tramo], vigente: false, detalle: historial.efecto, derivaDe: historial.mandaElEvento?.operaciones ?? [] });
+  const regularizada = e.riesgo.atrasoRegularizado === "revisar" && historiaRegularizada(entrada, e, mora);
+  // El retail del proveedor no dice si después se pagó: sólo lo que muestra el reporte.
+  const sinNegarPorElHistorial = regularizada && historial.tramo === "negar" && historial.mandaElEvento?.tipo === "mora_con_buro";
+  if (sinNegarPorElHistorial) atrasoRegularizado.push("historial");
+  const nivelDelHistorial = sinNegarPorElHistorial ? "deteriorado" : NIVEL_DEL_TRAMO[historial.tramo];
+  if (historial.tramo !== "no_cuenta") agregar({ codigo: "historial", nivel: nivelDelHistorial, vigente: false, detalle: historial.efecto, derivaDe: historial.mandaElEvento?.operaciones ?? [] });
   // Es un mínimo: se agrega sólo si dice algo peor que lo que el historial ya limita.
   const repetidos = atrasosRepetidos(entrada, e);
-  const porRepetidos: NivelDeRiesgo = repetidos?.prolongados ? "mal_comportamiento" : "con_observaciones";
-  if (repetidos && GRAVEDAD[porRepetidos] > GRAVEDAD[NIVEL_DEL_TRAMO[historial.tramo]]) agregar({ codigo: "atrasos_repetidos", nivel: porRepetidos, vigente: false, detalle: null, derivaDe: [] });
+  const porRepetidos: NivelDeRiesgo = repetidos?.prolongados ? (regularizada ? "deteriorado" : "mal_comportamiento") : "con_observaciones";
+  if (repetidos?.prolongados && regularizada) atrasoRegularizado.push("atrasos_repetidos");
+  if (repetidos && GRAVEDAD[porRepetidos] > GRAVEDAD[nivelDelHistorial]) agregar({ codigo: "atrasos_repetidos", nivel: porRepetidos, vigente: false, detalle: null, derivaDe: [] });
   sinMedir.push(...historial.superado.sinMedir);
   const demanda = demandaDeCobro(entrada, e, historial.superado.superado);
   if (demanda.nivel) agregar({ codigo: "demanda_de_cobro", nivel: demanda.nivel, vigente: false, detalle: demanda.reincidente ? "reincidente" : null, derivaDe: ["jud.cobro.detalle"] });
@@ -179,6 +189,7 @@ export function calcularVeredictoDeRiesgo(entrada: EntradaDeRiesgo, estandar: Es
     demandaDeCobro: demanda,
     senales: senalesDeRiesgo(entrada, e, contexto),
     malComportamientoVigente,
+    atrasoRegularizado,
     malComportamientoHistorico,
     atenuantes,
     agravantes,

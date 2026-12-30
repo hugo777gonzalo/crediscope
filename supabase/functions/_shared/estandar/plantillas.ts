@@ -93,6 +93,8 @@ export const PLANTILLA_BASE: EstandarDeLaInstitucion = {
       atrasoLargoDesdeDias: 90,
       atrasosRepetidos: { mesesConAtraso: 2, enLosUltimosMeses: 24, malComportamiento: { mesesConAtraso: 6, masDeDias: 180, castigoComercialDesdeUsd: 500 } },
     },
+    // Negocio, 2026-12-29: quien se atrasó y ya se puso al día va a Revisar, y la institución decide. Lo castigado o en demanda sigue negando.
+    atrasoRegularizado: "revisar",
     // Negocio, 2026-12-24: lo decide la regla y no la IA. Leyéndolo de su instrucción negó a c-0da029c8 por un atraso de 12 días.
     // La pensión y el garante salen de la revisión a ciegas del mismo día: negaba a quien debía poco de pensión y tenía los créditos al día, y por
     // el atraso de otra persona (c-298aebb8).

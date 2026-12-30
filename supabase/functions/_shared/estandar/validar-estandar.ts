@@ -196,10 +196,11 @@ function validar(raiz: unknown): string[] {
   }
 
   // ---- riesgo ----
-  const r = objeto("riesgo", e.riesgo, ["bandasDelScore", "scoreMaximoSinHistorial", "senales", "moraVigente", "historial", "problemaDePagoDeHoy", "evitanNegarElDeteriorado"]);
+  const r = objeto("riesgo", e.riesgo, ["bandasDelScore", "scoreMaximoSinHistorial", "senales", "moraVigente", "historial", "atrasoRegularizado", "problemaDePagoDeHoy", "evitanNegarElDeteriorado"]);
   let bandaBajoDesde = 750;
   let bandaDeterioradoHasta = 599;
   if (r) {
+    de("riesgo.atrasoRegularizado", r.atrasoRegularizado, ["revisar", "negar"] as const);
     const hoy = objeto("riesgo.problemaDePagoDeHoy", r.problemaDePagoDeHoy, ["sinAtenuante", "demandaDeCobroHastaAnios", "pensionSolaHastaUsd", "cuentaLaMoraComoGarante"]);
     if (hoy) {
       de("riesgo.problemaDePagoDeHoy.sinAtenuante", hoy.sinAtenuante, ["revisar", "negar"] as const);

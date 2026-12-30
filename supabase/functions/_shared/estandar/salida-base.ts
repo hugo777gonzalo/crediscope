@@ -21,7 +21,7 @@ import type {
 } from "./estandar.ts";
 import { exigirEstandarValido } from "./validar-estandar.ts";
 
-export const SALIDA_BASE_VERSION = "salida-base-v7";
+export const SALIDA_BASE_VERSION = "salida-base-v8";
 
 export type CodigoDeRequisito = (typeof REQUISITOS_FIJOS)[number];
 
@@ -37,6 +37,7 @@ export type MotivoDeLaSalida =
   | "limite_de_un_control"
   | "mal_comportamiento"
   | "riesgo_deteriorado"
+  | "atraso_regularizado"
   | "problema_de_pago_de_hoy_sin_atenuante"
   | "riesgo_con_observaciones_y_capacidad_justa"
   | "pension_alimenticia_en_mora"
@@ -286,9 +287,13 @@ function nucleo(entrada: EntradaDeLaSalidaBase, e: EstandarDeLaInstitucion, dato
   const requisitos: CodigoDeRequisito[] = [];
   const recorrido: SalidaBase["recorrido"] = [];
   let salida = e.matriz[riesgo.nivel][veredicto];
+  // Con sólo atrasos ya regularizados, el motivo lo dice: «deteriorado» a secas suena a una mora de hoy.
+  const deterioran = riesgo.motivos.filter((m) => m.nivel === "deteriorado");
+  const soloRegularizado = deterioran.length > 0 && deterioran.every((m) => m.codigo === "atraso_regularizado" || (riesgo.atrasoRegularizado as string[]).includes(m.codigo));
+  const porElRiesgo: MotivoDeLaSalida = soloRegularizado ? "atraso_regularizado" : "riesgo_deteriorado";
   let motivo: MotivoDeLaSalida = riesgo.nivel === "mal_comportamiento" ? "mal_comportamiento"
     : veredicto === "no_alcanza" ? "no_alcanza"
-    : riesgo.nivel === "deteriorado" ? "riesgo_deteriorado"
+    : riesgo.nivel === "deteriorado" ? porElRiesgo
     : veredicto === "sin_medir" ? "sin_ingreso_con_que_medir"
     : veredicto === "alcanza_con_cambio" ? "el_monto_no_entra"
     : salida === "revisar" ? "riesgo_con_observaciones_y_capacidad_justa"
@@ -333,7 +338,9 @@ function nucleo(entrada: EntradaDeLaSalidaBase, e: EstandarDeLaInstitucion, dato
       }
     }
     // R3 y R6: lo que la mora de hoy y la pensión alimenticia dejan llegar.
-    if (riesgo.salidaPorLaMora.salidaMaxima) mover(limitar(salida, riesgo.salidaPorLaMora.salidaMaxima), "riesgo_deteriorado");
+    if (riesgo.salidaPorLaMora.salidaMaxima) mover(limitar(salida, riesgo.salidaPorLaMora.salidaMaxima), porElRiesgo);
+    // Lo que antes negaba no salta a aprobar: lo mira la institución.
+    if (riesgo.atrasoRegularizado.length) mover(limitar(salida, "revisar"), "atraso_regularizado");
     if (riesgo.motivos.some((m) => m.codigo === "pension_alimenticia_sobre_la_tolerancia")) mover(limitar(salida, e.riesgo.senales.pensionAlimenticiaEnMora.porEncima), "pension_alimenticia_en_mora");
 
     // ---- la celda ----
@@ -519,7 +526,18 @@ export function calcularSalidaBase(pedido: EntradaDeLaSalidaBase): SalidaBase {
   // quedar en Revisar y, desde el 2026-12-26, lo que subió de ahí o de Negar por una cuota estimada: 20 personas la esquivaban, porque el
   // estado de cuenta de esa deuda no resuelve un problema de pago. La IA puede volver a Revisar con su margen, si cita un hecho.
   const hoy = con.riesgo.problemaDePagoDeHoy;
-  if ((salida === "revisar" || (salida === "condicionado" && subioPorLaEstimacion)) && e.riesgo.problemaDePagoDeHoy.sinAtenuante === "negar" && hoy && hoy.causas.length > 0 && hoy.loCompensan.length === 0) {
+  const nadaLoCompensa = (salida === "revisar" || (salida === "condicionado" && subioPorLaEstimacion)) && e.riesgo.problemaDePagoDeHoy.sinAtenuante === "negar" && hoy !== null && hoy.loCompensan.length === 0;
+  // Un atraso ya regularizado no es un problema de hoy: queda en Revisar, y no más arriba (negocio, 2026-12-29).
+  const { regularizada, soloComoGarante } = con.riesgo.mora;
+  const noPasaDeRevisar = con.riesgo.nivel === "deteriorado" &&
+    (con.riesgo.atrasoRegularizado.length > 0 || (nadaLoCompensa && regularizada?.mandaEnElTramo === true && (!soloComoGarante || e.riesgo.problemaDePagoDeHoy.cuentaLaMoraComoGarante)));
+  if (noPasaDeRevisar && ESCALON[salida] > ESCALON.revisar) {
+    salida = "revisar";
+    motivo = "atraso_regularizado";
+    recorrido.push({ motivo, salida });
+    depende = false;
+  }
+  if (nadaLoCompensa && hoy.causas.length > 0) {
     salida = "negar";
     motivo = "problema_de_pago_de_hoy_sin_atenuante";
     recorrido.push({ motivo, salida });
@@ -540,7 +558,7 @@ export function calcularSalidaBase(pedido: EntradaDeLaSalidaBase): SalidaBase {
   }
 
   // ---- el margen: la IA tampoco pasa de los límites, y la celda es uno (4.3) ----
-  const techo = limites.reduce<Salida>((t, l) => limitar(t, l.salidaMaxima), limitar("aprobar", e.celdas[con.celda].salidaMaxima));
+  const techo = limites.reduce<Salida>((t, l) => limitar(t, l.salidaMaxima), limitar(noPasaDeRevisar ? "revisar" : "aprobar", e.celdas[con.celda].salidaMaxima));
   let margen = margenDeLaIA(salida, techo, con, e);
   let banda: [number, number] = con.riesgo.scoreMaximo === null ? con.riesgo.banda : [con.riesgo.banda[0], Math.min(con.riesgo.banda[1], con.riesgo.scoreMaximo)];
 

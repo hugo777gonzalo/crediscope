@@ -23,7 +23,9 @@ const op = (p: Partial<OperacionDeRiesgo> & Pick<OperacionDeRiesgo, "sistema">):
   saldoVencido: null, saldoNoDevenga: null, saldoEnDemanda: null, saldoCastigado: null, saldoVigente: null, cuotaMensual: null, saldoTotal: null, fechaDelDato: "2026-11-22", ...p,
 });
 const alDia = (saldo = 8000, cuotaMensual: number | null = 200) => op({ sistema: "bancos", calificacion: "A1", saldoVigente: saldo, saldoVencido: 0, cuotaMensual });
-const banco = (calificacion: string) => op({ sistema: "bancos", calificacion, saldoVigente: 3000, saldoVencido: 0 });
+// Con un monto vencido: la letra es de hoy. Con USD 0 vencidos es un atraso ya regularizado (`regularizado`).
+const banco = (calificacion: string) => op({ sistema: "bancos", calificacion, saldoVigente: 3000, saldoVencido: 200 });
+const regularizado = (calificacion: string, extra: Partial<OperacionDeRiesgo> = {}) => op({ sistema: "bancos", calificacion, saldoVigente: 3000, saldoVencido: 0, ...extra });
 
 interface Caso {
   sueldo?: number;
@@ -507,4 +509,30 @@ Deno.test("sin ingreso no hay carga ni ingreso en cero, y una consulta incomplet
   const v = leeria(calcular({})) as any;
   assertEquals([v.capacidad.veredicto, v.capacidad.ingresoConQueSeMidio, v.capacidad.cargaConElCreditoPorcentaje, v.capacidad.loPrueba], ["sin_medir", null, null, null]);
   assertEquals(leeria(calcular({ sueldo: 1500, estado: { ...TODAS, [de("obligatoria")]: "error" } })), null);
+});
+
+Deno.test("un atraso ya regularizado va a Revisar: ni niega ni se aprueba, y la IA no lo pasa de ahí (negocio, 2026-12-29)", () => {
+  // Al que le alcanza justo, la letra B1 lo mandaba a Negar por un problema de pago de hoy.
+  const b1 = calcular({ sueldo: 520, operaciones: [alDia(), regularizado("B1")] });
+  assertEquals([b1.salida, b1.motivo], ["revisar", "atraso_regularizado"]);
+  assertEquals(calcular({ sueldo: 520, operaciones: [alDia(), banco("B1")] }).salida, "negar");
+  // A quien le alcanza no se le quita lo que ya tenía: Aprobado con Requisitos, con el certificado.
+  const alcanza = calcular({ sueldo: 3000, operaciones: [alDia(), regularizado("B1")] });
+  assertEquals([alcanza.salida, pide(alcanza)], ["condicionado", ["certificado_de_estar_al_dia"]]);
+  // D y E negaban siempre: Revisar aunque le alcance, y nada más arriba.
+  const e = calcular({ sueldo: 3000, operaciones: [alDia(), regularizado("E")] });
+  assertEquals([e.salida, e.motivo, e.margen.subeHasta], ["revisar", "atraso_regularizado", null]);
+  // Otro problema de pago de hoy sigue negando.
+  assertEquals(calcular({ sueldo: 3000, operaciones: [alDia(), regularizado("E")], riesgo: { pensionAlimenticia: { enMora: true, deudaUsd: 9000 } } }).salida, "negar");
+  const negar = configurarEstandar({ plantilla: "base", cambios: { riesgo: { atrasoRegularizado: "negar" } } });
+  assert(negar.ok);
+  assertEquals([calcular({ sueldo: 3000, operaciones: [alDia(), regularizado("E")], estandar: negar.estandar }).salida, calcular({ sueldo: 520, operaciones: [alDia(), regularizado("B1")], estandar: negar.estandar }).salida], ["negar", "negar"]);
+});
+
+Deno.test("lo que negaba por un atraso ya regularizado no sube de Revisar por una cuota estimada ni por la IA (negocio, 2026-12-29)", () => {
+  const deuda: Caso = { sueldo: 1500, obligaciones: [estimada(600)], operaciones: [alDia(), regularizado("B1")], perfil: CON_MORA };
+  const r = calcular(deuda);
+  assertEquals([r.salida, r.motivo, r.margen.subeHasta], ["revisar", "atraso_regularizado", null]);
+  // Con un atenuante no negaba: sigue en Aprobado con Requisitos.
+  assertEquals(calcular({ ...deuda, riesgo: COMPENSADA }).salida, "condicionado");
 });

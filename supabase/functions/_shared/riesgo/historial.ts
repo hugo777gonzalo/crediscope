@@ -117,7 +117,8 @@ export function estaSuperado(entrada: EntradaDeRiesgo, estandar: EstandarDeLaIns
   const desde = e.riesgo.historial.superado.deudaFormalAlDiaDesdeUsd;
   const sinMedir: string[] = [];
   const hoyAlDia = mora.hoyAlDia;
-  if (hoyAlDia === null) sinMedir.push("una_fuente_de_credito_sin_respuesta");
+  // null también es una letra ya regularizada: ahí no faltó ninguna fuente.
+  if (hoyAlDia === null && !mora.sinAtrasoDeHoy) sinMedir.push("una_fuente_de_credito_sin_respuesta");
 
   const sbs = entrada.operaciones.some((o) =>
     (o.sistema === "bancos" || o.sistema === "tarjeta_diners" || o.sistema === "iess_biess") && o.rol === "titular" && AL_DIA(o.calificacion) && (o.diasDeMora ?? 0) === 0 && (o.saldoVigente ?? 0) >= desde
@@ -219,6 +220,18 @@ export function atrasosRepetidos(entrada: EntradaDeRiesgo, estandar: EstandarDeL
 /** El castigo más grande, de hoy o de un mes del reporte. No se suman: el banco y la empresa de cobranza informan la misma deuda. */
 export function mayorCastigoUsd(entrada: EntradaDeRiesgo): number {
   return Math.max(0, ...(entrada.historialMensual ?? []).map((m) => m.castigado ?? 0), ...entrada.operaciones.filter((o) => o.rol !== "garante").map((o) => o.saldoCastigado ?? 0));
+}
+
+/**
+ * ¿Lo que muestra el reporte ya se regularizó? Hoy no hay ningún atraso y ninguna deuda estuvo castigada ni en demanda en los 24 meses (negocio,
+ * 2026-12-29). Una estructura que no trae lo que estaba en demanda no permite afirmarlo.
+ */
+export function historiaRegularizada(entrada: EntradaDeRiesgo, estandar: EstandarDeLaInstitucion, mora: MoraVigenteDeLaPersona): boolean {
+  const minimo = estandar.riesgo.senales.retailAlCorte.valorVencidoMinimoUsd;
+  const grave = (x: number | null | undefined) => (x ?? 0) >= minimo;
+  return entrada.conBuro && mora.sinAtrasoDeHoy && (entrada.diasDeMoraConLaInstitucion ?? 0) === 0 &&
+    !entrada.operaciones.some((o) => o.rol !== "garante" && (grave(o.saldoCastigado) || grave(o.saldoEnDemanda))) &&
+    (entrada.historialMensual ?? []).every((m) => m.castigado !== undefined && m.enDemanda !== undefined && !grave(m.castigado) && !grave(m.enDemanda));
 }
 
 // ---------------------------------------------------------------- la demanda de cobro (R1 y decisión 12)

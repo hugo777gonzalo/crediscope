@@ -54,7 +54,7 @@ Deno.test("si el proveedor es más reciente manda para hoy, y lo de Equifax pasa
   const vieja = [eq({ fechaDeCorte: "2026-07-31", diasDeMora: 60, vencidoUsd: 300 })];
   const r = conElBuro(curada, buro(vieja), BASE);
   assertEquals(r.operaciones.map((o) => o.calificacion), ["A1"]);
-  assertEquals(r.historialMensual, [{ mes: "2026-07", sector: "sbs", diasDeMoraMaxima: 60, vencido: 300, castigado: 0 }]);
+  assertEquals(r.historialMensual, [{ mes: "2026-07", sector: "sbs", diasDeMoraMaxima: 60, vencido: 300, castigado: 0, enDemanda: 0 }]);
   const conElMes = conElBuro(curada, buro(vieja, { mesesConMoraPorSistema: [{ mes: "2026-07", sistema: "bancos", maximoDiasDeMora: 60, vencidoUsd: 310 }] }), BASE);
   assertEquals(conElMes.historialMensual?.map((m) => m.vencido), [310]);
   // Lo castigado llega a las reglas, del mes y del corte pasado.

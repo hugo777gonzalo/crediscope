@@ -43,8 +43,11 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   consulta anterior, con motivo y constancia en `audit_log`; rige desde el próximo análisis. **Falta** probarlo en producción
   con una sesión de administrador.
 - **En producción desde el 2026-12-29: `estructura-v42`** (PR 336), lo vencido de bancos que viene en los tramos. No cambia ninguna salida. Cartera
-  recalculada: 3.764 de 3.766 (quedan `c-77c9533b` en la v41 y `c-e35e6d40` en la v39). **Por decidir:** qué hacer con la letra B1 a C2 con USD 0 en una deuda comercial
-  (`observaciones-del-negocio.md`, O-4).
+  recalculada: 3.764 de 3.766 (quedan `c-77c9533b` en la v41 y `c-e35e6d40` en la v39).
+- **Construido, sin fusionar ni desplegar: un atraso ya regularizado va a Revisar** (`riesgo-v8`, `salida-base-v8`, `equifax-estructura-v6`;
+  `estandar-de-la-institucion.md`, 7.14). Con la Base, 42 personas pasan de Negar a Revisar. **Al desplegar** hay que rehacer las estructuras de Equifax
+  guardadas (`cargar-tablas-equifax.mjs --solo-con-estructura`): hasta entonces las personas con reporte siguen como hoy. **Falta** probarlo con el modelo y
+  decidir si un atraso de hoy de hasta 30 días con USD 0 cuenta como estar al día (5 personas).
 - **En producción desde el 2026-12-29: `riesgo-v7` y `equifax-estructura-v5`**, **sello vigente `49532346010c`** (PR 338), 13 de 13, sin migración
   (`estandar-de-la-institucion.md`, 7.13): lo castigado se suma al monto, muchos meses de un atraso serio son Mal comportamiento, una deuda comercial de menos
   de USD 50 no cuenta y un castigo grande deja a la IA en Revisar. Con la Base, 18 personas cambian de salida. Las 310 estructuras guardadas

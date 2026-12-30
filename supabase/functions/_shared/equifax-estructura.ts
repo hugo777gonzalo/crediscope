@@ -51,7 +51,7 @@ import {
 } from "./equifax-tablas.ts";
 import { corteDelReporte, mesDeLaFecha, mesesHastaElCorte } from "./equifax-ventana.ts";
 
-export const EQUIFAX_ESTRUCTURA_VERSION = "equifax-estructura-v5";
+export const EQUIFAX_ESTRUCTURA_VERSION = "equifax-estructura-v6";
 
 export interface ContextoDeLaEstructura {
   consultadoEl: string; // ISO: consultas_equifax.created_at
@@ -70,6 +70,8 @@ export interface MesConMora {
    * mes parecía un atraso sin monto. Ausente en una estructura anterior: no se sabe.
    */
   castigadoUsd?: number;
+  /** Lo que estaba en demanda judicial ese mes (desde la v6): una deuda que llegó a juicio no es un atraso que se regularizó. Ausente: no se sabe. */
+  demandaJudicialUsd?: number;
 }
 
 /** Una operación vigente como la lee el riesgo (desde la v4): sin el nombre de la institución. */
@@ -263,10 +265,11 @@ export function calcularEstructura(r: ResultadoDeTablas, ctx: ContextoDeLaEstruc
       if ((h.dias_morosidad ?? 0) <= 30) continue;
       const mes = mesDe(h.fecha_corte ?? "");
       const sistema = h.sistema as Sistema;
-      const m = porMesYSistema.get(`${mes} ${sistema}`) ?? { mes, sistema, maximoDiasDeMora: 0, vencidoUsd: 0, castigadoUsd: 0 };
+      const m = porMesYSistema.get(`${mes} ${sistema}`) ?? { mes, sistema, maximoDiasDeMora: 0, vencidoUsd: 0, castigadoUsd: 0, demandaJudicialUsd: 0 };
       m.maximoDiasDeMora = Math.max(m.maximoDiasDeMora, h.dias_morosidad ?? 0);
       m.vencidoUsd = redondear(m.vencidoUsd + (h.vencido_usd ?? 0));
       m.castigadoUsd = redondear((m.castigadoUsd ?? 0) + (h.cartera_castigada_usd ?? 0));
+      m.demandaJudicialUsd = redondear((m.demandaJudicialUsd ?? 0) + (h.demanda_judicial_usd ?? 0));
       porMesYSistema.set(`${mes} ${sistema}`, m);
     }
     mesesConMoraPorSistema = [...porMesYSistema.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, m]) => m);

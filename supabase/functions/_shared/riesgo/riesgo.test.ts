@@ -746,3 +746,49 @@ Deno.test("el adaptador arma la entrada desde la capa de hechos: sectores, garan
   assertEquals(e.conBuro, false);
   assertEquals(e.historialMensual, null);
 });
+
+Deno.test("un atraso ya regularizado no es mora de hoy: la letra con USD 0 vencidos sale de Negar, y con un monto no (negocio, 2026-12-29)", () => {
+  const banco = (calificacion: string, extra: Partial<OperacionDeRiesgo> = {}) => op({ sistema: "bancos", calificacion, saldoVigente: 5000, saldoVencido: 0, saldoNoDevenga: 0, saldoEnDemanda: 0, saldoCastigado: 0, ...extra });
+  const ver = (ops: OperacionDeRiesgo[], extra: Partial<EntradaDeRiesgo> = {}, e = DEFECTO) => calcularVeredictoDeRiesgo(entrada(ops, extra), e);
+  const NEGAR = estandarCon({ riesgo: { atrasoRegularizado: "negar" } });
+
+  const b1 = ver([bancoAlDia(), banco("B1")]);
+  assertEquals([b1.nivel, b1.motivos.map((m) => [m.codigo, m.vigente]), b1.problemaDePagoDeHoy?.causas, b1.atrasoRegularizado], ["deteriorado", [["atraso_regularizado", false]], [], []]);
+  for (const letra of ["D", "E"]) {
+    const v = ver([bancoAlDia(), banco(letra)]);
+    assertEquals([v.nivel, v.malComportamientoVigente, v.atrasoRegularizado], ["deteriorado", false, ["calificacion_del_banco"]], letra);
+    assertEquals(ver([bancoAlDia(), banco(letra)], {}, NEGAR).nivel, "mal_comportamiento", letra);
+  }
+  // No se afirma que está al día ni que falta una fuente.
+  assertEquals([b1.mora.hoyAlDia, b1.mora.sinAtrasoDeHoy, b1.sinMedir], [null, true, []]);
+  // Con algo vencido, sin devengar, en demanda o castigado, o sin el monto, manda la letra como antes.
+  for (const extra of [{ saldoVencido: 57 }, { saldoVencido: null }, { saldoNoDevenga: 10 }, { saldoEnDemanda: 100 }, { saldoCastigado: 100 }]) assertEquals(ver([banco("D", extra)]).nivel, "mal_comportamiento", JSON.stringify(extra));
+  // Otra mora de hoy del mismo peso manda.
+  const conOtra = ver([banco("B1"), coop(45, 100)]);
+  assertEquals([conOtra.motivos.map((m) => m.codigo), conOtra.problemaDePagoDeHoy?.causas], [["mora_vigente"], ["mora_vigente"]]);
+  // El garante no mejora por esta regla: sigue un tramo abajo del titular, en Revisar.
+  const garante = ver([bancoAlDia(), banco("E", { rol: "garante" })]);
+  assertEquals([garante.nivel, garante.atrasoRegularizado], ["deteriorado", []]);
+});
+
+Deno.test("con el reporte de Equifax: un atraso serio regularizado es Deteriorado; castigado, en demanda o con algo atrasado hoy, sigue en Mal comportamiento (negocio, 2026-12-29)", () => {
+  const mes = (extra: Partial<MesDelBuro> = {}): MesDelBuro => ({ mes: "2026-08", sector: "sbs", diasDeMoraMaxima: 160, vencido: 900, castigado: 0, enDemanda: 0, ...extra });
+  const reciente = conMeses([mes()]);
+  assertEquals([reciente.nivel, reciente.atrasoRegularizado, reciente.motivos.map((m) => m.codigo)], ["deteriorado", ["historial"], ["historial"]]);
+  const largos = mesesSeguidos(7, { sector: "sbs", vencido: 200, castigado: 0, enDemanda: 0 });
+  assertEquals([conMeses(largos).nivel, conMeses(largos).atrasoRegularizado], ["deteriorado", ["atrasos_repetidos"]]);
+  for (const [h, extra, ops] of [
+    [[mes({ castigado: 700 })], {}, []],
+    [[mes({ enDemanda: 700 })], {}, []],
+    // Sin el dato de la demanda (una estructura anterior a la v6) no se afirma.
+    [[mes({ enDemanda: undefined })], {}, []],
+    [[mes()], { diasDeMoraConLaInstitucion: 40 }, []],
+    [[mes()], {}, [coop(10, 80)]],
+    [[mes()], { fuentesSinRespuesta: ["cooperativas"] }, []],
+  ] as Array<[MesDelBuro[], Partial<EntradaDeRiesgo>, OperacionDeRiesgo[]]>) assertEquals(conMeses(h, extra, ops).nivel, "mal_comportamiento", JSON.stringify([h, extra]));
+  // Una cuenta comercial de menos de USD 50 no es un atraso; una de 80, sí (c-116aaabc).
+  const comercial = (vencido: number) => op({ sistema: "comercial", diasDeMora: 47, saldoVencido: vencido, saldoCastigado: 0, delBuro: true });
+  assertEquals([conMeses([mes()], {}, [comercial(43)]).nivel, conMeses([mes()], {}, [comercial(80)]).nivel], ["deteriorado", "mal_comportamiento"]);
+  // Una demanda de cobro reciente niega por su cuenta.
+  assertEquals(conMeses([mes()], { demandasDeCobro: [{ anio: 2026, quienDemanda: "institucion_financiera" }] }).nivel, "mal_comportamiento");
+});

@@ -627,6 +627,7 @@ vencidos: son 484 de 1.886 y no son montos chicos (`c-5837b8d9`, dos meses de 52
 la institución tolera. De 194 personas en Bajo con Equifax, 19 pasan a Con observaciones: con el crédito de referencia ninguna cambia de salida; con
 USD 20.000 a 60 meses, 2. No se midió si pagan peor.
 Muchos meses de un atraso serio sí son Mal comportamiento: la primera versión se retiró (7.12, punto 2) y la corregida está en 7.13.
+**Un atraso ya regularizado no niega (7.14):** con la persona hoy al día y sin castigo ni demanda, estos dos caminos y la letra con USD 0 vencidos van a Revisar.
 
 **Los meses con USD 0 también cuentan en la tabla de decaimiento (negocio, 2026-12-25; `riesgo-v5`).** De las 691 filas de Equifax con
 más de 30 días y USD 0 vencidos, en 465 toda la deuda figura «por vencer» (el monto no vino) y en 226 está castigada o en juicio. Se toman como un monto
@@ -1471,6 +1472,38 @@ misma deuda. No se probó con el modelo.
 Cambian de salida 18 personas con la Base, 16 con la Conservadora y 20 con la Optimista. El monto del atraso pasado que lee la IA (`vencidoUsd` del motivo
 `historial`) pasa a incluir lo castigado; la forma del mensaje no cambia. Las 310
 estructuras guardadas se rehicieron al desplegar; las consultas migradas de AWS se derivan del crudo al evaluar, ya con la v5.
+
+### 7.14 Un atraso ya regularizado va a Revisar (riesgo-v8, salida-base-v8 y equifax-estructura-v6; sin desplegar)
+
+Decidido por el negocio el 2026-12-29: quien se atrasó y ya se puso al día no va directo a Negar; va a Revisar y la institución decide. La excepción es la
+cartera que estuvo en demanda o castigada. Cambia tres reglas que negaban por un atraso pasado (`riesgo.atrasoRegularizado`: «revisar» en las tres
+plantillas; con «negar» el código da lo mismo que antes en las 3.580 personas).
+
+**1. La letra del banco, sin Equifax.** Una letra B1 a E sin nada vencido, sin devengar, en demanda ni castigado es un atraso que hubo, no uno de hoy
+(`letraRegularizada()`; `observaciones-del-negocio.md`, O-4). El motivo pasa de `mora_vigente` a `atraso_regularizado`, no cuenta como problema de pago de
+hoy, y D y E dejan de ser Mal comportamiento. Con un monto vencido, o sin el monto, manda la letra como antes. No hace falta un corte por saldo.
+
+**2. El historial y los muchos meses de atraso, con Equifax.** Donde daban Mal comportamiento dan Deteriorado si hoy no hay ningún atraso y ninguna deuda
+estuvo castigada ni en demanda en los 24 meses (`historiaRegularizada()`). Para eso el resumen mensual lleva `demandaJudicialUsd` (equifax-estructura-v6);
+una estructura que no lo trae no permite afirmarlo y sigue negando. Una cuenta comercial de menos de USD 50 no es un atraso de hoy (`c-116aaabc`).
+
+**Lo que negaba por esto no pasa de Revisar**, tampoco por una cuota estimada ni con la IA. A quien ya salía Aprobado con Requisitos no se le cambia nada.
+Siguen negando por su cuenta la demanda de cobro reciente, la lista de mal pagador, la pensión alimenticia, un bloqueo y la capacidad que no alcanza.
+
+Medido con el crédito de referencia y antes de la IA, contra el código de producción, persona por persona:
+
+| Salida | Base, antes | Base | Conservadora, antes | Conservadora | Optimista, antes | Optimista |
+|---|---|---|---|---|---|---|
+| Aprobar | 645 | 645 | 168 | 168 | 840 | 840 |
+| Cambio de Condiciones | 304 | 304 | 129 | 129 | 191 | 191 |
+| Aprobado con Requisitos | 1.829 | 1.829 | 2.090 | 2.090 | 1.827 | 1.827 |
+| Revisar | 187 | 229 | 239 | 284 | 166 | 187 |
+| Negar | 615 | 573 | 954 | 909 | 556 | 535 |
+
+Con la Base cambian 42 personas, todas de Negar a Revisar: 35 sin Equifax y 7 con Equifax. No se probó con el modelo.
+
+**Por decidir:** 5 personas con Equifax siguen en Negar por un atraso pasado y hoy sólo tienen atrasos de 1 a 27 días con USD 0 vencidos (`c-55e8fce1` es
+una). No están al día en sentido estricto, y para el resto de las reglas un atraso de hasta 30 días no es un problema de pago de hoy.
 
 ## 8. Decisiones que quedan para el negocio
 
