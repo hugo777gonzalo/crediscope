@@ -180,7 +180,7 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   anteriores al 18/10 y los ~86.000 JSON por bajar: no entran en 500 MB. Unas 15.000 personas que
   creó la primera corrida quedaron en `clients` sin datos (`audit_log` impide borrarlas) y entran
   en los totales de personas reales: medirlo antes de dar un total.
-- **Base:** última migración aplicada, la **163** (el corredor, 2026-12-28: tope de consultas por usuario, #305), con `ESQUEMA_MINIMO` en 162 y las 13 funciones en el sello `b2a8e3f67b60`. Antes, la **162** (2026-12-26: requisitos recibidos, #302). Antes, la **156** (el corredor, 2026-11-30: la columna `tipo` de `modelos_de_ingreso`, #233), con `ESQUEMA_MINIMO` en 154. Antes, la **155** (el corredor, 2026-11-27). Lo que sigue es de antes: la **150** (marco-v36, el corredor, 2026-11-17; antes la 149, 2026-11-06; la 149 es la limpieza diaria del registro de
+- **Base:** última migración aplicada, la **168** (el corredor, 2026-12-29: la API, #318 a #321), con `ESQUEMA_MINIMO` en 168 y las 13 funciones en el sello **`8039bad3e0dd`**; `auditar-seguridad.mjs`, 97 de 97. Antes, la **164** (levantar el bloqueo de lista negra, #323). Antes, la **163** (el corredor, 2026-12-28: tope de consultas por usuario, #305), con `ESQUEMA_MINIMO` en 162 y las 13 funciones en el sello `b2a8e3f67b60`. Antes, la **162** (2026-12-26: requisitos recibidos, #302). Antes, la **156** (el corredor, 2026-11-30: la columna `tipo` de `modelos_de_ingreso`, #233), con `ESQUEMA_MINIMO` en 154. Antes, la **155** (el corredor, 2026-11-27). Lo que sigue es de antes: la **150** (marco-v36, el corredor, 2026-11-17; antes la 149, 2026-11-06; la 149 es la limpieza diaria del registro de
   pg_cron; no hay 137: la del PR 82 pasó a 139), y `ESQUEMA_MINIMO` está en 148 (el crudo en
   Storage). La 146 son los
   permisos por defecto de las tablas nuevas de `public` (PR 127). `auditar-seguridad.mjs` dio 79 de 79
@@ -349,26 +349,19 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    Lo hace Claude en una sesión (`docs/laboratorio-guia.md`, paso 1; sin pantallas nuevas hasta
    el paso 4). Se verifica con los conteos por origen y por análisis; antes hay que decidir el
    t0 de los 200 del lote del 07/10, que se analizaron sobre la consulta del 03/10.
-2. **API para la institución, Fase 1: lo que falta después del núcleo** (contrastado con el código el 2026-12-28).
-   En producción y apagada para terceros (sólo la sesión de un administrador): la cola (139), el trabajador, `POST` y
-   `GET /evaluaciones` y el sandbox, encendido (`API_SANDBOX=activo`) y probado de punta a punta el 2026-10-31.
-   Hechos, sin desplegar: los avisos firmados (con la 168; falta que un aviso no entregado le llegue al equipo, y comprobar en
-   producción que la función resuelve nombres con `Deno.resolveDns`: si no, no sale ninguno), los topes por minuto y por día y el 503 `capacidad-agotada` (con la 167), `/oauth/token` y las credenciales de la institución (con la 166; apagado hasta poner `API_CLIENTES=activo`;
-   **antes de encenderlo** hay que comprobar en producción que `cf-connecting-ip` llega y que no la puede escribir quien llama, y
-   fijar `API_URL`), `/evaluaciones/{id}/cancelacion` y `/decision` (con la 165, que se aplica antes de desplegar), los módulos sueltos `/simulaciones`, `/capacidades-de-pago` y `/estimaciones-de-ingreso`,
-   y el trabajador con dos cosas a la vez (cede ante otra evaluación de la misma persona, comprueba su toma al anotar,
-   despierta al que sigue apenas puede). La auditoría ya no copia la referencia, el operador ni la autorización; las filas
-   de antes los conservan (`audit_log` no se modifica).
-   También sin desplegar: `evaluar-solicitud` corre los mismos pasos que la API. Al desplegarlo hay que probar una solicitud desde la
-   pantalla, porque el paso corre ahora dentro de esa función y no en la de cada módulo. Una evaluación de la API que la pantalla marca
-   «desistido» mientras corre queda `en_evaluacion` y sigue ocupando lugar en el tope en curso: falta cerrarla.
-   Pide una decisión o una medición: cuánto valen el tope de evaluaciones por día (2.000) y el de pedidos por minuto (600), puestos por
-   Claude en la 167 y editables en `config_operativa` (el de 60 evaluaciones por minuto es D4), si `aprobado_con_condiciones` es un estado propio (hoy se guarda como Aprobado, con la
-   palabra de la institución en `decisiones[].informada`), D5 (`sin_veredicto` al vencer el plazo con el modelo caído; hoy termina `fallida`),
-   `recibirPerfil` (se valida y no se entrega: espera el permiso de Proveedor_Info_1, 3.3) y (c) la CPU y la memoria de
-   `POR_INVOCACION = 4`, que se mide en producción con el sandbox.
-   Lo hace Claude (D6 a D15, 2.9). Se verifica con el lint estricto de Redocly y `deno test`; de punta a punta, sólo con el
-   sandbox (una prueba en producción no consulta a personas).
+2. **API para la institución, Fase 1: construida, desplegada y apagada para terceros** (2026-12-29, PR 312, 315 y 318 a 322; migraciones 165 a 168;
+   sello `8039bad3e0dd`, 13 de 13). Atiende sólo la sesión de un administrador. Las credenciales no se atienden hasta poner `API_CLIENTES=activo`.
+   **Falta probar en producción**, con la sesión de un administrador y la identificación `0000000001`:
+   - una solicitud desde la pantalla: `evaluar-solicitud` corre ahora los mismos pasos que la API, dentro de esa función;
+   - una evaluación por la API, su cancelación y su decisión, y la CPU y la memoria de `POR_INVOCACION = 4`.
+
+   **Antes de encender las credenciales:** comprobar que `cf-connecting-ip` llega y que no la puede escribir quien llama, fijar `API_URL`, y
+   comprobar que la función resuelve nombres con `Deno.resolveDns` (si no, no sale ningún aviso firmado).
+   **Falta construir:** cerrar una evaluación de la API que la pantalla marca «Desistió» mientras corre: queda `en_evaluacion` y ocupa lugar en el
+   tope en curso. Va con la etapa 3 de `definiciones-estados-y-respuestas.md`, que cambia dónde se guarda «Desistió».
+   **Decide el negocio:** los topes (2.000 evaluaciones por día y 600 pedidos por minuto, puestos por Claude; con la meta de 2.000 solicitudes
+   por mes se recomienda 300 por día; se cambian en `config_operativa`, sin desplegar), D5 (`sin_veredicto` al vencer el plazo con el modelo caído; hoy termina `fallida`) y cuándo encender las credenciales.
+   `recibirPerfil` se valida y no se entrega: espera el permiso de Proveedor_Info_1 (3.3).
 3. **La API: lo que la especificación dice y el código no hace.** Las validaciones de `/capacidades-de-pago` están hechas
    (`modulos-de-la-api.test.ts` compara la puerta con cada esquema). Queda el adicional del dependiente con RUC activo:
    `estimar-ingreso` se lo contesta a la pantalla y `EstimacionDeIngreso` no lo tiene, así que la API no lo entrega.
