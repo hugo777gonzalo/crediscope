@@ -381,9 +381,14 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    especificación, en unos 3 segundos y con 9 a la vez; andan la idempotencia, la decisión y los tres módulos. No dejó filas en `clients` ni gastó Equifax
    o modelo. api-v1 no tiene CORS: se probó desde un servidor local (puerto 5173) que le pasa los pedidos.
    **Falta probar:** una solicitud desde la pantalla, que corre ahora los pasos compartidos (ahí no se acepta una identificación simulada: pide una persona
-   que autorice el negocio y gasta modelo); una cancelación que salga bien; y la CPU y la memoria de `POR_INVOCACION = 4`.
-   **Decidido por el negocio el 2026-12-29 y construido, sin desplegar:** la evaluación se puede cancelar mientras no terminó (antes, las 4
+   que autorice el negocio y gasta modelo); y la CPU y la memoria de `POR_INVOCACION = 4`.
+   **Básico con una persona real falla en producción** (2026-12-30, sello `b0204bc68729`, c-40d771e1, desde la pantalla). Sin monto ni plazo, el
+   análisis medía un crédito de USD 0 y cortaba antes de llamar al modelo; por la API usa el mismo código. El sandbox no lo ve: saltea ese cálculo.
+   Corregido con su prueba, **sin desplegar**; después, repetir la solicitud (unos USD 0,07).
+   **Decidido por el negocio el 2026-12-29 y en producción (PR 340):** la evaluación se puede cancelar mientras no terminó (antes, las 4
    intentadas dieron 409) y, si el modelo no contesta a tiempo, se entrega sin recomendación en vez de fallida (D5).
+   La cancelación se probó en producción el 2026-12-30 con la persona simulada que demora: en proceso, quedó cancelada, también al repetir el
+   pedido. La entrega sin recomendación sólo tiene pruebas automáticas.
    **El tope quedó en 300 evaluaciones por día** en producción. Una base nueva nace con 2.000 (la 167): se ajusta al dar el alta.
 
    **Antes de encender las credenciales:** comprobar que `cf-connecting-ip` llega y que no la puede escribir quien llama, fijar `API_URL`, y

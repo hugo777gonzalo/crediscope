@@ -1651,11 +1651,13 @@ components:
       additionalProperties: false
       description: |
         Las condiciones del crédito que pide la persona. En `basico` es
-        opcional y sólo se guarda. En `pro` y `plus` son obligatorios `monto`,
+        opcional: si `monto` y `plazoMeses` forman un crédito de consumo (los
+        límites de `pro`), la recomendación se mide con él; si no, con el
+        crédito de referencia de la institución. En `pro` y `plus` son obligatorios `monto`,
         `plazoMeses`, y `tasaNominalAnualPorcentaje` es opcional (sin ella, la
         Tasa máxima del producto): con ellos se calcula la cuota y la capacidad
-        de pago. El modelo todavía no las lee: el marco
-        interpretativo las incorporará más adelante.
+        de pago. El modelo parte de lo que dan las
+        reglas con ese crédito.
       properties:
         producto:
           type: string
