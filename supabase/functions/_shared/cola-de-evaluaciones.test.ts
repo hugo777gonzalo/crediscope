@@ -12,6 +12,7 @@ import {
   despuesDelPlazo,
   conElPlazoAplicado,
   GRACIA_DE_LECTURA_MS,
+  MARGEN_PARA_ENTREGAR_MS,
   esperaTrasFallo,
   estadoDeLaApi,
   etapaDeLaApi,
@@ -238,6 +239,48 @@ Deno.test("un fallo marcado noReintentar cierra la evaluación aunque el código
 Deno.test("una evaluación ya hecha no vence", () => {
   const pasos: RegistroDePaso[] = pasosIniciales("basico").map((p) => ({ ...p, estado: "hecho" }));
   assertEquals(despuesDelPlazo(fila({ pasos, plazo_hasta: en(-1000).toISOString() }), AHORA), null);
+});
+
+// Con el perfil hecho y el análisis en el estado que se diga.
+const enElAnalisis = (modalidad: "basico" | "pro", analisis: Partial<RegistroDePaso> = {}, cambios: Partial<FilaDeLaCola> = {}) =>
+  fila({
+    pasos: pasosIniciales(modalidad).map((p) => (p.paso === "perfil" ? { ...p, estado: "hecho" as const } : p.paso === "analisis" ? { ...p, ...analisis } : p)),
+    resultado: { perfil: { negadaPorControl: false } },
+    ...cambios,
+  });
+const analisisDe = (c: Record<string, unknown> | null) => (c?.resultado as { analisis?: Record<string, unknown> })?.analisis;
+
+Deno.test("el modelo no contestó: al plazo, al agotar los intentos o cortado, se entrega sin recomendación", () => {
+  const vencida = { plazo_hasta: en(-1000).toISOString() };
+  const cierres = [
+    despuesDelPlazo(enElAnalisis("basico", {}, vencida), AHORA),
+    despuesDelPlazo(enElAnalisis("basico", { codigo: "error_interno", detalle: "x" }, vencida), AHORA),
+    despuesDeUnPaso(enElAnalisis("basico", {}, { intentos: MAX_INTENTOS.analisis }), "analisis", { ok: false, fallo: fallo("error_interno") }, AHORA),
+    despuesDeUnPasoCortadoDemasiadasVeces(enElAnalisis("basico", { estado: "en_curso" }, { intentos: MAX_INTENTOS.analisis }), "analisis", AHORA),
+  ];
+  for (const c of cierres) {
+    assertEquals([c?.estado, c?.terminada_el, c?.fallo_codigo], ["evaluada", AHORA.toISOString(), undefined]);
+    assertEquals([analisisDe(c)?.veredictoOrigen, analisisDe(c)?.recomendacion], ["sin_veredicto", null]);
+  }
+});
+
+Deno.test("sin recomendación, la capacidad que faltaba igual se calcula, también pasado el plazo; después del margen, vence", () => {
+  const s = enElAnalisis("pro", {}, { plazo_hasta: en(-1000).toISOString() });
+  const c = despuesDelPlazo(s, AHORA);
+  assertEquals([c?.estado, c?.terminada_el], ["en_evaluacion", null]);
+  const sigue = { ...s, ...c } as FilaDeLaCola;
+  assertEquals(despuesDelPlazo(sigue, AHORA), null);
+  assertEquals(despuesDelPlazo(sigue, en(MARGEN_PARA_ENTREGAR_MS))?.estado, "fallida");
+  // Lo que se leyó como fallido no puede pasar después a completada.
+  assert(MARGEN_PARA_ENTREGAR_MS < GRACIA_DE_LECTURA_MS);
+  assertEquals(despuesDelPlazo(s, en(GRACIA_DE_LECTURA_MS))?.estado, "fallida");
+});
+
+Deno.test("no se entrega sin recomendación si fallaron las fuentes, si niega un control o si no hay perfil", () => {
+  const vencida = { plazo_hasta: en(-1000).toISOString() };
+  assertEquals(despuesDelPlazo(enElAnalisis("basico", { codigo: "fuentes_no_disponibles", detalle: "x" }, vencida), AHORA)?.fallo_codigo, "fuentes_no_disponibles");
+  assertEquals(despuesDelPlazo(enElAnalisis("basico", {}, { ...vencida, resultado: { perfil: { negadaPorControl: true } } }), AHORA)?.estado, "fallida");
+  assertEquals(despuesDelPlazo(fila(vencida), AHORA)?.estado, "fallida");
 });
 
 const diferida = (cambios: Partial<FilaDeLaCola> = {}) => fila({ prioridad: "diferida", plazo_hasta: en(PLAZO_DIFERIDA_MS).toISOString(), ...cambios });

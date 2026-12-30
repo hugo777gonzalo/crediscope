@@ -108,6 +108,10 @@ export function baseEnMemoria(reloj: () => Date = () => new Date()): BaseEnMemor
         condiciones.push((f) => f[columna] !== valor);
         return q;
       },
+      in(columna: string, valores: unknown[]) {
+        condiciones.push((f) => valores.includes(f[columna]));
+        return q;
+      },
       order(columna: string, opciones?: { ascending?: boolean }) {
         orden = { columna, ascendente: opciones?.ascending !== false };
         return q;
