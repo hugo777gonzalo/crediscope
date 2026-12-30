@@ -133,7 +133,7 @@ function FilaDeLaBandeja({ f }) {
         <span className="crediscope-lista-sub">{detalleDelCredito(f)}</span>
       </td>
 
-      <td data-rotulo={f.recomendada ? "Recomendación" : undefined}>
+      <td data-rotulo={f.recomendada || detalle ? "Recomendación" : undefined}>
         <RecomendacionBadge recomendacion={f.recomendacion} salida={f.salida} size="small" />
         {detalle ? <span className="crediscope-lista-sub">{detalle}</span> : null}
         {f.tiene_bloqueante ? <ListaDeControl /> : null}

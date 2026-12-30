@@ -154,7 +154,7 @@ igual("personas: lo que se elige manda sobre lo que se busca", personas("q=99&co
 igual("personas: ver las nunca consultadas es un filtro que se puede limpiar", L.hayFiltros(personas("consulta=nunca")), true);
 
 const AHORA = new Date("2026-12-29T15:00:00Z");
-const fila = (mas = {}) => ({ id: "f", client_id: "c", identificacion: "9900000001", en_que_esta: "por_decidir", estado: "evaluada", decision: null, decisiones: [], evaluada_el: new Date(Date.now() - 3 * 864e5).toISOString(), creada_el: "2026-12-26T15:00:00Z", modalidad: "pro", origen: "pantalla", monto: 25000, plazo_meses: 60, ...mas });
+const fila = (mas = {}) => ({ id: "f", client_id: "c", identificacion: "9900000001", en_que_esta: "por_decidir", estado: "evaluada", decision: null, decisiones: [], evaluada_el: new Date(Date.now() - 3 * 864e5).toISOString(), creada_el: "2026-12-26T15:00:00Z", modalidad: "pro", origen: "pantalla", monto: 25000, plazo_meses: 60, recomendada: "aprobar", ...mas });
 const vence = (hasta) => L.vigenciaDeLaFila(fila({ vigente_hasta: hasta }), AHORA)?.texto ?? null;
 igual("vigencia: en días de Ecuador", ["2026-12-20T15:00:00Z", "2026-12-30T04:00:00Z", "2026-12-30T06:00:00Z", "2027-01-05T15:00:00Z", null].map(vence), ["Venció el 20/12/2026", "Vence hoy", "Vence mañana", "Vale hasta el 05/01/2027", null]);
 igual("vigencia: una respondida ya no vence", L.vigenciaDeLaFila(fila({ en_que_esta: "respondida", vigente_hasta: "2026-12-20T15:00:00Z" }), AHORA), null);
@@ -180,6 +180,7 @@ const marca = (codigo) => ({ codigo, recibido: true, marcadoPor: null, marcadoEl
 igual("recomendación: con cuánto entra", L.detalleDeLaRecomendacion(fila({ oferta: { monto: 14500, plazoMeses: 60 } })), "Entra con $14.500 a 60 meses");
 igual("recomendación: los requisitos que faltan para aprobar", [[], [marca("a")], [marca("a"), marca("b")]].map((r) => L.detalleDeLaRecomendacion(fila({ requisitos, requisitos_recibidos: r }))), ["Faltan 2 requisitos", "Falta 1 de 2 requisitos", "Requisitos completos"]);
 igual("recomendación: uno solo", L.detalleDeLaRecomendacion(fila({ requisitos: requisitos.slice(0, 1) })), "Falta 1 requisito");
+igual("recomendación: si el modelo no contestó se dice, y de una que no se evaluó no se dice nada", ["por_decidir", "respondida", "ingresada", "anulada"].map((en_que_esta) => L.detalleDeLaRecomendacion(fila({ recomendada: null, en_que_esta }))), ["Sin recomendación", "Sin recomendación", null, null]);
 igual("recomendación: de una ya respondida no falta nada", L.detalleDeLaRecomendacion(fila({ en_que_esta: "respondida", requisitos })), null);
 
 igual("abrir: una por decidir va al Expediente con esa solicitud", L.rutaDeLaSolicitud(fila()), "/personas/9900000001?solicitud=f");

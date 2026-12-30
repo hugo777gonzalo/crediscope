@@ -99,6 +99,8 @@ export const detalleDelCredito = (f) => [MODALIDADES[f.modalidad]?.nombre ?? f.m
 
 /** Lo que hace falta saber junto a la recomendación: con qué monto entra, o cuántos requisitos faltan para poder aprobarla. */
 export function detalleDeLaRecomendacion(f) {
+  // Una evaluación de la API se entrega así si el modelo no contestó a tiempo: la decide una persona, y la celda vacía parecía un error.
+  if (!f.recomendada) return ["por_decidir", "respondida"].includes(f.en_que_esta) ? "Sin recomendación" : null;
   if (f.oferta?.monto && f.oferta?.plazoMeses) return `Entra con ${textoDelCredito(f.oferta.monto, f.oferta.plazoMeses)}`;
   if (f.en_que_esta !== "por_decidir") return null;
   const antes = requisitosConSuMarca(f.requisitos, f.requisitos_recibidos).filter((r) => r.momento !== "antes_de_desembolsar");
