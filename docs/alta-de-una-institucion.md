@@ -43,7 +43,9 @@ escriben afuera del repositorio: cada uno se hace con el sí del negocio.
    - generadas al azar para esta base, nunca las de otra: `VIGIA_CLAVE`, `GUIONES_CLAVE`;
    - del proyecto: `VITE_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`;
    - de las funciones: `PROVEEDOR_INFO_1_*`, `ANTHROPIC_API_KEY`, `ANTHROPIC_WORKSPACE_ID`,
-     `ORIGENES_PERMITIDOS` y, si contrata el buró, `AVAL_*` o `EQUIFAX_TOPE_DIARIO`.
+     `ORIGENES_PERMITIDOS` y, si contrata el buró, `AVAL_*` o `EQUIFAX_TOPE_DIARIO`;
+   - de los avisos del vigía: `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID`. Sin las dos, una caída queda registrada
+     en `alertas` (`sin_canal`) pero no le llega a nadie: así quedó en la prueba del 2026-12-29.
 4. **Armar el esquema.** Primero sin `--aplicar`: dice si la base está vacía y qué falta.
 
    ```powershell
