@@ -56,7 +56,7 @@ Expediente, en «Personas» (2026-12-29).
 
 | Ruta | Archivo | Quién | Qué hace | Se tiene que parecer a |
 |---|---|---|---|---|
-| `/reportes` | `Reportes.jsx` | todos | «Monitoreo › Panorama»: tablero para jefatura (KPI, distribución del score, consultas por mes, recomendación, riesgo, actividad, tiempos, explorador por grupo) | Bandeja (recomendaciones), Panorama (cantidad de personas) |
+| `/reportes` | `Reportes.jsx` | todos | «Monitoreo › Panorama»: tablero para jefatura (KPI, estado de calificación, distribución del score, consultas por mes, recomendación, riesgo, actividad, tiempos, explorador por grupo) | Bandeja (recomendaciones), Panorama (cantidad de personas) |
 | `/reportes/descargas` | `Descargas.jsx` | admin | Exportar planos (análisis por rango de fechas) | Registra `exportacion.solicitudes` |
 
 ## Consultas por lote (admin)
@@ -113,6 +113,7 @@ parecen y tienen consecuencias distintas. No fundirlas.
 | Dato | Dónde sale | Comprobar que coincide |
 |---|---|---|
 | Personas en cartera | Personas («Todas» al entrar) · Monitoreo («Personas en cartera») · Panorama («Personas clasificadas») · Personas por segmento (total) | Sin filtros, los cuatro son el mismo número. Si no, hay un filtro (sintéticos, sin clasificar) que una pantalla aplica y otra no |
+| Estado de calificación | Monitoreo (la tarjeta) · Personas (los estados de arriba y la lista que abre cada barra) | La misma cantidad: las dos cuentan sólo las consultadas (`personas_por_estado()`) |
 | Solicitudes de una persona | «Otras N» de la bandeja · «Ver las N» de Personas · la lista que abren | La misma cantidad, anuladas incluidas |
 | La salida, sus requisitos y la oferta | Bandeja · Expediente · Análisis de ese día (`/historial/analisis/:id`) | La misma salida y los mismos requisitos del mismo análisis. Monitoreo usa la de tres valores: Cambio de Condiciones figura ahí como Aprobar, y Aprobado con Requisitos como Revisar (`RECOMENDACION_DE_LA_SALIDA`) |
 | Capacidad | Capacidad de pago · Expediente (Resumen y su pestaña) | El mismo veredicto **con el mismo crédito**: el Expediente dice con cuál se midió |
