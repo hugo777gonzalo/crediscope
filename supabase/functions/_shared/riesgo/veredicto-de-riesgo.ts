@@ -12,11 +12,11 @@ import { exigirEstandarValido } from "../estandar/validar-estandar.ts";
 import { type EstadoDeUnFactor, evaluarAgravantes, evaluarAtenuantes, type FactorEvaluado, type PermisoParaSubir, puedeSubirLaIA, techoDeLaIA } from "./atenuantes.ts";
 import type { EntradaDeRiesgo } from "./entrada.ts";
 import { type AtrasosRepetidos, atrasosRepetidos, demandaDeCobro, historialDeLaPersona, type HistorialDeLaPersona, historiaRegularizada, mayorCastigoUsd, type ResultadoDeLaDemanda } from "./historial.ts";
-import { moraVigente, type MoraVigenteDeLaPersona, salidaPorLaMora, type SalidaPorLaMora, type Tramo } from "./mora-vigente.ts";
+import { esMoraDeMontoChico, moraVigente, type MoraVigenteDeLaPersona, salidaPorLaMora, type SalidaPorLaMora, type Tramo } from "./mora-vigente.ts";
 import { type SenalDeRiesgo, senalesDeRiesgo } from "./senales.ts";
 import type { Agravante, Atenuante, AtenuanteDelDeteriorado } from "../estandar/estandar.ts";
 
-export const RIESGO_VERSION = "riesgo-v8";
+export const RIESGO_VERSION = "riesgo-v9";
 
 const GRAVEDAD: Record<NivelDeRiesgo, number> = { bajo: 0, con_observaciones: 1, deteriorado: 2, mal_comportamiento: 3 };
 const NIVEL_DEL_TRAMO: Record<Tramo, NivelDeRiesgo> = { no_cuenta: "bajo", aceptar: "con_observaciones", revisar: "deteriorado", negar: "mal_comportamiento" };
@@ -66,7 +66,8 @@ export interface VeredictoDeRiesgo {
    */
   atenuantesDelDeteriorado: Array<{ id: AtenuanteDelDeteriorado; estado: EstadoDeUnFactor; valor: number | boolean | null; alcanzaSolo: boolean }> | null;
   /** Sólo con riesgo deteriorado: qué problemas de pago son de hoy y qué los compensa. Con alguno y sin nada que lo compense, la regla niega. */
-  problemaDePagoDeHoy: { causas: ProblemaDePagoDeHoy[]; loCompensan: AtenuanteDelDeteriorado[] } | null;
+  /** `porMontoChico`: la mora de hoy existe, pero por su monto no está entre las causas (negocio, 2026-12-29). */
+  problemaDePagoDeHoy: { causas: ProblemaDePagoDeHoy[]; loCompensan: AtenuanteDelDeteriorado[]; porMontoChico: boolean } | null;
   ia: { permiso: PermisoParaSubir; techo: Salida | null } | null;
   /** Lo que no se pudo medir: la fuente no contestó. Nunca se cuenta como «no hay». */
   sinMedir: string[];
@@ -156,10 +157,12 @@ export function calcularVeredictoDeRiesgo(entrada: EntradaDeRiesgo, estandar: Es
   // Un atraso de hasta 30 días no es un problema de pago de hoy, tampoco con la institución (c-0da029c8).
   const deterioran = motivos.filter((m) => m.nivel === "deteriorado").map((m) => m.codigo);
   const anio = new Date(entrada.fechaDeLaConsulta).getUTCFullYear();
-  // Los dos casos en que el problema existe y se muestra, pero no alcanza para negar (negocio, 2026-12-24). Un atraso no medido no es estar al día.
+  // Los tres casos en que el problema existe y se muestra, pero no alcanza para negar (negocio, 2026-12-24 y 2026-12-29). Un atraso no medido no es estar al día.
   const reglaDeHoy = e.riesgo.problemaDePagoDeHoy;
+  const esAjena = mora.soloComoGarante && !reglaDeHoy.cuentaLaMoraComoGarante;
+  const porMontoChico = !esAjena && deterioran.includes("mora_vigente") && !reglaDeHoy.cuentaLaMoraDeMontoChico && esMoraDeMontoChico(entrada, mora, e);
   const noAlcanzaParaNegar = (x: string) =>
-    (x === "mora_vigente" && mora.soloComoGarante && !reglaDeHoy.cuentaLaMoraComoGarante) ||
+    (x === "mora_vigente" && (porMontoChico || esAjena)) ||
     (x === "pension_alimenticia_sobre_la_tolerancia" && mora.hoyAlDia === true && (p.deudaUsd ?? Infinity) <= reglaDeHoy.pensionSolaHastaUsd);
   const problemaDePagoDeHoy = atenuantesDelDeteriorado === null ? null : {
     causas: [
@@ -168,6 +171,7 @@ export function calcularVeredictoDeRiesgo(entrada: EntradaDeRiesgo, estandar: Es
       ...((entrada.diasDeMoraConLaInstitucion ?? 0) > e.riesgo.moraVigente.masDeDias ? ["mora_con_la_institucion" as const] : []),
     ],
     loCompensan: atenuantesDelDeteriorado.filter((x) => x.alcanzaSolo && x.estado === "se_cumple").map((x) => x.id),
+    porMontoChico,
   };
   const atenuantes = conMal ? evaluarAtenuantes(entrada, e, contexto) : null;
   const agravantes = conMal ? evaluarAgravantes(entrada, e, contexto) : null;

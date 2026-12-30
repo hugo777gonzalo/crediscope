@@ -764,11 +764,50 @@ Deno.test("un atraso ya regularizado no es mora de hoy: la letra con USD 0 venci
   // Con algo vencido, sin devengar, en demanda o castigado, o sin el monto, manda la letra como antes.
   for (const extra of [{ saldoVencido: 57 }, { saldoVencido: null }, { saldoNoDevenga: 10 }, { saldoEnDemanda: 100 }, { saldoCastigado: 100 }]) assertEquals(ver([banco("D", extra)]).nivel, "mal_comportamiento", JSON.stringify(extra));
   // Otra mora de hoy del mismo peso manda.
-  const conOtra = ver([banco("B1"), coop(45, 100)]);
+  const conOtra = ver([banco("B1"), coop(45, null)]);
   assertEquals([conOtra.motivos.map((m) => m.codigo), conOtra.problemaDePagoDeHoy?.causas], [["mora_vigente"], ["mora_vigente"]]);
   // El garante no mejora por esta regla: sigue un tramo abajo del titular, en Revisar.
   const garante = ver([bancoAlDia(), banco("E", { rol: "garante" })]);
   assertEquals([garante.nivel, garante.atrasoRegularizado], ["deteriorado", []]);
+});
+
+Deno.test("un atraso de hoy por un monto chico no es causa para negar: suma lo que no devenga y mira cada sector (negocio, 2026-12-29)", () => {
+  const banco = (calificacion: string, extra: Partial<OperacionDeRiesgo> = {}) => op({ sistema: "bancos", calificacion, saldoVencido: 57, saldoNoDevenga: 24, ...extra });
+  // Como lo informa Equifax: sin letra, con días y dólares.
+  const conDias = (diasDeMora: number, extra: Partial<OperacionDeRiesgo> = {}) => op({ sistema: "bancos", diasDeMora, saldoVencido: 57, saldoNoDevenga: 24, delBuro: true, ...extra });
+  const ver = (ops: OperacionDeRiesgo[], extra: Partial<EntradaDeRiesgo> = {}, e = DEFECTO): unknown => {
+    const v = calcularVeredictoDeRiesgo(entrada(ops, extra), e);
+    return [v.nivel, v.problemaDePagoDeHoy?.causas, v.problemaDePagoDeHoy?.porMontoChico];
+  };
+  const CHICO = ["deteriorado", [], true];
+  const NIEGA = ["deteriorado", ["mora_vigente"], false];
+  // El motivo se sigue mostrando como una mora de hoy.
+  assertEquals(calcularVeredictoDeRiesgo(entrada([conDias(55)]), DEFECTO).motivos.map((m) => [m.codigo, m.vigente]), [["mora_vigente", true]]);
+  for (const [que, ops, da] of [
+    ["55 días, c-cbc82344", [conDias(55)], CHICO],
+    ["con la letra", [banco("B2")], CHICO],
+    ["como codeudor, igual que propia", [banco("B2", { rol: "codeudor" })], CHICO],
+    ["en el tope", [banco("B2", { saldoVencido: 126 })], CHICO],
+    ["pasa el tope por USD 1", [banco("B2", { saldoVencido: 127 })], NIEGA],
+    // Con USD 4 vencidos y el crédito parado no es chico.
+    ["un crédito entero sin devengar", [banco("C2", { saldoVencido: 4, saldoNoDevenga: 14000 })], NIEGA],
+    ["dos que suman más que el tope", [banco("B1"), banco("B2")], NIEGA],
+    ["sin saber cuánto debe", [banco("B1", { saldoVencido: null })], NIEGA],
+    ["BIESS con días y USD 0: no se sabe cuánto debe", [op({ sistema: "iess_biess", diasDeMora: 59, saldoVencido: 0 })], NIEGA],
+    ["BIESS con días y monto", [op({ sistema: "iess_biess", diasDeMora: 59, saldoVencido: 116 })], CHICO],
+    ["un banco en A2 con USD 0 no estorba", [banco("C1", { saldoVencido: 14, saldoNoDevenga: 2 }), banco("A2", { saldoVencido: 0, saldoNoDevenga: 0 })], CHICO],
+    ["comercial", [op({ sistema: "comercial", diasDeMora: 119, saldoVencido: 115, saldoCastigado: 0, delBuro: true })], CHICO],
+    ["comercial castigado", [op({ sistema: "comercial", diasDeMora: 2179, saldoVencido: 0, saldoCastigado: 118, delBuro: true })], NIEGA],
+    ["cooperativa, sin lo que no devenga", [coop(45, 190)], CHICO],
+    ["chico en los dos sectores", [banco("B2"), coop(45, 190)], CHICO],
+    ["chico en uno solo", [banco("B2"), coop(45, null)], NIEGA],
+  ] as Array<[string, OperacionDeRiesgo[], unknown]>) assertEquals(ver(ops), da, que);
+  // Otro problema de hoy niega por su cuenta.
+  assertEquals(ver([banco("B2")], { pensionAlimenticia: { enMora: true, deudaUsd: 900 } }), ["deteriorado", ["pension_alimenticia_sobre_la_tolerancia"], true]);
+  // Los topes son los de cada estándar, y la regla se puede apagar.
+  assertEquals(ver([banco("B2", { saldoVencido: 90 })], {}, CONSERVADORA), NIEGA);
+  assertEquals(ver([banco("C1", { saldoVencido: 200 })], {}, OPTIMISTA), CHICO);
+  assertEquals(ver([banco("B2")], {}, estandarCon({ riesgo: { problemaDePagoDeHoy: { cuentaLaMoraDeMontoChico: true } } })), NIEGA);
 });
 
 Deno.test("con el reporte de Equifax: un atraso serio regularizado es Deteriorado; castigado, en demanda o con algo atrasado hoy, sigue en Mal comportamiento (negocio, 2026-12-29)", () => {

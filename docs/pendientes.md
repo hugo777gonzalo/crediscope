@@ -35,7 +35,7 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   - **Cuatro personas que pasan a Negar, confirmadas por el negocio (2026-12-29).** `c-55e8fce1`, `c-d69e44a2` y `c-4bfd6514`, al perder el atenuante del ingreso; `c-cbc82344`, porque la cuota
     estimada de su cooperativa ya no deja que le alcance. En las cuatro el problema de pago es una letra B1 o B2 de un banco sin días informados. En
     tres no hay nada vencido; en `c-cbc82344` hay USD 57 en un tramo por antigüedad, que se lee desde la v42. **Cambia con riesgo-v8 (PR 346, sin
-    desplegar):** ya con Equifax, `c-d69e44a2` y `c-4bfd6514` están al día y no salen Negar; `c-cbc82344` sigue en Negar, con 55 días de atraso hoy;
+    desplegar):** ya con Equifax, `c-d69e44a2` y `c-4bfd6514` están al día y no salen Negar; `c-cbc82344`, con 55 días de atraso hoy, pasa a Revisar con riesgo-v9 (7.15);
     `c-55e8fce1` pasa a Revisar: sus 13 días con USD 0 vencidos cuentan como estar al día (`estandar-de-la-institucion.md`, 7.14).
   - **La mora como codeudor pesa como propia, y se queda así** (negocio, 2026-12-29): pesa más que la de un garante o, como mínimo, igual. Es lo que hace
     `mora-vigente.ts`, que sólo baja un tramo a `rol === "garante"`; la ficha `rie.garante` decía «garante o codeudor» y se corrigió. La B1 de `c-d69e44a2` y
@@ -46,9 +46,12 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   con una sesión de administrador.
 - **En producción desde el 2026-12-29: `estructura-v42`** (PR 336), lo vencido de bancos que viene en los tramos. No cambia ninguna salida. Cartera
   recalculada: 3.764 de 3.766 (quedan `c-77c9533b` en la v41 y `c-e35e6d40` en la v39).
-- **Construido, sin fusionar ni desplegar: un atraso ya regularizado va a Revisar** (`riesgo-v8`, `salida-base-v8`, `equifax-estructura-v6`;
+- **Fusionado (PR 346) y sin desplegar: un atraso ya regularizado va a Revisar** (`riesgo-v8`, `salida-base-v8`, `equifax-estructura-v6`;
   `estandar-de-la-institucion.md`, 7.14). Con la Base, 47 personas pasan de Negar a Revisar. **Al desplegar** hay que rehacer las estructuras de Equifax
   guardadas (`cargar-tablas-equifax.mjs --solo-con-estructura`): hasta entonces las personas con reporte siguen como hoy. **Falta** probarlo con el modelo.
+- **Construido y sin desplegar: un atraso de hoy por un monto chico va como mucho a Revisar** (`riesgo-v9` y `salida-base-v9`, ver
+  `estandar-de-la-institucion.md`, 7.15). Con la Base, 8 personas pasan de Negar a Revisar. Sin migración ni recálculo. **Al desplegar**, pasar a
+  `en_produccion` la ficha `rie.atraso_de_monto_chico`. **Falta** que el negocio apruebe el texto «Hoy tiene un atraso, por un monto chico.» y probarlo con el modelo.
 - **En producción desde el 2026-12-29: `riesgo-v7` y `equifax-estructura-v5`**, **sello vigente `49532346010c`** (PR 338), 13 de 13, sin migración
   (`estandar-de-la-institucion.md`, 7.13): lo castigado se suma al monto, muchos meses de un atraso serio son Mal comportamiento, una deuda comercial de menos
   de USD 50 no cuenta y un castigo grande deja a la IA en Revisar. Con la Base, 18 personas cambian de salida. Las 310 estructuras guardadas
