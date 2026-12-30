@@ -33,7 +33,8 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   seguridad, 85 de 85. En 20 personas, `capacidad-de-pago` y `estimar-ingreso` contestan lo mismo que antes con los mismos datos.
   - **Falta:** Capacidad de pago en la pantalla con una sesión real. La prueba de la API va en su punto, más abajo.
   - **Cuatro personas que pasan a Negar, confirmadas por el negocio (2026-12-29).** `c-55e8fce1`, `c-d69e44a2` y `c-4bfd6514`, al perder el atenuante del ingreso; `c-cbc82344`, porque la cuota
-    estimada de su cooperativa ya no deja que le alcance. En las cuatro el problema de pago es una letra B1 o B2 de un banco sin días informados, con USD 0 vencidos.
+    estimada de su cooperativa ya no deja que le alcance. En las cuatro el problema de pago es una letra B1 o B2 de un banco sin días informados. En
+    tres no hay nada vencido; en `c-cbc82344` hay USD 57 en un tramo por antigüedad que hoy no se lee (lo arregla el PR 336).
   - **La mora como codeudor pesa como propia, y se queda así** (negocio, 2026-12-29): pesa más que la de un garante o, como mínimo, igual. Es lo que hace
     `mora-vigente.ts`, que sólo baja un tramo a `rol === "garante"`; la ficha `rie.garante` decía «garante o codeudor» y se corrigió. La B1 de `c-d69e44a2` y
     `c-4bfd6514` es de una deuda así. **Falta** analizar las implicaciones legales, y con eso revisar que el resumen para la IA presenta esa deuda como
