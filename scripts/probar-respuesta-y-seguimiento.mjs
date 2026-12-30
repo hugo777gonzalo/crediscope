@@ -76,6 +76,8 @@ console.log("\n== Seguimiento");
   comprobar("«Nueva solicitud» no se anota a mano", Boolean(await error(() => seguir(negada.id, "nueva_solicitud"))), true);
 
   const antes = await solicitud({ estado: "en_evaluacion" });
+  // Un minuto atrás: creada y anotada en el mismo milisegundo, las dos marcas salían iguales y la prueba fallaba una de cada tres veces.
+  [antes.actualizada_el] = (await filas("update solicitudes set actualizada_el = now() - interval '1 minute' where id = $1 returning actualizada_el", [antes.id])).map((f) => f.actualizada_el);
   const [sinResponder] = await seguir(antes.id, "desiste");
   comprobar("Desistir durante la evaluación la deja quieta y cambia la marca que mira quien toma un paso", [sinResponder.estado, sinResponder.actualizada_el > antes.actualizada_el], ["en_evaluacion", true]);
   const evaluada = await solicitud();
