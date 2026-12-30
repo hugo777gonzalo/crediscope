@@ -336,7 +336,7 @@ El riesgo mide qué se puede romper. «Texto» quiere decir que sólo cambia lo 
    - La vigencia usa el parámetro que ya existía (`dias_validez_perfil`, 7 días) y va de 1 a 30 días. Lo cambia el administrador y lo lee
      quien analiza. Cada evaluación guarda los días con que se hizo. El corte de Equifax no se edita.
    - «Anular por duplicada» no entró.
-4. **La bandeja de solicitudes y la pantalla Personas. Construida el 2026-12-29** (171 y pantallas). Lo que se resolvió:
+4. **La bandeja de solicitudes y la pantalla Personas. Publicada el 2026-12-29** (171 y pantallas). Lo que se resolvió:
    - La bandeja da una fila por solicitud y abre en «Por decidir», con lo que vence antes arriba. Los estados, con su cantidad, son el filtro.
    - Personas muestra al entrar sólo las ya consultadas (decisión del negocio); las demás aparecen al buscarlas o con el filtro «Consulta».
    - El Expediente pasó al menú de Personas y su dirección es `/personas/<cédula>`; las anteriores siguen llegando. «Personas por segmento» se

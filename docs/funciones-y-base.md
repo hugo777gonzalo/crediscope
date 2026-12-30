@@ -164,7 +164,10 @@ cambia la regla misma.
   `solicitudes_por_estado()` y `personas_por_estado()` devuelven los números de arriba, con los mismos filtros. Son vistas de lectura con los
   permisos de quien pregunta. Medido con 24.000 solicitudes y 19.000 personas inventadas: las listas y los números, menos de 0,6 s.
   **Agrupar las solicitudes por cédula en una subconsulta tardaba más de un minuto** (el planificador rehacía el grupo por cada persona):
-  por eso va persona por persona, con el índice de la identificación.
+  por eso va persona por persona, con el índice de la identificación. En producción, el 2026-12-29, la primera página de Personas tardó 0,6 s:
+  casi todo es recorrer `resumen_por_persona`, porque ningún índice sigue ese orden.
+  **Una consulta con `--read-only` no puede leer estas dos vistas** (`permission denied for function`): las funciones que usan son sólo de
+  `authenticated` y `service_role`. Para revisar los datos se corre el SQL de la vista sobre las tablas.
 - **La API para instituciones (núcleo, 2026-10-21; desplegado y apagado para terceros).** Una evaluación
   de la API es una fila de `solicitudes` con `origen = 'api'` (139): los mismos pasos y
   módulos que usa la pantalla, y la `modalidad` decide cuáles corren (un flujo nuevo es una
