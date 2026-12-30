@@ -275,7 +275,10 @@ function dentroUltimos12Meses(fecha: unknown): boolean {
 // su saldo. Sin Equifax, la capacidad de pago le estima la cuota. Ningún otro campo cambia y no llega al modelo; un perfil anterior no lo trae.
 // estructura-v42 (2026-12-29): el vencido de bancos se lee también de los tramos por antigüedad cuando `mora` y `saldomora` vienen en cero
 // (ban.vencido@2). Cambian los montos en atraso de `comportamientoBancario`, propios y como garante o codeudor. La letra no se toca.
-export const PROCESS_VERSION = "estructura-v42"; // ver docs/estructura-estandarizada.md
+// estructura-v43 (negocio, 2026-12-26): `laboral.ingresoPromedioUltimos6Meses` usa sólo meses de los 12 que terminan en el corte del IESS
+// (emp.promedio@2). Sin ninguno va en null; hasta cuándo trabajó lo dice `continuidadLaboral.hasta`. Ninguna regla lo lee: sólo el modelo y
+// dos pantallas.
+export const PROCESS_VERSION = "estructura-v43"; // ver docs/estructura-estandarizada.md
 
 // corteIess: el corte vigente del registro del IESS. Llega de afuera
 // porque se deduce de los datos ya consultados (ver loadCorteIess) en

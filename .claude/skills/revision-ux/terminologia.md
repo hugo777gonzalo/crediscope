@@ -79,6 +79,7 @@ El resto de pantallas, pestañas y botones, en oración: «Personas por segmento
 | (las sugerencias de la IA iban sin título debajo de «Requisitos») | **Se recomienda Revisión Manual** | Negocio, 2026-12-25. Sólo cuando hay requisitos arriba: sin título se leían como obligatorias. |
 | (Capacidad de pago no aclaraba un ingreso que sale de lo que la persona ya paga) | **Ingreso sin verificar** | Negocio, 2026-12-25. Igual que en el Análisis. |
 | (la recomendación no decía qué regla dio la salida) | **Por qué: …**, con los 25 textos de `TEXTO_DEL_MOTIVO` (`textos-de-la-salida.ts`) | Negocio, 2026-12-25: aprobó 23 como están. Los dos de los atrasos, 2026-12-30: «Con atraso **histórico** y hoy está regularizado.» (sin el monto: sin Equifax sólo consta la letra) y «Hoy tiene un atraso, por un monto **menor**.», no «chico». Cambiar uno necesita su sí. |
+| (la tarjeta Estabilidad y trayectoria mostraba un promedio de 6 meses de hace años) | **Trabajó hasta Dic 2023** | Negocio, 2026-12-30. Sólo cuando no hay aportes en los últimos 12 meses y se sabe hasta cuándo trabajó; si no se sabe, un guion. |
 
 Se conservan, con el aviso «(retirado)», los nombres de procesos que tienen historial
 en Costos (`analizar-feedback`, `proponer-ajustes`, `correr-backtest`).

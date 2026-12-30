@@ -21,7 +21,7 @@
 
 import { ayudanteDelGrupo, type Emisor } from "../emisor.ts";
 import { type AnyRecord, type Fila, filasDe, num, parseFecha, refDeFila, refDeRespuesta, respuestaDe, textoDe } from "../lectura-del-crudo.ts";
-import { CODIGOS_DE_AFILIACION_PROPIA, codigoDeTipoDeEmpleador, mesClave } from "../lectura-del-iess.ts";
+import { CODIGOS_DE_AFILIACION_PROPIA, codigoDeTipoDeEmpleador, mesClave, mesMenos } from "../lectura-del-iess.ts";
 import { ahoraDe, aniosDesdeMs, mesesEntreFechas, parseFechaDDMMYYYY } from "../reloj.ts";
 import type { Calidad, CodigoDelCatalogo, Contexto, Descarte, Diferencia, DiferenciaEsperada, ElementoDeLista, Entidad, Hecho, MotivoDeNoDisponible, RefDeRegistro } from "../tipos.ts";
 import { CORTE_IESS_CONOCIDO, reglaDeTrabajo } from "../../fuentes-ingreso.ts";
@@ -59,7 +59,7 @@ export const CATALOGO: CodigoDelCatalogo[] = [
   codigo("lab.cargo.vigente", "texto", "Cargo del empleo actual de mayor salario", en("cargoVigente", null)),
   // El historial
   codigo("lab.empleadores.ultimos_24_meses", "cantidad", "Empleadores con evidencia de actividad en los últimos 24 meses", en("numeroEmpleadoresUltimos24Meses", 0), { recuento: "conteo" }),
-  codigo("lab.ingreso.promedio_6_meses", "usd", "Ingreso promedio de los últimos 6 meses con registro en el mecanizado", en("ingresoPromedioUltimos6Meses", null)),
+  codigo("lab.ingreso.promedio_6_meses", "usd", "Ingreso promedio de los últimos 6 meses con registro en el mecanizado, dentro de los 12 meses que terminan en el corte del IESS", en("ingresoPromedioUltimos6Meses", null)),
   codigo("lab.empleadores.historial", "cantidad", "Empleadores distintos entre el historial, el mecanizado y los aportes", en("historialEmpleosRegistrados", 0), { recuento: "conteo" }),
   codigo("lab.salario.mas_alto", "usd", "El salario más alto registrado entre el historial, el mecanizado y los aportes", en("salarioMasAltoRegistrado", null)),
   codigo("lab.antiguedad.empleo_actual_meses", "meses", "Antigüedad en el empleo actual, hasta el último aporte", en("antiguedadEmpleoActualMeses", null)),
@@ -82,6 +82,7 @@ export const CATALOGO: CodigoDelCatalogo[] = [
 // aplica y uno en que no (scripts/crudos-sinteticos/, campo `reglas`).
 export const REGLAS_QUE_MEZCLAN: string[] = [
   "emp.actual@1", // el empleo actual sale del mecanizado o, sin él, de los aportes del corte
+  "emp.promedio@2", // el ingreso promedio descarta los meses de hace más de un año (estructura-v43; la @1 no miraba de cuándo eran)
   "emp.union@1", // una entidad por empleador y fecha de ingreso, con una vista por fuente
   "emp.historial@1", // empleadores distintos entre tres fuentes: manda el RUC, sin RUC el nombre
   "emp.salario_mas_alto@1", // el máximo entre tres fuentes, citando qué registros lo sostienen
@@ -609,10 +610,13 @@ export function emitir(crudoSinTipo: unknown, contexto: Contexto, emisor: Emisor
     m.filas.push(f);
     porMes.set(mes, m);
   }
-  const ultimos6 = [...porMes.entries()].sort((a, b) => b[0].localeCompare(a[0])).slice(0, 6);
+  // Sólo los 12 meses que terminan en el corte, la misma ventana de `mesesConAporteUltimos12` (negocio, 2026-12-26). Sin ella se tomaban los
+  // 6 últimos meses que hubiera: en c-086ac777 eran de 2023, y el modelo lo leyó como una contradicción entre fuentes.
+  const desdeElPromedio = mesMenos(corte, 11);
+  const ultimos6 = [...porMes.entries()].filter(([mes]) => mes >= desdeElPromedio).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 6);
   const filasDelPromedio = ultimos6.flatMap(([, m]) => m.filas);
   const promedio6 = ultimos6.length ? Math.round((ultimos6.map(([, m]) => m.total).reduce((a, b) => a + b, 0) / ultimos6.length) * 100) / 100 : null;
-  emitirHecho("lab.ingreso.promedio_6_meses", "emp.actual@1", [MECANIZADO], promedio6, filasDelPromedio.map((f) => refDeFila(consulta, f, "personaIngreso")),
+  emitirHecho("lab.ingreso.promedio_6_meses", "emp.promedio@2", [MECANIZADO], promedio6, filasDelPromedio.map((f) => refDeFila(consulta, f, "personaIngreso")),
     { calidad: filasDelPromedio.length ? calidadDe(filasDelPromedio) : undefined, entidades: clavesDe(filasDelPromedio), fechaDelDato: ultimos6.length ? `${ultimos6[0][0]}-01` : null });
 
   // ---- El historial de empleadores y el salario más alto, de tres fuentes ----
