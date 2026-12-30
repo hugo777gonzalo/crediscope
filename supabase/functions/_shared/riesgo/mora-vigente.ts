@@ -71,7 +71,7 @@ export interface MoraVigenteDeLaPersona {
     evitaNegar: boolean;
     operaciones: string[];
   } | null;
-  /** No se ve ningún atraso de hoy (sin contar uno comercial por debajo del mínimo) y contestaron todas las fuentes de crédito, sin mirar las letras ya regularizadas. */
+  /** No se ve ningún atraso de hoy (sin contar uno comercial por debajo del mínimo ni uno corto con USD 0 vencidos) y contestaron todas las fuentes de crédito, sin mirar las letras ya regularizadas. */
   sinAtrasoDeHoy: boolean;
   /** Hoy al día en todo: A1 en bancos; 0 días en cooperativas, IESS y BIESS; sin castigo ni cobro judicial. */
   hoyAlDia: boolean | null;
@@ -272,7 +272,9 @@ function medirLaMora(entrada: EntradaDeRiesgo, e: EstandarDeLaInstitucion, conTo
   // Para decir que un atraso se regularizó no estorba una deuda comercial por debajo del mínimo, que no es un atraso (2.2): c-116aaabc debía USD 43.
   const minimo = e.riesgo.senales.retailAlCorte.valorVencidoMinimoUsd;
   const esPoco = (o: OperacionDeRiesgo) => o.sector === "comercial" && o.saldoVencido !== null && o.saldoVencido + (o.saldoCastigado ?? 0) < minimo;
-  const sinAtrasoDeHoy = !faltaUna && !entrada.operaciones.some((o) => esDeHoy(o) && enAtraso(o) && !esPoco(o));
+  // Tampoco un atraso corto sin nada vencido (negocio, 2026-12-29): c-55e8fce1 tenía 13 días y USD 0. Con el monto sin informar no se puede decir.
+  const esCortoSinVencido = (o: OperacionDeRiesgo) => o.diasDeMora !== null && o.diasDeMora <= mv.masDeDias && o.saldoVencido === 0 && !o.saldoNoDevenga && !o.saldoEnDemanda && !o.saldoCastigado;
+  const sinAtrasoDeHoy = !faltaUna && !entrada.operaciones.some((o) => esDeHoy(o) && enAtraso(o) && !esPoco(o) && !esCortoSinVencido(o));
 
   return { tramo, sectores, mandaElSector: manda, sectoresConMora, castigoOCobroJudicial, garanteDeUnaOperacionEnAtraso, soloComoGarante, regularizada: null, sinAtrasoDeHoy, hoyAlDia };
 }

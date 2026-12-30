@@ -8,25 +8,25 @@
   "base": {
    "aprobar": 618,
    "condicionado": 1829,
-   "revisar": 229,
+   "revisar": 234,
    "aprobacion_directa": 27,
    "cambio_de_condiciones": 304,
-   "negar": 573
+   "negar": 568
   },
   "conservadora": {
    "condicionado": 2090,
-   "revisar": 284,
+   "revisar": 291,
    "aprobar": 168,
    "cambio_de_condiciones": 129,
-   "negar": 909
+   "negar": 902
   },
   "optimista": {
    "aprobar": 796,
    "condicionado": 1827,
-   "revisar": 187,
+   "revisar": 190,
    "aprobacion_directa": 44,
    "cambio_de_condiciones": 191,
-   "negar": 535
+   "negar": 532
   }
  },
  "reglas": {
@@ -211,10 +211,10 @@
   },
   "rie.mora_desde_cuantos_dias": {
    "masEstricto": {
-    "cambianDeSalida": 6,
+    "cambianDeSalida": 7,
     "mejoran": 0,
-    "empeoran": 6,
-    "cambianSoloElDetalle": 5
+    "empeoran": 7,
+    "cambianSoloElDetalle": 6
    },
    "masFlexible": {
     "cambianDeSalida": 29,
@@ -242,13 +242,13 @@
     "cambianDeSalida": 8,
     "mejoran": 0,
     "empeoran": 8,
-    "cambianSoloElDetalle": 10
+    "cambianSoloElDetalle": 9
    },
    "masFlexible": {
-    "cambianDeSalida": 4,
-    "mejoran": 4,
+    "cambianDeSalida": 2,
+    "mejoran": 2,
     "empeoran": 0,
-    "cambianSoloElDetalle": 10
+    "cambianSoloElDetalle": 11
    }
   },
   "rie.que_monto_se_compara": {
@@ -362,16 +362,16 @@
   },
   "rie.decaimiento": {
    "masEstricto": {
-    "cambianDeSalida": 62,
+    "cambianDeSalida": 60,
     "mejoran": 0,
-    "empeoran": 62,
-    "cambianSoloElDetalle": 31
+    "empeoran": 60,
+    "cambianSoloElDetalle": 32
    },
    "masFlexible": {
-    "cambianDeSalida": 31,
-    "mejoran": 31,
+    "cambianDeSalida": 28,
+    "mejoran": 28,
     "empeoran": 0,
-    "cambianSoloElDetalle": 29
+    "cambianSoloElDetalle": 31
    }
   },
   "rie.superado": {
@@ -390,16 +390,16 @@
   },
   "rie.atraso_largo": {
    "masEstricto": {
-    "cambianDeSalida": 9,
-    "mejoran": 2,
-    "empeoran": 7,
-    "cambianSoloElDetalle": 6
+    "cambianDeSalida": 6,
+    "mejoran": 0,
+    "empeoran": 6,
+    "cambianSoloElDetalle": 8
    },
    "masFlexible": {
-    "cambianDeSalida": 10,
-    "mejoran": 10,
+    "cambianDeSalida": 9,
+    "mejoran": 9,
     "empeoran": 0,
-    "cambianSoloElDetalle": 5
+    "cambianSoloElDetalle": 6
    }
   },
   "rie.atrasos_repetidos": {
@@ -432,10 +432,10 @@
   },
   "rie.atraso_regularizado": {
    "masEstricto": {
-    "cambianDeSalida": 42,
+    "cambianDeSalida": 47,
     "mejoran": 0,
-    "empeoran": 42,
-    "cambianSoloElDetalle": 13
+    "empeoran": 47,
+    "cambianSoloElDetalle": 14
    },
    "masFlexible": null
   },
@@ -450,14 +450,14 @@
   },
   "rie.casas_comerciales_minimo": {
    "masEstricto": {
-    "cambianDeSalida": 14,
+    "cambianDeSalida": 19,
     "mejoran": 0,
-    "empeoran": 14,
-    "cambianSoloElDetalle": 9
+    "empeoran": 19,
+    "cambianSoloElDetalle": 10
    },
    "masFlexible": {
-    "cambianDeSalida": 3,
-    "mejoran": 3,
+    "cambianDeSalida": 4,
+    "mejoran": 4,
     "empeoran": 0,
     "cambianSoloElDetalle": 3
    }
@@ -479,8 +479,8 @@
     "cambianSoloElDetalle": 3
    },
    "masFlexible": {
-    "cambianDeSalida": 23,
-    "mejoran": 23,
+    "cambianDeSalida": 24,
+    "mejoran": 24,
     "empeoran": 0,
     "cambianSoloElDetalle": 5
    }
@@ -970,7 +970,7 @@
     "cambianDeSalida": 0,
     "mejoran": 0,
     "empeoran": 0,
-    "cambianSoloElDetalle": 2147
+    "cambianSoloElDetalle": 2142
    },
    "masFlexible": null
   },
@@ -1020,13 +1020,13 @@
     "cambianDeSalida": 0,
     "mejoran": 0,
     "empeoran": 0,
-    "cambianSoloElDetalle": 63
+    "cambianSoloElDetalle": 59
    },
    "masFlexible": {
     "cambianDeSalida": 0,
     "mejoran": 0,
     "empeoran": 0,
-    "cambianSoloElDetalle": 264
+    "cambianSoloElDetalle": 258
    }
   },
   "ia.cuando_se_cumple_un_atenuante": {
@@ -1034,13 +1034,13 @@
     "cambianDeSalida": 0,
     "mejoran": 0,
     "empeoran": 0,
-    "cambianSoloElDetalle": 19
+    "cambianSoloElDetalle": 18
    },
    "masFlexible": {
     "cambianDeSalida": 0,
     "mejoran": 0,
     "empeoran": 0,
-    "cambianSoloElDetalle": 15
+    "cambianSoloElDetalle": 13
    }
   },
   "ia.definiciones_de_los_atenuantes": {

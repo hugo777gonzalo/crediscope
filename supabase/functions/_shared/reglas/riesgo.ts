@@ -278,7 +278,7 @@ export const FICHAS_DE_RIESGO = delPaso("riesgo", [
   {
     ...R, id: "rie.atraso_regularizado", seccion: "Atrasos pasados", nombre: "Un atraso que ya se regularizó", ajusta: "libre", estado: "sin_desplegar",
     queDice: "Quien tuvo un atraso serio y hoy está al día va a Revisar y no a Negar, y la institución decide. Una deuda castigada, en demanda judicial o con una demanda de cobro sigue negando.",
-    queMide: "Con el reporte de Equifax: que hoy no haya ningún atraso y que ninguna deuda haya estado castigada ni en demanda en los últimos 24 meses. Sin reporte: que la deuda de banco con letra de atraso no tenga nada vencido hoy.",
+    queMide: "Con el reporte de Equifax: que hoy no haya ningún atraso (hasta 30 días con 0 dólares vencidos cuenta como estar al día) y que ninguna deuda haya estado castigada ni en demanda en los últimos 24 meses. Sin reporte: que la deuda de banco con letra de atraso no tenga nada vencido hoy.",
     paraQue: "No tratar como mora de hoy un problema que la persona ya resolvió.",
     siSeEndurece: "Con Negar, un atraso ya regularizado pesa como si fuera de hoy.", siSeAfloja: "Revisar es lo más flexible: la regla no aprueba a quien antes negaba.",
     ejemplo: "Un banco la califica B1 y no tiene nada vencido: Revisar, si no hay otro problema. La misma letra con 200 dólares vencidos es mora de hoy.",

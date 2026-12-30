@@ -47,9 +47,9 @@ Son **137 reglas** en 9 pasos. 91 las puede ajustar la institución, 34 sólo Cr
 | Qué pesa un atraso corto | Riesgo de pago | Medio (1,6%) | Medio | La institución, con topes |
 | El resultado depende de una cuota estimada | Capacidad de pago | Medio (1,6%) | Medio | CrediScope |
 | Sin evidencia de ingreso ni historial | Límites | Medio (1,4%) | Alto | La institución, con topes |
+| Un atraso que ya se regularizó | Riesgo de pago | Medio (1,3%) | Medio | La institución, libre |
 | Cuándo alcanza justo | Capacidad de pago | Medio (1,3%) | Medio | La institución, con topes |
 | Calificación en bancos | Riesgo de pago | Medio (1,2%) | Alto | La institución, con topes |
-| Un atraso que ya se regularizó | Riesgo de pago | Medio (1,2%) | Medio | La institución, libre |
 | Persona expuesta políticamente | Controles | Medio (1,1%) | Alto | La institución, con topes |
 | Las casas comerciales son historial | Riesgo de pago | Medio (1,1%) | Medio | CrediScope |
 | Con riesgo Con observaciones | Decisión | Medio (1%) | Alto | La institución, con topes |
@@ -548,7 +548,7 @@ Con más de 30 días de atraso, el monto vencido decide: poco se acepta, algo m�
 - **Ejemplo**: Debe 120 dólares vencidos hace 45 días en un banco: supera 30 y no llega a 150, así que va a Revisar.
 - **A tener en cuenta**: Los montos se revisan cada enero. En las deudas comerciales de Equifax se suma lo castigado, y las de menos de 50 dólares no cuentan. En bancos sin buró no hay monto por operación: manda la calificación. Las casas comerciales de Proveedor_Info_1 van al historial, no acá: ese umbral actúa sobre todo con buró.
 - **De dónde sale**: el buró de bancos, las tarjetas Diners, las cooperativas, los préstamos del BIESS, Equifax
-- **Impacto**: Bajo: a 8 personas (0,2%) les cambia la salida al moverla un paso. A otras 10 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Bajo: a 8 personas (0,2%) les cambia la salida al moverla un paso. A otras 11 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Montos altos aprueban a quien hoy no paga.
 - **Quién la ajusta**: La institución, con topes. De 0 a 100.000 dólares; el de aceptar nunca mayor que el de Revisar.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
@@ -821,7 +821,7 @@ Un atraso pesa menos con el tiempo, con cortes a los 6, 12 y 24 meses. Si ya se 
 - **Ejemplo**: Un atraso de 40 días hace 9 meses, ya superado: pesa como Con observaciones. El mismo sin superar: Revisar.
 - **A tener en cuenta**: Sin buró casi no hay historia: sólo lo de casas comerciales a su corte. El primer corte también decide hasta cuándo vale un reporte de buró. Un mes informado con 0 dólares vencidos cuenta como monto desconocido: mientras es reciente lleva a Revisar.
 - **De dónde sale**: Equifax, las casas comerciales
-- **Impacto**: Medio: a 62 personas (1,7%) les cambia la salida al moverla un paso. A otras 31 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Medio: a 60 personas (1,7%) les cambia la salida al moverla un paso. A otras 32 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Con cortes cortos se aprueba a quien salió de mora hace poco.
 - **Quién la ajusta**: La institución, con topes. De 1 a 120 meses, en orden creciente.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
@@ -862,7 +862,7 @@ Un atraso de más de 90 días es largo: tarda un corte más en perder peso y nun
 - **Si se afloja**: Con 120, un trimestre impago cuenta como uno corto.
 - **A tener en cuenta**: Noventa días es el corte habitual de incumplimiento en el sistema financiero.
 - **De dónde sale**: Equifax, las casas comerciales, las cooperativas
-- **Impacto**: Bajo: a 10 personas (0,3%) les cambia la salida al moverla un paso. A otras 6 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Bajo: a 9 personas (0,3%) les cambia la salida al moverla un paso. A otras 8 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Cambia cuánto dura un atraso.
 - **Quién la ajusta**: La institución, con topes. De 31 a 365 días.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
@@ -921,14 +921,14 @@ Con 6 meses o más de atrasos serios en los últimos 24, y uno de más de 180 d�
 
 Quien tuvo un atraso serio y hoy está al día va a Revisar y no a Negar, y la institución decide. Una deuda castigada, en demanda judicial o con una demanda de cobro sigue negando.
 
-- **Qué mide**: Con el reporte de Equifax: que hoy no haya ningún atraso y que ninguna deuda haya estado castigada ni en demanda en los últimos 24 meses. Sin reporte: que la deuda de banco con letra de atraso no tenga nada vencido hoy.
+- **Qué mide**: Con el reporte de Equifax: que hoy no haya ningún atraso (hasta 30 días con 0 dólares vencidos cuenta como estar al día) y que ninguna deuda haya estado castigada ni en demanda en los últimos 24 meses. Sin reporte: que la deuda de banco con letra de atraso no tenga nada vencido hoy.
 - **Para qué**: No tratar como mora de hoy un problema que la persona ya resolvió.
 - **Si se endurece**: Con Negar, un atraso ya regularizado pesa como si fuera de hoy.
 - **Si se afloja**: Revisar es lo más flexible: la regla no aprueba a quien antes negaba.
 - **Ejemplo**: Un banco la califica B1 y no tiene nada vencido: Revisar, si no hay otro problema. La misma letra con 200 dólares vencidos es mora de hoy.
 - **A tener en cuenta**: Sin Equifax no se sabe cuándo fue el atraso ni cuánto duró: la letra sólo dice que lo hubo. Vale igual para una deuda propia, como codeudor o como garante. Quien antes negaba por ese atraso no pasa de Revisar, tampoco con la IA. Si además no le alcanza la capacidad de pago, o tiene otro problema de hoy, puede salir Negar por ese otro motivo. Una deuda refinanciada figura como regularizada: por eso la mira la institución. La mora en casas comerciales que informa Proveedor_Info_1 no entra: esa fuente no dice si después se pagó.
 - **De dónde sale**: el buró de bancos, las tarjetas Diners, Equifax
-- **Impacto**: Medio: a 42 personas (1,2%) les cambia la salida al moverla un paso. A otras 13 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Medio: a 47 personas (1,3%) les cambia la salida al moverla un paso. A otras 14 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Decide si un atraso que ya pasó llega a un analista o niega solo.
 - **Quién la ajusta**: La institución, libre.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, falta publicarla.
@@ -968,7 +968,7 @@ Una deuda atrasada de menos de 50 dólares en una casa comercial, una telefónic
 - **Si se afloja**: Con más, se dejan de ver deudas de verdad.
 - **A tener en cuenta**: Si la fuente no informa el monto, el atraso cuenta.
 - **De dónde sale**: las casas comerciales, Equifax
-- **Impacto**: Bajo: a 14 personas (0,4%) les cambia la salida al moverla un paso. A otras 9 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Bajo: a 19 personas (0,5%) les cambia la salida al moverla un paso. A otras 10 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Bajo. Son montos chicos.
 - **Quién la ajusta**: La institución, con topes. De 0 a 10.000 dólares.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
@@ -1013,7 +1013,7 @@ Una demanda de un banco o una empresa es Mal comportamiento hasta los 2 años, D
 - **Ejemplo**: Una cooperativa la demandó en 2023 y hoy es 2026: pasaron 3 años, así que es Deteriorado y se le pide el certificado del juicio.
 - **A tener en cuenta**: La fuente trae sólo el año: «2 años» puede ser casi 3. Una demanda sin fecha se cuenta como reciente.
 - **De dónde sale**: las demandas
-- **Impacto**: Bajo: a 23 personas (0,6%) les cambia la salida al moverla un paso. A otras 5 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Bajo: a 24 personas (0,7%) les cambia la salida al moverla un paso. A otras 5 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Un plazo corto aprueba a quien fue demandado hace poco.
 - **Quién la ajusta**: La institución, con topes. De 1 a 10 años; el segundo plazo, mayor que el primero.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
@@ -2277,7 +2277,7 @@ La IA puede subir o bajar la salida un escalón: por ejemplo, de Revisar a Aprob
 - **Si se afloja**: Con 2, puede pasar de Revisar a Aprobar de un salto.
 - **A tener en cuenta**: Con 0 escalones, la IA tampoco puede recomendar Aprobar con Mal comportamiento. Nunca pasa del límite de un control ni de la tabla de ingreso e historial. La medición muestra a cuántas personas les cambia el margen, no la salida: eso depende de lo que decida la IA.
 - **De dónde sale**: ninguna: es una definición
-- **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 2.147 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 2.142 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Más escalones es más decisión sin una regla detrás.
 - **Quién la ajusta**: CrediScope.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
@@ -2418,7 +2418,7 @@ Ocho hechos a favor, del que más pesa al que menos. Para subir hace falta uno d
 - **Si se afloja**: Con ocho, cualquier atenuante alcanza.
 - **A tener en cuenta**: Lo que no se pudo medir no juega en contra. Sin buró no se miden los doce meses ni la baja de la deuda. La medición muestra a cuántas personas les cambia el margen, no la salida: eso depende de lo que decida la IA.
 - **De dónde sale**: el buró de bancos, las cooperativas, los préstamos del BIESS, los aportes al IESS, las casas comerciales, Equifax
-- **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 264 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 258 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Alto. Decide cuándo se puede revertir un Negar.
 - **Quién la ajusta**: CrediScope.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
@@ -2440,7 +2440,7 @@ Deuda al día: desde 500 dólares. Estabilidad: 12 meses. Sin atrasos: 12 meses.
 - **Si se afloja**: Con menos, se cumplen por cosas menores.
 - **A tener en cuenta**: La medición muestra a cuántas personas les cambia el margen, no la salida: eso depende de lo que decida la IA.
 - **De dónde sale**: el buró de bancos, las cooperativas, los aportes al IESS, los empleos registrados en el IESS, Equifax
-- **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 19 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
+- **Impacto**: Bajo: a 0 personas (0%) les cambia la salida al moverla un paso. A otras 18 les cambia sólo el score, los requisitos, la oferta o el margen de la IA.
 - **Riesgo**: Medio. Cambia cuántos casos puede revertir la IA.
 - **Quién la ajusta**: CrediScope.
 - **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.

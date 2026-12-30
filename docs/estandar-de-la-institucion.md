@@ -1497,14 +1497,13 @@ Medido con el crédito de referencia y antes de la IA, contra el código de prod
 | Aprobar | 645 | 645 | 168 | 168 | 840 | 840 |
 | Cambio de Condiciones | 304 | 304 | 129 | 129 | 191 | 191 |
 | Aprobado con Requisitos | 1.829 | 1.829 | 2.090 | 2.090 | 1.827 | 1.827 |
-| Revisar | 187 | 229 | 239 | 284 | 166 | 187 |
-| Negar | 615 | 573 | 954 | 909 | 556 | 535 |
+| Revisar | 187 | 234 | 239 | 291 | 166 | 190 |
+| Negar | 615 | 568 | 954 | 902 | 556 | 532 |
 
-Con la Base cambian 42 personas, todas de Negar a Revisar: 35 sin Equifax y 7 con Equifax. No se probó con el modelo.
+Con la Base cambian 47 personas, todas de Negar a Revisar: 35 sin Equifax y 12 con Equifax. No se probó con el modelo.
 
-**Por decidir:** 5 personas con Equifax siguen en Negar por un atraso pasado y hoy sólo tienen atrasos de 1 a 27 días con USD 0 vencidos (`c-55e8fce1` es
-una). No están al día en sentido estricto, y para el resto de las reglas un atraso de hasta 30 días no es un problema de pago de hoy. Medido: si
-esos atrasos contaran como estar al día, las 5 pasarían a Revisar y no cambiaría nadie más con la Base (Conservadora 7, Optimista 3).
+**Hasta 30 días con USD 0 vencidos cuenta como estar al día** (negocio, 2026-12-29; `riesgo.moraVigente.masDeDias`), sólo para esta regla: el atraso corto sigue
+dejando el riesgo en Con observaciones. Son 5 de las 47 personas de la Base (`c-55e8fce1` es una), 7 de la Conservadora y 3 de la Optimista.
 
 ## 8. Decisiones que quedan para el negocio
 

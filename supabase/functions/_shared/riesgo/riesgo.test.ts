@@ -789,6 +789,9 @@ Deno.test("con el reporte de Equifax: un atraso serio regularizado es Deteriorad
   // Una cuenta comercial de menos de USD 50 no es un atraso; una de 80, sí (c-116aaabc).
   const comercial = (vencido: number) => op({ sistema: "comercial", diasDeMora: 47, saldoVencido: vencido, saldoCastigado: 0, delBuro: true });
   assertEquals([conMeses([mes()], {}, [comercial(43)]).nivel, conMeses([mes()], {}, [comercial(80)]).nivel], ["deteriorado", "mal_comportamiento"]);
+  // Hasta 30 días con USD 0 vencidos cuenta como estar al día (c-55e8fce1); con 31 días, con algo vencido o sin el monto, no.
+  assertEquals([coop(30, 0), coop(31, 0), coop(13, 1), coop(13, null), coop(13, 0, { saldoNoDevenga: 90 })].map((o) => conMeses([mes()], {}, [o]).nivel),
+    ["deteriorado", "mal_comportamiento", "mal_comportamiento", "mal_comportamiento", "mal_comportamiento"]);
   // Una demanda de cobro reciente niega por su cuenta.
   assertEquals(conMeses([mes()], { demandasDeCobro: [{ anio: 2026, quienDemanda: "institucion_financiera" }] }).nivel, "mal_comportamiento");
 });
