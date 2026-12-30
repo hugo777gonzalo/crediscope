@@ -966,6 +966,15 @@ interface StandardClientProfile {
 >   (`recalcular-grupos.mjs --grupos=riesgoJudicialCrediticio,riesgoJudicialCivil,riesgoSeguridadCiudadana --bloqueo`),
 >   con el sí del negocio.
 
+> **estructura-v42 (2026-12-29: lo vencido de bancos que viene sólo en los tramos por antigüedad). Sin desplegar**
+> - **Por qué:** con `mora` y `saldomora` en cero, Proveedor_Info_1 manda lo vencido en `saldo0_1` a `mas_36`. No se leían porque en otras filas suman
+>   1,00; esas traen siempre `mora`. En el respaldo del 2026-10-03, 99 deudas (USD 164.538) figuraban con USD 0 vencido.
+> - **Qué cambia:** los montos en atraso de `comportamientoBancario`, propios y como garante o codeudor (`ban.vencido@2`). La letra no se toca.
+> - **Comprobado con Equifax al mismo corte:** 17 de 17 iguales a su vencido.
+> - **Medido en seco, plantilla Base, sobre las 214 personas con letra B1 a E y tramos sin leer (332 deudas, USD 613.305):** cambia el monto propio en
+>   atraso de 194; la salida, el nivel de riesgo y el motivo no cambian en ninguna. En el respaldo, las filas así tienen todas letra B1 o peor.
+> - **Falta, con el sí del negocio:** desplegar y recalcular (`recalcular-grupos.mjs --grupos=comportamientoBancario`, sin costo).
+
 > **estructura-v41 (negocio, 2026-12-28: las operaciones de cooperativas que llegan sin su cuota). Sin desplegar**
 > - La v40 es la de la licencia, las multas y los seguros sin respuesta (otro PR, del mismo día).
 > - **Por qué:** Proveedor_Info_1 manda «0.0» en la cuota de algunas operaciones al día que en Equifax sí tienen una. La capacidad de pago las

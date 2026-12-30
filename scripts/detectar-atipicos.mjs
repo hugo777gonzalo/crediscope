@@ -45,6 +45,7 @@ const SALIDA = path.resolve(RAIZ, arg("salida", `research/atipicos-${HOY}.xlsx`)
 const ANIO = 365.25 * 86_400_000;
 
 const { categoriaDeDemanda, CATEGORIA_COBRO } = await import(pathToFileURL(path.join(RAIZ, "supabase/functions/_shared/demandas.ts")).href);
+const { enAtraso: atrasoBuro } = await import(pathToFileURL(path.join(RAIZ, "supabase/functions/_shared/hechos/lectura-del-crudo.ts")).href);
 const { ETIQUETA_ESTADO } = await import(pathToFileURL(path.join(RAIZ, "supabase/functions/_shared/nombres-ingresos.ts")).href);
 
 const env = Object.fromEntries(fs.readFileSync(path.join(RAIZ, ".env.functions"), "utf8").split(/\r?\n/)
@@ -175,7 +176,6 @@ function operacionesBuro(raw) {
   return [...(raw?.buroCreditoSuper?.data?.datosSuper ?? []), ...(raw?.buroCreditoDiners?.data?.datosSuper ?? [])]
     .filter((o) => o.riesgo !== "G" && o.riesgo !== "C");
 }
-const atrasoBuro = (o) => (n(o.saldomora) || n(o.mora)) + n(o.noDevengaInteres) + n(o.judicial) + n(o.castigo);
 const ingresoConfirmado = (pm) => pm?.fuentesIngreso?.estado === ETIQUETA_ESTADO.confirmada;
 
 // Lo que hay en contra en el perfil del modelo, sin el ingreso. Vacío = nada.
