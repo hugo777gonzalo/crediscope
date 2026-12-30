@@ -750,7 +750,7 @@ Estar en la lista de mal pagador es Mal comportamiento.
 
 Si garantiza una deuda en mora de otra persona, pesa un escalón menos que si fuera propia.
 
-- **Qué mide**: Las deudas en atraso donde figura como garante o codeudor.
+- **Qué mide**: Las deudas en atraso donde figura como garante. Como codeudor pesan igual que las propias.
 - **Para qué**: El atraso es de otro, pero la obligación también es suya si ese otro no paga.
 - **Si se endurece**: Pesa igual que una mora propia.
 - **Si se afloja**: Ya es la opción más suave.
@@ -2470,7 +2470,7 @@ Para decir que el ingreso sube, además de los últimos seis meses, el de hoy ti
 - **Impacto**: Bajo: a 3 personas (menos de 0,1%) les cambia la salida al moverla un paso.
 - **Riesgo**: Medio. Un alza que no es tal deja en Revisar a quien hoy no paga.
 - **Quién la ajusta**: La institución, con topes. De 0% a 50%.
-- **Dónde rige**: Con y sin buró. Igual para todos los productos. Lista, falta publicarla.
+- **Dónde rige**: Con y sin buró. Igual para todos los productos. En producción.
 - **En el código**: `ia.ingreso_mayor_que_hace_un_anio` · `riesgo/atenuantes.ts`
 
 | Valor | Base | Conservadora | Optimista |

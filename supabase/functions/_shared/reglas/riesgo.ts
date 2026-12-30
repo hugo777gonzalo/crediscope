@@ -178,7 +178,7 @@ export const FICHAS_DE_RIESGO = delPaso("riesgo", [
   {
     ...R, id: "rie.garante", seccion: "Mora de hoy", nombre: "Mora como garante", ajusta: "con_topes",
     queDice: "Si garantiza una deuda en mora de otra persona, pesa un escalón menos que si fuera propia.",
-    queMide: "Las deudas en atraso donde figura como garante o codeudor.",
+    queMide: "Las deudas en atraso donde figura como garante. Como codeudor pesan igual que las propias.",
     paraQue: "El atraso es de otro, pero la obligación también es suya si ese otro no paga.",
     siSeEndurece: "Pesa igual que una mora propia.", siSeAfloja: "Ya es la opción más suave.",
     aTenerEnCuenta: ["Cualquier garantía en atraso quita la Aprobación Directa."],
