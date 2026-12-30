@@ -78,13 +78,13 @@ escriben afuera del repositorio: cada uno se hace con el sí del negocio.
 
 - **En una base nueva no falta ninguno.** La línea base quita todo y da, objeto por objeto, lo
   que tiene la plantilla: no depende de lo que la plataforma dé por omisión. `anon` no tiene nada.
-- **En la plantilla, `authenticated` tiene de más**, heredado de los permisos que Supabase daba:
-  - en 45 de 66 tablas tiene todos, también `TRUNCATE`, que la RLS no frena. En la prueba,
+- **En la plantilla, `authenticated` tenía de más** hasta la 170, heredado de los permisos que Supabase daba:
+  - en 45 de 66 tablas tenía todos, también `TRUNCATE`, que la RLS no frena. En la prueba,
     una sesión vacía `lab_eventos`; `audit_log` lo rechaza por su disparador, y `clients` y `profiles`,
     porque arrastran una tabla protegida. No hay camino desde afuera: PostgREST no expone `TRUNCATE`;
-  - en 33 tablas puede insertar, cambiar o borrar sin que haya una política para eso. Hoy la RLS lo
-    deja en 0 filas: si alguien suma una política por error, no queda una segunda barrera.
-- **La corrige la migración 170** (escrita el 2026-12-28, sin aplicar): `authenticated` queda con lo que sus
+  - en 33 tablas podía insertar, cambiar o borrar sin que hubiera una política para eso. La RLS lo
+    dejaba en 0 filas, pero sin una segunda barrera si alguien sumaba una política por error.
+- **Lo corrigió la migración 170** (aplicada el 2026-12-29): `authenticated` queda con lo que sus
   políticas usan, calculado desde las políticas de cada base, y sin `TRUNCATE`, `TRIGGER`, `REFERENCES` ni
   `MAINTAIN`, tampoco por omisión. La lectura, `service_role` y `anon` no cambian. Llega sola a las bases
   nuevas por el corredor.
