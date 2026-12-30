@@ -83,10 +83,10 @@ plegado (se lo marca como `mes-iso`).
 
 ## Para entrar a un expediente sin escribir una cédula
 
-La cédula no se escribe en una dirección ni en un mensaje. Se abre desde la bandeja:
+La cédula no se escribe en una dirección ni en un mensaje. Se abre desde Personas:
 
 ```js
-const a = [...document.querySelectorAll('a[href^="/solicitudes/"]')][3]; a.click();   // el 4.º «Abrir»
+const a = [...document.querySelectorAll('a.crediscope-abrir')][3]; a.click();   // el 4.º «Abrir»
 ```
 
 O con la última persona vista (la que guarda `ultimaCedula.js`), sin que la cédula pase por
@@ -95,7 +95,7 @@ el chat: sirve para las pestañas de la persona y para `recorrer()`.
 ```js
 location.assign('/buro/' + localStorage.getItem('crediscope_ultima_cedula'))
 const c = localStorage.getItem('crediscope_ultima_cedula');
-await __revisionUx.recorrer(['/perfil/' + c, '/capacidad/' + c, '/solicitudes/' + c])
+await __revisionUx.recorrer(['/perfil/' + c, '/capacidad/' + c, '/personas/' + c])
 ```
 
 **La cédula igual aparece** en la dirección que devuelve cada herramienta del panel y en las

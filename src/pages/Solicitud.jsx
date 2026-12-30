@@ -148,7 +148,7 @@ export default function Solicitud() {
     avanzar(s);
   }
 
-  if (s.estado === "evaluada" && !fallido && s.client_id) return <Navigate to={`/solicitudes/${encodeURIComponent(s.identificacion)}?solicitud=${s.id}`} replace />;
+  if (s.estado === "evaluada" && !fallido && s.client_id) return <Navigate to={`/personas/${encodeURIComponent(s.identificacion)}?solicitud=${s.id}`} replace />;
 
   return (
     <div>
@@ -175,13 +175,13 @@ export default function Solicitud() {
           ) : null}
         </div>
         {s.client_id ? (
-          <Link className="crediscope-btn crediscope-btn-ghost" to={`/solicitudes/${s.identificacion}?solicitud=${s.id}`}>
+          <Link className="crediscope-btn crediscope-btn-ghost" to={`/personas/${s.identificacion}?solicitud=${s.id}`}>
             Ver el Expediente
           </Link>
         ) : null}
       </div>
 
-      <OtrasSolicitudes otras={otrasDeLaPersona(deLaPersona?.solicitudes, s.id)} irATodas={s.client_id ? `/solicitudes/${s.identificacion}` : null} />
+      <OtrasSolicitudes otras={otrasDeLaPersona(deLaPersona?.solicitudes, s.id)} irATodas={s.client_id ? `/personas/${s.identificacion}` : null} />
 
       {/* Terminada, lo que importa es el resultado: los pasos se pliegan. En curso o con un fallo, a la vista. */}
       {s.estado === "evaluada" && !fallido ? (

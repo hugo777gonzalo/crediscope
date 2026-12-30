@@ -294,7 +294,7 @@ export async function getSolicitud(id) {
 }
 
 // Lo que hace falta para decir en qué está una solicitud y qué se le contestó (`textoDeLaSolicitud()`): una lista que pida menos la nombra mal.
-const PARA_NOMBRAR_LA_SOLICITUD = "id, identificacion, modalidad, monto, plazo_meses, estado, pasos, intentos, creada_el, decision, decision_motivo, decidida_el, decisiones, seguimiento";
+export const PARA_NOMBRAR_LA_SOLICITUD = "id, identificacion, modalidad, monto, plazo_meses, estado, pasos, intentos, creada_el, decision, decision_motivo, decidida_el, decisiones, seguimiento";
 
 export async function getSolicitudesRecientes({ limite = 8 } = {}) {
   const { data, error } = await supabase
@@ -970,120 +970,6 @@ export async function contarPerfilesDeLote(id) {
   return count ?? 0;
 }
 
-// ---------- La bandeja de solicitudes ----------
-// Una fila por persona consultada, con su último Perfil del Cliente y
-// su último Análisis con IA. El "quedarse con el último" lo resuelve la
-// vista bandeja_solicitudes (063) en la base: traerse la cartera entera
-// al navegador para descartar el 60% no escala, y a 2.681 perfiles con
-// el JSON completo adentro ya se nota.
-//
-// Los filtros y el orden viajan al servidor por la misma razón. La
-// paginación es por rango (`range`), que es lo que PostgREST entiende.
-
-export const BANDEJA_POR_PAGINA = 50;
-
-// Cada orden nombra una columna de la vista. Se declara acá y no se
-// arma con texto libre desde la pantalla: una columna inventada en la
-// URL se convertiría en un error de PostgREST en la cara del analista.
-export const ORDENES_BANDEJA = {
-  reciente: { columna: "ultima_actividad", asc: false, texto: "Más reciente" },
-  antiguo: { columna: "ultima_actividad", asc: true, texto: "Más antiguo" },
-  score_alto: { columna: "score", asc: false, texto: "Score más alto" },
-  score_bajo: { columna: "score", asc: true, texto: "Score más bajo" },
-  piso_alto: { columna: "fuente_piso_ingreso", asc: false, texto: "Mayor ingreso reportado al IESS" },
-  piso_bajo: { columna: "fuente_piso_ingreso", asc: true, texto: "Menor ingreso reportado al IESS" },
-};
-
-// `desde`/`hasta` llegan como día suelto (2026-09-15) y se expanden al
-// día completo en hora de Ecuador -- ver fechas.js. Sin eso, "hasta el
-// 15" dejaba afuera todo lo del 15 después de medianoche.
-function filtrosBandeja({ desde, hasta, busqueda, recomendacion, segmento, estado, origen }) {
-  return {
-    p_desde: desde ? inicioDelDia(desde) : null,
-    p_hasta: hasta ? finDelDia(hasta) : null,
-    p_busqueda: busqueda ? busqueda.trim() : null,
-    p_recomendacion: recomendacion || null,
-    p_segmento: segmento || null,
-    p_estado: estado || null,
-    p_origen: origen || null,
-  };
-}
-
-// Las que hay que volver a consultar van al final en cualquier orden. En el QA
-// del 2026-11-05 la bandeja abría con una consulta incompleta arriba de todo
-// (un expediente vacío como primera vista). La vista no tiene una columna para
-// ordenar por estado, así que se piden dos partes y se pagina sobre las dos.
-const ESTADOS_AL_FINAL = ["consulta_incompleta", "consulta_fallida"];
-
-export async function getBandejaSolicitudes(filtros = {}) {
-  const { orden = "reciente", pagina = 0, porPagina = BANDEJA_POR_PAGINA } = filtros;
-  const f = filtrosBandeja(filtros);
-  const criterio = ORDENES_BANDEJA[orden] ?? ORDENES_BANDEJA.reciente;
-
-  function consulta({ alFinal, soloContar = false }) {
-    // Sin las personas sintéticas de Aval (118); se siguen abriendo por su
-    // cédula desde el expediente.
-    let q = supabase
-      .from("bandeja_solicitudes")
-      .select("*", { count: "exact", head: soloContar })
-      .eq("es_sintetico", false);
-    q = alFinal ? q.in("estado", ESTADOS_AL_FINAL) : q.not("estado", "in", `(${ESTADOS_AL_FINAL.join(",")})`);
-
-    if (f.p_desde) q = q.gte("ultima_actividad", f.p_desde);
-    if (f.p_hasta) q = q.lte("ultima_actividad", f.p_hasta);
-    if (f.p_recomendacion) q = q.eq("recomendacion", f.p_recomendacion);
-    if (f.p_segmento) q = q.eq("fuente_segmento", f.p_segmento);
-    if (f.p_estado) q = q.eq("estado", f.p_estado);
-    if (f.p_origen) q = q.eq("perfil_origen", f.p_origen);
-    if (f.p_busqueda) {
-      // Una sola caja para cédula y nombre: el analista tiene uno de los
-      // dos y no tiene por qué decirnos cuál. Los dígitos se buscan por
-      // el principio de la cédula, las letras por cualquier parte del
-      // nombre.
-      const esCedula = /^\d+$/.test(f.p_busqueda);
-      q = esCedula ? q.like("cedula", `${f.p_busqueda}%`) : q.ilike("nombre", `%${f.p_busqueda}%`);
-    }
-    if (soloContar) return q;
-
-    // nullsFirst: false deja abajo a los que todavía no tienen puntaje ni
-    // ingreso reportado. Ordenar por "puntaje más alto" y encontrar arriba una fila
-    // vacía es desconcertante.
-    q = q.order(criterio.columna, { ascending: criterio.asc, nullsFirst: false });
-    // Desempate estable: sin esto, dos filas con el mismo puntaje pueden
-    // cambiar de orden entre páginas y la misma persona aparecer dos
-    // veces o ninguna.
-    if (criterio.columna !== "ultima_actividad") q = q.order("ultima_actividad", { ascending: false });
-    return q.order("client_id", { ascending: true });
-  }
-
-  // Primero se cuentan las dos partes: pedir un tramo que empieza después de la
-  // última fila es un error de PostgREST (416), no una lista vacía.
-  const [primeras, ultimas] = await Promise.all([
-    consulta({ alFinal: false, soloContar: true }),
-    consulta({ alFinal: true, soloContar: true }),
-  ]);
-  if (primeras.error) throw primeras.error;
-  if (ultimas.error) throw ultimas.error;
-  const cuantasPrimeras = primeras.count ?? 0;
-  const cuantasUltimas = ultimas.count ?? 0;
-
-  const desdeFila = pagina * porPagina;
-  const hastaFila = desdeFila + porPagina - 1;
-  const pedidos = [];
-  if (desdeFila < cuantasPrimeras) {
-    pedidos.push(consulta({ alFinal: false }).range(desdeFila, Math.min(hastaFila, cuantasPrimeras - 1)));
-  }
-  if (hastaFila >= cuantasPrimeras && desdeFila - cuantasPrimeras < cuantasUltimas) {
-    const desde = Math.max(0, desdeFila - cuantasPrimeras);
-    pedidos.push(consulta({ alFinal: true }).range(desde, Math.min(hastaFila - cuantasPrimeras, cuantasUltimas - 1)));
-  }
-  const respuestas = await Promise.all(pedidos);
-  const conError = respuestas.find((r) => r.error);
-  if (conError) throw conError.error;
-  const filas = await conMarcaDePosterior(respuestas.flatMap((r) => r.data || []));
-  return { filas, total: cuantasPrimeras + cuantasUltimas, pagina, porPagina };
-}
-
 // La marca `consulta_posterior_incompleta` (151) vive en resumen_por_persona y
 // la vista bandeja_solicitudes NO la trae (la vista lista sus columnas). Se
 // pide aparte, sólo las filas con la marca encendida. Antes de aplicar la 151
@@ -1107,15 +993,6 @@ export async function traerMarcasDeConsultaPosterior(clientIds) {
 async function conMarcaDePosterior(filas) {
   const marcas = await traerMarcasDeConsultaPosterior((filas || []).map((f) => f.client_id));
   return (filas || []).map((f) => ({ ...f, consulta_posterior_incompleta: marcas.has(f.client_id) }));
-}
-
-// Los totales de la franja superior. Van aparte de la lista porque la
-// lista viene paginada: contar sus 50 filas daría el total de la página
-// y no el de la búsqueda.
-export async function getBandejaConteos(filtros = {}) {
-  const { data, error } = await supabase.rpc("bandeja_conteos", filtrosBandeja(filtros));
-  if (error) throw error;
-  return data?.[0] ?? null;
 }
 
 // Los segmentos presentes en la cartera, para el desplegable. Salen de

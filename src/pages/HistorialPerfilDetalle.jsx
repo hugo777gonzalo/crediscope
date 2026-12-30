@@ -37,8 +37,8 @@ export default function HistorialPerfilDetalle() {
   return (
     <div>
       <p>
-        <Link to={cedula ? `/solicitudes/${cedula}` : "/solicitudes"} className="crediscope-muted" style={{ textDecoration: "none" }}>
-          {cedula ? "Volver al expediente" : "Volver a la bandeja"}
+        <Link to={cedula ? `/personas/${cedula}` : "/personas"} className="crediscope-muted" style={{ textDecoration: "none" }}>
+          {cedula ? "Volver al expediente" : "Volver a Personas"}
         </Link>
       </p>
 

@@ -1386,19 +1386,297 @@ a {
 }
 
 /* ============================================================
-   LA BANDEJA DE SOLICITUDES
-   Una tabla densa para barrer volumen. Las decisiones que la
-   sostienen, porque ninguna es decorativa:
-
-   - La franja de color al borde de la fila. El resultado se lee sin
-     buscar la columna de resultado, que en una tabla de ocho columnas
-     siempre queda lejos de donde mira el ojo.
-   - La barra bajo el puntaje. "690" obliga a recordar que el tope es
-     999; la barra lo muestra.
-   - Los accesos siempre en la misma posición. Perfil, Ingresos y
-     Análisis son tres destinos fijos: que no se muevan los convierte
-     en memoria muscular en una semana.
+   LAS LISTAS: LA BANDEJA DE SOLICITUDES Y PERSONAS
+   Arriba, los estados con su cantidad, que son el filtro principal.
+   Abajo, la tabla; si no entra, cada fila es una ficha y no hay que
+   deslizar de costado para saber en qué está.
    ============================================================ */
+
+.crediscope-pantalla-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.crediscope-lista-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+}
+
+.crediscope-lista-titulo h2 {
+  margin: 0;
+}
+
+.crediscope-lista-titulo .crediscope-btn {
+  text-decoration: none;
+}
+
+.crediscope-estados {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 8px;
+}
+
+.crediscope-estado {
+  min-height: 66px;
+  padding: 10px 13px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.crediscope-estado:hover {
+  border-color: color-mix(in srgb, var(--brand) 45%, transparent);
+}
+
+.crediscope-estado[aria-pressed="true"] {
+  border-color: var(--brand);
+  background: var(--brand-suave);
+  color: var(--brand-dark);
+}
+
+.crediscope-estado-nombre {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.crediscope-estado-cuantas {
+  display: block;
+  margin-top: 2px;
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.crediscope-lista-caja {
+  margin: 0;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.crediscope-lista-caja .crediscope-bandeja-filtros {
+  margin-bottom: 14px;
+}
+
+.crediscope-lista-caja .crediscope-filtro {
+  flex: 1 1 130px;
+}
+
+.crediscope-lista-caja .crediscope-filtro-ancho {
+  flex: 2 1 230px;
+}
+
+.crediscope-buscador {
+  display: flex;
+  gap: 6px;
+}
+
+.crediscope-buscador input {
+  flex: 1;
+}
+
+.crediscope-buscador .crediscope-btn {
+  padding: 7px 12px;
+}
+
+/* `relative`: el encabezado sólo para lectores va en posición absoluta y, sin esto, ensanchaba la página en un teléfono. */
+.crediscope-lista-caja .crediscope-bandeja-scroll {
+  position: relative;
+}
+
+.crediscope-lista {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.crediscope-lista th {
+  padding: 0 10px 9px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  vertical-align: bottom;
+}
+
+.crediscope-lista td {
+  padding: 11px 10px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.crediscope-lista th:first-child,
+.crediscope-lista td:first-child {
+  padding-left: 0;
+}
+
+.crediscope-lista th:last-child,
+.crediscope-lista td:last-child {
+  padding-right: 0;
+}
+
+.crediscope-lista tbody tr:hover {
+  background: var(--panel-muted);
+}
+
+.crediscope-lista td > .crediscope-tag {
+  margin-bottom: 2px;
+  white-space: nowrap;
+}
+
+.crediscope-lista-fuerte {
+  display: block;
+  font-weight: 600;
+}
+
+.crediscope-lista-sub {
+  display: block;
+  margin-top: 1px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* El ámbar de --warn daba 4,4:1 sobre la fila resaltada. */
+.crediscope-lista-cuidado {
+  color: #854d0e;
+  font-weight: 600;
+}
+
+.crediscope-lista-mal {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.crediscope-lista-marca {
+  color: var(--brand);
+}
+
+.crediscope-lista-score {
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.crediscope-lista-enlace {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 13px;
+}
+
+.crediscope-lista-solicitud {
+  display: block;
+  margin-bottom: 5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+
+.crediscope-lista-solicitud:hover > span:first-child {
+  text-decoration: underline;
+}
+
+.crediscope-lista-solicitud .crediscope-lista-sub {
+  font-weight: 400;
+}
+
+.crediscope-lista-abrir {
+  text-align: right;
+}
+
+.crediscope-lista-pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  font-size: 14px;
+}
+
+.crediscope-lista-vacia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+}
+
+/* Por el lugar que tiene la tabla y no por la pantalla: a 1.024 px, con el menú abierto, queda menos que en una tableta con el menú arriba.
+   Al deslizar de costado se perdía «En qué está», que es lo que se viene a mirar. */
+@container (max-width: 799px) {
+  .crediscope-lista,
+  .crediscope-lista tbody {
+    display: block;
+    min-width: 0;
+  }
+
+  .crediscope-lista thead {
+    display: none;
+  }
+
+  .crediscope-lista tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .crediscope-lista tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  .crediscope-lista tbody tr:hover {
+    background: none;
+  }
+
+  .crediscope-lista td {
+    display: block;
+    padding: 0;
+    border: none;
+  }
+
+  .crediscope-lista td[data-rotulo]::before {
+    content: attr(data-rotulo);
+    display: block;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .crediscope-lista-abrir {
+    align-self: end;
+  }
+
+  .crediscope-lista .crediscope-abrir {
+    display: flex;
+    justify-content: center;
+    min-height: 40px;
+  }
+}
+
+@container (max-width: 519px) {
+  .crediscope-lista tr {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .crediscope-lista td:empty,
+  .crediscope-lista td:first-child::before {
+    display: none;
+  }
+}
 
 .crediscope-bandeja-filtros {
   display: flex;
@@ -1441,165 +1719,12 @@ a {
   border-color: var(--brand);
 }
 
-/* Los filtros activos, como fichas que se pueden sacar de a una. Un
-   formulario con seis casillas no dice de un vistazo cuáles están
-   puestas; estas sí, y se quitan donde se leen. */
-.crediscope-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 12px;
-  align-items: center;
-}
-
-.crediscope-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: color-mix(in srgb, var(--brand) 9%, transparent);
-  color: var(--brand);
-  border: 1px solid color-mix(in srgb, var(--brand) 26%, transparent);
-  border-radius: 999px;
-  padding: 3px 6px 3px 11px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.crediscope-chip button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 17px;
-  height: 17px;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  padding: 0;
-}
-
-.crediscope-chip button:hover {
-  background: color-mix(in srgb, var(--brand) 18%, transparent);
-}
-
-/* Franja de totales. Más chata que crediscope-kpi-grid: acá los
-   números acompañan a la tabla, no son el contenido de la pantalla.
-   Cada celda es un filtro: ver "3 para revisar" y no poder hacer clic
-   es mostrarle al analista su trabajo detrás de un vidrio. */
-/* Las líneas entre tarjetas son sombras de cada una y no el fondo del
-   contenedor asomando por el espacio entre ellas: con nueve tarjetas la
-   última fila quedaba incompleta y el fondo se veía como un bloque lila
-   (2026-10-10). Así una fila a medias queda en blanco. */
-.crediscope-franja {
-  display: flex;
-  flex-wrap: wrap;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  overflow: hidden;
-  margin-bottom: 14px;
-}
-
-.crediscope-franja-celda {
-  flex: 1 1 150px;
-  background: var(--panel);
-  padding: 11px 14px;
-  border: none;
-  border-top: 2px solid transparent;
-  box-shadow: 1px 0 0 var(--border), 0 1px 0 var(--border);
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-  min-width: 0;
-}
-
-.crediscope-franja-celda:hover {
-  background: var(--panel-muted);
-}
-
-.crediscope-franja-celda[aria-pressed="true"] {
-  border-top-color: currentColor;
-  background: var(--panel-muted);
-}
-
-.crediscope-franja-celda:disabled {
-  cursor: default;
-}
-
-.crediscope-franja-celda:disabled:hover {
-  background: var(--panel);
-}
-
-.crediscope-franja-etiqueta {
-  display: block;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.crediscope-franja-valor {
-  display: block;
-  margin-top: 3px;
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-  color: var(--text);
-}
-
 /* Tabla de la bandeja: más apretada que crediscope-table y con la
    primera columna anclada al color del resultado. */
 .crediscope-bandeja-scroll {
   overflow-x: auto;
   margin: 0 -20px;
   padding: 0 20px;
-}
-
-.crediscope-bandeja-tabla {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-  min-width: 940px;
-}
-
-.crediscope-bandeja-tabla th {
-  text-align: left;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  padding: 0 10px 9px;
-  border-bottom: 1px solid var(--border);
-  white-space: nowrap;
-}
-
-/* "Ingreso reportado al IESS" en dos líneas: en una ocupaba 190 px de una
-   tabla que ya iba apretada. */
-.crediscope-bandeja-tabla th.crediscope-cifra {
-  white-space: normal;
-  line-height: 1.3;
-}
-
-.crediscope-bandeja-tabla td {
-  padding: 9px 10px;
-  border-bottom: 1px solid var(--border);
-  vertical-align: middle;
-}
-
-.crediscope-bandeja-tabla tbody tr:hover {
-  background: var(--panel-muted);
-}
-
-.crediscope-franja-fila {
-  border-left: 3px solid transparent;
-  padding-left: 9px;
 }
 
 .crediscope-celda-sub {
@@ -1615,56 +1740,6 @@ a {
 
 .crediscope-num {
   font-variant-numeric: tabular-nums;
-}
-
-.crediscope-score-celda {
-  font-size: 15px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-}
-
-.crediscope-score-riel {
-  height: 3px;
-  width: 52px;
-  background: var(--border);
-  border-radius: 2px;
-  margin-top: 4px;
-  margin-left: auto;
-  overflow: hidden;
-}
-
-.crediscope-score-riel span {
-  display: block;
-  height: 100%;
-  border-radius: 2px;
-}
-
-.crediscope-accesos {
-  display: flex;
-  gap: 5px;
-  align-items: center;
-  justify-content: flex-end;
-}
-
-.crediscope-acceso {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  background: var(--panel);
-  color: var(--text-muted);
-  text-decoration: none;
-  flex-shrink: 0;
-}
-
-.crediscope-acceso:hover {
-  border-color: var(--brand);
-  color: var(--brand);
-  background: color-mix(in srgb, var(--brand) 7%, transparent);
 }
 
 .crediscope-abrir {
@@ -2011,26 +2086,6 @@ a {
   display: flex;
   gap: 6px;
   margin-top: 7px;
-}
-
-/* Lo que todavía no existe, dicho en la pantalla en vez de escondido.
-   Un hueco marcado es información; un hueco disimulado es una mentira
-   por omisión. */
-.crediscope-pendiente {
-  border: 1px dashed color-mix(in srgb, var(--text-muted) 45%, transparent);
-  border-radius: 10px;
-  padding: 13px 15px;
-  background: transparent;
-}
-
-.crediscope-pendiente p {
-  margin: 0;
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-.crediscope-pendiente strong {
-  color: var(--text);
 }
 
 @media (max-width: 900px) {

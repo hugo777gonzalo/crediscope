@@ -104,6 +104,8 @@ jobs:
       - run: node scripts/probar-linea-base.mjs
       # Las funciones de la base que guardan la Respuesta y el Seguimiento (169), en el mismo Postgres en memoria.
       - run: node scripts/probar-respuesta-y-seguimiento.mjs
+      # La bandeja y Personas calculan en la base lo mismo que el Expediente en TypeScript (171): caso por caso, tienen que coincidir.
+      - run: node scripts/probar-listas-de-solicitudes-y-personas.mjs
 
   secretos:
     name: secretos

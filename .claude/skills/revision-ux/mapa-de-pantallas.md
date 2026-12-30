@@ -14,7 +14,7 @@ cuentan lo mismo y dicen cosas distintas.
 |---|---|---|---|---|
 | `/` | `ClientSearch.jsx` | todos | «Buscar persona»: una cédula (valida el dígito verificador, acepta el RUC de persona natural) y **abre el Expediente**, también el de quien nunca se consultó. Es el «Inicio» | Expediente |
 | `/perfil/:cedula` | `PerfilCliente.jsx` | todos | Perfil de la Persona: lo recopilado, por grupos plegables; botón Consultar/Reconsultar | Expediente › Perfil del Cliente (la misma información en una sola página) |
-| `/analisis/:cedula` | (redirige a `/solicitudes/:cedula`) | todos | **Se retiró el 2026-12-25**: el análisis es la pestaña Resumen del Expediente, y reconsultar y volver a analizar están en su cabecera | — |
+| `/analisis/:cedula` | (redirige a `/personas/:cedula`) | todos | **Se retiró el 2026-12-25**: el análisis es la pestaña Resumen del Expediente, y reconsultar y volver a analizar están en su cabecera | — |
 | `/ingresos/:cedula` | `IngresosCliente.jsx` | todos | Fuentes de Ingreso de la persona: segmento, estabilidad, fuentes vigentes, indicios | Expediente › Con qué paga; Panorama (mismo vocabulario) |
 | `/aval/:cedula` | `PerfilAval.jsx` | todos | Reporte de la fuente Aval (buró). **No está en el Expediente** | — |
 | `/equifax/:cedula` | `PerfilEquifax.jsx`, `components/equifax/`, `lib/equifaxPantalla.js` | todos | Reporte de Equifax (buró): cuatro indicadores (Score de Equifax, deuda, atraso y cuota como titular, que son los totales), la deuda por sistema sin fila de total, 24 meses de pagos, operaciones separadas en «Como titular» y «Lo que respalda de otras personas»; el resto plegado, sin repetir lo de arriba (revisión del 2026-10-18); «Descargar reporte (PDF)» imprime la pantalla; «Consultar a Equifax» (sólo admin, sin consulta vigente, con confirmación porque se cobra; `ConsultarEquifax.jsx`). **No está en el Expediente** (F1). La pestaña aparece cuando el buró de la institución es Equifax | Aval |
@@ -27,17 +27,19 @@ llevan la tira de pestañas `PestanasCliente.jsx`, que empieza por el Expediente
 es la de la última persona vista: `ultimaCedula.js`). El menú las lleva a `/` si todavía no hay
 ninguno. Simulador y Solicitud no la llevan.
 
-## Solicitudes
+## Solicitudes y Personas
 
-La bandeja, el expediente y, desde el 2026-10-17, la solicitud de crédito (el menú las
-agrupa en «Solicitudes»).
+La bandeja y la solicitud de crédito están en «Solicitudes»; la lista de personas y el
+Expediente, en «Personas» (2026-12-29).
 
 | Ruta | Archivo | Quién | Qué hace | Se tiene que parecer a |
 |---|---|---|---|---|
 | `/solicitud/nueva` | `NuevaSolicitud.jsx`, `_shared/modalidades.ts` | todos | Nueva solicitud: cédula, la modalidad en tarjetas (Básico / Pro / Plus, con sus pasos; Plus apagada si el buró no es Equifax), las condiciones y el Ingreso declarado (Pro y Plus), «Evaluar» o «Guardar sin analizar», las Ingresadas sin analizar (si hay) y las solicitudes recientes. Con la cédula completa avisa si la persona ya tiene otras (`OtrasSolicitudes`); desde el Seguimiento llega con `?vieneDe=` y continúa a la anterior (169) | Simulador de crédito (el mismo formulario) |
 | `/solicitud/:id` | `Solicitud.jsx`, función `evaluar-solicitud` | todos | La solicitud mientras se evalúa: los pasos con su estado (avanza sola mientras está abierta; Reintentar si uno falla). La que se guardó sin analizar espera «Empezar el análisis», y en Plus confirma el cobro. Lleva la Respuesta de la institución y el Seguimiento (`RespuestaYSeguimiento`; 169). Terminada y sin fallas, redirige al Expediente con esa solicitud elegida | Expediente (las mismas piezas) |
-| `/solicitudes` | `Solicitudes.jsx` | todos | **La bandeja**: una fila por persona consultada, filtros en la URL, franja de totales que filtra | Monitoreo (cantidades por recomendación), Panorama (segmentos) |
-| `/solicitudes/:cedula` | `Expediente.jsx`, `components/persona/`, `lib/solicitudDeLaPersona.js` | todos | **El expediente**, la pantalla principal del analista (2026-12-25): las solicitudes de la persona, la recomendación de la elegida siempre a la vista y siete pestañas. De la solicitud: Resumen, Capacidad de pago y Requisitos (se marcan los recibidos, 162, y cómo quedó en cada política de crédito). De la persona: Fuentes de Ingreso, Deudas, Perfil de la Persona y Cronología. La dirección guarda `?solicitud=` y `?tab=`; sin solicitudes muestra el crédito de referencia. La recomendación es la salida de marco-v37 (seis) con su motivo, el score con el rango de su nivel de riesgo, la oferta y los requisitos; un análisis anterior se ve como antes (`salida` en null) | Fuentes de Ingreso (`PanelDeIngresos`), Solicitud (`CapacidadDeLaSolicitud`, `PasosDeLaEvaluacion`) y Equifax (sólo el resumen, con enlace al reporte) |
+| `/solicitudes` | `Solicitudes.jsx`, `components/lista/`, `lib/listas.js` | todos | **La bandeja**: una fila por solicitud. Arriba, en qué está cada una con su cantidad, que es el filtro principal; abre en «Por decidir» con lo que vence antes. Los demás filtros van en la URL. Si no entra la tabla, cada fila es una ficha | Expediente (el mismo estado, respuesta y seguimiento), Personas (la misma cantidad por persona) |
+| `/personas` | `Personas.jsx`, `components/lista/`, `lib/listas.js` | todos | **Personas**: una fila por persona con su estado de calificación y sus solicitudes. Al entrar, sólo las ya consultadas; al buscar, todas | Expediente (cabecera), bandeja (las solicitudes), Personas por segmento (segmento e ingreso) |
+| `/solicitudes/:cedula` | (redirige a `/personas/:cedula`) | todos | La dirección que tuvo el Expediente hasta el 2026-12-29 | — |
+| `/personas/:cedula` | `Expediente.jsx`, `components/persona/`, `lib/solicitudDeLaPersona.js` | todos | **El expediente**, la pantalla principal del analista (2026-12-25): las solicitudes de la persona, la recomendación de la elegida siempre a la vista y siete pestañas. De la solicitud: Resumen, Capacidad de pago y Requisitos (se marcan los recibidos, 162, y cómo quedó en cada política de crédito). De la persona: Fuentes de Ingreso, Deudas, Perfil de la Persona y Cronología. La dirección guarda `?solicitud=` y `?tab=`; sin solicitudes muestra el crédito de referencia. La recomendación es la salida de marco-v37 (seis) con su motivo, el score con el rango de su nivel de riesgo, la oferta y los requisitos; un análisis anterior se ve como antes (`salida` en null) | Fuentes de Ingreso (`PanelDeIngresos`), Solicitud (`CapacidadDeLaSolicitud`, `PasosDeLaEvaluacion`) y Equifax (sólo el resumen, con enlace al reporte) |
 | `/historial` | (redirige a `/`) | todos | **Se retiró el 2026-10-12**: el Expediente ya trae la línea de tiempo y la búsqueda del Inicio lleva a él | — |
 | `/historial/perfil/:id`, `/historial/analisis/:id` | `HistorialPerfilDetalle.jsx`, `HistorialAnalisisDetalle.jsx` | todos | Cómo quedó un perfil o un análisis ese día (sólo lectura). Se llega desde la línea de tiempo del Expediente y, el análisis, desde su solicitud | Perfil y Análisis |
 
@@ -110,12 +112,12 @@ parecen y tienen consecuencias distintas. No fundirlas.
 
 | Dato | Dónde sale | Comprobar que coincide |
 |---|---|---|
-| Personas en cartera | Bandeja («En la búsqueda» sin filtros) · Monitoreo («Personas en cartera») · Panorama («Personas clasificadas») · Personas por segmento (total) | Sin filtros, los cuatro son el mismo número. Si no, hay un filtro (sintéticos, sin clasificar) que una pantalla aplica y otra no |
-| Recomendaciones | Franja de la Bandeja · Monitoreo › Recomendación | Mismos Aprobar / Revisar / Negar |
-| La salida, sus requisitos y la oferta | Expediente · Análisis de ese día (`/historial/analisis/:id`) | La misma salida y los mismos requisitos del mismo análisis. La bandeja muestra la de tres valores: Cambio de Condiciones figura ahí como Aprobar, y Aprobado con Requisitos como Revisar (`RECOMENDACION_DE_LA_SALIDA`) |
+| Personas en cartera | Personas («Todas» al entrar) · Monitoreo («Personas en cartera») · Panorama («Personas clasificadas») · Personas por segmento (total) | Sin filtros, los cuatro son el mismo número. Si no, hay un filtro (sintéticos, sin clasificar) que una pantalla aplica y otra no |
+| Solicitudes de una persona | «Otras N» de la bandeja · «Ver las N» de Personas · la lista que abren | La misma cantidad, anuladas incluidas |
+| La salida, sus requisitos y la oferta | Bandeja · Expediente · Análisis de ese día (`/historial/analisis/:id`) | La misma salida y los mismos requisitos del mismo análisis. Monitoreo usa la de tres valores: Cambio de Condiciones figura ahí como Aprobar, y Aprobado con Requisitos como Revisar (`RECOMENDACION_DE_LA_SALIDA`) |
 | Capacidad | Capacidad de pago · Expediente (Resumen y su pestaña) | El mismo veredicto **con el mismo crédito**: el Expediente dice con cuál se midió |
 | Parámetros de una regla | Modelo de riesgo · lo que se aplica en Capacidad y Análisis | La plantilla que rige y su carga máxima |
-| Segmentos | Filtro de la Bandeja · Panorama · Personas por segmento · Sello del Expediente | Mismos nombres (`ETIQUETA_SEGMENTO`) |
+| Segmentos | Filtro de Personas · Panorama · Personas por segmento · Sello del Expediente | Mismos nombres (`ETIQUETA_SEGMENTO`) |
 | Perfil laboral | Sólo Panorama (Monitoreo lo enlaza) | No reinstalar una segunda tabla con otra clasificación |
 | Una persona | Expediente (cabecera y pestañas) · Perfil · Fuentes de Ingreso | Score, recomendación, segmento e ingreso son los mismos |
 | Gasto de modelo | Panorama de Costos · Detalle de llamadas · Corridas | El total medido coincide |

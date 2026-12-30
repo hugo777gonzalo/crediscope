@@ -58,8 +58,8 @@ mayúsculas). Dos cosas que el negocio también resolvió ese día:
 
 | Del árbol | Hoy | Falta |
 |---|---|---|
-| **Persona** | `clients` (la cédula; `es_sintetico` marca las 240 de prueba de Aval). 2.572 reales. El estado de calificación se calcula desde sus solicitudes y sus análisis, y se ve en el Expediente y en la Solicitud; falta en la bandeja y en Monitoreo. |
-| **Solicitudes** | **Es una entidad desde el 2026-10-17** (tabla `solicitudes`, 133, función `evaluar-solicitud`): modalidad (Básico, Pro, Plus), monto, plazo, tasa, Ingreso declarado, los pasos de su evaluación y lo que produjo cada módulo. La bandeja (`bandeja_solicitudes`) sigue armando una fila por persona con su último perfil y análisis, y el Laboratorio tiene `lab_solicitudes` (las de una institución dentro de un corte, sólo para analizar): son otra cosa. | El producto elegido y el monto aprobado. La decisión de la institución ya está (134): `decision`, su motivo, quién y cuándo, y el historial en `decisiones`. |
+| **Persona** | `clients` (la cédula; `es_sintetico` marca las 240 de prueba de Aval). 2.572 reales. El estado de calificación se calcula desde sus solicitudes y sus análisis, y se ve en Personas, en el Expediente y en la Solicitud; falta en Monitoreo. |
+| **Solicitudes** | **Es una entidad desde el 2026-10-17** (tabla `solicitudes`, 133, función `evaluar-solicitud`): modalidad (Básico, Pro, Plus), monto, plazo, tasa, Ingreso declarado, los pasos de su evaluación y lo que produjo cada módulo. La bandeja lista solicitudes (`solicitudes_en_lista`, 171) y Personas da una fila por persona (`personas_en_lista`). `bandeja_solicitudes`, que da una fila por persona con su último perfil y análisis, queda para el Expediente y Fuentes de ingreso. El Laboratorio tiene `lab_solicitudes` (las de una institución dentro de un corte, sólo para analizar): son otra cosa. | El producto elegido y el monto aprobado. La decisión de la institución ya está (134): `decision`, su motivo, quién y cuándo, y el historial en `decisiones`. |
 | **Direcciones** | No hay un registro. El perfil sólo cuenta cuántas trajo la fuente y si alguna se actualizó en los últimos 12 meses. | Una tabla de direcciones de la persona, con su origen. |
 | **Empleos** | Dentro del perfil de cada consulta (`standard_profile.laboral` y las fuentes de ingreso). El Expediente los muestra en «Con qué paga». | Un historial propio por empleo, que no dependa de la última consulta. |
 | **Referencias** | No existe. | Todo. |
@@ -90,9 +90,8 @@ mayúsculas). Dos cosas que el negocio también resolvió ese día:
    ingresos, scores, créditos, documentos. Hoy va por «Lo que decide este caso /
    Con qué paga / Todo lo recopilado / Recomendación / Qué pasó con este
    caso».
-3. **La bandeja gana el estado de la persona** como filtro y columna. Hoy su
-   «Estado» es otra cosa: el del análisis (Analizado, Sin analizar, No se
-   completó, La consulta falló). Hay que llamarlos distinto.
+3. **Personas muestra el estado de calificación** como filtro y columna
+   (2026-12-29). La bandeja es de solicitudes y dice en qué está cada una.
 4. **Monitoreo muestra el embudo**: cuántas personas hay en cada estado y cuántas
    pasan de uno al siguiente. Es la pantalla que hoy no existe y que la jefatura
    necesita.

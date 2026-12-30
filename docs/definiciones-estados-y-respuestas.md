@@ -2,7 +2,7 @@
 
 Análisis del 2026-12-28, pedido por el negocio, con lo que respondió ese día y el 2026-12-29. **Las definiciones
 de las secciones 1 a 3 son las del negocio. Se aplican por etapas** (sección 6): **están hechas la 1, los nombres en
-pantalla, la 2, el estado de calificación de la persona, y la 3, Respuesta y Seguimiento** (2026-12-29). Lo de las demás sigue en la aplicación con los
+pantalla, la 2, el estado de calificación de la persona, la 3, Respuesta y Seguimiento, y la 4, la bandeja de solicitudes y Personas** (2026-12-29). Lo de las demás sigue en la aplicación con los
 nombres de `terminologia.md` de la habilidad `revision-ux`. Las secciones 4 y 5 describen cómo estaba antes de la etapa 1.
 
 La regla que fijó el negocio:
@@ -319,8 +319,8 @@ El riesgo mide qué se puede romper. «Texto» quiere decir que sólo cambia lo 
 1. **Nombres. Hecha el 2026-12-29.** No tocó datos. El texto del paso «Recomendación» lo escribe el servicio: cambia
    en las evaluaciones que se hagan después de desplegar las funciones.
 2. **Estado de calificación y guardar sin analizar. Hecha el 2026-12-29.** Sin migración: el cálculo se rehízo
-   (`estadoDeCalificacion()`) y lo muestran el Expediente, ahora también sin solicitudes, y la Solicitud. La bandeja y
-   Monitoreo lo toman en la 4.
+   (`estadoDeCalificacion()`) y lo muestran el Expediente, ahora también sin solicitudes, y la Solicitud. Personas lo
+   toma en la 4; Monitoreo, todavía no.
 3. **Respuesta, Seguimiento, el aviso de otra solicitud y la vigencia**, juntos en base, funciones, pantalla y API,
    **antes de abrir la API**. Para no cortar
    nada: primero la base acepta los valores nuevos junto con los viejos (169), después se despliegan las funciones,
@@ -336,7 +336,14 @@ El riesgo mide qué se puede romper. «Texto» quiere decir que sólo cambia lo 
    - La vigencia usa el parámetro que ya existía (`dias_validez_perfil`, 7 días) y va de 1 a 30 días. Lo cambia el administrador y lo lee
      quien analiza. Cada evaluación guarda los días con que se hizo. El corte de Equifax no se edita.
    - «Anular por duplicada» no entró.
-4. **La bandeja de solicitudes y la pantalla Personas.**
+4. **La bandeja de solicitudes y la pantalla Personas. Publicada el 2026-12-29** (171 y pantallas). Lo que se resolvió:
+   - La bandeja da una fila por solicitud y abre en «Por decidir», con lo que vence antes arriba. Los estados, con su cantidad, son el filtro.
+   - Personas muestra al entrar sólo las ya consultadas (decisión del negocio); las demás aparecen al buscarlas o con el filtro «Consulta».
+   - El Expediente pasó al menú de Personas y su dirección es `/personas/<cédula>`; las anteriores siguen llegando. «Personas por segmento» se
+     queda en Fuentes de Ingreso (decisiones del negocio).
+   - De Personas salieron tres filtros que tenía la bandeja vieja: por recomendación (está en la de solicitudes), por lote y por fecha de
+     actividad.
+   - Falta el estado de calificación en Monitoreo: no entró en el diseño.
 5. **Las evaluaciones de una misma solicitud.**
 
 «Aprobar Directo» y «Aprobar con Requisitos» van con una versión nueva del marco: marco-v38 está en el PR 307, sin
