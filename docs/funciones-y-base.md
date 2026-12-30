@@ -155,6 +155,16 @@ cambia la regla misma.
   solicitud abierta y, si no hay, la última respondida; Calificado devuelve además la respuesta. No cuentan una Ingresada
   (`sinEmpezar()`, la `recibida` de la API), una que no se completó ni una cancelada. El tipo de persona (Prospecto,
   Cliente activo, Cliente inactivo) espera a que existan los créditos (`docs/definiciones-estados-y-respuestas.md`).
+- **Las listas de la bandeja y de Personas (171)** — se filtran, se ordenan y se paginan en la base, así que la base calcula lo mismo que
+  los dos módulos de arriba: `estado_de_la_solicitud()` es la copia de `estadoDeLaSolicitud()`, `calificacion_vigente_hasta()` la de
+  `vigenteHasta()`, y `personas_en_lista.estado_de_calificacion` la de `estadoDeCalificacion()`. La prueba
+  `probar-listas-de-solicitudes-y-personas.mjs` compara más de 1.500 casos en cada PR.
+  `solicitudes_en_lista` da una fila por solicitud, sin las pruebas de la API (identificaciones 00…) ni las que se volvieron a evaluar
+  (`reemplaza_a`), y `otras` cuenta las demás de la misma persona como `otrasSolicitudes()`. `personas_en_lista` da una fila por persona.
+  `solicitudes_por_estado()` y `personas_por_estado()` devuelven los números de arriba, con los mismos filtros. Son vistas de lectura con los
+  permisos de quien pregunta. Medido con 24.000 solicitudes y 19.000 personas inventadas: las listas y los números, menos de 0,6 s.
+  **Agrupar las solicitudes por cédula en una subconsulta tardaba más de un minuto** (el planificador rehacía el grupo por cada persona):
+  por eso va persona por persona, con el índice de la identificación.
 - **La API para instituciones (núcleo, 2026-10-21; desplegado y apagado para terceros).** Una evaluación
   de la API es una fila de `solicitudes` con `origen = 'api'` (139): los mismos pasos y
   módulos que usa la pantalla, y la `modalidad` decide cuáles corren (un flujo nuevo es una
