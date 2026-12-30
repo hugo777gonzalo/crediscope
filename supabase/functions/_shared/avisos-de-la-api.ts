@@ -4,6 +4,7 @@
 // reclamos, en la 168; lo corre `procesar-evaluaciones`.
 
 import { estadoDeLaApi, type FilaDeLaCola, idDeLaEvaluacion } from "./cola-de-evaluaciones.ts";
+import { avisar } from "./notificador.ts";
 
 // deno-lint-ignore no-explicit-any
 type Fila = Record<string, any>;
@@ -65,10 +66,12 @@ export interface DependenciasDeLosAvisos {
   db: any;
   enviar?: typeof fetch;
   resolver?: Resolver;
+  /** El aviso a nosotros, por el canal del vigía. */
+  alEquipo?: typeof avisar;
   ahora?: () => Date;
 }
 
-export async function rondaDeAvisos({ db, enviar = fetch, resolver = (n, t) => Deno.resolveDns(n, t) as Promise<string[]>, ahora = () => new Date() }: DependenciasDeLosAvisos): Promise<{ reclamados: number; entregados: number }> {
+export async function rondaDeAvisos({ db, enviar = fetch, resolver = (n, t) => Deno.resolveDns(n, t) as Promise<string[]>, alEquipo = avisar, ahora = () => new Date() }: DependenciasDeLosAvisos): Promise<{ reclamados: number; entregados: number }> {
   async function mandar(a: Fila): Promise<string> {
     const { data: s } = await db.from("solicitudes").select("*").eq("id", a.solicitud_id).maybeSingle();
     if (!s) return "sin_solicitud";
@@ -93,6 +96,19 @@ export async function rondaDeAvisos({ db, enviar = fetch, resolver = (n, t) => D
     }
   }
 
+  // Uno por credencial y por día: una dirección caída deja cientos de avisos sin entregar, y cientos de mensajes iguales no se leen.
+  async function contarleAlEquipo(a: Fila, resultado: string): Promise<void> {
+    const { data: s } = await db.from("solicitudes").select("api_cliente").eq("id", a.solicitud_id).maybeSingle();
+    if (!s) return;
+    const dia = new Date(ahora().getTime() - 5 * HORA).toISOString().slice(0, 10);
+    await alEquipo(db, {
+      tipo: "aviso_de_la_api_no_entregado",
+      referencia: `${s.api_cliente}:${dia}`,
+      titulo: "Una institución no está recibiendo los avisos de la API",
+      cuerpo: `Credencial ${s.api_cliente}. Pasaron 24 horas de reintentos; el último dio ${resultado}. La institución puede leer el resultado consultando la evaluación. Conviene avisarle y revisar la dirección registrada.`,
+    });
+  }
+
   async function atender(a: Fila): Promise<boolean> {
     const resultado = await mandar(a).catch(() => "error_interno");
     const entregado = /^http_2\d\d$/.test(resultado);
@@ -111,7 +127,10 @@ export async function rondaDeAvisos({ db, enviar = fetch, resolver = (n, t) => D
       // Si el reclamo venció y otro ya lo tomó, manda el otro.
       .eq("intentos", a.intentos);
     if (error) console.error("avisos-de-la-api: no se pudo anotar", error.code);
-    if (!entregado && !proximo) console.error("avisos-de-la-api: aviso no entregado en 24 horas", a.id, resultado);
+    if (!entregado && !proximo) {
+      console.error("avisos-de-la-api: aviso no entregado en 24 horas", a.id, resultado);
+      await contarleAlEquipo(a, resultado).catch((err) => console.error("avisos-de-la-api: no se pudo avisar al equipo", (err as Error)?.name));
+    }
     return entregado;
   }
 

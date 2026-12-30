@@ -17,7 +17,7 @@ async function entorno(responder: (url: string, opciones: RequestInit) => Promis
   let hora = Date.parse("2026-10-09T15:00:00Z");
   const db = baseEnMemoria(() => new Date(hora));
   const secreto = `whsec_${randomBytes(32).toString("base64")}`;
-  const { data: s } = await db.from("solicitudes").insert({ origen: "api", estado: "evaluada", identificacion: "0000000001", referencia: "SOL-1", pasos: [] }).select().single();
+  const { data: s } = await db.from("solicitudes").insert({ origen: "api", estado: "evaluada", api_cliente: "cliente-de-prueba", identificacion: "0000000001", referencia: "SOL-1", pasos: [] }).select().single();
   const ahora = () => new Date(hora);
   await db.from("api_avisos").insert({ solicitud_id: s.id, url: DESTINO, secreto, estado: "pendiente", intentos: 0, ocurrido_el: ahora().toISOString(), proximo_intento_el: ahora().toISOString() });
   const envios: { url: string; opciones: RequestInit }[] = [];
@@ -25,8 +25,9 @@ async function entorno(responder: (url: string, opciones: RequestInit) => Promis
     envios.push({ url, opciones });
     return responder(url, opciones);
   }) as typeof fetch;
-  const ronda = () => rondaDeAvisos({ db, enviar, resolver, ahora });
-  return { db, s, secreto, envios, ronda, irA: (ms: number) => (hora = ms), ahora };
+  const alEquipo: { tipo: string; referencia: string; titulo: string; cuerpo?: string }[] = [];
+  const ronda = () => rondaDeAvisos({ db, enviar, resolver, ahora, alEquipo: (_db, a) => (alEquipo.push(a), Promise.resolve(true)) });
+  return { alEquipo, db, s, secreto, envios, ronda, irA: (ms: number) => (hora = ms), ahora };
 }
 
 Deno.test("el aviso va firmado, cumple la especificación y no lleva nada de la persona", async () => {
@@ -60,6 +61,9 @@ Deno.test("si no contesta 2xx se reintenta con el mismo id durante 24 horas y de
     e.irA(proximo);
   }
   assertEquals(e.db.filas("api_avisos")[0].estado, "no_entregado");
+  // Al equipo se le dice una vez, al rendirse, sin nada de la persona.
+  assertEquals(e.alEquipo.map((a) => [a.tipo, a.referencia]), [["aviso_de_la_api_no_entregado", "cliente-de-prueba:2026-10-10"]]);
+  assert(!JSON.stringify(e.alEquipo).includes("0000000001") && !JSON.stringify(e.alEquipo).includes("SOL-1"));
   assertEquals(new Set(e.envios.map((x) => (x.opciones.headers as Record<string, string>)["webhook-id"])).size, 1);
 });
 
