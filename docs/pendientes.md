@@ -381,8 +381,10 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
 7. **Base de una institución nueva desde cero.** Probada en un proyecto vacío de Supabase el 2026-12-29
    (`docs/alta-de-una-institucion.md`, sección 5): esquema igual al de producción, funciones, 503 y control de seguridad 86 de 86.
    La línea base está en la 168. **Sin probar:** el primer usuario, publicar los modelos de ingreso y el sitio (pasos 8, 10 y 12):
-   se prueban con la primera institución. Falta también la migración que recorta los permisos de más de `authenticated`
-   (sección 3, PR 327): no es urgente.
+   se prueban con la primera institución. **Falta aplicar la migración 170**
+   (escrita el 2026-12-28, medida otra vez con la 169 ya aplicada), que le deja a `authenticated` sólo los permisos que sus
+   políticas usan (sección 3): no es urgente y ninguna función depende de ella. El número se confirma al aplicarla. Hasta entonces
+   `auditar-seguridad.mjs` marca FALLA en «El rol de la pantalla no tiene más permisos que los de sus políticas».
 8. **Hoja de ruta de la auditoría externa (E6 a E26).** Recuento hecho el 2026-12-25: el estado de cada punto y el orden
    propuesto, en `auditoria/2026-12-25-recuento-e6-a-e26.md` (fuera de git). E12 (PR 294), E14 y la cédula de E16 (migración 161), hechos. E8 (tope de consultas por
    usuario, migración 163), en producción desde el 2026-12-28 (PR 305).
