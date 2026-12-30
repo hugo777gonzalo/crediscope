@@ -61,7 +61,7 @@ export const FICHAS_DE_IA = delPaso("ia", [
     prueba: { masFlexible: mal({ conMoraDeHoyLaIAPuedeSubirHasta: "aprobar" }) }, rechaza: mal({ conMoraDeHoyLaIAPuedeSubirHasta: "condicionado" }).cambios,
   },
   {
-    ...A, id: "ia.con_un_castigo", seccion: MAL, nombre: "Con una deuda castigada grande", estado: "sin_desplegar",
+    ...A, id: "ia.con_un_castigo", seccion: MAL, nombre: "Con una deuda castigada grande", estado: "en_produccion",
     queDice: "Con Mal comportamiento y una deuda castigada de 500 dólares o más, la IA llega como máximo a Revisar, aunque la persona hoy esté al día.",
     queMide: "El castigo más grande, de hoy o de los últimos 24 meses del reporte de Equifax. No se suman: el banco y la empresa de cobranza informan la misma deuda.",
     paraQue: "No aprobar a quien dejó a un banco sin cobrar una deuda grande sin que alguien la mire.",
