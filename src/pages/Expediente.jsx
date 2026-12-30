@@ -32,9 +32,10 @@ import AvisoDeError from "../components/ui/AvisoDeError.jsx";
 import Cargando from "../components/ui/Cargando.jsx";
 import { conLosValoresDeAntes } from "../../supabase/functions/_shared/campos-sin-dato.ts";
 import { completitudDeLaConsulta, FUENTES, metaDeLaConsulta, porQueElAnalisisSeMarca, porQueEsParcial, porQueNoSePuedeAnalizar } from "../../supabase/functions/_shared/calidad-de-la-consulta.ts";
-import { estadoDeCalificacion, hechosDeLaFila, sinEmpezar } from "../../supabase/functions/_shared/estado-de-la-persona.ts";
+import { estadoDeCalificacion, hechosDeLaFila } from "../../supabase/functions/_shared/estado-de-la-persona.ts";
 import { CORTE_IESS_CONOCIDO } from "../../supabase/functions/_shared/fuentes-ingreso.ts";
 import { clasificarIdentificacion } from "../../supabase/functions/_shared/identificacion.ts";
+import { estaVencida, sePuedeResponder, sinEmpezar, vigenteHasta, yaNoSigue } from "../../supabase/functions/_shared/respuesta-de-la-solicitud.ts";
 import { loadCorteIess } from "../../supabase/functions/_shared/runtime-config.ts";
 
 // La pantalla principal del analista: la persona y sus solicitudes de crédito (negocio, 2026-12-25). Une lo que eran el Expediente y el
@@ -239,6 +240,8 @@ export default function Expediente() {
       : porQueElAnalisisSeMarca(estadoDelAnalisis) || (analisis.veredicto_origen === "modelo" && completitudDeLaConsulta(estadoDelAnalisis) === "parcial" ? porQueEsParcial(estadoDelAnalisis) : null);
   const pasoFallido = solicitud?.pasos?.find((p) => p.estado === "fallido") ?? null;
   const ingresada = sinEmpezar(solicitud);
+  // Sólo mientras falta responder: de una ya respondida importa lo que se contestó, no si los datos siguen al día.
+  const valioHasta = solicitud && sePuedeResponder(solicitud) ? vigenteHasta(solicitud.resultado) : null;
 
   const condiciones = new URLSearchParams({ cedula });
   if (solicitud?.monto) {
@@ -247,7 +250,7 @@ export default function Expediente() {
     condiciones.set("plazo", String(solicitud.plazo_meses));
   }
 
-  function alDecidir(fila) {
+  function alAnotar(fila) {
     detalle.cambiar({ solicitud: fila, analisis });
     setLeido((l) => ({ ...l, solicitudes: l.solicitudes.map((s) => (s.id === fila.id ? { ...s, ...fila } : s)) }));
   }
@@ -267,7 +270,7 @@ export default function Expediente() {
         estimacion={estimacion.datos}
         falloLaEstimacion={Boolean(estimacion.error)}
         irAPestana={irAPestana}
-        alDecidir={alDecidir}
+        alAnotar={alAnotar}
         bloqueo={{ clientId: datos.client.id, auditoria: datos.auditoria, esAdmin: esAdmin(miPerfil), alLevantar: recargar }}
       />
     ),
@@ -286,7 +289,7 @@ export default function Expediente() {
           </div>
         </Aviso>
       ),
-    requisitos: () => <PestanaRequisitos caso={caso} solicitud={solicitud} analisis={analisis} miId={session?.user?.id} alCambiar={alDecidir} />,
+    requisitos: () => <PestanaRequisitos caso={caso} solicitud={solicitud} analisis={analisis} miId={session?.user?.id} alCambiar={alAnotar} />,
     ingresos: () =>
       perfil ? (
         <>
@@ -363,7 +366,7 @@ export default function Expediente() {
         {estadoSinScore ? <Aviso titulo={ETIQUETA_ESTADO_BANDEJA[estadoSinScore]}>{porQueNoSePuedeAnalizar(perfil?.estado_por_fuente, estadoSinScore === "revision_manual")}</Aviso> : null}
         {avisoDelAnalisis ? <Aviso>{avisoDelAnalisis}</Aviso> : null}
         {/* Quien desistió no sigue: los pasos que faltaban no corren más, aunque la solicitud quede sin terminar. */}
-        {(solicitud?.estado === "en_evaluacion" && !solicitud.decision) || pasoFallido ? (
+        {(solicitud?.estado === "en_evaluacion" && !yaNoSigue(solicitud)) || pasoFallido ? (
           <Aviso
             tipo={pasoFallido ? "peligro" : "informacion"}
             titulo={pasoFallido ? "La evaluación no se completó" : ingresada ? "La solicitud está ingresada" : "La solicitud está en análisis"}
@@ -372,6 +375,13 @@ export default function Expediente() {
               {pasoFallido?.detalle ? `${pasoFallido.detalle} ` : ""}
               {ingresada ? `El análisis todavía no empezó${solicitud.origen === "api" ? ": espera su turno en la cola" : ""}. ` : ""}
               <Link to={`/solicitud/${solicitud.id}`}>{pasoFallido ? "Ver la evaluación y reintentar" : ingresada ? "Abrir la solicitud" : "Ver cómo va"}</Link>
+            </p>
+          </Aviso>
+        ) : null}
+        {estaVencida(valioHasta) ? (
+          <Aviso titulo={`La calificación venció el ${formatearFecha(valioHasta)}`}>
+            <p style={{ margin: 0 }}>
+              Se hizo con los datos consultados el {formatearFecha(solicitud.resultado.perfil.perfilDel)}. <Link to={`/solicitud/nueva?${condiciones}`}>Creá una solicitud nueva</Link> para usar los de hoy.
             </p>
           </Aviso>
         ) : null}

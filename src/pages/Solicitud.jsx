@@ -13,11 +13,14 @@ import PasosDeLaEvaluacion from "../components/credito/PasosDeLaEvaluacion.jsx";
 import Aviso from "../components/ui/Aviso.jsx";
 import AvisoDeError from "../components/ui/AvisoDeError.jsx";
 import Cargando from "../components/ui/Cargando.jsx";
-import DecisionDeLaSolicitud from "../components/credito/DecisionDeLaSolicitud.jsx";
 import ConfirmarPlus from "../components/credito/ConfirmarPlus.jsx";
+import RespuestaYSeguimiento from "../components/credito/RespuestaYSeguimiento.jsx";
 import EstadoDeCalificacion from "../components/persona/EstadoDeCalificacion.jsx";
+import OtrasSolicitudes from "../components/persona/OtrasSolicitudes.jsx";
+import { otrasDeLaPersona } from "../lib/solicitudDeLaPersona.js";
 import { MODALIDADES, NOMBRE_DEL_PASO } from "../../supabase/functions/_shared/modalidades.ts";
-import { estadoDeCalificacion, hechosDeLaFila, sinEmpezar } from "../../supabase/functions/_shared/estado-de-la-persona.ts";
+import { estadoDeCalificacion, hechosDeLaFila } from "../../supabase/functions/_shared/estado-de-la-persona.ts";
+import { sinEmpezar, textoDeLaSolicitud, yaNoSigue } from "../../supabase/functions/_shared/respuesta-de-la-solicitud.ts";
 
 // Una solicitud y su evaluación (133). Mientras está «en evaluación», la
 // pantalla le pide al servidor el paso siguiente hasta que no quede ninguno:
@@ -82,7 +85,7 @@ export default function Solicitud() {
         setS(fila);
         // Una evaluación de la API la hace avanzar el trabajador (137): si la pantalla
         // también tomara pasos, un analista que no es admin fallaría el del buró.
-        if (fila.estado === "en_evaluacion" && fila.origen !== "api" && !fila.decision && (analizarAlLlegar || !sinEmpezar(fila))) avanzar(fila);
+        if (fila.estado === "en_evaluacion" && fila.origen !== "api" && !yaNoSigue(fila) && (analizarAlLlegar || !sinEmpezar(fila))) avanzar(fila);
         // Sin eso, el estado de calificación no se muestra: mejor nada que uno equivocado.
         Promise.all([getSolicitudesDeLaPersona(fila.identificacion), tieneAnalisisCompleto(fila.client_id)])
           .then(([solicitudes, tieneAnalisis]) => vigente.current && setDeLaPersona({ solicitudes, tieneAnalisis }))
@@ -105,7 +108,13 @@ export default function Solicitud() {
     }
   }
 
-  // Esta solicitud con lo último que se sabe de ella (avanza y se decide en la pantalla), y las demás como se leyeron.
+  // Si alguien la reabre después de un desistimiento, la evaluación que había quedado a medias sigue, como al abrir la pantalla.
+  function alAnotar(fila) {
+    setS(fila);
+    if (yaNoSigue(s) && !yaNoSigue(fila) && fila.estado === "en_evaluacion" && fila.origen !== "api" && !sinEmpezar(fila)) avanzar(fila);
+  }
+
+  // Esta solicitud con lo último que se sabe de ella (avanza y se responde en la pantalla), y las demás como se leyeron.
   const calificacion = useMemo(() => {
     if (!s || !deLaPersona) return null;
     const { solicitudes, tieneAnalisis } = deLaPersona;
@@ -128,7 +137,8 @@ export default function Solicitud() {
   const def = MODALIDADES[s.modalidad];
   const r = s.resultado ?? {};
   const fallido = s.pasos.find((p) => p.estado === "fallido");
-  const ingresada = sinEmpezar(s) && !s.decision && !avanzando;
+  const anulada = yaNoSigue(s) || s.estado === "cancelada";
+  const ingresada = sinEmpezar(s) && !anulada && !avanzando;
   // Sin el perfil de acceso todavía no se sabe si puede cobrar: se confirma igual.
   const pideConfirmar = s.modalidad === "plus" && (!profile || esAdmin(profile));
 
@@ -171,6 +181,8 @@ export default function Solicitud() {
         ) : null}
       </div>
 
+      <OtrasSolicitudes otras={otrasDeLaPersona(deLaPersona?.solicitudes, s.id)} irATodas={s.client_id ? `/solicitudes/${s.identificacion}` : null} />
+
       {/* Terminada, lo que importa es el resultado: los pasos se pliegan. En curso o con un fallo, a la vista. */}
       {s.estado === "evaluada" && !fallido ? (
         <details className="crediscope-card crediscope-plegable">
@@ -181,7 +193,7 @@ export default function Solicitud() {
         </details>
       ) : (
         <section className="crediscope-card">
-          <h3 style={{ marginTop: 0 }}>{ingresada ? "Ingresada: el análisis todavía no empezó" : "Evaluación"}</h3>
+          <h3 style={{ marginTop: 0 }}>{ingresada ? "Ingresada: el análisis todavía no empezó" : anulada ? textoDeLaSolicitud(s) : "Evaluación"}</h3>
           <PasosDeLaEvaluacion pasos={s.pasos} />
           {!ingresada ? null : s.origen === "api" ? (
             <p className="crediscope-credito-ayuda">Espera su turno en la cola y empieza sola.</p>
@@ -247,7 +259,7 @@ export default function Solicitud() {
               <p className="crediscope-credito-ayuda">Consulta parcial: faltó una fuente de peso y la recomendación no pasa de Revisar.</p>
             ) : null}
             <p className="crediscope-capacidad-origen">
-              Es una recomendación: la decisión la toma una persona de la institución.{" "}
+              Es una recomendación: la respuesta la da una persona de la institución.{" "}
               {/* El de esta solicitud: la pantalla del análisis muestra el último de la persona, que puede ser otro. */}
               {s.analysis_result_id ? <Link to={`/historial/analisis/${s.analysis_result_id}`}>Ver el análisis completo</Link> : null}
             </p>
@@ -285,7 +297,7 @@ export default function Solicitud() {
         </>
       ) : null}
 
-      <DecisionDeLaSolicitud solicitud={s} alDecidir={setS} />
+      <RespuestaYSeguimiento solicitud={s} alAnotar={alAnotar} />
     </div>
   );
 }

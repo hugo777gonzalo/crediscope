@@ -4,6 +4,7 @@ import { traerTodas } from "./paginar.js";
 import { errorDeFuncion } from "./errorDeFuncion.js";
 import { PREFIJO_DE_LA_IDENTIFICACION_SIMULADA } from "../../supabase/functions/_shared/identificacion.ts";
 import { requiereRevisionManual } from "../../supabase/functions/_shared/calidad-de-la-consulta.ts";
+import { DIAS_DE_VALIDEZ_POR_DEFECTO } from "../../supabase/functions/_shared/respuesta-de-la-solicitud.ts";
 
 // Base de las Edge Functions. Si Supabase está configurado, se calcula
 // de VITE_SUPABASE_URL; si no, se puede fijar VITE_FUNCTIONS_URL a mano
@@ -292,10 +293,13 @@ export async function getSolicitud(id) {
   return data;
 }
 
+// Lo que hace falta para decir en qué está una solicitud y qué se le contestó (`textoDeLaSolicitud()`): una lista que pida menos la nombra mal.
+const PARA_NOMBRAR_LA_SOLICITUD = "id, identificacion, modalidad, monto, plazo_meses, estado, pasos, intentos, creada_el, decision, decision_motivo, decidida_el, decisiones, seguimiento";
+
 export async function getSolicitudesRecientes({ limite = 8 } = {}) {
   const { data, error } = await supabase
     .from("solicitudes")
-    .select("id, identificacion, modalidad, monto, plazo_meses, estado, pasos, intentos, creada_el, decision, resultado->analisis->recomendacion, resultado->capacidad->capacidad->veredicto")
+    .select(PARA_NOMBRAR_LA_SOLICITUD)
     // Una prueba del sandbox de la API no es una solicitud de nadie.
     .not("identificacion", "like", `${PREFIJO_DE_LA_IDENTIFICACION_SIMULADA}%`)
     .order("creada_el", { ascending: false })
@@ -312,10 +316,12 @@ export async function getSolicitudesRecientes({ limite = 8 } = {}) {
 export async function getSolicitudesSinAnalizar({ limite = 20 } = {}) {
   const { data, count, error } = await supabase
     .from("solicitudes")
-    .select("id, identificacion, modalidad, monto, plazo_meses, estado, pasos, intentos, creada_el, decision", { count: "exact" })
+    .select(PARA_NOMBRAR_LA_SOLICITUD, { count: "exact" })
     .eq("estado", "en_evaluacion")
     .eq("origen", "pantalla")
+    // La que desistió antes de empezar tampoco espera a nadie: hoy queda en el seguimiento, y hasta la 169 quedaba como decisión.
     .is("decision", null)
+    .is("seguimiento", null)
     .eq("pasos->0->>estado", "pendiente")
     .order("creada_el", { ascending: true })
     .limit(limite);
@@ -333,11 +339,11 @@ export async function tieneAnalisisCompleto(clientId) {
 
 // Los hechos de cada solicitud de una persona, para calcular su estado
 // (_shared/estado-de-la-persona.ts, 134), y lo que las distingue en la pantalla
-// de la persona. Sin el resultado entero: sólo la recomendación del modelo.
+// de la persona. Sin el resultado entero: sólo la recomendación.
 export async function getSolicitudesDeLaPersona(identificacion) {
   const { data, error } = await supabase
     .from("solicitudes")
-    .select("id, creada_el, modalidad, monto, plazo_meses, estado, pasos, intentos, evaluada_el, analysis_result_id, decision, decision_motivo, decidida_el, decisiones, recomendacion:resultado->analisis->>recomendacion")
+    .select(`${PARA_NOMBRAR_LA_SOLICITUD}, evaluada_el, analysis_result_id, seguimientos, reemplaza_a, origen, recomendacion:resultado->analisis->>recomendacion, salida:resultado->analisis->>salida`)
     .eq("identificacion", identificacion)
     .order("creada_el", { ascending: true });
   if (error) throw error;
@@ -768,6 +774,18 @@ export async function getConfigOperativa() {
   const { data, error } = await supabase.from("config_operativa").select("*").order("clave");
   if (error) throw error;
   return data || [];
+}
+
+export const CLAVE_DE_LA_VALIDEZ = "dias_validez_perfil";
+
+/**
+ * Cuántos días vale una calificación, como lo fijó la institución. Es el único parámetro de operación que lee quien analiza (169): sin eso la
+ * pantalla tenía los 7 días escritos a mano.
+ */
+export async function getDiasDeValidez() {
+  const { data, error } = await supabase.from("config_operativa").select("valor").eq("clave", CLAVE_DE_LA_VALIDEZ).maybeSingle();
+  if (error) throw error;
+  return Number(data?.valor) > 0 ? Number(data.valor) : DIAS_DE_VALIDEZ_POR_DEFECTO;
 }
 
 // La única escritura directa desde el navegador a un parámetro de

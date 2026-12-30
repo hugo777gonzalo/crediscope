@@ -3,9 +3,9 @@ import { Check, CircleCheck, FileText, Sparkles, TriangleAlert } from "lucide-re
 import AnalisisResultado from "../AnalisisResultado.jsx";
 import { COLOR_DE_LA_CAPACIDAD, COLOR_DE_LA_EVIDENCIA, COLOR_DEL_HISTORIAL_DE_LAS_REGLAS, COLOR_DEL_NIVEL, COLOR_HISTORIAL, COLOR_RIESGO } from "../IndicadoresAnalisis.jsx";
 import ListaControlPanel from "../ListaControlPanel.jsx";
-import DecisionDeLaSolicitud from "../credito/DecisionDeLaSolicitud.jsx";
 import MedidorDeCarga from "../credito/MedidorDeCarga.jsx";
 import PasosDeLaEvaluacion from "../credito/PasosDeLaEvaluacion.jsx";
+import RespuestaYSeguimiento from "../credito/RespuestaYSeguimiento.jsx";
 import IngresoTotalEstimado from "../ingresos/IngresoTotalEstimado.jsx";
 import { ETIQUETA_ESTADO, textoIngresoReportado } from "../../lib/fuentesIngresoConsolidado.js";
 import { entero, moneda, plural, porcentaje } from "../../lib/formatos.js";
@@ -135,7 +135,7 @@ function Requisitos({ caso, solicitud, acciones, enlace }) {
   );
 }
 
-export default function PestanaResumen({ caso, solicitud, analisis, perfil, perfilLeido, cedula, consulta, conducta, estimacion, falloLaEstimacion, irAPestana, alDecidir, bloqueo }) {
+export default function PestanaResumen({ caso, solicitud, analisis, perfil, perfilLeido, cedula, consulta, conducta, estimacion, falloLaEstimacion, irAPestana, alAnotar, bloqueo }) {
   const f = perfilLeido?.fuentesIngreso ?? null;
   const capacidad = solicitud?.resultado?.capacidad?.capacidad ?? null;
   const hallazgos = perfil?.control_bloqueo?.hallazgos ?? [];
@@ -204,11 +204,11 @@ export default function PestanaResumen({ caso, solicitud, analisis, perfil, perf
         {hallazgos.length ? <ListaControlPanel controlBloqueo={perfil.control_bloqueo} consultadoEl={perfil.created_at} {...bloqueo} /> : null}
         {conAnalisis ? <Requisitos caso={caso} solicitud={solicitud} acciones={analisis?.acciones_sugeridas ?? []} enlace={irAPestana("requisitos")} /> : null}
         {solicitud ? (
-          <DecisionDeLaSolicitud key={solicitud.id} solicitud={solicitud} alDecidir={alDecidir} plegada />
+          <RespuestaYSeguimiento solicitud={solicitud} alAnotar={alAnotar} plegada />
         ) : (
           <section className="crediscope-card">
             <h3 className="crediscope-persona-subtitulo">Solicitud de crédito</h3>
-            <p style={{ margin: "0 0 12px" }}>La capacidad de pago y la decisión se registran sobre una solicitud, con su monto y su plazo.</p>
+            <p style={{ margin: "0 0 12px" }}>La capacidad de pago y la respuesta se registran sobre una solicitud, con su monto y su plazo.</p>
             <Link className="crediscope-btn crediscope-persona-enlace-boton" to={`/solicitud/nueva?cedula=${encodeURIComponent(cedula)}`}>
               Nueva solicitud
             </Link>
