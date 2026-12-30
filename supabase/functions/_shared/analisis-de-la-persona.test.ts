@@ -289,3 +289,28 @@ Deno.test("un perfil guardado sin el bloqueo, con la lista negra vacía, se nieg
     assertEquals([llamadas(), analisis.crediscope_score, analisis.recomendacion, analisis.veredicto_origen], [0, 1, "negar", "control_bloqueo"]);
   });
 });
+
+Deno.test("un error a mitad del análisis cierra la corrida como fallida y sale el mismo error", async () => {
+  await sinRed(async (llamadas) => {
+    // Sin `crudo_ruta` el análisis falla después de abrir la corrida y antes del modelo.
+    const db = baseFalsa(completo());
+    await assertRejects(() => analizarPersona({ db, cedula: CEDULA, profileId: "perfil", actorId: "analista" }), Error, "no quedó guardada completa");
+    assertEquals(llamadas(), 0);
+    const cierres = db.escrito.filter((e) => e.tabla === "ingestion_runs" && e.accion === "update");
+    assertEquals(cierres.map((e) => e.fila.status), ["fallido"]);
+    assert(cierres[0].fila.completed_at);
+  });
+});
+
+Deno.test("si tampoco se puede cerrar la corrida, sale el error del análisis y no el de la base", async () => {
+  await sinRed(async () => {
+    const db = baseFalsa(completo());
+    const original = db.from;
+    db.from = (tabla: string) => {
+      const q = original(tabla);
+      if (tabla === "ingestion_runs") q.update = () => { throw new Error("la base no contesta"); };
+      return q;
+    };
+    await assertRejects(() => analizarPersona({ db, cedula: CEDULA, profileId: "perfil", actorId: "analista" }), Error, "no quedó guardada completa");
+  });
+});

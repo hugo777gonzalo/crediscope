@@ -95,11 +95,10 @@ export class ConsultaIncompleta extends Error {
 // columna: la entrega la calcula desde el perfil que se analizó.
 // deno-lint-ignore no-explicit-any
 export async function analizarPersona(o: OpcionesDeAnalisis): Promise<Record<string, any>> {
-  const { db, cedula, profileId, actorId } = o;
+  const { db, cedula, actorId } = o;
   // Acá y no en `puntuarPedido`: el pedido al modelo ya no lleva la identificación
   // (E27), así que es el último lugar donde todavía se la puede ver.
   impedirLaSalidaDeUnaSimulada(cedula, "el modelo");
-  const esPrueba = o.esPrueba === true;
 
   // 1. Cliente: obtener o crear
   let { data: client } = await db.from("clients").select("id").eq("cedula", cedula).maybeSingle();
@@ -120,6 +119,25 @@ export async function analizarPersona(o: OpcionesDeAnalisis): Promise<Record<str
     .select("id")
     .single();
   if (runError) throw runError;
+  try {
+    return await analizarEnLaCorrida(o, client, run);
+  } catch (err) {
+    // Sin esto la corrida quedaba «en_progreso» para siempre (2026-12-30). Sólo si sigue abierta: después de guardado el análisis ya se
+    // cerró como corresponde. Y el error que sale es el del análisis, aunque tampoco se pueda cerrar.
+    try {
+      await db.from("ingestion_runs").update({ status: "fallido", completed_at: new Date().toISOString() }).eq("id", run.id).eq("status", "en_progreso");
+    } catch {
+      console.error("analisis-de-la-persona: no se pudo cerrar la corrida");
+    }
+    throw err;
+  }
+}
+
+// Todo lo que sigue a la apertura de la corrida (`run`), que cierra quien llama si algo falla.
+// deno-lint-ignore no-explicit-any
+async function analizarEnLaCorrida(o: OpcionesDeAnalisis, client: { id: string }, run: { id: string }): Promise<Record<string, any>> {
+  const { db, cedula, profileId, actorId } = o;
+  const esPrueba = o.esPrueba === true;
 
   // 3-5. Estructura Estandarizada + controles de bloqueo: reutilizados
   // de un client_profiles existente si viene profileId (ver nota de
@@ -225,7 +243,6 @@ export async function analizarPersona(o: OpcionesDeAnalisis): Promise<Record<str
   const fuentesSinRespuesta = obligatoriasSinRespuesta(estadoDeCadaFuente);
   if (decision === "frenar") {
     const revisionManual = await requiereRevisionManual(db, client.id);
-    await db.from("ingestion_runs").update({ status: "fallido", completed_at: new Date().toISOString() }).eq("id", run.id);
     await db.from("audit_log").insert({
       actor: actorId,
       action: "client.analyze_frenado",
