@@ -5,11 +5,9 @@
 
 import { assert, assertEquals } from "jsr:@std/assert@1.0.19";
 import { baseEnMemoria } from "./base-en-memoria-de-prueba.ts";
-import { sePuedeCancelar } from "./cola-de-evaluaciones.ts";
 import { validarDecisionInformada } from "./decision-de-la-api.ts";
 import { erroresContraLaEspecificacion, cumpleLaEspecificacion } from "./especificacion-de-prueba.ts";
 import { estadoDeCalificacion, hechosDeLaFila } from "./estado-de-la-persona.ts";
-import { pasosIniciales } from "./modalidades.ts";
 import { crearPuertaDeLaApi } from "./puerta-de-la-api.ts";
 import { rondaDeEvaluaciones } from "./trabajador-de-evaluaciones.ts";
 
@@ -66,17 +64,65 @@ Deno.test("cancelar antes de empezar: queda cancelada, el trabajador no la toca 
   assertEquals(e.db.filas("audit_log").filter((f) => f.action === "solicitud.cancelar").length, 1);
 });
 
-Deno.test("no se cancela lo que ya consultó, lo que terminó ni lo que no existe, y la clave es obligatoria", async () => {
+Deno.test("cancelar en curso: los pasos que faltan no se corren y queda dicho cuáles habían empezado", async () => {
   const e = entorno();
   const id = await e.pedir();
   assertEquals(await codigo(await e.post(`/evaluaciones/${id}/cancelacion`, undefined, {})), [400, "falta-clave-de-idempotencia"]);
   await rondaDeEvaluaciones({ db: e.db, despertar: () => Promise.resolve(null) });
   assertEquals((await e.leer(id)).estado, "en_proceso");
-  assertEquals(await codigo(await e.post(`/evaluaciones/${id}/cancelacion`)), [409, "estado-no-permite"]);
+  assertEquals((await e.post(`/evaluaciones/${id}/cancelacion`)).status, 202);
+  await e.trabajar();
+  const leida = await e.leer(id);
+  cumpleLaEspecificacion("Evaluacion", leida);
+  assertEquals([leida.estado, leida.resultado], ["cancelada", undefined]);
+  const [s] = e.db.filas("solicitudes");
+  assertEquals(s.pasos.map((p: Fila) => p.estado), ["hecho", "pendiente"]);
+  assertEquals(e.db.filas("audit_log").find((f) => f.action === "solicitud.cancelar")?.meta.pasos_empezados, ["perfil"]);
+});
+
+Deno.test("cancelar con un paso corriendo: lo que traiga ese paso no la revive", async () => {
+  const e = entorno();
+  const id = await e.pedir();
+  // La segunda mirada al reloj es al terminar el paso: se cancela justo antes.
+  let cancelacion: Promise<Response> | null = null;
+  let miradas = 0;
+  const ahora = () => {
+    if (++miradas === 2) cancelacion = e.post(`/evaluaciones/${id}/cancelacion`);
+    return new Date();
+  };
+  // Se le da tiempo a la cancelación antes de que el trabajador anote.
+  const lenta = { ...e.db, from: (tabla: string) => {
+    const q = e.db.from(tabla);
+    const then = q.then.bind(q);
+    q.then = (ok: (r: unknown) => unknown, mal?: (r: unknown) => unknown) => (cancelacion ?? Promise.resolve()).then(() => then(ok, mal));
+    return q;
+  } };
+  const r = await rondaDeEvaluaciones({ db: lenta, despertar: () => Promise.resolve(null), ahora });
+  assertEquals([(await cancelacion!).status, r.sigue], [202, 0]);
+  assertEquals((await e.leer(id)).estado, "cancelada");
+});
+
+Deno.test("no se cancela lo que terminó ni lo que no existe", async () => {
+  const e = entorno();
+  const id = await e.pedir();
   await e.trabajar();
   assertEquals(await codigo(await e.post(`/evaluaciones/${id}/cancelacion`)), [409, "estado-no-permite"]);
   assertEquals((await e.leer(id)).estado, "completada");
   assertEquals(await codigo(await e.post("/evaluaciones/ev_01JABCD2EFGH3JKMN4PQRS5TVW/cancelacion")), [404, "no-encontrada"]);
+});
+
+Deno.test("si el modelo no contesta y se acaba el plazo, se entrega completada sin recomendación y cumple la especificación", async () => {
+  const e = entorno();
+  const id = await e.pedir();
+  await rondaDeEvaluaciones({ db: e.db, despertar: () => Promise.resolve(null) });
+  await e.db.from("solicitudes").update({ plazo_hasta: new Date(Date.now() - 1000).toISOString() }).eq("estado", "en_evaluacion");
+  await e.trabajar();
+  const leida = await e.leer(id);
+  cumpleLaEspecificacion("Evaluacion", leida);
+  assertEquals([leida.estado, leida.resultado.veredictoOrigen, leida.resultado.recomendacion, leida.resultado.score, leida.fallo], ["completada", "sin_veredicto", null, null, undefined]);
+  assertEquals(leida.resultado.requiereRevisionHumana, true);
+  assert(leida.trazabilidad.consultadaEl);
+  assertEquals(e.db.filas("audit_log").filter((f) => f.action === "solicitud.sin_recomendacion").length, 1);
 });
 
 Deno.test("si el trabajador la reclamó pero no empezó, se cancela y el trabajador pierde la toma", async () => {
@@ -90,16 +136,6 @@ Deno.test("si el trabajador la reclamó pero no empezó, se cancela y el trabaja
   const r = await rondaDeEvaluaciones({ db, despertar: () => Promise.resolve(null) });
   assertEquals(r.sigue, 0);
   assertEquals((await e.leer(id)).estado, "cancelada");
-});
-
-Deno.test("se puede cancelar sólo si ningún paso empezó; el perfil heredado de un reanálisis no cuenta", () => {
-  const nueva = { estado: "en_evaluacion" as const, intentos: 0, pasos: pasosIniciales("plus"), resultado: {} as Fila };
-  assert(sePuedeCancelar(nueva));
-  const heredada = { ...nueva, pasos: nueva.pasos.map((p) => (p.paso === "perfil" ? { ...p, estado: "hecho" as const, detalle: "Se reutilizó" } : p)) };
-  assert(sePuedeCancelar({ ...heredada, resultado: { perfil: { reutilizado: true } } }));
-  assert(!sePuedeCancelar({ ...heredada, resultado: { perfil: { reutilizado: false } } }));
-  assert(!sePuedeCancelar({ ...nueva, intentos: 1 }));
-  assert(!sePuedeCancelar({ ...nueva, pasos: nueva.pasos.map((p) => (p.paso === "perfil" ? { ...p, estado: "en_curso" as const } : p)) }));
 });
 
 Deno.test("la decisión se registra una vez por clave; la última vale y todas quedan", async () => {

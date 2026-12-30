@@ -18,7 +18,7 @@
 // (reclamar_evaluaciones, 139): con 24 consultas en paralelo Proveedor_Info_1 duplicó
 // su mediana y el 28% necesitó reintento; con 8 va más rápido y sin fallas.
 
-import { despuesDeUnPaso, despuesDeUnPasoCortadoDemasiadasVeces, despuesDelPlazo, type FilaDeLaCola } from "./cola-de-evaluaciones.ts";
+import { type CambiosDeLaCola, despuesDeUnPaso, despuesDeUnPasoCortadoDemasiadasVeces, despuesDelPlazo, elModeloNoContesto, type FilaDeLaCola } from "./cola-de-evaluaciones.ts";
 import { marcarPaso, MODALIDADES, siguientePaso, todosHechos, type RegistroDePaso } from "./modalidades.ts";
 import { correrPaso } from "./pasos-de-evaluacion.ts";
 
@@ -58,6 +58,14 @@ export async function rondaDeEvaluaciones({ db, despertar, ahora: reloj = () => 
     return data?.[0] ?? null;
   }
 
+  // El modelo no contestó: se entrega sin recomendación, y lo que falte (la
+  // capacidad) sigue. Null si lo que se anotó es otra cosa.
+  async function entregadaSinRecomendacion(antes: Fila, cambios: CambiosDeLaCola): Promise<Suerte | null> {
+    if (!elModeloNoContesto(cambios.resultado as Fila | null) || elModeloNoContesto(antes.resultado)) return null;
+    await auditar(antes, "solicitud.sin_recomendacion", { modalidad: antes.modalidad, intento: antes.intentos });
+    return cambios.estado === "evaluada" ? "terminada" : "sigue";
+  }
+
   async function avanzar(reclamada: Fila): Promise<Suerte> {
     const ahora = reloj();
 
@@ -65,6 +73,8 @@ export async function rondaDeEvaluaciones({ db, despertar, ahora: reloj = () => 
     const vencida = despuesDelPlazo(reclamada as FilaDeLaCola, ahora);
     if (vencida) {
       if (!(await anotar(reclamada, vencida))) return "perdida";
+      const entregada = await entregadaSinRecomendacion(reclamada, vencida);
+      if (entregada) return entregada;
       await auditar(reclamada, "solicitud.plazo_vencido", { modalidad: reclamada.modalidad });
       return "terminada";
     }
@@ -86,6 +96,8 @@ export async function rondaDeEvaluaciones({ db, despertar, ahora: reloj = () => 
     const cortado = despuesDeUnPasoCortadoDemasiadasVeces(reclamada as FilaDeLaCola, paso, ahora);
     if (cortado) {
       if (!(await anotar(reclamada, cortado))) return "perdida";
+      const entregada = await entregadaSinRecomendacion(reclamada, cortado);
+      if (entregada) return entregada;
       await auditar(reclamada, "solicitud.paso_fallido", { paso, codigo: "error_interno", definitivo: true, intento: reclamada.intentos });
       return "terminada";
     }
@@ -115,6 +127,8 @@ export async function rondaDeEvaluaciones({ db, despertar, ahora: reloj = () => 
       }
       return "sigue";
     }
+    const entregada = await entregadaSinRecomendacion(tomada, cambios);
+    if (entregada) return entregada;
     // Qué pasó con el fallo: reprogramado para más tarde, o definitivo. Sin el
     // mensaje: el del paso es nuestro, pero el detalle va a la fila y no hace falta
     // repetirlo en la auditoría.

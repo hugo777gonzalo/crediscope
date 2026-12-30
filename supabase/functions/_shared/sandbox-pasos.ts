@@ -21,7 +21,7 @@ import { capacidadDeLaSolicitud } from "./capacidad-de-la-solicitud.ts";
 import { estandarDeLaPlantilla } from "./estandar/estandar-vigente.ts";
 import { nivelDeRiesgoDeLaConsulta } from "./riesgo/nivel-de-la-persona.ts";
 import { falloDeUnPaso, type Paso, type RegistroDePaso, resumenDelAnalisis } from "./modalidades.ts";
-import type { ResultadoDelPaso } from "./cola-de-evaluaciones.ts";
+import { elModeloNoContesto, type ResultadoDelPaso } from "./cola-de-evaluaciones.ts";
 import type { DatosDeLaEvaluacion } from "./evaluacion-de-la-api.ts";
 import type { ResultadoControlBloqueo } from "./types.ts";
 import { casoDe } from "./sandbox-casos.ts";
@@ -154,7 +154,7 @@ export function datosDeLaEvaluacionSimulada(s: Fila): DatosDeLaEvaluacion {
   const paso = (s.pasos as RegistroDePaso[]).find((p) => p.paso === "analisis");
   return {
     solicitud: s,
-    analisis: s.resultado.analisis ? { ...analisisSimulado(id, control_bloqueo), created_at: paso?.el ?? null } : null,
+    analisis: s.resultado.analisis && !elModeloNoContesto(s.resultado) ? { ...analisisSimulado(id, control_bloqueo), created_at: paso?.el ?? null } : null,
     perfil: { created_at: s.resultado.perfil.perfilDel, structure_version, control_bloqueo, estado_por_fuente, standard_profile },
     conBuro: Boolean(s.resultado.buro),
   };

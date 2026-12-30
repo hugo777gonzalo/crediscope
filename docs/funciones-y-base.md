@@ -187,6 +187,11 @@ cambia la regla misma.
     evaluación. Para la API `fallida` es final: el trabajador nunca la deja ahí si queda algo
     que reintentar; si el próximo intento caería fuera del plazo (15 min interactiva, 24 h
     diferida) se cierra ya con el código del último fallo.
+    **Si lo que no contesta es el modelo, no es una falla** (negocio, 2026-12-29): al plazo, al agotar los intentos o si el
+    paso se corta, se entrega `completada` con `sin_veredicto` y la capacidad que falte igual se calcula
+    (`sinRecomendacion()`, hasta `MARGEN_PARA_ENTREGAR_MS` después del plazo). No vale si fallaron las fuentes o si niega un control.
+    **Se cancela mientras no terminó** (negocio, 2026-12-29): los pasos que faltan no se corren. La consulta que ya salió
+    termina y queda guardada; por eso `otraLoEstaHaciendo()` mira también las canceladas, o la siguiente pagaría Equifax otra vez.
     **La diferida con `fuentes_no_disponibles` no se rinde a los 17,5 minutos** (negocio, 2026-10-31):
     reintenta hasta el plazo, con una espera de la mitad de lo transcurrido (30 s a 2 h) y sin gastar el
     tope de intentos (`reintentaHastaElPlazo()`). La interactiva queda igual. Un fallo lleva `temas`

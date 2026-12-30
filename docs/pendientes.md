@@ -196,7 +196,7 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   anteriores al 18/10 y los ~86.000 JSON por bajar: no entran en 500 MB. Unas 15.000 personas que
   creó la primera corrida quedaron en `clients` sin datos (`audit_log` impide borrarlas) y entran
   en los totales de personas reales: medirlo antes de dar un total.
-- **Base:** última migración aplicada, la **169** (el corredor, 2026-12-29: Respuesta y Seguimiento, #335), con `ESQUEMA_MINIMO` en 169 y las 13 funciones en el sello **`5b3d7a657fe1`**. Antes, la **168** (el corredor, 2026-12-29: la API, #318 a #321), con las 13 funciones en el sello `8039bad3e0dd`; `auditar-seguridad.mjs`, 97 de 97. Antes, la **164** (levantar el bloqueo de lista negra, #323). Antes, la **163** (el corredor, 2026-12-28: tope de consultas por usuario, #305), con `ESQUEMA_MINIMO` en 162 y las 13 funciones en el sello `b2a8e3f67b60`. Antes, la **162** (2026-12-26: requisitos recibidos, #302). Antes, la **156** (el corredor, 2026-11-30: la columna `tipo` de `modelos_de_ingreso`, #233), con `ESQUEMA_MINIMO` en 154. Antes, la **155** (el corredor, 2026-11-27). Lo que sigue es de antes: la **150** (marco-v36, el corredor, 2026-11-17; antes la 149, 2026-11-06; la 149 es la limpieza diaria del registro de
+- **Base:** última migración aplicada, la **170** (el corredor, 2026-12-29: los permisos de `authenticated`, #327; ninguna función depende de ella). Antes, la **169** (el corredor, 2026-12-29: Respuesta y Seguimiento, #335), con `ESQUEMA_MINIMO` en 169 y las 13 funciones en el sello **`5b3d7a657fe1`**. Antes, la **168** (el corredor, 2026-12-29: la API, #318 a #321), con las 13 funciones en el sello `8039bad3e0dd`; `auditar-seguridad.mjs`, 97 de 97. Antes, la **164** (levantar el bloqueo de lista negra, #323). Antes, la **163** (el corredor, 2026-12-28: tope de consultas por usuario, #305), con `ESQUEMA_MINIMO` en 162 y las 13 funciones en el sello `b2a8e3f67b60`. Antes, la **162** (2026-12-26: requisitos recibidos, #302). Antes, la **156** (el corredor, 2026-11-30: la columna `tipo` de `modelos_de_ingreso`, #233), con `ESQUEMA_MINIMO` en 154. Antes, la **155** (el corredor, 2026-11-27). Lo que sigue es de antes: la **150** (marco-v36, el corredor, 2026-11-17; antes la 149, 2026-11-06; la 149 es la limpieza diaria del registro de
   pg_cron; no hay 137: la del PR 82 pasó a 139), y `ESQUEMA_MINIMO` está en 148 (el crudo en
   Storage). La 146 son los
   permisos por defecto de las tablas nuevas de `public` (PR 127). `auditar-seguridad.mjs` dio 79 de 79
@@ -367,14 +367,18 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    t0 de los 200 del lote del 07/10, que se analizaron sobre la consulta del 03/10.
 2. **API para la institución, Fase 1: construida, desplegada y apagada para terceros** (2026-12-29, PR 312, 315 y 318 a 322; migraciones 165 a 168;
    sello `8039bad3e0dd`, 13 de 13). Atiende sólo la sesión de un administrador. Las credenciales no se atienden hasta poner `API_CLIENTES=activo`.
-   **Falta probar en producción**, con la sesión de un administrador y la identificación `0000000001`:
-   - una solicitud desde la pantalla: `evaluar-solicitud` corre ahora los mismos pasos que la API, dentro de esa función;
-   - una evaluación por la API, su cancelación y su decisión, y la CPU y la memoria de `POR_INVOCACION = 4`.
+   **Probada en producción el 2026-12-29** (sello `b559b67ee110`, antes de la etapa 3) con 12 evaluaciones simuladas: los ocho casos dan lo que dice la
+   especificación, en unos 3 segundos y con 9 a la vez; andan la idempotencia, la decisión y los tres módulos. No dejó filas en `clients` ni gastó Equifax
+   o modelo. api-v1 no tiene CORS: se probó desde un servidor local (puerto 5173) que le pasa los pedidos.
+   **Falta probar:** una solicitud desde la pantalla, que corre ahora los pasos compartidos (ahí no se acepta una identificación simulada: pide una persona
+   que autorice el negocio y gasta modelo); una cancelación que salga bien; y la CPU y la memoria de `POR_INVOCACION = 4`.
+   **Decidido por el negocio el 2026-12-29 y construido, sin desplegar:** la evaluación se puede cancelar mientras no terminó (antes, las 4
+   intentadas dieron 409) y, si el modelo no contesta a tiempo, se entrega sin recomendación en vez de fallida (D5).
+   **El tope quedó en 300 evaluaciones por día** en producción. Una base nueva nace con 2.000 (la 167): se ajusta al dar el alta.
 
    **Antes de encender las credenciales:** comprobar que `cf-connecting-ip` llega y que no la puede escribir quien llama, fijar `API_URL`, y
    comprobar que la función resuelve nombres con `Deno.resolveDns` (si no, no sale ningún aviso firmado).
-   **Decide el negocio:** los topes (2.000 evaluaciones por día y 600 pedidos por minuto, puestos por Claude; con la meta de 2.000 solicitudes
-   por mes se recomienda 300 por día; se cambian en `config_operativa`, sin desplegar), D5 (`sin_veredicto` al vencer el plazo con el modelo caído; hoy termina `fallida`) y cuándo encender las credenciales.
+   **Decide el negocio** cuándo encender las credenciales.
    `recibirPerfil` se valida y no se entrega: espera el permiso de Proveedor_Info_1 (3.3).
 3. **La API: lo que la especificación dice y el código no hace.** Las validaciones de `/capacidades-de-pago` están hechas
    (`modulos-de-la-api.test.ts` compara la puerta con cada esquema). Queda el adicional del dependiente con RUC activo:
@@ -394,10 +398,7 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
 7. **Base de una institución nueva desde cero.** Probada en un proyecto vacío de Supabase el 2026-12-29
    (`docs/alta-de-una-institucion.md`, sección 5): esquema igual al de producción, funciones, 503 y control de seguridad 86 de 86.
    La línea base está en la 168. **Sin probar:** el primer usuario, publicar los modelos de ingreso y el sitio (pasos 8, 10 y 12):
-   se prueban con la primera institución. **Falta aplicar la migración 170**
-   (escrita el 2026-12-28, medida otra vez con la 169 ya aplicada), que le deja a `authenticated` sólo los permisos que sus
-   políticas usan (sección 3): no es urgente y ninguna función depende de ella. El número se confirma al aplicarla. Hasta entonces
-   `auditar-seguridad.mjs` marca FALLA en «El rol de la pantalla no tiene más permisos que los de sus políticas».
+   se prueban con la primera institución.
 8. **Hoja de ruta de la auditoría externa (E6 a E26).** Recuento hecho el 2026-12-25: el estado de cada punto y el orden
    propuesto, en `auditoria/2026-12-25-recuento-e6-a-e26.md` (fuera de git). E12 (PR 294), E14 y la cédula de E16 (migración 161), hechos. E8 (tope de consultas por
    usuario, migración 163), en producción desde el 2026-12-28 (PR 305).
