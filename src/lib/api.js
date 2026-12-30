@@ -1115,11 +1115,14 @@ export async function getMetricasGerenciales() {
   return data;
 }
 
-// Un eje del Explorador, agregado donde está el dato. Es lo que
-// obligaba a traer el perfil entero: el analista elige cualquiera de
-// los 124 campos y quiere el agregado de toda la cartera.
-export async function agregarPorCampo(campo, tipo) {
-  const { data, error } = await supabase.rpc("agregar_por_campo", { p_campo: campo, p_tipo: tipo });
+// Un grupo del Explorador, agregado donde está el dato y en una sola consulta
+// (172). `campos` son los de camposDeEje(). Devuelve un resultado por campo; si
+// falta alguno lanza un error, para que la pantalla no lo muestre como vacío.
+export async function agregarCamposDelGrupo(grupo, campos) {
+  const pedidos = campos.map(([campo, , tipo]) => ({ campo, tipo }));
+  const { data, error } = await supabase.rpc("agregar_campos_del_grupo", { p_grupo: grupo, p_campos: pedidos });
   if (error) throw error;
+  const faltan = pedidos.filter((p) => !data?.[p.campo]);
+  if (faltan.length) throw new Error(`Sin resultado para: ${faltan.map((p) => p.campo).join(", ")}`);
   return data;
 }
