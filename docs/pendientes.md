@@ -35,7 +35,7 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
 - **Construidas y sin desplegar (2026-12-29): `riesgo-v7` y `equifax-estructura-v5`** (`estandar-de-la-institucion.md`, 7.13): lo castigado se suma al monto,
   muchos meses de un atraso serio son Mal comportamiento, una deuda comercial de menos de USD 50 no cuenta y un castigo grande deja a la IA en
   Revisar. Con la Base, 18 personas cambian de salida. **Falta, con el sí del negocio:** desplegar y rehacer las estructuras de Equifax guardadas
-  (`cargar-tablas-equifax.mjs`, sin costo). Al desplegar, pasar a `en_produccion` las fichas `rie.atrasos_prolongados` e `ia.con_un_castigo`.
+  (`cargar-tablas-equifax.mjs --solo-con-estructura`, sin costo; sin esa opción entran las de AWS y la base se llena). Al desplegar, pasar a `en_produccion` las fichas `rie.atrasos_prolongados` e `ia.con_un_castigo`.
 - **El predictor de ingresos, segundo examen hecho (2026-12-24):** `propuesta-predictor-de-ingresos-para-todos.md`, secciones 11 y 12. El negocio
   decidió (2026-12-25) que toda persona lleva un ingreso estimado y aprobó los tres niveles de confianza. **En producción desde el 2026-12-25** (PR 289,
   sección 13): migración 160, los dos modelos `total-v2` vigentes y las funciones. Reconsultadas las 673 con la consulta incompleta (terminado el 2026-12-26): **3.765 de 3.766

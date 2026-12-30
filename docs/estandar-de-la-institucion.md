@@ -1469,7 +1469,7 @@ misma deuda. No se probó con el modelo.
 | Negar | 614 | 615 | 954 | 954 | 556 | 556 |
 
 Cambian de salida 18 personas con la Base, 16 con la Conservadora y 20 con la Optimista. El monto del atraso pasado que lee la IA (`vencidoUsd` del motivo
-`historial`) pasa a incluir lo castigado; la forma del mensaje no cambia. **Hasta rehacer las estructuras guardadas** (`scripts/cargar-tablas-equifax.mjs`),
+`historial`) pasa a incluir lo castigado; la forma del mensaje no cambia. **Hasta rehacer las estructuras guardadas** (`scripts/cargar-tablas-equifax.mjs --solo-con-estructura`),
 los puntos 1 y 2 no le llegan a quien ya tiene su reporte, y el 4 ve sólo los castigos de hoy.
 
 ## 8. Decisiones que quedan para el negocio
