@@ -1524,6 +1524,8 @@ Medido sobre las 3.580 personas con salida, con el crédito de referencia y ante
 Equifax), 6 con la Conservadora y 11 con la Optimista. Nadie más cambia, tampoco en los requisitos ni en el margen. Con la Base, sobre la tabla de
 7.14: Revisar 242 y Negar 560. No se probó con el modelo.
 
+**El motivo que ve el analista**: «Hoy tiene un atraso, por un monto menor.» (negocio, 2026-12-30: «menor» y no «chico»).
+
 ## 8. Decisiones que quedan para el negocio
 
 Cada una con la recomendación de este diseño y, en **Decisión**, lo que
