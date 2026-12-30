@@ -134,8 +134,8 @@ leer la sección antes de tocar esa área.** Equifax: `docs/equifax.md`.
 
 **Buró, Aval y Función Judicial**
 - La cuota de Equifax (anualidad del saldo) es la verdad de la cuota.
-- Buró de Proveedor_Info_1: `riesgo` T/G/C; los tramos `saldo0_1..mas_36` no
-  son montos; no trae días de mora ni cuota.
+- Buró de Proveedor_Info_1: `riesgo` T/G/C; los tramos `saldo0_1..mas_36` son
+  dólares vencidos sólo si `mora` viene en cero (`vencido()`); no trae días de mora ni cuota.
 - Aval mezcla filas de totales; su ambiente de prueba contesta por otra
   persona; las consultas de NOVACREDIT son nuestro tráfico.
 - Denuncias (`denuncias.ts`), delitos (`delitos-seguridad.ts`) y demandas

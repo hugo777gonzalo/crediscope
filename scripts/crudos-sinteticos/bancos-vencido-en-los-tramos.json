@@ -1,0 +1,124 @@
+{
+  "descripcion": "Una B2 con lo vencido sólo en los tramos (dólares), otra con mora y los tramos como proporciones que suman 1, y una de garante con lo vencido en los tramos: sin mora se suman los tramos, con mora no",
+  "cedula": "0000000000",
+  "capturadoEl": "2026-10-01T12:00:00-05:00",
+  "raw": {
+    "general": {
+      "status": "ok",
+      "data": {
+        "personaNatural": {
+          "nombre": "PRUEBA FICTICIO UNO"
+        }
+      }
+    },
+    "buroCreditoSuper": {
+      "status": "ok",
+      "data": {
+        "estado": {
+          "codigo": "OK",
+          "mensaje": ""
+        },
+        "datosSuper": [
+          {
+            "tipo": "C",
+            "fecha": "2026/08/31",
+            "codEntidad": "1001",
+            "entnombre": "BANCO FICTICIO UNO",
+            "riesgo": "T",
+            "calificacion": "B2",
+            "saldoVigente": "1000.00",
+            "noDevengaInteres": "25.00",
+            "saldo0_1": "10.50",
+            "saldo1_2": "60.00",
+            "saldo2_3": "0.0",
+            "saldo3_6": "0.0",
+            "saldo6_9": "0.0",
+            "saldo9_12": "0.0",
+            "saldo24_3": "0.0",
+            "mas_36": "0.0",
+            "judicial": "0",
+            "castigo": "0",
+            "mora": "0.0",
+            "saldomora": "0.0"
+          },
+          {
+            "tipo": "C",
+            "fecha": "2026/08/31",
+            "codEntidad": "1002",
+            "entnombre": "BANCO FICTICIO DOS",
+            "riesgo": "T",
+            "calificacion": "E",
+            "saldoVigente": "0",
+            "noDevengaInteres": "0",
+            "saldo0_1": "0.4",
+            "saldo1_2": "0.6",
+            "saldo2_3": "0.0",
+            "saldo3_6": "0.0",
+            "saldo6_9": "0.0",
+            "saldo9_12": "0.0",
+            "saldo24_3": "0.0",
+            "mas_36": "0.0",
+            "judicial": "0",
+            "castigo": "0",
+            "mora": "300.00",
+            "saldomora": "0.0"
+          },
+          {
+            "tipo": "C",
+            "fecha": "2026/08/31",
+            "codEntidad": "1003",
+            "entnombre": "BANCO FICTICIO TRES",
+            "riesgo": "G",
+            "calificacion": "B2",
+            "saldoVigente": "500.00",
+            "noDevengaInteres": "0",
+            "saldo0_1": "0.0",
+            "saldo1_2": "0.0",
+            "saldo2_3": "0.0",
+            "saldo3_6": "0.0",
+            "saldo6_9": "0.0",
+            "saldo9_12": "0.0",
+            "saldo24_3": "0.0",
+            "mas_36": "80.00",
+            "judicial": "0",
+            "castigo": "0",
+            "mora": "0.0",
+            "saldomora": "0.0"
+          }
+        ]
+      }
+    },
+    "buroCreditoDiners": {
+      "status": "ok",
+      "data": {
+        "estado": {
+          "codigo": "OK",
+          "mensaje": ""
+        },
+        "datosSuper": []
+      }
+    }
+  },
+  "esperado": {},
+  "reglas": {
+    "ban.vencido@2": "aplica"
+  },
+  "hechos": {
+    "ban.saldo.vencido": {
+      "valor": 370.5,
+      "registros": [
+        "buroCreditoSuper.datosSuper#0",
+        "buroCreditoSuper.datosSuper#1"
+      ]
+    },
+    "ban.saldo.en_atraso": {
+      "valor": 395.5
+    },
+    "ban.garante.deuda": {
+      "valor": 580,
+      "registros": [
+        "buroCreditoSuper.datosSuper#2"
+      ]
+    }
+  }
+}

@@ -3189,7 +3189,8 @@ Primero va una muestra de 10.000 personas al azar, y después la base completa.
   - Con un solo mes (735 operaciones del crudo del 2026-10-03, por vencer a 30 días), el 68% a ±10%.
 - **Bancos de Proveedor_Info_1:**
   - No traen número de operación: en 1.155 de 7.911 filas, la misma persona repite entidad y rol.
-  - `saldo0_1` a `saldo_mas_36` son proporciones que suman 1, no por vencer por plazos.
+  - `saldo0_1` a `mas_36` son lo vencido por antigüedad, no por vencer por plazos: en dólares si `mora` viene en cero, y como
+    proporciones que suman 1 si no (corregido el 2026-12-29).
   - El tipo llega «C» en todas las filas.
   - No traen días de mora ni cuota, y hay una sola foto mensual.
   - Sin el número de operación no se puede seguir una deuda mes a mes: por eso es la primera pregunta del
