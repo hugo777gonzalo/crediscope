@@ -628,7 +628,7 @@ la institución tolera. De 194 personas en Bajo con Equifax, 19 pasan a Con obse
 USD 20.000 a 60 meses, 2. No se midió si pagan peor.
 Muchos meses de un atraso serio sí son Mal comportamiento: la primera versión se retiró (7.12, punto 2) y la corregida está en 7.13.
 
-**Los meses con USD 0 también cuentan en la tabla de decaimiento (negocio, 2026-12-25; `riesgo-v5`, sin desplegar).** De las 691 filas de Equifax con
+**Los meses con USD 0 también cuentan en la tabla de decaimiento (negocio, 2026-12-25; `riesgo-v5`).** De las 691 filas de Equifax con
 más de 30 días y USD 0 vencidos, en 465 toda la deuda figura «por vencer» (el monto no vino) y en 226 está castigada o en juicio. Se toman como un monto
 desconocido: Revisar mientras el atraso es reciente, y en la misma fila de la tabla no tapan a otro mes con monto que pesa más. Sobre 2.997 personas,
 con el crédito de referencia: Revisar 116 → 143, Aprobado con Requisitos 1.654 → 1.630, Aprobar 570 → 567, Negar igual (404). El atenuante «atraso
@@ -1255,7 +1255,7 @@ abre el margen hasta Negar. Pagan más que lo verificado 790; 2 siguen en Aproba
 peldaño 2 (un documento) no está construido. No entran el predictor, el ingreso máximo informativo ni lo declarado. **Estos secos se midieron
 sin el predictor:** `medir-salida-base.mjs` no le pasa la estimación, y en producción `estimaciones_de_ingreso` tiene 0 filas (2026-12-23).
 
-**La regla 2 vive en `capacidadVigente()` desde `capacidad-v10`** (2026-12-24, sin desplegar): la pantalla, la solicitud, la API y la salida
+**La regla 2 vive en `capacidadVigente()` desde `capacidad-v10`** (2026-12-24): la pantalla, la solicitud, la API y la salida
 base salen de la misma cuenta. Con el crédito de referencia y sin buró, sobre 3.766 personas: 1.358 tienen un sueldo de un tercero y 806 pagan
 más que él; de esas, 453 pasan a «no alcanza» con la plantilla Base, 2 con la Conservadora y 541 con la Optimista. A nadie le mejora la
 capacidad y a las demás no les cambia nada. La salida base de 800 personas con las tres plantillas quedó idéntica.
@@ -1390,7 +1390,7 @@ Con la Base cambian 73 personas, y ninguna que no subiera por una cuota estimada
 Negar. Ninguna tiene reporte de Equifax. **En la Conservadora el efecto es mayor (278 personas)**: su carga máxima es menor y una cuota
 estimada no le prueba un ingreso a nadie, así que más gente dependía de borrarla.
 
-### 7.12 Dos decisiones más de esa revisión, y una retirada (riesgo-v6, capacidad-v11 y estructura-v41; sin desplegar)
+### 7.12 Dos decisiones más de esa revisión, y una retirada (riesgo-v6, capacidad-v11 y estructura-v41; en producción desde el 2026-12-28)
 
 Son las propuestas 3, 7 y 9 de la misma revisión, aprobadas entre el 2026-12-26 y el 2026-12-28. Medido como en 7.11, con el crédito de referencia y antes
 de la IA, sobre las 3.585 personas que se pueden analizar. Con las reglas apagadas, el código nuevo da lo mismo que el anterior en todas.
@@ -1422,7 +1422,7 @@ salida**: 9 de Aprobar y 5 de Cambio de Condiciones a Aprobado con Requisitos, 2
 - **Qué tan cerca está.** 52 de esas operaciones traen el capital que vence en 30 días. La estimada es 1,14 veces ese capital más un interés de 15,5% anual, en la
   mediana, y va de 0,12 a 1,95 entre los percentiles 10 y 90: sirve para no contar cero, no para saber la cuota de una persona. Por eso, si la salida
   depende de ella, se pide el detalle de la deuda.
-- **A quien ya fue consultado le llega al recalcular su perfil**, no al desplegar (estructura-v41).
+- **A quien ya fue consultado le llegó al recalcular su perfil** (estructura-v41, 2026-12-28).
 
 **Las dos juntas:**
 

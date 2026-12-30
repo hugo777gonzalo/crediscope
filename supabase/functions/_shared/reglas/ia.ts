@@ -103,7 +103,7 @@ export const FICHAS_DE_IA = delPaso("ia", [
     codigo: ["riesgo/atenuantes.ts#ingreso_al_alza"], prueba: { masEstricto: mal({ atenuantes: { endeudamientoALaBaja: { enMeses: 24 } } }) }, rechaza: mal({ atenuantes: { hoyAlDia: { diasDeMoraAdmitidos: 5 } } }).cambios,
   },
   {
-    ...A, id: "ia.ingreso_mayor_que_hace_un_anio", seccion: MAL, nombre: "Ingreso al alza: ganar más que hace un año", ajusta: "con_topes", estado: "sin_desplegar",
+    ...A, id: "ia.ingreso_mayor_que_hace_un_anio", seccion: MAL, nombre: "Ingreso al alza: ganar más que hace un año", ajusta: "con_topes", estado: "en_produccion",
     queDice: "Para decir que el ingreso sube, además de los últimos seis meses, el de hoy tiene que superar en más de 5% al del mismo mes del año anterior.",
     queMide: "El ingreso reportado al IESS en el último corte y doce meses antes.",
     paraQue: "Que volver al mismo sueldo, después de unos meses flojos, no parezca una mejora.",
