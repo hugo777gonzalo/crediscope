@@ -81,6 +81,8 @@ Deno.test("se responde sólo con la evaluación terminada, con motivo y diciendo
   assertEquals(con({ monto: 3000 }), []);
   assertEquals(con({ monto: 5000, plazoMeses: 24, tasaNominalAnualPorcentaje: 15 }), ["Escribí qué condición cambia. Si se aprueba como se pidió, la respuesta es Aprobada."]);
   assertEquals(con({ monto: 5000, tasaDesgravamenPorcentaje: 0.6 }), []);
+  const entero = validarRespuesta({ respuesta: "aprobado_con_condiciones", condiciones: { monto: 3000, plazoMeses: 24, tasaDesgravamenPorcentaje: 0.6 }, motivo: "Por la carga." }, { ...evaluada, desgravamen: { tasaPorcentaje: 0.6 } });
+  assertEquals(entero.ok && entero.condiciones, { monto: 3000 });
   assertEquals(con(undefined), ["Falta decir con qué condiciones se aprueba."]);
   assertEquals(con({ tasaNominalAnualPorcentaje: 16 }), ["La tasa aprobada va de 0% a 15,6%, la Tasa máxima."]);
 });

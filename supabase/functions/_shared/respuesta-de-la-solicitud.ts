@@ -175,7 +175,7 @@ export function leerLasCondiciones(v: unknown): { condiciones: CondicionesAproba
 
 /** Lo aprobado que es distinto de lo pedido. Repetir el monto pedido no es una condición. */
 export function condicionesQueCambian(c: CondicionesAprobadas | null | undefined, s: Fila): (keyof CondicionesAprobadas)[] {
-  const pedido: Fila = { monto: s.monto, plazoMeses: s.plazo_meses, tasaNominalAnualPorcentaje: s.tasa_nominal_anual };
+  const pedido: Fila = { monto: s.monto, plazoMeses: s.plazo_meses, tasaNominalAnualPorcentaje: s.tasa_nominal_anual, tasaDesgravamenPorcentaje: s.desgravamen?.tasaPorcentaje };
   return (Object.keys(FORMA_DE_LAS_CONDICIONES) as (keyof CondicionesAprobadas)[]).filter((k) => {
     const v = c?.[k];
     if (v === undefined || v === null) return false;
@@ -195,9 +195,11 @@ export function validarRespuesta(
   let aprobadas: CondicionesAprobadas | null = null;
   if (respuesta === "aprobado_con_condiciones") {
     const leidas = leerLasCondiciones(condiciones ?? {});
-    aprobadas = leidas.condiciones;
+    // Se guarda sólo lo que cambia: la pantalla manda el formulario entero, con lo pedido ya escrito.
+    const cambian = condicionesQueCambian(leidas.condiciones, s);
+    aprobadas = Object.fromEntries(cambian.map((k) => [k, leidas.condiciones[k]]));
     errores.push(...leidas.errores.map((e) => e.motivo));
-    if (!leidas.errores.length && !condicionesQueCambian(aprobadas, s).length) errores.push("Escribí qué condición cambia. Si se aprueba como se pidió, la respuesta es Aprobada.");
+    if (!leidas.errores.length && !cambian.length) errores.push("Escribí qué condición cambia. Si se aprueba como se pidió, la respuesta es Aprobada.");
   } else if (condiciones) {
     errores.push("Las condiciones van sólo con «aprobado_con_condiciones».");
   }
