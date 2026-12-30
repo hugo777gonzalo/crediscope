@@ -49,6 +49,8 @@ jobs:
       # errores y la navegación. Sin base ni red: leen el código.
       - run: node scripts/revisar-textos.mjs
       - run: node scripts/probar-formatos.mjs
+      # Hasta cuándo mira la pantalla una evaluación que corre otro pedido.
+      - run: node scripts/probar-avance-de-la-solicitud.mjs
 
   funciones:
     name: funciones

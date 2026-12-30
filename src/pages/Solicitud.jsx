@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useLocation, useParams } from "react-router-dom";
 import { Bot, Calculator, Play, RotateCcw } from "lucide-react";
+import { avanzarHastaTerminar } from "../lib/avanceDeLaSolicitud.js";
 import { evaluarSolicitud, getSolicitud, getSolicitudesDeLaPersona, tieneAnalisisCompleto } from "../lib/api.js";
 import { useProfile, esAdmin } from "../lib/useProfile.js";
 import { moneda, plural, porcentaje } from "../lib/formatos.js";
@@ -46,32 +47,31 @@ export default function Solicitud() {
   const [error, setError] = useState(null);
   const [noExiste, setNoExiste] = useState(false);
   const [avanzando, setAvanzando] = useState(false);
+  const [reintentando, setReintentando] = useState(false);
+  // Se dejó de mirar un paso que sigue en curso: se dice, en vez de dejar la ruedita girando sola.
+  const [agotada, setAgotada] = useState(false);
   // Las otras solicitudes de la persona y si ya tiene un análisis: de ahí sale su estado de calificación (estado-de-la-persona.ts).
   const [deLaPersona, setDeLaPersona] = useState(null);
   const [confirmandoPlus, setConfirmandoPlus] = useState(false);
   const vigente = useRef(true);
+  // La solicitud que ya se está haciendo avanzar: un segundo recorrido sólo miraría al primero.
+  const enMarcha = useRef(null);
 
   // Avanza de a un paso mientras quede alguno pendiente y la pantalla siga abierta.
   const avanzar = useCallback(async (inicial) => {
-    let actual = inicial;
+    if (enMarcha.current === inicial.id) return;
+    enMarcha.current = inicial.id;
+    const sigue = () => vigente.current && enMarcha.current === inicial.id;
     setAvanzando(true);
+    setAgotada(false);
     try {
-      for (let vuelta = 0; vuelta < 8 && vigente.current && actual?.estado === "en_evaluacion"; vuelta++) {
-        // Marca el próximo paso como en curso en la pantalla mientras corre.
-        const proximo = actual.pasos.find((p) => p.estado === "pendiente");
-        if (proximo) setS({ ...actual, pasos: actual.pasos.map((p) => (p === proximo ? { ...p, estado: "en_curso" } : p)) });
-        const nuevo = await evaluarSolicitud({ accion: "avanzar", id: actual.id });
-        if (!vigente.current) return;
-        const sinCambios = JSON.stringify(nuevo.pasos) === JSON.stringify(actual.pasos);
-        actual = nuevo;
-        setS(nuevo);
-        // Otro lo está corriendo (otra pestaña): esperar y volver a mirar.
-        if (sinCambios) await new Promise((r) => setTimeout(r, 4000));
-      }
+      const fin = await avanzarHastaTerminar(inicial, { pedirPaso: (id) => evaluarSolicitud({ accion: "avanzar", id }), alCambiar: setS, sigue });
+      if (sigue()) setAgotada(fin.agotada);
     } catch (err) {
-      if (vigente.current) setError(err);
+      if (sigue()) setError(err);
     } finally {
-      if (vigente.current) setAvanzando(false);
+      if (sigue()) setAvanzando(false);
+      if (enMarcha.current === inicial.id) enMarcha.current = null;
     }
   }, []);
 
@@ -99,12 +99,15 @@ export default function Solicitud() {
 
   async function reintentar() {
     setError(null);
+    setReintentando(true);
     try {
       const fila = await evaluarSolicitud({ accion: "reintentar", id });
       setS(fila);
       avanzar(fila);
     } catch (err) {
       setError(err);
+    } finally {
+      setReintentando(false);
     }
   }
 
@@ -215,11 +218,19 @@ export default function Solicitud() {
         <Aviso tipo="peligro" titulo={`No se completó: ${NOMBRE_DEL_PASO[fallido.paso]}`}>
           <p style={{ margin: "0 0 10px" }}>{fallido.detalle}</p>
           {s.origen !== "api" ? (
-            <button type="button" className="crediscope-btn" onClick={reintentar}>
+            <button type="button" className="crediscope-btn" onClick={reintentar} disabled={reintentando}>
               <RotateCcw size={15} aria-hidden="true" style={{ marginRight: 6, verticalAlign: "-2px" }} />
-              Reintentar
+              {reintentando ? "Reintentando…" : "Reintentar"}
             </button>
           ) : null}
+        </Aviso>
+      ) : null}
+      {agotada && s.estado === "en_evaluacion" && !anulada ? (
+        <Aviso tipo="advertencia" titulo="Está tardando más de lo normal">
+          <p style={{ margin: "0 0 10px" }}>El paso sigue en curso y dejamos de esperarlo. Lo que ya se hizo está guardado.</p>
+          <button type="button" className="crediscope-btn" onClick={() => avanzar(s)}>
+            Volver a mirar
+          </button>
         </Aviso>
       ) : null}
       {error && s ? <AvisoDeError error={error} /> : null}
