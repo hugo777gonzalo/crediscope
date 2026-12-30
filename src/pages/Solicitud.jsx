@@ -220,7 +220,7 @@ export default function Solicitud() {
           {s.origen !== "api" ? (
             <button type="button" className="crediscope-btn" onClick={reintentar} disabled={reintentando}>
               <RotateCcw size={15} aria-hidden="true" style={{ marginRight: 6, verticalAlign: "-2px" }} />
-              {reintentando ? "Reintentando…" : "Reintentar"}
+              {reintentando ? "Reintentando..." : "Reintentar"}
             </button>
           ) : null}
         </Aviso>
