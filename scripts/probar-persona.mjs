@@ -189,5 +189,13 @@ igual("otras: el enlace lleva a todas las de esa cédula", [0, 1, 2].map((otras)
 const tres = [fila({ id: "n", en_que_esta: "respondida" }), fila({ id: "m", en_que_esta: "anulada" }), fila({ id: "v" })];
 igual("personas: primero la solicitud que espera algo", [L.solicitudesALaVista(tres).aLaVista.map((x) => x.id), L.solicitudesALaVista(tres).total, Boolean(L.solicitudesALaVista(tres).irATodas), L.solicitudesALaVista(tres.slice(0, 2)).irATodas], [["v", "n"], 3, true, null]);
 
+// Monitoreo: la barra y la lista que abre tienen que contar a la misma gente (las consultadas).
+const monitoreo = L.estadosParaMonitoreo({ conteos: { sin_analizar: 60, analizado: 30, calificado: 10, todas: 100 }, respuestas: { aprobado: 7, rechazado: 3 } });
+igual("monitoreo: los cuatro estados, también el que no tiene a nadie", monitoreo.estados.map((e) => [e.estado, e.n, e.pct]), [["sin_analizar", 60, 60], ["en_analisis", 0, 0], ["analizado", 30, 30], ["calificado", 10, 10]]);
+igual("monitoreo: cada estado abre su lista, sólo con las consultadas", monitoreo.estados.map((e) => personas(e.enlace.split("?")[1])).map((f) => [f.estado, f.consulta, f.solicitudes]), ["sin_analizar", "en_analisis", "analizado", "calificado"].map((e) => [e, "consultadas", ""]));
+igual("monitoreo: la Respuesta se mide sobre las calificadas", monitoreo.respuestas.map((r) => [r.nombre, r.n, r.pct]), [["Aprobada", 7, 70], ["Aprobada con condiciones", 0, 0], ["Negada", 3, 30]]);
+igual("monitoreo: sin nadie calificado no hay respuestas que mostrar", L.estadosParaMonitoreo({ conteos: { sin_analizar: 4, todas: 4 }, respuestas: {} }).respuestas, []);
+igual("monitoreo: sin nadie consultado no divide por cero", L.estadosParaMonitoreo({ conteos: { todas: 0 }, respuestas: {} }).estados.map((e) => e.pct), [0, 0, 0, 0]);
+
 console.log(fallas ? `\n${fallas} fallas.` : "\nTodo cuadra.");
 process.exit(fallas ? 1 : 0);
