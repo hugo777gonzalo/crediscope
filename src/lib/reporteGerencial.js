@@ -1,4 +1,4 @@
-import { GRUPOS_CONFIG } from "./perfilClienteCampos.js";
+import { GRUPOS_CONFIG, formatValor } from "./perfilClienteCampos.js";
 
 // Lo que queda de la agregación en el navegador.
 //
@@ -9,7 +9,7 @@ import { GRUPOS_CONFIG } from "./perfilClienteCampos.js";
 // 3.054 perfiles son unos 30 MB por carga de pantalla.
 //
 // El cálculo se movió a la base: metricas_gerenciales() y
-// agregar_por_campo(), migración 070. Acá sobrevive lo que sigue siendo
+// agregar_campos_del_grupo(), migraciones 070 y 172. Acá sobrevive lo que sigue siendo
 // del navegador: la deduplicación por cliente, que usan las pantallas
 // que ya tienen sus filas en la mano, y la lista de campos de cada eje,
 // que sale de la misma curación que ve el analista en Perfil del
@@ -34,8 +34,19 @@ export function ultimoPorCliente(rows) {
 }
 
 // Los campos de un eje, con su tipo. El tipo es lo que decide qué
-// calcula agregar_por_campo() del lado de la base: porcentaje para los
+// calcula agregar_campos_del_grupo() del lado de la base: porcentaje para los
 // booleanos, promedio para los números, distribución para el resto.
 export function camposDeEje(grupo) {
   return GRUPOS_CONFIG[grupo]?.campos ?? [];
+}
+
+// Uno de los valores más frecuentes de una distribución, como se lee. La base
+// abre las listas y devuelve cada elemento como texto: el de una lista simple ya
+// es el valor, pero un empleo o una categoría de demandas llega como JSON y
+// formatValor() espera la lista. Hasta el 2026-12-30 se le pasaba el texto, y
+// elegir «Situación Laboral e Ingresos» tiraba abajo Monitoreo entero.
+export function textoDelValorFrecuente(valor, tipo) {
+  if (tipo === "lista") return formatValor(valor, "texto");
+  if (tipo === "empleos" || tipo === "categorias") return formatValor([JSON.parse(valor)], tipo);
+  return formatValor(valor, tipo);
 }

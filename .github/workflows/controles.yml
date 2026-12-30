@@ -106,6 +106,8 @@ jobs:
       - run: node scripts/probar-respuesta-y-seguimiento.mjs
       # La bandeja y Personas calculan en la base lo mismo que el Expediente en TypeScript (171): caso por caso, tienen que coincidir.
       - run: node scripts/probar-listas-de-solicitudes-y-personas.mjs
+      # El Explorador por grupo de Monitoreo calcula el grupo entero en una consulta (172) y da lo mismo que campo por campo.
+      - run: node scripts/probar-explorador-por-grupo.mjs
 
   secretos:
     name: secretos
