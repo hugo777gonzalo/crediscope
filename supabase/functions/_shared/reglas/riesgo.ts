@@ -284,6 +284,7 @@ export const FICHAS_DE_RIESGO = delPaso("riesgo", [
     ejemplo: "Un banco la califica B1 y no tiene nada vencido: Revisar, si no hay otro problema. La misma letra con 200 dólares vencidos es mora de hoy.",
     aTenerEnCuenta: [
       "Sin Equifax no se sabe cuándo fue el atraso ni cuánto duró: la letra sólo dice que lo hubo.",
+      "Vale igual para una deuda propia, como codeudor o como garante.",
       "Quien antes negaba por ese atraso no pasa de Revisar, tampoco con la IA.",
       "Si además no le alcanza la capacidad de pago, o tiene otro problema de hoy, puede salir Negar por ese otro motivo.",
       "Una deuda refinanciada figura como regularizada: por eso la mira la institución.",

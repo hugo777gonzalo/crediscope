@@ -34,7 +34,9 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   - **Falta:** Capacidad de pago en la pantalla con una sesión real. La prueba de la API va en su punto, más abajo.
   - **Cuatro personas que pasan a Negar, confirmadas por el negocio (2026-12-29).** `c-55e8fce1`, `c-d69e44a2` y `c-4bfd6514`, al perder el atenuante del ingreso; `c-cbc82344`, porque la cuota
     estimada de su cooperativa ya no deja que le alcance. En las cuatro el problema de pago es una letra B1 o B2 de un banco sin días informados. En
-    tres no hay nada vencido; en `c-cbc82344` hay USD 57 en un tramo por antigüedad, que se lee desde la v42.
+    tres no hay nada vencido; en `c-cbc82344` hay USD 57 en un tramo por antigüedad, que se lee desde la v42. **Cambia con riesgo-v8 (PR 346, sin
+    desplegar):** ya con Equifax, `c-d69e44a2` y `c-4bfd6514` están al día y no salen Negar; `c-cbc82344` sigue en Negar, con 55 días de atraso hoy;
+    `c-55e8fce1` sigue en Negar por 13 días con USD 0 vencidos, y es una de las 5 por decidir (`estandar-de-la-institucion.md`, 7.14).
   - **La mora como codeudor pesa como propia, y se queda así** (negocio, 2026-12-29): pesa más que la de un garante o, como mínimo, igual. Es lo que hace
     `mora-vigente.ts`, que sólo baja un tramo a `rol === "garante"`; la ficha `rie.garante` decía «garante o codeudor» y se corrigió. La B1 de `c-d69e44a2` y
     `c-4bfd6514` es de una deuda así. **Falta** analizar las implicaciones legales, y con eso revisar que el resumen para la IA presenta esa deuda como

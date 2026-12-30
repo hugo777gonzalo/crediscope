@@ -1503,7 +1503,8 @@ Medido con el crédito de referencia y antes de la IA, contra el código de prod
 Con la Base cambian 42 personas, todas de Negar a Revisar: 35 sin Equifax y 7 con Equifax. No se probó con el modelo.
 
 **Por decidir:** 5 personas con Equifax siguen en Negar por un atraso pasado y hoy sólo tienen atrasos de 1 a 27 días con USD 0 vencidos (`c-55e8fce1` es
-una). No están al día en sentido estricto, y para el resto de las reglas un atraso de hasta 30 días no es un problema de pago de hoy.
+una). No están al día en sentido estricto, y para el resto de las reglas un atraso de hasta 30 días no es un problema de pago de hoy. Medido: si
+esos atrasos contaran como estar al día, las 5 pasarían a Revisar y no cambiaría nadie más con la Base (Conservadora 7, Optimista 3).
 
 ## 8. Decisiones que quedan para el negocio
 
