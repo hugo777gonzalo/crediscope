@@ -201,12 +201,13 @@ function validar(raiz: unknown): string[] {
   let bandaDeterioradoHasta = 599;
   if (r) {
     de("riesgo.atrasoRegularizado", r.atrasoRegularizado, ["revisar", "negar"] as const);
-    const hoy = objeto("riesgo.problemaDePagoDeHoy", r.problemaDePagoDeHoy, ["sinAtenuante", "demandaDeCobroHastaAnios", "pensionSolaHastaUsd", "cuentaLaMoraComoGarante"]);
+    const hoy = objeto("riesgo.problemaDePagoDeHoy", r.problemaDePagoDeHoy, ["sinAtenuante", "demandaDeCobroHastaAnios", "pensionSolaHastaUsd", "cuentaLaMoraComoGarante", "cuentaLaMoraDeMontoChico"]);
     if (hoy) {
       de("riesgo.problemaDePagoDeHoy.sinAtenuante", hoy.sinAtenuante, ["revisar", "negar"] as const);
       numero("riesgo.problemaDePagoDeHoy.demandaDeCobroHastaAnios", hoy.demandaDeCobroHastaAnios, 0, 5, { entero: true });
       numero("riesgo.problemaDePagoDeHoy.pensionSolaHastaUsd", hoy.pensionSolaHastaUsd, 0, 10000);
       booleano("riesgo.problemaDePagoDeHoy.cuentaLaMoraComoGarante", hoy.cuentaLaMoraComoGarante);
+      booleano("riesgo.problemaDePagoDeHoy.cuentaLaMoraDeMontoChico", hoy.cuentaLaMoraDeMontoChico);
     }
     listaDe("riesgo.evitanNegarElDeteriorado", r.evitanNegarElDeteriorado, ATENUANTES_DEL_DETERIORADO, { vacia: true });
     const b = objeto("riesgo.bandasDelScore", r.bandasDelScore, NIVELES_DE_RIESGO);

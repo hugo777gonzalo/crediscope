@@ -220,6 +220,8 @@ export interface RiesgoDelEstandar {
     pensionSolaHastaUsd: number;
     /** Si la mora de una deuda ajena que garantiza alcanza, por sí sola, para negar. */
     cuentaLaMoraComoGarante: boolean;
+    /** Si una mora de hoy por un monto chico (hasta `revisarHastaUsd` de su sector, `esMoraDeMontoChico()`) alcanza, por sí sola, para negar. */
+    cuentaLaMoraDeMontoChico: boolean;
   };
   /** Los que compensan un problema de pago de hoy. Los demás se muestran, pero no alcanzan solos. */
   evitanNegarElDeteriorado: AtenuanteDelDeteriorado[];

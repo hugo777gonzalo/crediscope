@@ -98,7 +98,9 @@ export const PLANTILLA_BASE: EstandarDeLaInstitucion = {
     // Negocio, 2026-12-24: lo decide la regla y no la IA. Leyéndolo de su instrucción negó a c-0da029c8 por un atraso de 12 días.
     // La pensión y el garante salen de la revisión a ciegas del mismo día: negaba a quien debía poco de pensión y tenía los créditos al día, y por
     // el atraso de otra persona (c-298aebb8).
-    problemaDePagoDeHoy: { sinAtenuante: "negar", demandaDeCobroHastaAnios: 1, pensionSolaHastaUsd: 5000, cuentaLaMoraComoGarante: false },
+    // El monto chico (negocio, 2026-12-29): los umbrales de la mora ya le daban Revisar a c-cbc82344, con USD 81 impagos en un banco, y esta regla,
+    // que no miraba el monto, lo mandaba a Negar.
+    problemaDePagoDeHoy: { sinAtenuante: "negar", demandaDeCobroHastaAnios: 1, pensionSolaHastaUsd: 5000, cuentaLaMoraComoGarante: false, cuentaLaMoraDeMontoChico: false },
     // Negocio, 2026-12-24: sin la estabilidad, porque tener trabajo no muestra que esté pagando. Con ella, de 163 personas en Revisar con un
     // problema de pago de hoy la IA negaba a unas 10; sin ella, a unas 132.
     evitanNegarElDeteriorado: ["hoy_al_dia", "endeudamiento_a_la_baja", "ingreso_al_alza"],

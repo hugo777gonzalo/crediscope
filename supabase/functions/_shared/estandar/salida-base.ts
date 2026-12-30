@@ -21,7 +21,7 @@ import type {
 } from "./estandar.ts";
 import { exigirEstandarValido } from "./validar-estandar.ts";
 
-export const SALIDA_BASE_VERSION = "salida-base-v8";
+export const SALIDA_BASE_VERSION = "salida-base-v9";
 
 export type CodigoDeRequisito = (typeof REQUISITOS_FIJOS)[number];
 
@@ -38,6 +38,7 @@ export type MotivoDeLaSalida =
   | "mal_comportamiento"
   | "riesgo_deteriorado"
   | "atraso_regularizado"
+  | "atraso_de_un_monto_chico"
   | "problema_de_pago_de_hoy_sin_atenuante"
   | "riesgo_con_observaciones_y_capacidad_justa"
   | "pension_alimenticia_en_mora"
@@ -529,11 +530,14 @@ export function calcularSalidaBase(pedido: EntradaDeLaSalidaBase): SalidaBase {
   const nadaLoCompensa = (salida === "revisar" || (salida === "condicionado" && subioPorLaEstimacion)) && e.riesgo.problemaDePagoDeHoy.sinAtenuante === "negar" && hoy !== null && hoy.loCompensan.length === 0;
   // Un atraso ya regularizado no es un problema de hoy: queda en Revisar, y no más arriba (negocio, 2026-12-29).
   const { regularizada, soloComoGarante } = con.riesgo.mora;
+  // Un atraso de hoy por un monto chico, tampoco niega ni pasa de ahí (negocio, 2026-12-29). A quien le alcanza la capacidad no lo toca: sigue en
+  // Aprobado con Requisitos, con el certificado de estar al día.
+  const porMontoChico = nadaLoCompensa && hoy.porMontoChico && hoy.causas.length === 0;
   const noPasaDeRevisar = con.riesgo.nivel === "deteriorado" &&
-    (con.riesgo.atrasoRegularizado.length > 0 || (nadaLoCompensa && regularizada?.mandaEnElTramo === true && (!soloComoGarante || e.riesgo.problemaDePagoDeHoy.cuentaLaMoraComoGarante)));
+    (porMontoChico || con.riesgo.atrasoRegularizado.length > 0 || (nadaLoCompensa && regularizada?.mandaEnElTramo === true && (!soloComoGarante || e.riesgo.problemaDePagoDeHoy.cuentaLaMoraComoGarante)));
   if (noPasaDeRevisar && ESCALON[salida] > ESCALON.revisar) {
     salida = "revisar";
-    motivo = "atraso_regularizado";
+    motivo = porMontoChico ? "atraso_de_un_monto_chico" : "atraso_regularizado";
     recorrido.push({ motivo, salida });
     depende = false;
   }

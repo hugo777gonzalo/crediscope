@@ -235,7 +235,7 @@ tipo de crédito, que Proveedor_Info_1 no informa (manda «C» en todas):
 
 Son muestras chicas. **Decidido (2026-12-29):** con USD 0 vencidos la letra es un
 atraso ya regularizado y va a Revisar, no a Negar, sin distinguir el tipo de
-crédito (`estandar-de-la-institucion.md`, 7.14; sin desplegar).
+crédito (`estandar-de-la-institucion.md`, 7.14; en producción desde ese día).
 
 ---
 

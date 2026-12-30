@@ -343,6 +343,26 @@ Deno.test("una pensión de poco monto con los créditos al día, o la mora de un
   assertEquals([calcular({ sueldo: 520, operaciones: [alDia(), garante], estandar: estandar.estandar }).salida, calcular({ sueldo: 1500, riesgo: pension(900), estandar: estandar.estandar }).salida], ["negar", "negar"]);
 });
 
+Deno.test("un atraso de hoy por un monto chico va como mucho a Revisar, y no baja a quien le alcanza (negocio, 2026-12-29)", () => {
+  const chico = op({ sistema: "bancos", calificacion: "B2", saldoVigente: 3000, saldoVencido: 57, saldoNoDevenga: 24 });
+  const sinAlcanzar: Caso = { sueldo: 412, operaciones: [alDia(), chico] };
+  const r = calcular(sinAlcanzar);
+  assertEquals([r.riesgo.nivel, r.salida, r.riesgo.problemaDePagoDeHoy?.causas], ["deteriorado", "revisar", []]);
+  // Tampoco con la IA.
+  assertEquals(r.margen.subeHasta, null);
+  // El mismo caso con más de USD 150.
+  assertEquals(calcular({ ...sinAlcanzar, operaciones: [alDia(), banco("B2")] }).salida, "negar");
+  // Lo que había subido por una cuota estimada vuelve a Revisar.
+  const estimado = calcular({ sueldo: 1500, obligaciones: [estimada(600)], operaciones: [alDia(), chico], perfil: CON_MORA });
+  assertEquals([estimado.salida, estimado.motivo, estimado.recorrido.at(-2)?.salida, estimado.dependeDeCuotasEstimadas], ["revisar", "atraso_de_un_monto_chico", "condicionado", false]);
+  // A quien le alcanza no lo toca: Aprobado con Requisitos, con el certificado.
+  const alcanza = calcular({ sueldo: 3000, operaciones: [alDia(), chico] });
+  assertEquals([alcanza.salida, alcanza.requisitos.map((x) => x.codigo).includes("certificado_de_estar_al_dia")], ["condicionado", true]);
+  const estandar = configurarEstandar({ plantilla: "base", cambios: { riesgo: { problemaDePagoDeHoy: { cuentaLaMoraDeMontoChico: true } } } });
+  assert(estandar.ok);
+  assertEquals(calcular({ ...sinAlcanzar, estandar: estandar.estandar }).salida, "negar");
+});
+
 Deno.test("la carga máxima es la del nivel de riesgo: 60, 50 y 40% en la Base (negocio, 2026-12-24)", () => {
   const carga = (operaciones: OperacionDeRiesgo[], estandar = plantillaCompleta("base")) => calcular({ sueldo: 1500, operaciones, estandar }).capacidad.capacidad.cargaMaxima;
   assertEquals([carga(OPERACION.bajo()), carga(OPERACION.con_observaciones()), carga(OPERACION.deteriorado()), carga(OPERACION.mal_comportamiento())], [0.6, 0.5, 0.4, 0.4]);
@@ -526,7 +546,9 @@ Deno.test("un atraso ya regularizado va a Revisar: ni niega ni se aprueba, y la 
   assertEquals(calcular({ sueldo: 3000, operaciones: [alDia(), regularizado("E")], riesgo: { pensionAlimenticia: { enMora: true, deudaUsd: 9000 } } }).salida, "negar");
   const negar = configurarEstandar({ plantilla: "base", cambios: { riesgo: { atrasoRegularizado: "negar" } } });
   assert(negar.ok);
-  assertEquals([calcular({ sueldo: 3000, operaciones: [alDia(), regularizado("E")], estandar: negar.estandar }).salida, calcular({ sueldo: 520, operaciones: [alDia(), regularizado("B1")], estandar: negar.estandar }).salida], ["negar", "negar"]);
+  // Apagada, la letra es de hoy; con USD 0 vencidos la B1 queda por debajo del monto chico, que tampoco niega.
+  const deHoy = calcular({ sueldo: 520, operaciones: [alDia(), regularizado("B1")], estandar: negar.estandar });
+  assertEquals([calcular({ sueldo: 3000, operaciones: [alDia(), regularizado("E")], estandar: negar.estandar }).salida, deHoy.salida, deHoy.riesgo.problemaDePagoDeHoy?.porMontoChico], ["negar", "revisar", true]);
 });
 
 Deno.test("lo que negaba por un atraso ya regularizado no sube de Revisar por una cuota estimada ni por la IA (negocio, 2026-12-29)", () => {

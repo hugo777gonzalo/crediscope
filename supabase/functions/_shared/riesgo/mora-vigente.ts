@@ -279,6 +279,26 @@ function medirLaMora(entrada: EntradaDeRiesgo, e: EstandarDeLaInstitucion, conTo
   return { tramo, sectores, mandaElSector: manda, sectoresConMora, castigoOCobroJudicial, garanteDeUnaOperacionEnAtraso, soloComoGarante, regularizada: null, sinAtrasoDeHoy, hoyAlDia };
 }
 
+/**
+ * La mora de hoy es por un monto chico (negocio, 2026-12-29): en cada sector con mora propia, lo impago de las operaciones que la causan no pasa de
+ * `revisarHastaUsd`. Suma lo que no devenga intereses, a diferencia de los tramos: con USD 4 vencidos puede haber un crédito entero parado (en la
+ * cartera, hasta USD 14.236). Cooperativas, IESS y BIESS no informan lo que no devenga.
+ * Con algo castigado o en demanda no es chico, sea cuanto sea: eso sigue negando. Y no se sabe cuánto debe sin lo vencido, o con días de atraso y
+ * USD 0: en el IESS y el BIESS los días y el monto vienen de fuentes con cortes distintos (6 préstamos con más de 90 días y USD 0).
+ */
+const impagoDe = (o: OperacionDeRiesgo): number | null => {
+  const impago = o.saldoVencido === null ? null : o.saldoVencido + (o.saldoNoDevenga ?? 0);
+  return impago === 0 && (o.diasDeMora ?? 0) > 0 ? null : impago;
+};
+export function esMoraDeMontoChico(entrada: EntradaDeRiesgo, mora: MoraVigenteDeLaPersona, e: EstandarDeLaInstitucion): boolean {
+  const propios = SECTORES.filter((s) => mora.sectores[s].tramoPropio !== "no_cuenta");
+  return mora.tramo === "revisar" && propios.length > 0 && propios.every((s) => {
+    const causan = entrada.operaciones.filter((o) => o.sector === s && o.rol !== "garante" && mora.sectores[s].operaciones.includes(o.clave));
+    if (causan.some((o) => impagoDe(o) === null || o.saldoCastigado || o.saldoEnDemanda)) return false;
+    return causan.reduce((a, o) => a + impagoDe(o)!, 0) <= e.riesgo.moraVigente.sectores[s].revisarHastaUsd;
+  });
+}
+
 // ---------------------------------------------------------------- R3: de los tramos a la salida
 
 export interface SalidaPorLaMora {

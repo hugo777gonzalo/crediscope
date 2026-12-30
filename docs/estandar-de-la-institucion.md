@@ -1473,7 +1473,7 @@ Cambian de salida 18 personas con la Base, 16 con la Conservadora y 20 con la Op
 `historial`) pasa a incluir lo castigado; la forma del mensaje no cambia. Las 310
 estructuras guardadas se rehicieron al desplegar; las consultas migradas de AWS se derivan del crudo al evaluar, ya con la v5.
 
-### 7.14 Un atraso ya regularizado va a Revisar (riesgo-v8, salida-base-v8 y equifax-estructura-v6; sin desplegar)
+### 7.14 Un atraso ya regularizado va a Revisar (riesgo-v8, salida-base-v8 y equifax-estructura-v6; en producción desde el 2026-12-29)
 
 Decidido por el negocio el 2026-12-29: quien se atrasó y ya se puso al día no va directo a Negar; va a Revisar y la institución decide. La excepción es la
 cartera que estuvo en demanda o castigada. Cambia tres reglas que negaban por un atraso pasado (`riesgo.atrasoRegularizado`: «revisar» en las tres
@@ -1504,6 +1504,25 @@ Con la Base cambian 47 personas, todas de Negar a Revisar: 35 sin Equifax y 12 c
 
 **Hasta 30 días con USD 0 vencidos cuenta como estar al día** (negocio, 2026-12-29; `riesgo.moraVigente.masDeDias`), sólo para esta regla: el atraso corto sigue
 dejando el riesgo en Con observaciones. Son 5 de las 47 personas de la Base (`c-55e8fce1` es una), 7 de la Conservadora y 3 de la Optimista.
+
+### 7.15 Un atraso de hoy por un monto chico va como mucho a Revisar (riesgo-v9 y salida-base-v9; sin desplegar)
+
+Decidido por el negocio el 2026-12-29, por `c-cbc82344`: 55 días de atraso en un banco, con USD 57 vencidos y USD 24 que no devengan intereses. Los
+umbrales de la mora (2.6, decisión 1) ya le daban Revisar. Lo mandaba a Negar la regla del problema de pago de hoy (7.10), que no miraba el monto.
+
+**La regla** (`riesgo.problemaDePagoDeHoy.cuentaLaMoraDeMontoChico`: «no» en las tres plantillas; `esMoraDeMontoChico()`): si en cada sector con mora
+propia lo impago no pasa del tope de Revisar de ese sector (Base: USD 150 en bancos, IESS y BIESS, 200 en cooperativas, 300 en el comercial), ese atraso
+no es causa para negar. Queda en Revisar, y no sube de ahí por una cuota estimada ni con la IA.
+
+- **Suma lo vencido y lo que no devenga intereses.** Sólo con lo vencido entraban 7 personas más, con créditos enteros parados de hasta USD 14.236.
+- **No es chico** lo castigado o en demanda, sea cuanto sea, ni lo que no se sabe cuánto es: sin el monto, o con días de atraso y USD 0. Esto último pasa
+  en el IESS y el BIESS, donde los días y el monto vienen de fuentes con cortes distintos: 4 personas siguen en Negar por eso.
+- **No cambia** a quien le alcanza la capacidad (Aprobado con Requisitos, con el certificado de estar al día), al garante (ya no negaba), ni a quien tiene
+  otro problema de hoy, como una pensión alimenticia o una demanda de cobro. Una D o E sin Equifax sigue siendo Mal comportamiento (1 persona, USD 124).
+
+Medido sobre las 3.580 personas con salida, con el crédito de referencia y antes de la IA: pasan de Negar a Revisar **8 con la Base** (5 con
+Equifax), 6 con la Conservadora y 11 con la Optimista. Nadie más cambia, tampoco en los requisitos ni en el margen. Con la Base, sobre la tabla de
+7.14: Revisar 242 y Negar 560. No se probó con el modelo.
 
 ## 8. Decisiones que quedan para el negocio
 
