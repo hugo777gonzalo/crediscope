@@ -578,8 +578,15 @@ Las de seguridad y de la auditoría externa del 2026-10-09 están acá; el detal
   - **Atraso:** una operación en atraso puede tener su monto en
     `noDevengaInteres`, que no se leía: 56 personas con $626.743
     figuraban con $0 en mora.
-  - **Tramos:** `saldo0_1..mas_36` NO son montos confiables (en filas en
-    mora suman exactamente 1,00).
+  - **Tramos:** `saldo0_1..mas_36` son proporciones que suman 1,00 sólo en
+    filas que traen `mora`. **Con `mora` y `saldomora` en cero son dólares**, y
+    ahí está lo vencido. Se creyó que nunca eran montos por haber mirado sólo
+    las primeras (16 filas): 99 deudas, USD 164.538, figuraban con $0 vencido
+    hasta estructura-v42 (2026-12-29). Cruzadas con Equifax al mismo corte,
+    17 de 17 iguales.
+  - **La letra con $0 en todo no es un error del proveedor**: Equifax da el
+    mismo saldo y tampoco tiene nada vencido ese mes. En consumo la letra
+    cuenta un atraso de los meses anteriores (`observaciones-del-negocio.md`, O-4).
   - **"AL":** es una calificación al día.
   - **Días de mora y cuota:** el buró de bancos no trae días por
     operación ni cuota; la calificación es el indicador de días, y la
