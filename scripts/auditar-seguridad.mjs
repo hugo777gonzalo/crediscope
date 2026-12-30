@@ -36,6 +36,7 @@ import { pathToFileURL } from "node:url";
 
 import { buscarBase, leerSecretos } from "./_comun/bases.mjs";
 import { comandoDeConsulta } from "./_comun/consulta-sql.mjs";
+import { SOLO_DEL_SERVIDOR } from "./_comun/tablas-del-servidor.mjs";
 
 const opcion = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
 const CLIENTE = opcion("cliente") ?? "plantilla";
@@ -65,12 +66,6 @@ const anotar = (area, control, ok, detalle = "", informativo = false) =>
 // ---------------------------------------------------------------
 // 1. Catálogo de la base
 // ---------------------------------------------------------------
-// Tablas que sólo usa el servidor: con RLS y sin políticas a propósito (166 y 167).
-// Fichas, aserciones y consumo no se muestran en ninguna pantalla. Valen sólo mientras
-// ni anon ni authenticated tengan un permiso sobre ellas: si alguien las abre, el
-// control vuelve a fallar. Una tabla nueva sin políticas sigue siendo una falla.
-const SOLO_DEL_SERVIDOR = ["api_fichas", "api_aserciones", "api_consumo"];
-
 const SQL = `
 select 'tabla_sin_rls' as k, c.relname as v from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relkind in ('r','p') and not c.relrowsecurity
