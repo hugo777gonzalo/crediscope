@@ -47,6 +47,8 @@ leer la sección antes de tocar esa área.** Equifax: `docs/equifax.md`.
 - `estado-de-la-persona.ts` → `estadoDeCalificacion()`: calculado, nunca guardado.
 - `respuesta-de-la-solicitud.ts`: Estado, Respuesta y Seguimiento de una solicitud, y la vigencia. Qué se puede anotar está
   también en la base (169): si cambia una, cambia la otra (`scripts/probar-respuesta-y-seguimiento.mjs`).
+- Estado, vigencia y estado de calificación tienen su copia en SQL para las listas (171, vistas `solicitudes_en_lista` y
+  `personas_en_lista`): si cambia una, cambia la otra (`scripts/probar-listas-de-solicitudes-y-personas.mjs`).
 - **API para instituciones** (`api-v1`, `procesar-evaluaciones`,
   `pasos-de-evaluacion.ts`, `cola-de-evaluaciones.ts`, sandbox): una evaluación
   es una fila de `solicitudes` con `origen = 'api'` y la avanza sólo el
