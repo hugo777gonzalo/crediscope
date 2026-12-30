@@ -29,6 +29,7 @@ const ETIQUETA_TIPO = {
   presupuesto: "Presupuesto",
   contenido_por_fuente: "Una fuente dejó de traer datos",
   consultas_por_usuario: "Consultas por usuario",
+  aviso_de_la_api_no_entregado: "Aviso de la API sin entregar",
 };
 
 const ETIQUETA_ESTADO_AVISO = {
