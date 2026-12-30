@@ -55,7 +55,7 @@ cobra** (USD 0,40): no se corre ninguna sin autorización.
   a Revisar. Las 310 estructuras de Equifax guardadas están rehechas en la v6. Los análisis guardados siguen con las reglas con que se hicieron.
   **Falta** probarlo con el modelo.
 - **En producción desde el 2026-12-29: un atraso de hoy por un monto chico va como mucho a Revisar** (`riesgo-v9` y `salida-base-v9`;
-  `estandar-de-la-institucion.md`, 7.15), sello `b0204bc68729` (PR 347; el vigente es `22e8c08fb1cc`, PR 349, 13 de 13, 2026-12-30), 13 de 13, sobre el esquema 171. Con la Base, 8 personas pasan de Negar
+  `estandar-de-la-institucion.md`, 7.15), sello `b0204bc68729` (PR 347; el vigente es `6c4c4b825570`, PR 358, 13 de 13, 2026-12-30), 13 de 13, sobre el esquema 171. Con la Base, 8 personas pasan de Negar
   a Revisar. Con los datos vivos, `c-cbc82344` y `c-55e8fce1` dan Revisar, y `c-d69e44a2` y `c-4bfd6514`, Aprobado con Requisitos. **Falta** probarlo
   con el modelo. El texto lo aprobó el negocio el 2026-12-30: «Hoy tiene un atraso, por un monto menor.»
 - **En producción desde el 2026-12-29: `riesgo-v7` y `equifax-estructura-v5`**, sello `49532346010c` (PR 338), 13 de 13, sin migración
