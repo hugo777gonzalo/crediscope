@@ -333,8 +333,8 @@ El riesgo mide qué se puede romper. «Texto» quiere decir que sólo cambia lo 
    - De una Negada no se anota nada más que «Nueva solicitud», y ésa la pone el sistema al crearla desde la anterior.
    - Si la persona desiste mientras corre una evaluación de la API, la evaluación se cierra y deja de ocupar lugar en la cola.
    - El aviso de otra solicitud no cuenta las anuladas ni las que se volvieron a evaluar del mismo pedido.
-   - La vigencia usa el parámetro que ya existía (`dias_validez_perfil`, 7 días), y cada evaluación guarda los días con que se hizo.
-     El corte de Equifax no se edita.
+   - La vigencia usa el parámetro que ya existía (`dias_validez_perfil`, 7 días) y va de 1 a 30 días. Lo cambia el administrador y lo lee
+     quien analiza. Cada evaluación guarda los días con que se hizo. El corte de Equifax no se edita.
    - «Anular por duplicada» no entró.
 4. **La bandeja de solicitudes y la pantalla Personas.**
 5. **Las evaluaciones de una misma solicitud.**

@@ -11,7 +11,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { baseVacia, enTransaccion } from "./_comun/base-simulada.mjs";
+import { baseVacia, comoRol, enTransaccion } from "./_comun/base-simulada.mjs";
 import { RAIZ, rellenar } from "./_comun/bases.mjs";
 
 process.on("uncaughtException", (e) => {
@@ -137,6 +137,18 @@ console.log("\n== Lo de antes sigue andando hasta desplegar");
   const s = await solicitud({ estado: "en_evaluacion" });
   comprobar("decidir_solicitud() con `desistido`", (await filas("select * from decidir_solicitud($1, 'desistido', 'No sigue.', $2)", [s.id, analista])).map((f) => f.decision), ["desistido"]);
   comprobar("Y eso también se reabre", (await reabrir(s.id)).map((f) => f.decision), [null]);
+}
+
+console.log("\n== Cuánto vale una calificación");
+{
+  const leidas = await comoRol(db, "authenticated", { usuario: analista }, async () => (await filas("select clave from config_operativa")).map((f) => f.clave));
+  comprobar("Un analista lee los días de validez y ningún otro parámetro", leidas, ["dias_validez_perfil"]);
+  comprobar("Sin sesión no se lee", await comoRol(db, "authenticated", {}, async () => (await filas("select clave from config_operativa")).length), 0);
+  const poner = (valor) => error(() => db.query("update config_operativa set valor = $1 where clave = 'dias_validez_perfil'", [valor]));
+  const rechazados = [];
+  for (const v of ["0", "31", "2.5", '"7"', "null"]) if (await poner(v)) rechazados.push(v);
+  comprobar("Va de 1 a 30 días enteros", rechazados, ["0", "31", "2.5", '"7"', "null"]);
+  comprobar("Y dentro de eso se cambia", await poner("15"), null);
 }
 
 console.log("\n== Permisos");

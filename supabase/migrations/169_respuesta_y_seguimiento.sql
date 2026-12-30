@@ -237,3 +237,19 @@ revoke all on function public.enlazar_solicitud() from public, anon, authenticat
 grant execute on function public.responder_solicitud(uuid, text, jsonb, text, uuid) to service_role;
 grant execute on function public.seguir_solicitud(uuid, text, text, uuid) to service_role;
 grant execute on function public.reabrir_solicitud(uuid, text, uuid) to service_role;
+
+-- ------------------------------------------------------------
+-- Cuánto vale una calificación (negocio, 2026-12-29: lo fija cada institución en sus parámetros). El dato ya existía (61) y lo cambia el
+-- administrador; lo que faltaba es que quien analiza pueda leerlo. Sólo esa fila: los topes y el presupuesto siguen siendo del administrador.
+-- El límite va en la base porque se escribe directo desde la pantalla: con 0 días se consultaría a la persona en cada paso, y con más de 30
+-- se decidiría con los datos de otro corte.
+-- ------------------------------------------------------------
+create policy config_operativa_lectura_validez on config_operativa for select
+  using (clave = 'dias_validez_perfil' and exists (select 1 from profiles where id = auth.uid() and rol in ('analista', 'admin')));
+
+alter table config_operativa add constraint config_operativa_validez_check
+  check (case
+    when clave <> 'dias_validez_perfil' then true
+    when jsonb_typeof(valor) <> 'number' then false
+    else valor::numeric between 1 and 30 and valor::numeric = trunc(valor::numeric)
+  end);
