@@ -354,14 +354,18 @@ recomendado en la pestaña «Propuesta R2, R3 y R4», salvo dos:
    t0 de los 200 del lote del 07/10, que se analizaron sobre la consulta del 03/10.
 2. **API para la institución, Fase 1: construida, desplegada y apagada para terceros** (2026-12-29, PR 312, 315 y 318 a 322; migraciones 165 a 168;
    sello `8039bad3e0dd`, 13 de 13). Atiende sólo la sesión de un administrador. Las credenciales no se atienden hasta poner `API_CLIENTES=activo`.
-   **Falta probar en producción**, con la sesión de un administrador y la identificación `0000000001`:
-   - una solicitud desde la pantalla: `evaluar-solicitud` corre ahora los mismos pasos que la API, dentro de esa función;
-   - una evaluación por la API, su cancelación y su decisión, y la CPU y la memoria de `POR_INVOCACION = 4`.
+   **Probada en producción el 2026-12-29** (sello `b559b67ee110`, antes de la etapa 3) con 12 evaluaciones simuladas: los ocho casos dan lo que dice la
+   especificación, en unos 3 segundos y con 9 a la vez; andan la idempotencia, la decisión y los tres módulos. No dejó filas en `clients` ni gastó Equifax
+   o modelo. api-v1 no tiene CORS: se probó desde un servidor local (puerto 5173) que le pasa los pedidos.
+   **Falta probar:** una solicitud desde la pantalla, que corre ahora los pasos compartidos (ahí no se acepta una identificación simulada: pide una persona
+   que autorice el negocio y gasta modelo); una cancelación que salga bien; y la CPU y la memoria de `POR_INVOCACION = 4`.
+   **La cancelación casi nunca se puede usar:** las 4 intentadas dieron 409, porque sólo vale antes de consultar las fuentes y el trabajador la
+   toma enseguida. Propuesta, por decidir: permitirla mientras esté en curso y no correr los pasos que falten.
 
    **Antes de encender las credenciales:** comprobar que `cf-connecting-ip` llega y que no la puede escribir quien llama, fijar `API_URL`, y
    comprobar que la función resuelve nombres con `Deno.resolveDns` (si no, no sale ningún aviso firmado).
    **Decide el negocio:** los topes (2.000 evaluaciones por día y 600 pedidos por minuto, puestos por Claude; con la meta de 2.000 solicitudes
-   por mes se recomienda 300 por día; se cambian en `config_operativa`, sin desplegar), D5 (`sin_veredicto` al vencer el plazo con el modelo caído; hoy termina `fallida`) y cuándo encender las credenciales.
+   por mes se recomienda 300 por día; se cambian en `config_operativa`, sin desplegar), D5 (`sin_veredicto` al vencer el plazo con el modelo caído; hoy termina `fallida`), la cancelación y cuándo encender las credenciales.
    `recibirPerfil` se valida y no se entrega: espera el permiso de Proveedor_Info_1 (3.3).
 3. **La API: lo que la especificación dice y el código no hace.** Las validaciones de `/capacidades-de-pago` están hechas
    (`modulos-de-la-api.test.ts` compara la puerta con cada esquema). Queda el adicional del dependiente con RUC activo:
